@@ -104,7 +104,16 @@ function initAuth(){
   });
 
   var initialLoadDone=false;
+  // After Google sign-in, Supabase reads the token from the URL fragment and clears it with
+  // location.hash='', which leaves a bare "#" on the address (juiceboxfootball.cc/#). Strip it.
+  // Only a bare "#" is removed; real anchors like #lp-features are left alone.
+  function stripBareHash(){
+    try{if(!location.hash&&location.href.charAt(location.href.length-1)==='#')history.replaceState(history.state,'',location.pathname+location.search)}catch(_){}
+  }
+  window.addEventListener('hashchange',stripBareHash);
+  stripBareHash();
   supabase.auth.onAuthStateChange(function(event,session){
+    stripBareHash();
     if(session&&session.user){
       currentUser=session.user;
       migrateLocalStorage();reloadUserData();
