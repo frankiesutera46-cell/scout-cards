@@ -1816,6 +1816,9 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .sp-btn:hover{background:var(--c-raised-2)}
 .sp-del{width:26px;flex-shrink:0;background:none;border:1px solid var(--c-line);border-radius:8px;color:var(--c-ink-faint);cursor:pointer}
 .sp-del:hover{color:#f87171;border-color:rgba(248,113,113,.4)}
+.sp-move{width:22px;font-size:8px;padding:0}
+.sp-move:hover{color:var(--c-ink);border-color:var(--c-line-strong)}
+.sp-move:disabled,.sp-move:disabled:hover{opacity:.25;cursor:default;color:var(--c-ink-faint);border-color:var(--c-line)}
 /* panel edge toggles */
 .panel-tab{position:absolute;top:50%;transform:translateY(-50%);z-index:60;width:20px;height:52px;
   background:var(--c-panel);border:1px solid var(--c-line);color:var(--c-ink-dim);cursor:pointer;
