@@ -2806,6 +2806,7 @@ function buildLibPanelHtml(){
   return h;
 }
 
+var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
 function render(){
   // Commit any open inline editor BEFORE #app is replaced. Otherwise innerHTML replacement destroys
   // the focused <input>/<textarea> without firing blur, so finish() never runs and `textMode` stays
@@ -3401,7 +3402,20 @@ function render(){
 
   h+='</div>'; // app-shell
 
+  // Replacing #app rebuilds every panel, which would snap each one back to its start. Remember where
+  // the bottom play tabs, the right library list and the left setup panel were scrolled to, and put
+  // them back, so dragging a play to reorder it (or any other tap) leaves the bar where it was.
+  var keepScroll=[];
+  for(var ksi=0;ksi<SCROLL_KEEP.length;ksi++){
+    var ksEl=document.querySelector(SCROLL_KEEP[ksi]);
+    keepScroll.push(ksEl?[ksEl.scrollLeft,ksEl.scrollTop]:null);
+  }
   document.getElementById('app').innerHTML=h;
+  for(var ksj=0;ksj<SCROLL_KEEP.length;ksj++){
+    if(!keepScroll[ksj])continue;
+    var ksNew=document.querySelector(SCROLL_KEEP[ksj]);
+    if(ksNew){ksNew.scrollLeft=keepScroll[ksj][0];ksNew.scrollTop=keepScroll[ksj][1]}
+  }
   bind();
   autoSave();
   }catch(err){
