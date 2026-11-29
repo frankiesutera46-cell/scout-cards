@@ -7,6 +7,12 @@ var supabase=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_
 var currentUser=null;
 var savingToCloud=false;
 var autoSaveTimer=null;
+var cloudLoaded=false;      // true once this session has applied the cloud copy (or confirmed there is none)
+var cloudStamp=0;           // updated_at (ms) of the cloud copy this device last loaded or wrote
+var skipNextAutoSave=false; // set around the render that follows a cloud load
+var settingsSyncTimer=null;
+var settingsDirty=false;     // a settings change is waiting to be uploaded
+var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
 window.JBF={sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}}};
@@ -108,6 +114,7 @@ function initAuth(){
     }else{
       currentUser=null;
       initialLoadDone=false;
+      cloudLoaded=false;cloudStamp=0;
       if(window.JBPlaybook)window.JBPlaybook.close();
       if(!demoMode)showLanding();
     }
@@ -204,18 +211,34 @@ function loadGamesFromData(d){
   activeIdx=0;selPlayer=null;selLabel=null;
 }
 
-function loadFromCloud(){
-  if(!supabase||!currentUser)return;
+// keepPlace: stay on the file and card the coach is looking at (used when another device's changes
+// are pulled in while the app is already open).
+function loadFromCloud(keepPlace){
+  if(!supabase||!currentUser||loadingCloud)return; // sign-in fires this twice; one load is enough
+  loadingCloud=true;
+  var keepName=keepPlace?gameTitle:null,keepIdx=keepPlace?activeIdx:0;
   supabase.from('cards').select('*').eq('user_id',currentUser.id).limit(1).then(function(res){
+    loadingCloud=false;
     if(res.error){
       console.warn('Cloud load failed:',res.error);
       ensureRenderableData();
       render();
     }else if(res.data&&res.data.length>0){
-      loadGamesFromData(res.data[0].cards_data);
+      var row=res.data[0],cd=row.cards_data;
+      loadGamesFromData(cd);
+      if(keepName!==null){
+        for(var kgi=0;kgi<games.length;kgi++){if(games[kgi]&&games[kgi].name===keepName){activeGameIdx=kgi;activeIdx=keepIdx;break}}
+      }
+      // Settings changed here and not uploaded yet stay as they are; the pending upload carries them.
+      var uploadSettings=settingsDirty?true:applyCloudSettings(cd&&cd.settings);
+      cloudStamp=Date.parse(row.updated_at)||0;
+      cloudLoaded=true;
       ensureRenderableData();
-      render();
+      // This render only shows what was just loaded, so it must not write the same data straight back.
+      skipNextAutoSave=true;render();skipNextAutoSave=false;
+      if(uploadSettings)syncSettingsSoon();
     }else{
+      cloudLoaded=true;applyCloudSettings(null);
       // No cloud data — try loading from localStorage as migration
       var loadedLocal=false;
       try{
@@ -227,6 +250,7 @@ function loadFromCloud(){
       if(loadedLocal)saveToCloud();
     }
   }).catch(function(err){
+    loadingCloud=false;
     console.warn('Cloud load crashed:',err);
     ensureRenderableData();
     render();
@@ -240,7 +264,7 @@ function buildSavePayload(){
   if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
   else{games[activeGameIdx].cards=cards}
   games[activeGameIdx].name=gameTitle;
-  return{games:games,activeGame:activeGameIdx};
+  return{games:games,activeGame:activeGameIdx,settings:buildSettings()};
 }
 
 function ensureRenderableData(){
@@ -267,21 +291,28 @@ function ensureRenderableData(){
 function saveToCloud(){
   if(!supabase||!currentUser||savingToCloud)return;
   savingToCloud=true;
+  if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
   var payload=buildSavePayload();
+  var iso=new Date().toISOString();
+  var hadDirty=settingsDirty;settingsDirty=false;
+  function saved(r){savingToCloud=false;if(r&&!r.error)cloudStamp=Date.parse(iso);else if(hadDirty)settingsDirty=true}
+  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
-      supabase.from('cards').update({cards_data:payload,updated_at:new Date().toISOString()}).eq('user_id',currentUser.id).then(function(){savingToCloud=false});
+      supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
     }else{
-      supabase.from('cards').insert({user_id:currentUser.id,cards_data:payload}).then(function(){savingToCloud=false});
+      supabase.from('cards').insert({user_id:currentUser.id,cards_data:payload,updated_at:iso}).then(saved,failed);
     }
-  });
+  },failed);
   // Also keep localStorage as backup
   try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(payload))}catch(e){}
 }
 
 function autoSave(){
+  if(skipNextAutoSave)return;
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
   autoSaveTimer=setTimeout(function(){
+    autoSaveTimer=null; // so "is a save pending?" checks are true only while one really is
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
     else{games[activeGameIdx].cards=cards}
     games[activeGameIdx].name=gameTitle;
@@ -292,13 +323,30 @@ function autoSave(){
 
 // Flush any pending save immediately when leaving the tab
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden&&autoSaveTimer){
+  if(document.hidden&&(autoSaveTimer||settingsSyncTimer)){
     clearTimeout(autoSaveTimer);autoSaveTimer=null;
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
     else{games[activeGameIdx].cards=cards}
     games[activeGameIdx].name=gameTitle;saveToCloud();
   }
 });
+
+// Coming back to the app (tab shown again, iPad woken up, window focused): if another device has
+// saved since this one last loaded or saved, pull that in before the coach starts editing, so this
+// device does not overwrite the newer copy with what it had in memory.
+var refreshingCloud=false;
+function refreshFromCloudIfNewer(){
+  if(!supabase||!currentUser||!cloudLoaded||autoSaveTimer||settingsSyncTimer||settingsDirty||savingToCloud||refreshingCloud||loadingCloud)return;
+  refreshingCloud=true;
+  supabase.from('cards').select('updated_at').eq('user_id',currentUser.id).limit(1).then(function(res){
+    refreshingCloud=false;
+    var row=res&&res.data&&res.data[0];if(!row)return;
+    var t=Date.parse(row.updated_at)||0;
+    if(Math.abs(t-cloudStamp)>1000&&!autoSaveTimer&&!settingsSyncTimer&&!savingToCloud)loadFromCloud(true);
+  },function(){refreshingCloud=false});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshFromCloudIfNewer()});
+window.addEventListener('focus',refreshFromCloudIfNewer);
 
 function signOut(){
   if(!supabase)return;
@@ -762,7 +810,7 @@ var PERIODS=['Indy','Team','7on7','Blitz Period','Red Zone','2-Minute','Special 
 var scriptMode=false;
 var scriptDragIdx=null;
 function loadScript(){try{var r=localStorage.getItem(lsKey('scoutScript'));if(r)practiceScript=JSON.parse(r)}catch(e){}}
-function saveScript(){try{localStorage.setItem(lsKey('scoutScript'),JSON.stringify(practiceScript))}catch(e){}}
+function saveScript(){try{localStorage.setItem(lsKey('scoutScript'),JSON.stringify(practiceScript))}catch(e){}syncSettingsSoon()}
 loadScript();
 
 var selTextBox=null; // index of selected text box
@@ -772,7 +820,7 @@ var selLine=null; // index of selected drawn line
 // ===== TEAM BRANDING =====
 var teamBranding={logoUrl:'',teamName:'',primaryColor:'#1A3C2B'};
 function loadBranding(){try{var r=localStorage.getItem(lsKey('scoutBranding'));if(r)teamBranding=Object.assign(teamBranding,JSON.parse(r))}catch(e){}}
-function saveBranding(){try{localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding))}catch(e){}}
+function saveBranding(){try{localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding))}catch(e){}syncSettingsSoon()}
 loadBranding();
 
 // ===== PERSISTENT PLAYBOOKS =====
@@ -780,19 +828,19 @@ loadBranding();
 // path = Supabase Storage path, thumb = data URL of first page
 var userPlaybooks=[];
 function loadPlaybooks(){try{var r=localStorage.getItem(lsKey('scoutPlaybooks'));if(r)userPlaybooks=JSON.parse(r)}catch(e){}}
-function savePlaybooks(){try{localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks))}catch(e){}}
+function savePlaybooks(){try{localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks))}catch(e){}syncSettingsSoon()}
 loadPlaybooks();
 
 // Quick Text stamps
 var DEFAULT_QUICK_TEXTS=['Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
 var quickTexts=[];
 function loadQuickTexts(){try{var r=localStorage.getItem(lsKey('scoutQuickTexts'));if(r)quickTexts=JSON.parse(r);else quickTexts=DEFAULT_QUICK_TEXTS.slice()}catch(e){quickTexts=DEFAULT_QUICK_TEXTS.slice()}}
-function saveQuickTexts(){try{localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts))}catch(e){}}
+function saveQuickTexts(){try{localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts))}catch(e){}syncSettingsSoon()}
 loadQuickTexts();
 
 var glossaryPdf=null; // {name, path, thumb}
 function loadGlossary(){try{var r=localStorage.getItem(lsKey('scoutGlossary'));if(r)glossaryPdf=JSON.parse(r)}catch(e){}}
-function saveGlossary(){try{if(glossaryPdf)localStorage.setItem(lsKey('scoutGlossary'),JSON.stringify(glossaryPdf));else localStorage.removeItem(lsKey('scoutGlossary'))}catch(e){}}
+function saveGlossary(){try{if(glossaryPdf)localStorage.setItem(lsKey('scoutGlossary'),JSON.stringify(glossaryPdf));else localStorage.removeItem(lsKey('scoutGlossary'))}catch(e){}syncSettingsSoon()}
 loadGlossary();
 
 // Generate PDF thumbnail using PDF.js
@@ -851,6 +899,77 @@ function loadPresets(){
 }
 function savePresets(){
   try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays}))}catch(e){}
+  syncSettingsSoon();
+}
+
+// ===== SETTINGS SYNC =====
+// Saved formations, fronts, combos, custom routes, saved plays, quick texts, branding, the PDF
+// library list, the glossary and the practice script used to live only in this browser. They now
+// ride along in the same cloud document as the cards (cards_data.settings), so every device signed
+// in to the same account has them. Saving is whole-document, last write wins; refreshFromCloudIfNewer
+// keeps an already-open device from writing an older copy over a newer one.
+function buildSettings(){
+  return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays},
+    branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript};
+}
+function syncSettingsSoon(){
+  if(!supabase||!currentUser||!cloudLoaded)return;
+  settingsDirty=true;
+  if(settingsSyncTimer)clearTimeout(settingsSyncTimer);
+  settingsSyncTimer=setTimeout(function(){
+    settingsSyncTimer=null;
+    if(savingToCloud){syncSettingsSoon();return} // a save is mid-flight: go again after it
+    saveToCloud();
+  },1500);
+}
+function writeSettingsLocal(){ // the same keys the load*/save* functions use
+  try{
+    localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays}));
+    localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding));
+    localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks));
+    localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));
+    localStorage.setItem(lsKey('scoutScript'),JSON.stringify(practiceScript));
+    if(glossaryPdf)localStorage.setItem(lsKey('scoutGlossary'),JSON.stringify(glossaryPdf));else localStorage.removeItem(lsKey('scoutGlossary'));
+  }catch(e){}
+}
+// Applies the account's settings to this device. Returns true when this device holds something the
+// cloud copy lacks, so the caller should upload.
+// The first time a device syncs, lists are merged (cloud first, then anything only this device has)
+// so nothing saved before syncing existed is lost. After that the cloud copy is the truth, which is
+// what lets a delete on one device stick on the others.
+function applyCloudSettings(st){
+  var first=true;try{first=!localStorage.getItem(lsKey('scoutSettingsSynced'))}catch(e){}
+  try{localStorage.setItem(lsKey('scoutSettingsSynced'),'1')}catch(e){}
+  if(!st||typeof st!=='object')return true; // nothing in the cloud yet: this device's copy goes up
+  var upload=false,p=st.presets||{};
+  function byName(x){return String((x&&x.name)||'').toLowerCase()}
+  function take(cloud,local,keyFn){
+    var c=Array.isArray(cloud)?cloud:[];
+    if(!first)return c;
+    var out=c.slice(),seen={},loc=Array.isArray(local)?local:[];
+    for(var i=0;i<out.length;i++)seen[keyFn(out[i])]=1;
+    for(var j=0;j<loc.length;j++){var k=keyFn(loc[j]);if(!seen[k]){seen[k]=1;out.push(loc[j]);upload=true}}
+    return out;
+  }
+  offPresets=take(p.off,offPresets,byName);
+  defPresets=take(p.def,defPresets,byName);
+  routePresets=take(p.route,routePresets,byName);
+  customRoutes=take(p.croutes,customRoutes,byName);
+  savedPlays=take(p.savedPlays,savedPlays,byName);
+  userPlaybooks=take(st.playbooks,userPlaybooks,function(x){return String((x&&(x.path||x.name))||'')});
+  // Quick texts start from a built-in list on every device, so merging would bring back ones the
+  // coach removed. The cloud list wins whenever there is one.
+  if(Array.isArray(st.quickTexts))quickTexts=st.quickTexts;else upload=true;
+  var cb=st.branding,cloudHasBrand=!!(cb&&(cb.teamName||cb.logoUrl));
+  if(cloudHasBrand||!first)teamBranding=Object.assign({logoUrl:'',teamName:'',primaryColor:'#1A3C2B'},cb||{});
+  else if(teamBranding.teamName||teamBranding.logoUrl)upload=true;
+  if(st.glossary||!first)glossaryPdf=st.glossary||null;
+  else if(glossaryPdf)upload=true;
+  if((Array.isArray(st.script)&&st.script.length)||!first)practiceScript=Array.isArray(st.script)?st.script:[];
+  else if(practiceScript.length)upload=true;
+  rebuildCustomRoutes();
+  writeSettingsLocal();
+  return upload;
 }
 // Cards point at a saved formation by its position in the list (card._offPreset / card._defPreset),
 // so moving or deleting one has to re-point every card in every game.
