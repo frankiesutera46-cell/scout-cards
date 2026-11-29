@@ -852,6 +852,35 @@ function loadPresets(){
 function savePresets(){
   try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays}))}catch(e){}
 }
+// Cards point at a saved formation by its position in the list (card._offPreset / card._defPreset),
+// so moving or deleting one has to re-point every card in every game.
+function remapPresetRefs(key,map){
+  var seen=[];
+  function fix(list){
+    if(!list)return;
+    for(var i=0;i<list.length;i++){var c=list[i];if(!c||seen.indexOf(c)>=0)continue;seen.push(c);if(c[key]!=null)c[key]=map(c[key])}
+  }
+  fix(cards);
+  for(var g=0;g<games.length;g++){fix(games[g].cards);fix(games[g].playDesigns)}
+}
+function movePreset(kind,from,dir){
+  var list=kind==='off'?offPresets:defPresets,to=from+dir;
+  if(from<0||to<0||from>=list.length||to>=list.length)return;
+  var t=list[from];list[from]=list[to];list[to]=t;
+  remapPresetRefs(kind==='off'?'_offPreset':'_defPreset',function(i){return i===from?to:(i===to?from:i)});
+  savePresets();autoSave();render();
+}
+function deletePreset(kind,idx){
+  var list=kind==='off'?offPresets:defPresets;
+  if(idx<0||idx>=list.length)return;
+  list.splice(idx,1);
+  remapPresetRefs(kind==='off'?'_offPreset':'_defPreset',function(i){return i===idx?null:(i>idx?i-1:i)});
+  savePresets();autoSave();render();
+}
+function presetMoveBtns(kind,i,n){
+  return '<button class="sp-del sp-move" data-movepreset="'+kind+'" data-idx="'+i+'" data-dir="-1" title="Move up" aria-label="Move up"'+(i===0?' disabled':'')+'>&#9650;</button>'+
+         '<button class="sp-del sp-move" data-movepreset="'+kind+'" data-idx="'+i+'" data-dir="1" title="Move down" aria-label="Move down"'+(i===n-1?' disabled':'')+'>&#9660;</button>';
+}
 var radialToolState={menu:null,closeTimer:null,longTimer:null,longTarget:null,suppressClick:false};
 var dockRecent={};
 function loadDockRecent(){try{var r=localStorage.getItem(lsKey('scoutDockRecent'));dockRecent=r?JSON.parse(r):{}}catch(e){dockRecent={}}}
@@ -2669,7 +2698,7 @@ function buildSetupPanelHtml(card){
   }
   h+='</div>';
   for(var opi=0;opi<offPresets.length;opi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1">'+esc(offPresets[opi].name)+'</button><button class="sp-del" data-deloff="'+opi+'">&#x2715;</button></div>';
+    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1;min-width:0">'+esc(offPresets[opi].name)+'</button>'+presetMoveBtns('off',opi,offPresets.length)+'<button class="sp-del" data-deloff="'+opi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
   }
   h+='<div class="sp-row"><input class="sp-input" type="text" id="offPName" placeholder="Save formation as..."/><button class="sp-btn" id="btnSaveOff">Save</button></div>';
   h+='</div>';
@@ -2680,7 +2709,7 @@ function buildSetupPanelHtml(card){
   }
   h+='</div>';
   for(var dpi=0;dpi<defPresets.length;dpi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1">'+esc(defPresets[dpi].name)+'</button><button class="sp-del" data-deldef="'+dpi+'">&#x2715;</button></div>';
+    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1;min-width:0">'+esc(defPresets[dpi].name)+'</button>'+presetMoveBtns('def',dpi,defPresets.length)+'<button class="sp-del" data-deldef="'+dpi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
   }
   h+='<div class="sp-row"><input class="sp-input" type="text" id="defPName" placeholder="Save front as..."/><button class="sp-btn" id="btnSaveDef">Save</button></div>';
   h+='</div>';
@@ -5117,11 +5146,19 @@ function bind(){
     }})(parseInt(loadOffs[loi].getAttribute('data-loadoff'))));
   }
 
+  // Reorder saved formations and fronts (up / down arrows)
+  var movePs=document.querySelectorAll('[data-movepreset]');
+  for(var mpi=0;mpi<movePs.length;mpi++){
+    movePs[mpi].addEventListener('click',function(){
+      movePreset(this.getAttribute('data-movepreset'),parseInt(this.getAttribute('data-idx')),parseInt(this.getAttribute('data-dir')));
+    });
+  }
+
   // Delete Offensive Preset
   var delOffs=document.querySelectorAll('[data-deloff]');
   for(var doi=0;doi<delOffs.length;doi++){
     delOffs[doi].addEventListener('click',(function(idx){return function(){
-      offPresets.splice(idx,1);savePresets();render();
+      deletePreset('off',idx);
     }})(parseInt(delOffs[doi].getAttribute('data-deloff'))));
   }
 
@@ -5163,7 +5200,7 @@ function bind(){
   var delDefs=document.querySelectorAll('[data-deldef]');
   for(var ddi=0;ddi<delDefs.length;ddi++){
     delDefs[ddi].addEventListener('click',(function(idx){return function(){
-      defPresets.splice(idx,1);savePresets();render();
+      deletePreset('def',idx);
     }})(parseInt(delDefs[ddi].getAttribute('data-deldef'))));
   }
 
