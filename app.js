@@ -138,9 +138,9 @@ function showApp(){
 }
 
 function getDemoData(){
-  var c1=mkCard();c1.fk='doubR';c1.play='Mesh';c1.dd='1st & 10';c1.hash='M';c1.dfk='43over';
-  c1.asgn={X:'dig',Z:'out',H:'drag',Y:'flat',RB:'bpass'};
-  c1.notes='Watch X on the dig — breaks at 12yds. H drags underneath for the check-down.';
+  var c1=mkCard();c1.fk='3x1R';c1.play='Dagger';c1.dd='3rd & 7';c1.hash='M';c1.dfk='tite';
+  c1.asgn={X:'go',Z:'dig',H:'seam',Y:'hitch',RB:'bpass'};
+  c1.notes='#2 clears the seam, Z digs at 12 behind him. Y sits at 5 as the checkdown.';
   c1.tags=['Pass'];
 
   var c2=mkCard();c2.fk='3x1R';c2.play='Flood Rt';c2.dd='2nd & 6';c2.hash='R';c2.dfk='43over';

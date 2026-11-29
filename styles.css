@@ -678,8 +678,18 @@ select:focus{
 .lp-footer-links a{color:var(--paper) !important;font-family:var(--font-body),cursive !important}
 .lp-footer-links a:hover{color:var(--accent) !important}
 .lp-footer-copy{color:rgba(253,251,247,.6) !important;font-family:var(--font-body),cursive !important}
-/* Hide the hero screenshot — it's a stale image of the old design. Replace with a clean banner later. */
-.lp-hero-img{display:none !important}
+/* Hero screenshot — a real card in the editor, framed in the hand-drawn style. */
+.lp-hero-byline{font-family:var(--font-body),monospace !important;font-size:13px !important;color:var(--pencil) !important;opacity:.75;max-width:560px !important;margin:-36px auto 40px !important;line-height:1.5 !important}
+.lp-hero-img{max-width:1040px !important;border:2.5px solid var(--pencil);border-radius:var(--wobbly-md,12px) !important;box-shadow:var(--shadow-hard) !important;background:#fff}
+.lp-hero-img img{width:100%;height:auto;display:block}
+@media(max-width:768px){.lp-hero-byline{margin:-24px auto 28px !important;font-size:12px !important}}
+/* Comparison table was wider than a phone screen — tighten it so it fits. */
+@media(max-width:600px){
+  .lp-compare{padding-left:12px !important;padding-right:12px !important}
+  .lp-table{width:100%;table-layout:fixed}
+  .lp-table th{font-size:11px !important;padding:8px 5px !important}
+  .lp-table td{font-size:11px !important;padding:8px 5px !important;overflow-wrap:anywhere}
+}
 
 /* --- iPad emphasis section --- */
 .lp-ipad{background:var(--paper);padding:60px 24px 80px;border-top:2.5px solid var(--pencil);border-bottom:2.5px solid var(--pencil)}
