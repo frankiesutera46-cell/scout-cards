@@ -2773,6 +2773,7 @@ var spCollapsed=(function(){try{
   if(v===null)return window.innerWidth<1100; // first run: start collapsed on narrow screens (iPad portrait)
   return v==='1';
 }catch(_){return false}})();
+var libSearch=''; // text in the Library search box (not saved)
 var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=='0'}catch(_){return true}})();
 var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R','Trips R'],['3x1L','Trips L'],['treyR','Trey R'],['treyL','Trey L'],['deuceR','Deuce R'],['deuceL','Deuce L'],['empty','Empty']];
 var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['tite','Tite'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
@@ -2858,7 +2859,13 @@ function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
   h+='<div class="lib-head"><span class="lib-title">Library <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
   h+='<span class="lib-tools"><button class="lib-ibtn" id="libSort" title="Sort files">'+(filesSort==='az'?'AZ':'&#8635;')+'</button><button class="lib-ibtn" id="libNewFile" title="New file">+</button></span></div>';
+  var _lq=libSearch.trim();
+  h+='<div class="lib-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  h+='<input type="search" id="libSearchI" placeholder="Search all plays &amp; notes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+esc(libSearch)+'"/>';
+  h+='<button class="lib-search-x" id="libSearchX" title="Clear search"'+(libSearch?'':' hidden')+'>&#x2715;</button></div>';
   h+='<div class="lib-scroll">';
+  h+='<div id="libResults"'+(_lq?'':' hidden')+'>'+(_lq?libSearchHtml(_lq):'')+'</div>';
+  h+='<div id="libBrowse"'+(_lq?' hidden':'')+'>';
   h+='<div class="lib-sec">Files</div>';
   var rows=[];for(var gi=0;gi<games.length;gi++)rows.push({i:gi,g:games[gi]});
   if(filesSort==='az')rows.sort(function(a,b){return String(a.g.name).toLowerCase()<String(b.g.name).toLowerCase()?-1:1});
@@ -2921,8 +2928,118 @@ function buildLibPanelHtml(){
   h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libRen" style="flex:1">Rename</button><button class="sp-btn" id="libDelFile" style="flex:1">Delete</button></div>';
   h+='<span class="lib-sync">'+(demoMode?'Local only':(currentUser?'Synced':'Local'))+'</span>';
   h+='</div>';
+  h+='</div>'; // libBrowse
   h+='</aside>';
   return h;
+}
+
+// ===== LIBRARY SEARCH =====
+// Searches every file at once (not just the open one): play name, down & distance, notes, tags,
+// formation, front, text typed on the card, and front/coverage notes. Every word typed must appear
+// somewhere on the card, in any order. File names are matched separately so a file can be opened.
+function libCardsFor(gi){
+  if(gi===activeGameIdx)return cards;
+  var g=games[gi];
+  return appMode==='playdesign'?(g.playDesigns||[]):(g.cards||[]);
+}
+function libCardFields(c){
+  var tb=[];(c.textBoxes||[]).forEach(function(t){if(t&&t.text)tb.push(t.text)});
+  // Routes and runs assigned on the card (blocking assignments left out — too common to be useful)
+  var rt=[];var as=c.asgn||{};
+  Object.keys(as).forEach(function(pos){var r=ROUTES[as[pos]];if(r&&r.t!=='block'&&r.n&&as[pos]!=='custom')rt.push(pos+' '+r.n)});
+  return [
+    ['Play',c.play],['D&D',c.dd],['Notes',c.notes],['Tags',(c.tags||[]).join(', ')],
+    ['On card',tb.join(' / ')],['Routes',rt.join(', ')],['Front notes',c.frontNotes],['Coverage notes',c.coverageNotes],
+    ['Formation',FORMATIONS[c.fk]&&FORMATIONS[c.fk].name],['Front',DEF_FRONTS[c.dfk]&&DEF_FRONTS[c.dfk].name]
+  ].filter(function(f){return f[1]&&String(f[1]).trim()});
+}
+function libHasAll(hay,words){for(var i=0;i<words.length;i++){if(hay.indexOf(words[i])<0)return false}return true}
+function libMark(text,words){
+  var out=esc(text);
+  var pats=words.map(function(w){return esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).filter(Boolean);
+  if(!pats.length)return out;
+  return out.replace(new RegExp('('+pats.join('|')+')','gi'),'<mark>$1</mark>');
+}
+function libSnippet(text,words){
+  text=String(text).replace(/\s+/g,' ').trim();
+  var low=text.toLowerCase(),at=-1;
+  for(var i=0;i<words.length&&at<0;i++)at=low.indexOf(words[i]);
+  if(text.length<=70||at<0)return text.length>70?text.slice(0,68)+'\u2026':text;
+  var st=Math.max(0,at-24),en=Math.min(text.length,st+70);
+  return (st>0?'\u2026':'')+text.slice(st,en)+(en<text.length?'\u2026':'');
+}
+function libSearchHtml(q){
+  var words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  var fileRows='',cardRows='',nFiles=0,nCards=0,MAX=200;
+  for(var gi=0;gi<games.length;gi++){
+    var gname=(gi===activeGameIdx?gameTitle:games[gi].name)||'Untitled';
+    var list=libCardsFor(gi);
+    if(libHasAll(gname.toLowerCase(),words)){
+      nFiles++;
+      fileRows+='<button class="lib-file" data-sr="'+gi+':-1"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+libMark(gname,words)+'</span><span class="lib-count">'+list.length+'</span></button>';
+    }
+    for(var ci=0;ci<list.length;ci++){
+      var c=list[ci],fields=libCardFields(c);
+      var hay=fields.map(function(f){return String(f[1])}).join(' \n ').toLowerCase();
+      if(!libHasAll(hay,words))continue;
+      nCards++;
+      if(nCards>MAX)continue;
+      // Show the field that matched (other than the play name) so the coach sees why it hit
+      var snip='';
+      for(var fi=0;fi<fields.length;fi++){
+        if(fields[fi][0]==='Play')continue;
+        var fl=String(fields[fi][1]).toLowerCase(),hit=false;
+        for(var wi=0;wi<words.length;wi++){if(fl.indexOf(words[wi])>=0){hit=true;break}}
+        if(hit){snip='<span class="lib-sr-snip"><b>'+fields[fi][0]+':</b> '+libMark(libSnippet(fields[fi][1],words),words)+'</span>';break}
+      }
+      var on=gi===activeGameIdx&&ci===activeIdx;
+      cardRows+='<button class="lib-sr'+(on?' on':'')+'" data-sr="'+gi+':'+ci+'">';
+      cardRows+='<span class="lib-sr-name">#'+(ci+1)+' '+(c.play?libMark(c.play,words):'Unnamed')+'</span>';
+      cardRows+='<span class="lib-sr-file">'+esc(gname)+(c.dd?' &middot; '+esc(c.dd):'')+'</span>';
+      cardRows+=snip+'</button>';
+    }
+  }
+  var h='';
+  if(!nFiles&&!nCards)return '<div class="lib-sr-empty">Nothing matches &ldquo;'+esc(q)+'&rdquo;.<br/>Search looks at play names, notes, D&amp;D, tags, formation, front and text on the card.</div>';
+  if(nFiles)h+='<div class="lib-sec">Files &middot; '+nFiles+'</div>'+fileRows;
+  if(nCards)h+='<div class="lib-sec">Plays &middot; '+nCards+'</div>'+cardRows;
+  if(nCards>MAX)h+='<div class="lib-sr-empty">Showing the first '+MAX+'. Add another word to narrow it down.</div>';
+  return h;
+}
+function updateLibSearch(){
+  var r=document.getElementById('libResults'),b=document.getElementById('libBrowse'),x=document.getElementById('libSearchX');
+  if(!r||!b)return;
+  var q=libSearch.trim();
+  r.hidden=!q;b.hidden=!!q;if(x)x.hidden=!libSearch;
+  r.innerHTML=q?libSearchHtml(q):'';
+  bindLibSearchResults();
+}
+function openLibResult(gi,ci){
+  exitSelectMode();
+  if(gi!==activeGameIdx){syncActiveFile();switchGame(gi)}
+  if(ci>=0&&ci<cards.length){
+    activeIdx=ci;selPlayer=null;selLabel=null;selLine=null;selTextBox=null;
+    var c=cards[ci];
+    if(activeTagFilter&&(!c.tags||c.tags.indexOf(activeTagFilter)<0))activeTagFilter=null;
+  }
+  render();
+}
+function bindLibSearchResults(){
+  document.querySelectorAll('#libResults [data-sr]').forEach(function(el){
+    el.addEventListener('click',function(){
+      var p=this.getAttribute('data-sr').split(':');
+      openLibResult(parseInt(p[0]),parseInt(p[1]));
+    });
+  });
+}
+function focusLibSearch(){
+  if(libCollapsed){
+    libCollapsed=false;
+    try{localStorage.setItem('v2libCollapsed','0')}catch(_){}
+    render();
+  }
+  var s=document.getElementById('libSearchI');
+  if(s){s.focus();s.select()}
 }
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
@@ -3148,6 +3265,7 @@ function render(){
   h+=hI('Coach View','Fills the screen with the card for teaching or film sessions. Step through cards with the arrows, switch view, and tap the last button to fit or fill the screen. Escape or the exit button leaves it.');
 
   h+=hSec('Library: files and plays');
+  h+=hI('Search','The box at the top of the library searches every file at once: play names, notes, D&amp;D, tags, routes, formation, front and text on the card. Tap a result to open it. Press / to jump to search.');
   h+=hI('Files','A file is a set of cards: a game week, a play type, a situation, however you sort. Tap <b>+</b> to add a file and <b>&#8635;</b> to sort them. Rename or delete the open file at the bottom of the panel.');
   h+=hI('Plays','Every card in the open file. Tap one to open it, drag to reorder, <b>&#x2715;</b> to delete. The tag buttons filter the list.');
   h+=hI('Dup and Flip','<b>Dup</b> copies the current card. <b>Flip</b> copies it and mirrors the copy.');
@@ -3724,6 +3842,17 @@ function bind(){
     inp.addEventListener('blur',fin);
   });
   // Library panel
+  var lsI=document.getElementById('libSearchI');
+  if(lsI){
+    lsI.addEventListener('input',function(){libSearch=lsI.value;updateLibSearch()});
+    lsI.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){e.preventDefault();libSearch='';lsI.value='';updateLibSearch();lsI.blur()}
+      else if(e.key==='Enter'){var f=document.querySelector('#libResults .lib-sr, #libResults [data-sr]');if(f){e.preventDefault();f.click()}}
+    });
+  }
+  var lsX=document.getElementById('libSearchX');
+  if(lsX)lsX.addEventListener('click',function(){libSearch='';var i=document.getElementById('libSearchI');if(i){i.value='';i.focus()}updateLibSearch()});
+  bindLibSearchResults();
   var libSort=document.getElementById('libSort');
   if(libSort)libSort.addEventListener('click',function(){
     filesSort=filesSort==='az'?'recent':'az';
@@ -8128,6 +8257,11 @@ document.addEventListener('keydown',function(e){
   // Skip if typing in an input
   var tag=e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+
+  // "/" jumps to the Library search box
+  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&document.getElementById('libPanel')){
+    e.preventDefault();focusLibSearch();return;
+  }
 
   var card=cards[activeIdx];
 
