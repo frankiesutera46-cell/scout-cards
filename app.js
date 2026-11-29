@@ -2963,85 +2963,108 @@ function render(){
   h+='</div>';
   h+='</div></div>';
 
-  // Help Modal
+  // Help Modal. Styled by the shared modal skin in styles.css (#helpModal rules). Keep the text in
+  // step with the UI when features change.
   h+='<div id="helpModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">';
-  h+='<div style="background:#F7F7F5;border-radius:4px;padding:28px 32px;width:640px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#2D4A3E;letter-spacing:.04em">How to Use Juice Box</span><button id="helpClose" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="background:#F7F7F5;border-radius:4px;padding:28px 32px;width:680px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#2D4A3E;letter-spacing:.04em">How to Use Juice Box</span><button id="helpClose" aria-label="Close help" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
 
-  // Section helper
   var hs='font-family:\'Oswald\',sans-serif;font-weight:600;font-size:14px;color:#2D4A3E;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #B8A88A';
   var ps='font-family:\'Space Grotesk\',sans-serif;font-size:13px;color:#3A3A38;line-height:1.6;margin-bottom:6px';
   var ts='font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.5);letter-spacing:.04em;margin-bottom:10px';
+  var kb='background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc';
+  function hSec(t){return '<div style="'+hs+'">'+t+'</div>'}
+  function hP(t){return '<div style="'+ps+'">'+t+'</div>'}
+  function hI(name,t){return '<div style="'+ps+'"><b>'+name+'</b> &mdash; '+t+'</div>'}
+  function hK(keys,t){return '<div style="'+ts+'"><kbd style="'+kb+'">'+keys+'</kbd> &nbsp; '+t+'</div>'}
 
-  h+='<div style="'+ps+'">Juice Box Football is a scout card and play design tool built for football coaches. Scout opposing offenses for defensive game prep, then design your own plays in the Play Designer.</div>';
+  h+=hP('Juice Box Football is a scout card tool for football coaches. Draw the plays you expect to see, organize them by week, print or share them with your players, and keep your own call playbook one tap away.');
 
-  h+='<div style="'+hs+'">Getting Started</div>';
-  h+='<div style="'+ps+'"><b>1.</b> Name your game week in the top bar (e.g. "Week 5 vs Lone Peak").</div>';
-  h+='<div style="'+ps+'"><b>2.</b> Click <b>+ New</b> in the sidebar to create your first card.</div>';
-  h+='<div style="'+ps+'"><b>3.</b> Select a formation and defensive front from the dropdowns.</div>';
-  h+='<div style="'+ps+'"><b>4.</b> Set hash, down &amp; distance, and play name.</div>';
+  h+=hSec('The screen');
+  h+=hI('Top bar','The play name (tap it to rename), then Playbook, Tools, Help and Share.');
+  h+=hI('Left panel','Setup for the card you are on: field, hash, view, formation, front and details. The arrow tab on its edge hides or shows it.');
+  h+=hI('Field','The card itself. The toolbar floating over it has undo, the drawing tools and Coach View.');
+  h+=hI('Right panel','Your library: files and the plays inside the open file. The arrow tab on its edge hides or shows it.');
+  h+=hI('Bottom bar','One tab per card in the open file. Tap to switch, <b>+</b> to add a card.');
 
-  h+='<div style="'+hs+'">Scout Cards</div>';
-  h+='<div style="'+ps+'"><b>Assign Routes</b> &mdash; Click any offensive player, then pick a route from the route menu (Outside, Inside, Short/Slot, Run, Block, Motion).</div>';
-  h+='<div style="'+ps+'"><b>Move Players</b> &mdash; Drag any player to reposition. Custom positions are saved per card.</div>';
-  h+='<div style="'+ps+'"><b>Player Notes</b> &mdash; Select a player and type in the Player Note field. Notes appear on the field and can be dragged.</div>';
-  h+='<div style="'+ps+'"><b>Jersey Numbers</b> &mdash; Select a player and enter a number in the Label field.</div>';
-  h+='<div style="'+ps+'"><b>Player Colors</b> &mdash; Select an offensive player and use the color picker to change the circle color (white, green, red, yellow, blue, purple). For defenders, change the letter color.</div>';
-  h+='<div style="'+ps+'"><b>Tags</b> &mdash; Tag each card as Run, Pass, Screen, RPO, Play Action, Boot, Gadget, or Special Teams. Use the filter buttons above the sidebar to show only matching cards.</div>';
+  h+=hSec('Make your first card');
+  h+=hP('<b>1.</b> Tap <b>+</b> in the bottom bar to add a card.');
+  h+=hP('<b>2.</b> In the left panel, pick an offense formation and a defense front.');
+  h+=hP('<b>3.</b> Set the hash, then scroll to Details for the play name and down &amp; distance.');
+  h+=hP('<b>4.</b> Tap a player and drag from the green dot to draw their route.');
+  h+=hP('Everything saves on its own as you work. Signed in, it also syncs to your account so it is there on your other devices.');
 
-  h+='<div style="'+hs+'">DEF / OFF Perspectives</div>';
-  h+='<div style="'+ps+'">Use the <b>DEF</b> and <b>OFF</b> toggle in the toolbar to switch field orientation.</div>';
-  h+='<div style="'+ps+'"><b>DEF view</b> (default) &mdash; Defense on top, offense on bottom. Standard scout card layout.</div>';
-  h+='<div style="'+ps+'"><b>OFF view</b> &mdash; Offense on top, defense on bottom. The card title shows the defensive front name. Field uses 40-50-40-30 yard numbering with the LOS shifted up.</div>';
-  h+='<div style="'+ps+'">Drawings and player positions are saved separately for each perspective, so switching views won\'t carry over lines or moved players.</div>';
+  h+=hSec('Left panel: card setup');
+  h+=hI('Field','High School, College, NFL or Blank hash marks. Then where on the field: Open, Midfield, Red Zone, Goal Line or Backed Up. <b>Line to Gain</b> adds the first-down line.');
+  h+=hI('Hash','Ball on the left hash, middle or right hash.');
+  h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
+  h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
+  h+=hI('Flip','Mirrors the whole play left to right.');
+  h+=hI('Reset','Puts every player back where the formation starts them.');
+  h+=hI('Header','Shows or hides the title band on the card.');
+  h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
+  h+=hI('Details','Play name, down &amp; distance, tags, tendency notes and a Hudl clip link. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
 
-  h+='<div style="'+hs+'">Play Designer</div>';
-  h+='<div style="'+ps+'">Click <b>Play Designer</b> in the toolbar to switch modes. Play Designer is for drawing up your own defensive plays.</div>';
-  h+='<div style="'+ps+'"><b>DEF view</b> &mdash; Offense at top (no routes), your defense at bottom. Click a defensive player to assign a route &mdash; routes draw downward.</div>';
-  h+='<div style="'+ps+'"><b>OFF view</b> &mdash; Defense at top, offense at bottom with routes going up.</div>';
-  h+='<div style="'+ps+'"><b>Notes Section</b> &mdash; Below the field are two editable columns: Fronts/Adjustments and Coverage Details. Click the titles to rename them. These notes export with the PDF.</div>';
-  h+='<div style="'+ps+'">Play Designer cards are saved separately from scout cards and are included in share links as a separate tab.</div>';
+  h+=hSec('Your own formations and fronts');
+  h+=hI('Save','Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It captures the positions and labels.');
+  h+=hI('Use','Saved ones show under the built-in list with a dashed outline. Tap one to load it. Its name carries to the card header.');
+  h+=hI('Reorder','Use the up and down arrows next to a saved formation or front to move it in the list.');
+  h+=hI('Delete','Tap the <b>&#x2715;</b> next to it. Cards already built on it keep their players where they are.');
+  h+=hI('Saved Combos','Saves every route on the card as a set, so you can drop the same route combination onto another card.');
 
-  h+='<div style="'+hs+'">Formation &amp; Defense Presets</div>';
-  h+='<div style="'+ps+'"><b>Save Presets</b> &mdash; In the right panel, use the Offensive Formation Presets or Defensive Front Presets sections. Name your preset and click Save. The current player positions are captured.</div>';
-  h+='<div style="'+ps+'"><b>Use Presets</b> &mdash; Saved presets appear in the formation and defense dropdowns below a separator line. Select one and it loads the saved positions. The preset name carries over to the card title.</div>';
+  h+=hSec('Players and routes');
+  h+=hI('Move','Drag any player. Positions are saved per card.');
+  h+=hI('Draw a route','Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again to add the next leg.');
+  h+=hI('Shape a route','Drag any point on the route to move it. Drag the small grey handle in the middle of a leg to bend it into a curve. Double-tap a point to remove it.');
+  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Block</b> adds a drive block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg.');
 
-  h+='<div style="'+hs+'">Drawing Tools</div>';
-  h+='<div style="'+ps+'"><b>Pen</b> &mdash; Freehand draw. Choose color, width, and style (solid, dashed, arrow, curved, block, dot).</div>';
-  h+='<div style="'+ps+'"><b>Eraser</b> &mdash; Click any drawn line to delete it.</div>';
-  h+='<div style="'+ps+'"><b>Text</b> &mdash; Click the field to place a text box. Double-click to edit.</div>';
-  h+='<div style="'+ps+'"><b>Shapes</b> &mdash; Circle and Rect tools for highlighting zones.</div>';
-  h+='<div style="'+ps+'"><b>Straight Line</b> &mdash; Click and drag for precise straight lines.</div>';
-  h+='<div style="'+ps+'"><b>Quick Draw</b> &mdash; Rush, Cov, Stunt, and Zone buttons for common defensive drawing patterns.</div>';
-  h+='<div style="'+ps+'">Drawings render on top of player circles. Use Undo or Clear All to manage.</div>';
+  h+=hSec('Drawing tools');
+  h+=hI('Select','Drag a box around players, drawings and text to select several at once, then move or delete them together.');
+  h+=hI('Pen','Draw on the field. A strip under the toolbar sets the color, the width and the style: Solid, Arrow, Block, Dotted, Motion (a squiggle that turns into a solid line) or Marker for freehand. <b>Dashed</b> works with any of them.');
+  h+=hI('Eraser','Tap a drawn line to remove it.');
+  h+=hI('Circle and Rectangle','Mark a zone or a spot on the field.');
+  h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate.');
+  h+=hI('Undo and Redo','The two arrows at the top left of the field.');
+  h+=hI('Delete Selected','Removes whatever is selected. <b>Clear All</b> next to it wipes every drawing, route and text box on the card.');
+  h+=hI('Coach View','Fills the screen with the card for teaching or film sessions. Step through cards with the arrows, switch view, and tap the last button to fit or fill the screen. Escape or the exit button leaves it.');
 
-  h+='<div style="'+hs+'">Managing Cards</div>';
-  h+='<div style="'+ps+'"><b>Sidebar</b> &mdash; All cards listed on the left. Click to switch, drag to reorder.</div>';
-  h+='<div style="'+ps+'"><b>Duplicate</b> &mdash; Click <b>&#x29C9;</b> to copy the current card.</div>';
-  h+='<div style="'+ps+'"><b>Mirror</b> &mdash; Flip toggle mirrors the entire formation.</div>';
-  h+='<div style="'+ps+'"><b>Multiple Weeks</b> &mdash; Use the week dropdown to switch weeks. Click <b>+</b> to add a new week.</div>';
+  h+=hSec('Library: files and plays');
+  h+=hI('Files','A file is a set of cards: a game week, a play type, a situation, however you sort. Tap <b>+</b> to add a file and <b>&#8635;</b> to sort them. Rename or delete the open file at the bottom of the panel.');
+  h+=hI('Plays','Every card in the open file. Tap one to open it, drag to reorder, <b>&#x2715;</b> to delete. The tag buttons filter the list.');
+  h+=hI('Dup and Flip','<b>Dup</b> copies the current card. <b>Flip</b> copies it and mirrors the copy.');
+  h+=hI('Select','Pick several cards at once, then Print, Share, Copy or Move them to another file as a batch.');
+  h+=hI('Bottom bar','The same cards as tabs. Drag a tab to reorder. The bar and the list stay where you scrolled them.');
 
-  h+='<div style="'+hs+'">Keyboard Shortcuts</div>';
-  h+='<div style="'+ts+'"><kbd style="background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc">Ctrl/Cmd + Z</kbd> &nbsp; Undo</div>';
-  h+='<div style="'+ts+'"><kbd style="background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc">Ctrl/Cmd + C</kbd> &nbsp; Copy selected card / line / text box</div>';
-  h+='<div style="'+ts+'"><kbd style="background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc">Ctrl/Cmd + V</kbd> &nbsp; Paste copied item</div>';
-  h+='<div style="'+ts+'"><kbd style="background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc">Delete / Backspace</kbd> &nbsp; Delete selected item</div>';
-  h+='<div style="'+ts+'"><kbd style="background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc">Escape</kbd> &nbsp; Exit draw mode / deselect</div>';
+  h+=hSec('Playbook');
+  h+=hP('<b>Playbook</b> in the top bar is your own call finder. Add every call once, then find any of them in three taps.');
+  h+=hI('Find a call','Pick a pressure type (Base, Sim, Blitz, Twist game), then a front, then a coverage. Flip the order to coverage first with the switch at the top. Search by name any time.');
+  h+=hI('Play card','Tap a call to see its drawing, front, coverage, pressure, who is coming and snaps. A call with several sheets shows them all in order.');
+  h+=hI('Import','Upload a call list as a CSV, then your playbook as a PDF. Each call with a slide number gets that page as its picture, and a call with several numbers gets every sheet. A blank template is in the Import window.');
+  h+=hI('Add call','Add or edit one call by hand, with one or more pictures.');
+  h+=hI('Share','Creates a view-only link for your staff. They need no account and cannot change anything. Turn the link off at any time.');
+  h+=hP('Only you can see your playbook unless you create a share link.');
 
-  h+='<div style="'+hs+'">Exporting &amp; Sharing</div>';
-  h+='<div style="'+ps+'"><b>PDF</b> &mdash; Opens a print view with a Save PDF button. Scout cards export in landscape (one per page, fills the full 8.5x11 sheet). Play Designer cards export in portrait with the notes section below the field.</div>';
-  h+='<div style="'+ps+'"><b>PNG</b> &mdash; Exports the current card as a high-res image.</div>';
-  h+='<div style="'+ps+'"><b>Grid</b> &mdash; Print multiple cards per page (2-up, 4-up, or 6-up).</div>';
-  h+='<div style="'+ps+'"><b>Share</b> &mdash; Creates a shareable link at juiceboxfootball.cc. Players can view scout cards, play designs, tap to enlarge, and access uploaded playbook PDFs.</div>';
+  h+=hSec('Tools menu');
+  h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
+  h+=hI('PNG','Saves the current card as an image.');
+  h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
+  h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
+  h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
+  h+=hI('Branding','Your team name, a link to your logo, and your team color. They show on the pages your players see.');
+  h+=hI('Practice Script','Turns the right panel into a script. Pick a period (Indy, Team, 7on7, Blitz Period, Red Zone, 2-Minute, Special Teams), add cards, drag them into order, then <b>Print Script</b>.');
 
-  h+='<div style="'+hs+'">Team, Playbook &amp; Reports</div>';
-  h+='<div style="'+ps+'"><b>Team</b> &mdash; Set your team name, logo URL, and primary color. Branding appears on shared player pages.</div>';
-  h+='<div style="'+ps+'"><b>Playbook</b> &mdash; Your call finder. Add every call once, then find it by pressure, front and coverage. Import a call list (CSV) and your playbook PDF, or add calls by hand. Only you can see it, unless you hit Share to create a view-only link for your staff. You can turn the link off at any time.</div>';
-  h+='<div style="'+ps+'"><b>PDF Library</b> &mdash; Upload PDF playbook files. These persist across weeks and are included in share links. Upload a glossary PDF for terminology reference.</div>';
-  h+='<div style="'+ps+'"><b>Reports</b> &mdash; Upload scouting report PDFs for each game week. These are week-specific and included when sharing.</div>';
+  h+=hSec('Sharing with players');
+  h+=hI('Share link','<b>Share</b> in the top bar creates one link for the open file. Players can open it on a phone with no account: scout cards, scouting reports, playbook PDFs and the glossary. They tap a card to enlarge it, and <b>Watch Film</b> opens the Hudl clip if the card has one.');
+  h+=hI('Update','Sharing the same file again updates the link you already sent. No need to send a new one.');
+  h+=hI('Teaching Card','Also under Share. Combines the card with a film still from your photos or a video clip into one graphic, with a caption and coaching notes. Save it as a PNG, share it, or turn it into a short video.');
 
-  h+='<div style="'+hs+'">Practice Scripts</div>';
-  h+='<div style="'+ps+'">Click <b>Script</b> in the sidebar to enter script mode. Drag cards into a practice order, assign periods (Indy, Team, 7on7, etc.), then export as a printable numbered list.</div>';
+  h+=hSec('Keyboard shortcuts');
+  h+=hK('Ctrl/Cmd + Z','Undo');
+  h+=hK('Ctrl/Cmd + Shift + Z','Redo (Ctrl/Cmd + Y also works)');
+  h+=hK('Ctrl/Cmd + C','Copy the selected line or text box, or the whole card if nothing is selected');
+  h+=hK('Ctrl/Cmd + V','Paste');
+  h+=hK('Delete / Backspace','Delete the selected item');
+  h+=hK('Escape','Leave a drawing tool, deselect, or exit Coach View');
 
   h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &mdash; juiceboxfootball.cc</div>';
   h+='</div></div>';
