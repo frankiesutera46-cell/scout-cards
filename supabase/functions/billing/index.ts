@@ -33,14 +33,40 @@ async function stripe(path: string, params: Record<string, string>) {
   return b;
 }
 
+// Seat prices, per coach. Volume tiers: every seat is billed at the tier the total falls in.
+const PLANS: Record<string, { interval: string; tiers: number[]; nickname: string }> = {
+  juicebox_yearly: { interval: "year", tiers: [15000, 13500, 12000, 10500], nickname: "Yearly per coach" },
+  juicebox_monthly: { interval: "month", tiers: [1500, 1350, 1200, 1050], nickname: "Monthly per coach" },
+};
+
+// Find the price by lookup key. If it is missing (first use in live mode), create the product and
+// price exactly as they exist in test mode, so test and live always match.
 async function priceFor(interval: string) {
   const key = interval === "month" ? "juicebox_monthly" : "juicebox_yearly";
-  const r = await fetch(STRIPE + "/prices?active=true&lookup_keys[]=" + key, {
+  const found = await stripeGet("/prices?active=true&lookup_keys[]=" + key);
+  if (found.data?.length) return found.data[0].id as string;
+  const pr = await fetch(STRIPE + "/products/juicebox_coach_seat", {
     headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": SV },
   });
-  const b = await r.json();
-  if (!r.ok || !b.data?.length) throw new Error("Price " + key + " not found in Stripe");
-  return b.data[0].id as string;
+  if (pr.status === 404) {
+    await stripe("/products", {
+      id: "juicebox_coach_seat",
+      name: "Juice Box Football - Coach seat",
+      description: "Full access to Juice Box Football for one coach",
+      statement_descriptor: "JUICEBOX FOOTBALL",
+    });
+  }
+  const plan = PLANS[key];
+  const t = plan.tiers;
+  const p = await stripe("/prices", {
+    product: "juicebox_coach_seat", currency: "usd", "recurring[interval]": plan.interval,
+    billing_scheme: "tiered", tiers_mode: "volume", lookup_key: key, nickname: plan.nickname, tax_behavior: "exclusive",
+    "tiers[0][up_to]": "1", "tiers[0][unit_amount]": String(t[0]),
+    "tiers[1][up_to]": "4", "tiers[1][unit_amount]": String(t[1]),
+    "tiers[2][up_to]": "9", "tiers[2][unit_amount]": String(t[2]),
+    "tiers[3][up_to]": "inf", "tiers[3][unit_amount]": String(t[3]),
+  });
+  return p.id as string;
 }
 
 async function stripeGet(path: string) {

@@ -78,11 +78,9 @@ function initAuth(){
   });
 
   // Landing page buttons — Demo
-  var demoButtons=['lpNavDemo','lpHeroDemo','lpCtaDemo','lpFootDemo'];
-  demoButtons.forEach(function(id){
-    var el=document.getElementById(id);
-    if(el)el.addEventListener('click',function(e){e.preventDefault();enterDemoMode()});
-  });
+  // The public demo is gone (the 7-day trial replaced it). juiceboxfootball.cc/?demo still opens
+  // the sample-card editor without an account, for screenshots and showing the app in person.
+  if(/[?&]demo\b/.test(location.search))setTimeout(function(){if(!currentUser)enterDemoMode()},0);
 
   // Landing page buttons — Sign Up
   var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
@@ -3240,7 +3238,7 @@ function render(){
 
   // Demo banner
   h+=jbBanner();
-  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Sign up to save your work! <button id="demoBannerSignUp">Sign Up Free</button></div>';}
+  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
   // Topbar
   h+='<div class="v2-top">';
   h+='<div class="v2-brand"><img src="juice-wordmark.png" alt="Juice"/></div>';
