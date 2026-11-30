@@ -330,7 +330,7 @@ function has(arr,v){return arr.indexOf(v)>=0}
 function shell(){
   root.innerHTML=
   '<div class="pbk-top">'+
-    '<div class="pbk-brand"><img src="juice-wordmark.png" alt="Juice Box"/><span>Playbook'+(S.view?' \u00b7 view only':'')+'</span></div>'+
+    '<div class="pbk-brand"><img src="jb-icon.svg" alt="Juice Box"/><span>Playbook'+(S.view?' \u00b7 view only':'')+'</span></div>'+
     '<div class="pbk-top-right">'+
       '<input class="pbk-search" id="pbkQ" type="search" placeholder="Search calls" aria-label="Search calls"/>'+
       (S.view?'':'<button class="pbk-btn" data-act="add">Add call</button>'+

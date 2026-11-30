@@ -12,21 +12,22 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Juice Box"/>
 <meta name="theme-color" content="#2d2d2d"/>
-<link rel="apple-touch-icon" href="juice-wordmark.png"/>
-<link rel="manifest" href='data:application/manifest+json;charset=utf-8,{"name":"Juice Box Football","short_name":"Juice","start_url":"/","display":"standalone","background_color":"%23fdfbf7","theme_color":"%232d2d2d","orientation":"any","icons":[{"src":"juice-wordmark.png","sizes":"1254x1254","type":"image/png"}]}'/>
-<link rel="icon" type="image/png" href="juice-wordmark.png"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="manifest" href='data:application/manifest+json;charset=utf-8,{"name":"Juice Box Football","short_name":"Juice Box","start_url":"/","display":"standalone","background_color":"%23161614","theme_color":"%23161614","orientation":"any","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}'/>
+<link rel="icon" type="image/svg+xml" href="jb-icon.svg"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
 <meta property="og:title" content="Juice Box Football"/>
 <meta name="description" content="Draw football scout cards on your iPad in minutes and keep your whole call menu in one playbook. Built by a high school defensive coordinator. No installs."/>
 <meta property="og:description" content="Draw scout cards on your iPad in minutes and keep your whole call menu in one playbook. No installs."/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://juiceboxfootball.cc"/>
-<meta property="og:image" content="https://juiceboxfootball.cc/juice-full.png"/>
-<meta property="og:image:width" content="1254"/>
-<meta property="og:image:height" content="1254"/>
+<meta property="og:image" content="https://juiceboxfootball.cc/og-image.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Juice Box Football"/>
 <meta name="twitter:description" content="Draw scout cards on your iPad in minutes and keep your whole call menu in one playbook. No installs."/>
-<meta name="twitter:image" content="https://juiceboxfootball.cc/juice-full.png"/>
+<meta name="twitter:image" content="https://juiceboxfootball.cc/og-image.png"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <link rel="stylesheet" href="styles.css"/>
@@ -40,7 +41,7 @@
 <!-- Nav -->
 <nav class="lp-nav"><div class="lp-nav-inner">
   <a class="lp-brand" href="#">
-    <img src="juice-wordmark.png" alt="Juice Box Football"/>
+    <span class="jb-lockup"><img src="jb-icon.svg" alt="Juice Box Football" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span>
   </a>
   <div class="lp-nav-links">
     <a href="#lp-features">Features</a>
@@ -232,7 +233,7 @@
 <!-- Footer -->
 <footer class="lp-footer"><div class="lp-footer-inner">
   <div class="lp-footer-brand">
-    <img src="juice-wordmark.png" alt="Juice Box Football"/>
+    <span class="jb-lockup"><img src="jb-icon.svg" alt="Juice Box Football" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span>
   </div>
   <div class="lp-footer-links">
     <a href="#lp-features">Features</a>
@@ -250,7 +251,7 @@
 <div id="auth-screen" class="hidden">
   <div class="auth-card">
     <button class="auth-close" id="authClose">&times;</button>
-    <div class="auth-logo"><img src="juice-wordmark-black.png" alt="Juice"/></div>
+    <div class="auth-logo"><span class="jb-lockup jb-lockup-light"><img src="jb-icon.svg" alt="" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span></div>
     <div class="auth-err" id="authErr"></div>
     <div class="auth-msg" id="authMsg"></div>
     <form id="authForm">
