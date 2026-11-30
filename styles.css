@@ -683,6 +683,26 @@ select:focus{
 .lp-hero-img{max-width:1040px !important;border:2.5px solid var(--pencil);border-radius:var(--wobbly-md,12px) !important;box-shadow:var(--shadow-hard) !important;background:#fff}
 .lp-hero-img img{width:100%;height:auto;display:block}
 @media(max-width:768px){.lp-hero-byline{margin:-24px auto 28px !important;font-size:12px !important}}
+/* Trust pill above the hero headline */
+.lp-hero-pill{display:inline-block;margin:0 auto 22px;padding:6px 14px;background:#fff;border:2px solid var(--pencil);border-radius:999px;
+  box-shadow:var(--shadow-hard-sm);font-family:var(--font-body),monospace;font-size:12px;font-weight:700;color:var(--pencil);letter-spacing:.01em}
+@media(max-width:768px){.lp-hero-pill{font-size:10.5px;padding:5px 11px;margin-bottom:16px}}
+/* FAQ */
+.lp-faq{background:var(--paper);padding:72px 24px;border-top:2.5px solid var(--pencil)}
+.lp-faq-inner{max-width:760px;margin:0 auto}
+.lp-faq h2{font-family:var(--font-display),monospace !important;color:var(--pencil) !important;font-size:clamp(28px,4vw,42px);text-align:center;margin-bottom:32px;letter-spacing:0}
+.lp-faq-list{display:flex;flex-direction:column;gap:12px}
+.lp-faq-item{background:#fff;border:2.5px solid var(--pencil);border-radius:var(--wobbly-md,12px);box-shadow:var(--shadow-hard-sm)}
+.lp-faq-item summary{list-style:none;cursor:pointer;padding:16px 48px 16px 18px;position:relative;font-family:var(--font-display),monospace;
+  font-weight:700;font-size:16px;color:var(--pencil);line-height:1.35}
+.lp-faq-item summary::-webkit-details-marker{display:none}
+.lp-faq-item summary::after{content:'+';position:absolute;right:16px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:2px solid var(--pencil);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;background:var(--accent);color:#fff}
+.lp-faq-item[open] summary::after{content:'\2212'}
+.lp-faq-item p{margin:0;padding:0 18px 18px;font-family:var(--font-body),monospace;font-size:14px;line-height:1.65;color:var(--pencil)}
+.lp-faq-item p a,.lp-faq-more a{color:var(--accent)}
+.lp-faq-more{text-align:center;margin-top:24px;font-family:var(--font-body),monospace;font-size:13px;color:var(--pencil)}
+@media(max-width:600px){.lp-faq{padding:52px 14px}.lp-faq-item summary{font-size:14px;padding:14px 44px 14px 14px}.lp-faq-item p{font-size:13px;padding:0 14px 14px}}
 /* Comparison table was wider than a phone screen — tighten it so it fits. */
 @media(max-width:600px){
   .lp-compare{padding-left:12px !important;padding-right:12px !important}
