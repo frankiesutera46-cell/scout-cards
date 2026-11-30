@@ -23,6 +23,7 @@ function showLanding(){
 }
 function hideLanding(){
   document.getElementById('landing-page').classList.add('hidden');
+  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 function showSignIn(){
   document.getElementById('auth-screen').classList.remove('hidden');
@@ -348,6 +349,7 @@ function openAccount(isPaywall){
 function showApp(){
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('landing-page').classList.add('hidden');
+  try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
 
 function getDemoData(){
