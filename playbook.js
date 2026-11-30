@@ -1,6 +1,9 @@
 /* Juice Box Football — Playbook tab.
-   A call finder each coach builds for their own team: pick a pressure type, then front -> coverage
-   (or coverage -> front), then open the play card. Calls are stored per user in Supabase
+   A call finder each coach builds for their own team. Two sides, each with its own call list:
+   Defense — pick a pressure type, then front -> coverage (or coverage -> front), then the play card.
+   Offense — pick a play type, then formation -> concept (or concept -> formation), then the play card.
+   Both sides store calls in the same shape: front/coverage/type/who hold formation/concept/
+   play type/personnel on the offense side, so the finder, import and sharing code is shared. Calls are stored per user in Supabase
    (table call_playbooks, one JSON document per coach) and card pictures in the private
    storage bucket playbook-cards under the coach's own folder. See supabase/playbook.sql.
    Talks to the main app only through window.JBF (set in app.js). */
@@ -8,13 +11,33 @@
 'use strict';
 
 var TABLE='call_playbooks', BUCKET='playbook-cards';
-var TYPE_ORDER=['Base','Sim','Blitz','Twist game'];
-var COLS=[['name',['call','name','play','call name']],['front',['front']],['coverage',['coverage','cov']],
-  ['type',['pressure','type','pressure type']],['who',['who','who is coming','blitzer','rusher','pressure detail']],
-  ['snaps',['snaps','snap','count']],['tag',['tag','status','group']],['page',['slide','page','pdf page']],
+var COMMON_COLS=[['snaps',['snaps','snap','count']],['tag',['tag','status','group']],['page',['slide','page','pdf page','slides','pages']],
   ['link',['link','url']],['notes',['notes','note']]];
+var SIDES={
+  def:{name:'Defense',noun:'calls',types:['Base','Sim','Blitz','Twist game'],defType:'Base',typeLabel:'Pressure',
+    K1:'Front',K2:'Coverage',no1:'No front',no2:'No coverage',who:'Who is coming',
+    ph:{name:'Load Favre 3',k1:'Base, Load, Ace…',k2:'C3 (two? C3 / QQH)',type:'Base, Sim, Blitz, Twist game',who:'LB, Nickel, Corner…',tag:'3rd down, Red zone…'},
+    cols:[['name',['call','name','play','call name']],['front',['front']],['coverage',['coverage','cov']],
+      ['type',['pressure','type','pressure type']],['who',['who','who is coming','blitzer','rusher','pressure detail']]].concat(COMMON_COLS),
+    head:['Call','Front','Coverage','Pressure','Who','Snaps','Tag','Slide','Link','Notes'],
+    empty:'Add every call once. Then find any of them in three clicks: pressure, front, coverage.',
+    template:[{name:'Base 4',front:'Base',coverage:'C4',type:'Base',who:'',snaps:0,tag:'',page:'2, 3',link:'',notes:'More than one sheet: list every slide number'},
+      {name:'Load Favre 3',front:'Load',coverage:'C3',type:'Sim',who:'Nickel',snaps:0,tag:'',page:14,link:'',notes:''},
+      {name:'Ace Brady Check',front:'Ace',coverage:'C3 / QQH',type:'Sim',who:'LB',snaps:0,tag:'',page:0,link:'',notes:'Two coverages: separate them with " / "'}]},
+  off:{name:'Offense',noun:'plays',types:['Run','Pass','RPO','Screen','Play action','Trick'],defType:'',typeLabel:'Play type',
+    K1:'Formation',K2:'Concept',no1:'No formation',no2:'No concept',who:'Personnel',
+    ph:{name:'Trips Rt Dagger',k1:'Trips Rt, Doubles, Trey…',k2:'Dagger (two? IZ / Bubble)',type:'Run, Pass, RPO, Screen…',who:'11, 12, 21…',tag:'3rd down, Red zone, 2-minute…'},
+    cols:[['name',['call','name','play call','call name','play']],['front',['formation','form','set']],['coverage',['concept','scheme','family','play concept']],
+      ['type',['play type','type','category','run/pass']],['who',['personnel','pers','grouping']]].concat(COMMON_COLS),
+    head:['Call','Formation','Concept','Play type','Personnel','Snaps','Tag','Slide','Link','Notes'],
+    empty:'Add every play once. Then find any of them in three clicks: play type, formation, concept.',
+    template:[{name:'Trips Rt Dagger',front:'Trips Rt',coverage:'Dagger',type:'Pass',who:'11',snaps:0,tag:'3rd down',page:'4, 5',link:'',notes:'More than one sheet: list every slide number'},
+      {name:'Deuce Lt Inside Zone',front:'Deuce Lt',coverage:'Inside Zone',type:'Run',who:'12',snaps:0,tag:'',page:7,link:'',notes:''},
+      {name:'Doubles Bubble Read',front:'Doubles',coverage:'IZ / Bubble',type:'RPO',who:'11',snaps:0,tag:'',page:0,link:'',notes:'Two concepts: separate them with " / "'}]}
+};
+function SD(){return SIDES[S.side]||SIDES.def}
 
-var S={calls:[],loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false};
+var S={calls:[],store:{def:[],off:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false};
 var SHARE_TABLE='shares',shareTimer=null;
 var root=null,saveTimer=null;
 
@@ -25,35 +48,53 @@ function toast(m){try{if(jb().toast)jb().toast(m)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function lsKey(){var u=user();return (u?u.id+'_':'')+'jbCallPlaybook'}
-function covs(c){var v=String(c.coverage||'').split(/\s+\/\s+/).map(function(x){return x.trim()}).filter(Boolean);return v.length?v:['No coverage']}
-function frontOf(c){return c.front||'No front'}
-function typeOf(c){return c.type||'Base'}
+function covs(c){var v=String(c.coverage||'').split(/\s+\/\s+/).map(function(x){return x.trim()}).filter(Boolean);return v.length?v:[SD().no2]}
+function frontOf(c){return c.front||SD().no1}
+function typeOf(c){return c.type||(S.side==='def'?'Base':'No play type')}
 
 /* ---------- storage ---------- */
 function nums(v){return String(v==null?'':v).split(/[^0-9]+/).map(function(x){return parseInt(x,10)}).filter(function(n){return n>0})}
 function used(path,except){return S.calls.some(function(x){return x!==except&&x.imgs.indexOf(path)>=0})}
 function allImgs(){var o=[];S.calls.forEach(function(c){c.imgs.forEach(function(p){if(o.indexOf(p)<0)o.push(p)})});return o}
+function allImgsBoth(){sync();var o=[];['def','off'].forEach(function(sd){S.store[sd].forEach(function(c){c.imgs.forEach(function(p){if(o.indexOf(p)<0)o.push(p)})})});return o}
+function sync(){S.store[S.side]=S.calls}
+// Saved data: {calls:[defense], ocalls:[offense], side, shareId}. Older saves only have calls (defense).
+function takeData(d){
+  d=d||{};
+  S.store={def:normalize(d.calls,'def'),off:normalize(d.ocalls,'off')};
+  S.side=d.side==='off'?'off':'def';
+  if(!S.store[S.side].length){var other=S.side==='def'?'off':'def';if(S.store[other].length)S.side=other}
+  S.calls=S.store[S.side];
+}
+function packData(){sync();return {calls:S.store.def,ocalls:S.store.off,side:S.side}}
+function setSide(sd){
+  if(sd===S.side||!SIDES[sd])return;
+  sync();S.side=sd;S.calls=S.store[sd];S.ty=S.a=S.b=null;S.mode='fc';
+  draw();
+  if(!S.view){save();signUrls().then(draw)}
+}
 // A call can have several sheets: pages = slide/PDF page numbers, imgs = one stored picture per sheet.
 // page and img mirror the first of each (and are what older saved data has).
-function normalize(list){
+function normalize(list,side){
+  var dt=(side||'def')==='def'?'Base':'';
   return (Array.isArray(list)?list:[]).filter(function(c){return c&&c.name}).map(function(c){
     var pages=Array.isArray(c.pages)&&c.pages.length?nums(c.pages.join(',')):nums(c.page);
     var imgs=Array.isArray(c.imgs)&&c.imgs.length?c.imgs.filter(Boolean):(c.img?[c.img]:[]);
-    return {id:c.id||newId(),name:String(c.name),front:c.front||'',coverage:c.coverage||'',type:c.type||'Base',who:c.who||'',
+    return {id:c.id||newId(),name:String(c.name),front:c.front||'',coverage:c.coverage||'',type:c.type||dt,who:c.who||'',
       snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||''};
   });
 }
 async function load(){
   var u=user(),key=u?u.id:null;
   if(S.loadedFor===key)return;
-  S.loadedFor=key;S.calls=[];S.urls={};S.shareId=null;
-  try{var r=localStorage.getItem(lsKey());if(r)S.calls=normalize(JSON.parse(r).calls)}catch(e){}
+  S.loadedFor=key;takeData(null);S.urls={};S.shareId=null;
+  try{var r=localStorage.getItem(lsKey());if(r)takeData(JSON.parse(r))}catch(e){}
   if(u&&sb()){
     S.busy='Loading your playbook…';draw();
     try{
       var res=await sb().from(TABLE).select('data').eq('user_id',u.id).maybeSingle();
       if(res.error){S.setup=/does not exist|schema cache|404/i.test(res.error.message||'')||res.error.code==='42P01'||res.error.code==='PGRST205'}
-      else if(res.data&&res.data.data){S.calls=normalize(res.data.data.calls);S.shareId=res.data.data.shareId||null}
+      else if(res.data&&res.data.data){takeData(res.data.data);S.shareId=res.data.data.shareId||null}
     }catch(e){}
     S.busy='';
     await signUrls();
@@ -62,20 +103,21 @@ async function load(){
 }
 function save(){
   if(S.view)return;
-  try{localStorage.setItem(lsKey(),JSON.stringify({calls:S.calls}))}catch(e){}
+  try{localStorage.setItem(lsKey(),JSON.stringify(packData()))}catch(e){}
   var u=user();if(!u||!sb())return;
   if(S.shareId){clearTimeout(shareTimer);shareTimer=setTimeout(function(){publishShare().catch(function(){})},2500)}
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async function(){
     try{
-      var res=await sb().from(TABLE).upsert({user_id:u.id,data:{calls:S.calls,shareId:S.shareId||null},updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      var d=packData();d.shareId=S.shareId||null;
+      var res=await sb().from(TABLE).upsert({user_id:u.id,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id'});
       if(res.error){console.warn('Playbook save failed:',res.error);toast('Playbook could not be saved to the cloud')}
     }catch(e){console.warn(e)}
   },600);
 }
 async function signUrls(){
   var u=user();if(!u||!sb())return;
-  var paths=allImgs().filter(function(p){return !S.urls[p]&&p.indexOf('mem:')!==0});
+  var paths=allImgsBoth().filter(function(p){return !S.urls[p]&&p.indexOf('mem:')!==0});
   for(var i=0;i<paths.length;i+=100){
     try{
       var res=await sb().storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),60*60*6);
@@ -120,15 +162,16 @@ function shrink(file,maxW){ // image file -> jpeg blob no wider than maxW
 function shareUrl(){return location.origin+'/?playbook='+S.shareId}
 async function publishShare(){ // writes a read-only snapshot anyone with the link can open
   var u=user();if(!u||!sb())throw new Error('Sign in to share your playbook.');
-  var urls={},paths=allImgs().filter(function(p){return p.indexOf('mem:')!==0});
+  var urls={},paths=allImgsBoth().filter(function(p){return p.indexOf('mem:')!==0});
   for(var i=0;i<paths.length;i+=100){
     var r=await sb().storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),60*60*24*365);
     if(r.error)throw r.error;
     (r.data||[]).forEach(function(d){if(d&&d.signedUrl)urls[d.path]=d.signedUrl});
   }
-  var payload={kind:'playbook',updated:new Date().toISOString(),calls:S.calls.map(function(c){
+  var snap=function(list){return list.map(function(c){
     return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,who:c.who,snaps:c.snaps,tag:c.tag,notes:c.notes,link:c.link,u:urls[c.img]||'',us:c.imgs.map(function(p){return urls[p]}).filter(Boolean)};
   })};
+  var payload={kind:'playbook',updated:new Date().toISOString(),side:S.side,calls:snap(S.store.def),ocalls:snap(S.store.off)};
   var res=null;
   if(S.shareId)res=await sb().from(SHARE_TABLE).update({game_name:'Playbook',data:payload}).eq('id',S.shareId).select('id').single();
   if(!S.shareId||res.error)res=await sb().from(SHARE_TABLE).insert({user_id:u.id,game_name:'Playbook',data:payload}).select('id').single();
@@ -152,10 +195,12 @@ async function loadShared(id){
     if(res.error||!d||d.kind!=='playbook')bad='This playbook link was not found.';
     else if(d.off)bad='This playbook link has been turned off. Ask the coach who sent it for a new one.';
     else{
-      S.calls=normalize(d.calls);
-      (d.calls||[]).filter(function(c){return c&&c.name}).forEach(function(c,i){
-        var us=Array.isArray(c.us)&&c.us.length?c.us:(c.u?[c.u]:[]),t=S.calls[i];if(!t||!us.length)return;
-        t.imgs=us.map(function(u,j){var k='v:'+i+':'+j;S.mem[k]=u;return k});t.img=t.imgs[0];
+      takeData(d);
+      [['def',d.calls],['off',d.ocalls]].forEach(function(pair){
+        (pair[1]||[]).filter(function(c){return c&&c.name}).forEach(function(c,i){
+          var us=Array.isArray(c.us)&&c.us.length?c.us:(c.u?[c.u]:[]),t=S.store[pair[0]][i];if(!t||!us.length)return;
+          t.imgs=us.map(function(u,j){var k='v:'+pair[0]+':'+i+':'+j;S.mem[k]=u;return k});t.img=t.imgs[0];
+        });
       });
     }
   }catch(e){bad='This playbook could not be loaded. Check your connection and try again.'}
@@ -209,17 +254,17 @@ function parseCSV(text){
 function callsFromCSV(text){
   var rows=parseCSV(text);if(rows.length<2)throw new Error('That file has no calls in it.');
   var head=rows[0].map(function(h){return String(h).trim().toLowerCase()}),map={};
-  COLS.forEach(function(c){for(var i=0;i<head.length;i++){if(c[1].indexOf(head[i])>=0){map[c[0]]=i;break}}});
+  SD().cols.forEach(function(c){for(var i=0;i<head.length;i++){if(map[c[0]]==null&&c[1].indexOf(head[i])>=0&&Object.keys(map).every(function(k){return map[k]!==i})){map[c[0]]=i;break}}});
   if(map.name==null)throw new Error('The file needs a column named "Call".');
   return normalize(rows.slice(1).map(function(r){
     var o={};Object.keys(map).forEach(function(k){o[k]=String(r[map[k]]==null?'':r[map[k]]).trim()});
     if(/^=?hyperlink/i.test(o.link||''))o.link='';
     return o;
-  }));
+  }),S.side);
 }
 function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function toCSV(list){
-  var out=[['Call','Front','Coverage','Pressure','Who','Snaps','Tag','Slide','Link','Notes']];
+  var out=[SD().head.slice()];
   list.forEach(function(c){out.push([c.name,c.front,c.coverage,c.type,c.who,c.snaps||'',c.tag,c.pages&&c.pages.length?c.pages.join(', '):(c.page||''),c.link,c.notes])});
   return out.map(function(r){return r.map(csvCell).join(',')}).join('\n');
 }
@@ -227,10 +272,6 @@ function download(name,text){
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},100);
 }
-var TEMPLATE=[{name:'Base 4',front:'Base',coverage:'C4',type:'Base',who:'',snaps:0,tag:'',page:'2, 3',link:'',notes:'More than one sheet: list every slide number'},
-  {name:'Load Favre 3',front:'Load',coverage:'C3',type:'Sim',who:'Nickel',snaps:0,tag:'',page:14,link:'',notes:''},
-  {name:'Ace Brady Check',front:'Ace',coverage:'C3 / QQH',type:'Sim',who:'LB',snaps:0,tag:'',page:0,link:'',notes:'Two coverages: separate them with " / "'}];
-
 /* ---------- PDF pictures ---------- */
 async function picturesFromPDF(file,onStep){
   if(!window.pdfjsLib)throw new Error('The PDF reader did not load. Check your connection and try again.');
@@ -277,7 +318,8 @@ function chipRow(act,list,sel,total){
   list.forEach(function(e){h+='<button class="pbk-chip'+(sel===e[0]?' on':'')+'" data-act="'+act+'" data-v="'+esc(e[0])+'">'+esc(e[0])+' <span>'+e[1]+'</span></button>'});
   return h;
 }
-function typeClass(t){t=String(t).toLowerCase();return t==='base'?'base':t==='sim'?'sim':t==='blitz'?'blitz':/twist/.test(t)?'twist':'other'}
+function typeClass(t){t=String(t).toLowerCase();return t==='base'?'base':t==='sim'?'sim':t==='blitz'?'blitz':/twist/.test(t)?'twist':
+  t==='run'?'run':t==='pass'?'pass':t==='rpo'?'rpo':/screen/.test(t)?'screen':/play.?action|^pa$/.test(t)?'pa':/trick|gadget/.test(t)?'trick':'other'}
 function has(arr,v){return arr.indexOf(v)>=0}
 
 function shell(){
@@ -305,9 +347,12 @@ function draw(){
   }
   else if(S.setup)h+='<div class="pbk-note">Playbook storage is not set up on this site yet, so changes stay on this device. Run supabase/playbook.sql once in Supabase to turn on cloud saving.</div>';
   else if(!user())h+='<div class="pbk-note">You are in demo mode. Sign up to save your playbook and its pictures.</div>';
+  var sd=SD(),both=S.store.def.length&&S.store.off.length;
+  var sideSeg=(!S.view||both)?'<div class="pbk-seg pbk-side" role="group" aria-label="Side of the ball">'+
+    ['def','off'].map(function(k){return '<button class="'+(S.side===k?'on':'')+'" data-act="side" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+'</div>':'';
   if(!S.calls.length){
-    main.innerHTML=h+'<div class="pbk-empty"><h2>Build your playbook</h2>'+
-      '<p>Add every call once. Then find any of them in three clicks: pressure, front, coverage.</p>'+
+    main.innerHTML=h+(sideSeg?'<div class="pbk-bar">'+sideSeg+'</div>':'')+'<div class="pbk-empty"><h2>Build your '+sd.name.toLowerCase()+' playbook</h2>'+
+      '<p>'+sd.empty+'</p>'+
       '<div class="pbk-empty-btns"><button class="pbk-btn pbk-primary" data-act="import">Import a call list</button>'+
       '<button class="pbk-btn" data-act="add">Add a call by hand</button></div></div>';
     return;
@@ -319,23 +364,23 @@ function draw(){
   var p1=S.a===null?p:p.filter(function(c){return has(k1(c),S.a)});
   if(S.b!==null&&!p1.some(function(c){return has(k2(c),S.b)}))S.b=null;
   var p2=S.b===null?p1:p1.filter(function(c){return has(k2(c),S.b)});
-  var w1=S.mode==='fc'?'front':'coverage',w2=S.mode==='fc'?'coverage':'front';
-  h+='<div class="pbk-bar"><div class="pbk-seg" role="group" aria-label="Sort order">'+
-     '<button class="'+(S.mode==='fc'?'on':'')+'" data-act="mode" data-v="fc">Front, then coverage</button>'+
-     '<button class="'+(S.mode==='cf'?'on':'')+'" data-act="mode" data-v="cf">Coverage, then front</button></div>'+
-     '<span class="pbk-count">'+S.calls.length+' calls</span></div>';
-  h+='<section class="pbk-step"><h3>Pressure</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,TYPE_ORDER),S.ty,z.length)+'</div></section>';
+  var w1=(S.mode==='fc'?sd.K1:sd.K2).toLowerCase(),w2=(S.mode==='fc'?sd.K2:sd.K1).toLowerCase();
+  h+='<div class="pbk-bar">'+sideSeg+'<div class="pbk-seg" role="group" aria-label="Sort order">'+
+     '<button class="'+(S.mode==='fc'?'on':'')+'" data-act="mode" data-v="fc">'+sd.K1+', then '+sd.K2.toLowerCase()+'</button>'+
+     '<button class="'+(S.mode==='cf'?'on':'')+'" data-act="mode" data-v="cf">'+sd.K2+', then '+sd.K1.toLowerCase()+'</button></div>'+
+     '<span class="pbk-count">'+S.calls.length+' '+sd.noun+'</span></div>';
+  h+='<section class="pbk-step"><h3>'+sd.typeLabel+'</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,sd.types),S.ty,z.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>1 · Pick a '+w1+'</h3><div class="pbk-chips">'+chipRow('a',tally(p,k1),S.a,p.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>2 · Pick a '+w2+(S.a?' in <b>'+esc(S.a)+'</b>':'')+'</h3><div class="pbk-chips">'+chipRow('b',tally(p1,k2),S.b,p1.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>3 · Play cards ('+p2.length+')</h3><div class="pbk-cards">';
-  if(!p2.length)h+='<div class="pbk-none">No calls match. Clear the search to see them all.</div>';
+  if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
   p2.slice().sort(function(x,y){return y.snaps-x.snaps||x.name.localeCompare(y.name)}).forEach(function(c){
     var src=imgSrc(c);
     h+='<button class="pbk-card" data-act="open" data-v="'+esc(c.id)+'">'+
       (src?'<img loading="lazy" alt="" src="'+esc(src)+'"/>':'<div class="pbk-noimg">'+(S.view?'No picture':'No picture yet')+'</div>')+
       '<div class="pbk-card-b"><div class="pbk-card-n">'+esc(c.name)+'</div>'+
       '<div class="pbk-meta"><b>'+esc(frontOf(c))+'</b><span>'+esc(covs(c).join(' / '))+'</span>'+(c.snaps?'<span>'+c.snaps+(c.snaps===1?' snap':' snaps')+'</span>':'')+(c.imgs.length>1?'<span>'+c.imgs.length+' sheets</span>':'')+'</div>'+
-      (c.who?'<div class="pbk-meta"><span>'+esc(c.who)+'</span></div>':'')+
+      (c.who?'<div class="pbk-meta"><span>'+esc(S.side==='off'&&/^\d{2}$/.test(c.who)?c.who+' personnel':c.who)+'</span></div>':'')+
       '<div class="pbk-pills"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span>'+(c.tag?'<span class="pbk-tag">'+esc(c.tag)+'</span>':'')+'</div>'+
       '</div></button>';
   });
@@ -350,7 +395,7 @@ function find(id){for(var i=0;i<S.calls.length;i++)if(S.calls[i].id===id)return 
 
 function openCard(id){
   var c=find(id);if(!c)return;var src=imgSrc(c);
-  var rows=[['Front',frontOf(c)],['Coverage',covs(c).join(' / ')],['Pressure',typeOf(c)],['Who is coming',c.who||'—'],['Snaps',c.snaps||0]];
+  var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'—'],['Snaps',c.snaps||0]];
   if(c.tag)rows.push(['Tag',c.tag]);
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
     (src?imgSrcs(c).map(function(u,i,a){return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
@@ -362,22 +407,22 @@ function opts(id,vals){return '<datalist id="'+id+'">'+vals.map(function(v){retu
 function uniq(fn){var o={};S.calls.forEach(function(c){[].concat(fn(c)).forEach(function(v){if(v)o[v]=1})});return Object.keys(o).sort()}
 function field(label,id,val,extra){return '<label class="pbk-f"><span>'+label+'</span><input id="'+id+'" value="'+esc(val)+'" '+(extra||'')+'/></label>'}
 function openForm(id){
-  var c=id?find(id):null,v=c||{name:'',front:S.mode==='fc'&&S.a?S.a:'',coverage:'',type:S.ty||'Base',who:'',snaps:'',tag:'',page:'',link:'',notes:''};
+  var sd=SD(),c=id?find(id):null,v=c||{name:'',front:S.mode==='fc'&&S.a?S.a:'',coverage:S.mode==='cf'&&S.a?S.a:'',type:S.ty||sd.defType,who:'',snaps:'',tag:'',page:'',link:'',notes:''};
   modal('<div class="pbk-dh"><h2>'+(c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
     '<form class="pbk-form" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+
-    field('Call name','pfName',v.name,'required placeholder="Load Favre 3"')+
-    '<div class="pbk-f2">'+field('Front','pfFront',v.front,'list="pdlF" placeholder="Base, Load, Ace…"')+
-      field('Coverage','pfCov',v.coverage,'list="pdlC" placeholder="C3 (two? C3 / QQH)"')+'</div>'+
-    '<div class="pbk-f2">'+field('Pressure','pfType',v.type,'list="pdlT" placeholder="Base, Sim, Blitz, Twist game"')+
-      field('Who is coming','pfWho',v.who,'list="pdlW" placeholder="LB, Nickel, Corner…"')+'</div>'+
+    field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
+    '<div class="pbk-f2">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(sd.ph.k1)+'"')+
+      field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(sd.ph.k2)+'"')+'</div>'+
+    '<div class="pbk-f2">'+field(sd.typeLabel,'pfType',v.type,'list="pdlT" placeholder="'+esc(sd.ph.type)+'"')+
+      field(sd.who,'pfWho',v.who,'list="pdlW" placeholder="'+esc(sd.ph.who)+'"')+'</div>'+
     '<div class="pbk-f2">'+field('Snaps called','pfSnaps',v.snaps||'','type="number" min="0" inputmode="numeric"')+
-      field('Tag (optional)','pfTag',v.tag,'list="pdlG" placeholder="3rd down, Red zone…"')+'</div>'+
+      field('Tag (optional)','pfTag',v.tag,'list="pdlG" placeholder="'+esc(sd.ph.tag)+'"')+'</div>'+
     '<div class="pbk-f2">'+field('Slides or PDF pages (optional)','pfPage',(v.pages&&v.pages.length?v.pages.join(', '):''),'placeholder="2, 3, 9"')+
       field('Link (optional)','pfLink',v.link,'type="url" placeholder="https://"')+'</div>'+
     '<label class="pbk-f"><span>Notes (optional)</span><textarea id="pfNotes" rows="2">'+esc(v.notes)+'</textarea></label>'+
     '<label class="pbk-f"><span>Pictures of the play'+(c&&c.img?' (leave empty to keep the current '+c.imgs.length+'; choosing new ones replaces them)':' (pick more than one for several sheets)')+'</span><input id="pfImg" type="file" accept="image/*" multiple/></label>'+
-    opts('pdlF',uniq(function(x){return x.front}))+opts('pdlC',uniq(function(x){return covs(x).filter(function(k){return k!=='No coverage'})}))+
-    opts('pdlT',TYPE_ORDER.concat(uniq(typeOf).filter(function(t){return TYPE_ORDER.indexOf(t)<0})))+opts('pdlW',uniq(function(x){return x.who}))+opts('pdlG',uniq(function(x){return x.tag}))+
+    opts('pdlF',uniq(function(x){return x.front}))+opts('pdlC',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}))+
+    opts('pdlT',sd.types.concat(uniq(function(x){return x.type}).filter(function(t){return sd.types.indexOf(t)<0})))+opts('pdlW',uniq(function(x){return x.who}))+opts('pdlG',uniq(function(x){return x.tag}))+
     '<div class="pbk-form-btns">'+(c?'<button type="button" class="pbk-btn pbk-danger" data-act="del" data-v="'+esc(c.id)+'">Delete call</button>':'<span></span>')+
     '<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></div><div class="pbk-msg" id="pfMsg"></div></form>');
   var f=root.querySelector('#pbkForm');
@@ -390,7 +435,7 @@ async function saveForm(f){
   var name=val('pfName');if(!name){msg.textContent='Give the call a name.';return}
   btn.disabled=true;msg.textContent='Saving…';
   var o=c||{id:newId(),img:'',imgs:[]};
-  o.name=name;o.front=val('pfFront');o.coverage=val('pfCov');o.type=val('pfType')||'Base';o.who=val('pfWho');
+  o.name=name;o.front=val('pfFront');o.coverage=val('pfCov');o.type=val('pfType')||SD().defType;o.who=val('pfWho');
   o.snaps=parseInt(val('pfSnaps'),10)||0;o.tag=val('pfTag');o.pages=nums(val('pfPage'));o.page=o.pages[0]||0;o.link=val('pfLink');o.notes=val('pfNotes');
   var files=[].slice.call(root.querySelector('#pfImg').files||[]);
   try{
@@ -402,7 +447,7 @@ async function saveForm(f){
     }
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
   if(!c)S.calls.push(o);
-  save();closeModal();draw();toast(c?'Call updated':'Call added');
+  save();closeModal();draw();toast(c?'Call updated':(S.side==='off'?'Play added':'Call added'));
 }
 function delCall(id,btn){
   if(btn.getAttribute('data-sure')!=='1'){btn.setAttribute('data-sure','1');btn.textContent='Tap again to delete';return}
@@ -413,11 +458,13 @@ function delCall(id,btn){
 }
 function openImport(){
   var n=S.calls.length,withPage=S.calls.filter(function(c){return c.pages.length>0}).length;
-  modal('<div class="pbk-dh"><h2>Import</h2><button class="pbk-btn" data-act="mclose">Close</button></div><div class="pbk-form">'+
-    '<h3>1 · Call list</h3><p>Upload a CSV with one call per row. Columns: Call, Front, Coverage, Pressure, Who, Snaps, Tag, Slide, Link, Notes. Only Call is required. In Excel or Google Sheets, use File, Download, CSV.</p>'+
+  var sd=SD();
+  modal('<div class="pbk-dh"><h2>Import '+sd.name.toLowerCase()+'</h2><button class="pbk-btn" data-act="mclose">Close</button></div><div class="pbk-form">'+
+    '<p class="pbk-side-note">This imports into your <b>'+sd.name.toLowerCase()+'</b> playbook. Switch sides at the top of the Playbook to import the other one.</p>'+
+    '<h3>1 · Call list</h3><p>Upload a CSV with one '+(S.side==='off'?'play':'call')+' per row. Columns: '+sd.head.join(', ')+'. Only Call is required. In Excel or Google Sheets, use File, Download, CSV.</p>'+
     '<div class="pbk-row"><button class="pbk-btn" data-act="tpl">Download a blank template</button>'+(n?'<button class="pbk-btn" data-act="export">Download my calls</button>':'')+'</div>'+
-    (n?'<div class="pbk-radio"><label><input type="radio" name="pbkHow" id="pbkHowAdd" value="add" checked/> Add to my '+n+' calls (same name and front gets updated)</label>'+
-       '<label><input type="radio" name="pbkHow" id="pbkHowRep" value="replace"/> Replace all '+n+' calls</label></div>':'')+
+    (n?'<div class="pbk-radio"><label><input type="radio" name="pbkHow" id="pbkHowAdd" value="add" checked/> Add to my '+n+' '+sd.noun+' (same name and '+sd.K1.toLowerCase()+' gets updated)</label>'+
+       '<label><input type="radio" name="pbkHow" id="pbkHowRep" value="replace"/> Replace all '+n+' '+sd.noun+'</label></div>':'')+
     '<label class="pbk-f"><span>Call list file (.csv)</span><input id="pbkCsv" type="file" accept=".csv,text/csv"/></label>'+
     '<h3>2 · Pictures from your playbook PDF</h3><p>Upload the playbook as a PDF. Each call that has a Slide number gets that page as its picture. A call with several numbers (2, 3, 9) gets every one of those sheets.'+(n?' '+withPage+' of your '+n+' calls have a Slide number.':'')+'</p>'+
     '<label class="pbk-f"><span>Playbook file (.pdf)</span><input id="pbkPdf" type="file" accept="application/pdf,.pdf"/></label>'+
@@ -458,6 +505,7 @@ function onClick(e){
   if(act==='close')return api.close();
   if(act==='mclose')return closeModal();
   if(act==='mode'){S.mode=v;S.a=S.b=null;return draw()}
+  if(act==='side')return setSide(v);
   if(act==='ty'){S.ty=v||null;return draw()}
   if(act==='a'){S.a=v||null;S.b=null;return draw()}
   if(act==='b'){S.b=v||null;return draw()}
@@ -471,8 +519,8 @@ function onClick(e){
   if(act==='add')return openForm(null);
   if(act==='del')return delCall(v,t);
   if(act==='import')return openImport();
-  if(act==='tpl')return download('juice-box-playbook-template.csv',toCSV(TEMPLATE));
-  if(act==='export')return download('my-playbook-calls.csv',toCSV(S.calls));
+  if(act==='tpl')return download('juice-box-'+(S.side==='off'?'offense':'defense')+'-playbook-template.csv',toCSV(normalize(SD().template,S.side)));
+  if(act==='export')return download('my-'+(S.side==='off'?'offense':'defense')+'-playbook.csv',toCSV(S.calls));
 }
 var api={
   open:function(){

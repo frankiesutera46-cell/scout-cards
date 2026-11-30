@@ -54,6 +54,7 @@
 .pbk-meta b{color:var(--c-ink);font-weight:600}
 .pbk-pills{display:flex;flex-wrap:wrap;gap:6px}
 .pbk-ty{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;border-radius:4px;padding:2px 7px}
+.pbk-ty-run{background:#15803d} .pbk-ty-pass{background:#2563eb} .pbk-ty-rpo{background:#7c3aed} .pbk-ty-screen{background:#c2410c} .pbk-ty-pa{background:#0f766e} .pbk-ty-trick{background:#be185d}
 .pbk-ty-base{background:var(--t-base)} .pbk-ty-sim{background:var(--t-sim)} .pbk-ty-blitz{background:var(--t-blitz)} .pbk-ty-twist{background:var(--t-twist)} .pbk-ty-other{background:var(--t-other)}
 .pbk-tag{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c-ink-dim);border:1px solid var(--c-line-strong);border-radius:99px;padding:1px 8px}
 .pbk-none{color:var(--c-ink-dim);padding:6px 0}
@@ -89,3 +90,8 @@
 .pbk-radio label{display:flex;gap:8px;align-items:center;cursor:pointer}
 .pbk-msg{min-height:18px;color:var(--c-accent-ink);font-size:11px}
 @media (max-width:560px){.pbk-search{width:100%;max-width:none;order:9}.pbk-top-right{width:100%}}
+
+/* Defense / Offense switch */
+.pbk-side button{min-width:84px}
+.pbk-bar .pbk-side + .pbk-seg{margin-right:auto}
+.pbk-side-note{background:var(--c-accent-soft);color:var(--c-accent-ink);border-radius:8px;padding:8px 10px}
