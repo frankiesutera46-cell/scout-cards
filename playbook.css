@@ -111,3 +111,13 @@
 .pbk-picks button{font:inherit;font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--c-line,rgba(255,255,255,.18));background:transparent;color:var(--c-ink);cursor:pointer}
 .pbk-picks button:hover{border-color:var(--c-accent)}
 .pbk-picks button.on{background:var(--c-accent);border-color:var(--c-accent);color:#fff}
+/* Select & export */
+.pbk-selbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--c-accent-soft);border:1px solid var(--c-accent)}
+.pbk-selbar b{color:var(--c-accent-ink);margin-right:4px}
+.pbk-selgap{flex:1}
+.pbk-selmsg{font-size:11px;color:var(--c-accent-ink)}
+.pbk-selbar .pbk-btn:disabled{opacity:.5;cursor:wait}
+.pbk-card.pbk-selectable{position:relative}
+.pbk-check{position:absolute;top:8px;left:8px;z-index:1;width:24px;height:24px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pbk-card.pbk-on{outline:3px solid var(--c-accent);outline-offset:-1px}
+.pbk-card.pbk-on .pbk-check{background:var(--c-accent);border-color:var(--c-accent)}
