@@ -7310,7 +7310,7 @@ function psLoadLogo(){
 var psJuicePromise=null;
 function psJuiceLogo(){
   if(!psJuicePromise)psJuicePromise=new Promise(function(ok){
-    var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src='jb-icon-256.png';
+    var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src='jb-icon-white-256.png';
   });
   return psJuicePromise;
 }
@@ -7459,7 +7459,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   ctx.fillStyle=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626';ctx.fillRect(0,0,PS_W,PS_BAR);
   var lh=PS_BAR-22,lw=0,lx;
   if(logo){lw=Math.min(220,logo.width*lh/Math.max(1,logo.height));lx=PS_W-24-lw;ctx.drawImage(logo,lx,(PS_BAR-lh)/2,lw,lh)}
-  else if(juice){var ih=PS_BAR-30;ctx.font=psFont(28,true);var tw=ctx.measureText('Juice Box').width;lw=ih+12+tw;lx=PS_W-26-lw;ctx.drawImage(juice,lx,(PS_BAR-ih)/2,ih,ih);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Juice Box',lx+ih+12,PS_BAR/2+1)}
+  else if(juice){var ih=PS_BAR-16;lw=ih*.5/.84;lx=PS_W-26-lw;ctx.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,lx,(PS_BAR-ih)/2,lw,ih)}
   if(sh.title&&sh.title.trim()){
     var room=PS_W-40-(lw?lw+48:24),ts=40;ctx.font=psFont(ts,true);
     while(ctx.measureText(sh.title).width>room&&ts>20){ts--;ctx.font=psFont(ts,true)}
