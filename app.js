@@ -2858,7 +2858,6 @@ function buildSetupPanelHtml(card){
   }
   h+='</div>';
   h+='<div class="sp-row"><textarea class="sp-input" id="nI" placeholder="Tendency notes...">'+esc(card.notes)+'</textarea></div>';
-  h+='<div class="sp-row"><input class="sp-input" type="url" id="hudlI" placeholder="Hudl clip URL..." value="'+esc(card.hudlUrl||'')+'"/></div>';
   h+='</div>';
   h+='</aside>';
   return h;
@@ -3102,13 +3101,9 @@ function render(){
   h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
   h+='<div class="v2-menu-row"><span>Grid</span><button class="v2-menu-chip" data-grid-export="2">2-up</button><button class="v2-menu-chip" data-grid-export="4">4-up</button><button class="v2-menu-chip" data-grid-export="6">6-up</button></div>';
   h+='<div class="v2-menu-div"></div>';
-  h+='<button class="v2-menu-item" id="btnReports">Reports'+(getScoutReports().length?' ('+getScoutReports().length+')':'')+'</button>';
-  h+='<button class="v2-menu-item" id="btnPlaybooks">PDF Library'+(userPlaybooks.length?' ('+userPlaybooks.length+')':'')+'</button>';
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
-  h+='<button class="v2-menu-item'+(scriptMode?' on':'')+'" id="btnScript">Practice Script'+(scriptMode?' &#10003;':'')+'</button>';
   h+='</div></div>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
-  h+='<button class="v2-iconbtn v2-primary" id="btnShare"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4.4"/><path d="M8.6 13.3l6.8 4.4"/></svg>Share</button>';
   h+='</div></div>';
 
   // Team Branding Modal
@@ -3255,7 +3250,7 @@ function render(){
   h+=hI('Reset','Puts every player back where the formation starts them.');
   h+=hI('Header','Shows or hides the title band on the card.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
-  h+=hI('Details','Play name, down &amp; distance, tags, tendency notes and a Hudl clip link. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
+  h+=hI('Details','Play name, down &amp; distance, tags and tendency notes. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
 
   h+=hSec('Your own formations and fronts');
   h+=hI('Save','Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It captures the positions and labels.');
@@ -3302,15 +3297,7 @@ function render(){
   h+=hI('PNG','Saves the current card as an image.');
   h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
-  h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
-  h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
-  h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on the pages your players see and on Play sheets. Only an uploaded logo can be printed on a Play sheet.');
-  h+=hI('Practice Script','Turns the right panel into a script. Pick a period (Indy, Team, 7on7, Blitz Period, Red Zone, 2-Minute, Special Teams), add cards, drag them into order, then <b>Print Script</b>.');
-
-  h+=hSec('Sharing with players');
-  h+=hI('Share link','<b>Share</b> in the top bar creates one link for the open file. Players can open it on a phone with no account: scout cards, scouting reports, playbook PDFs and the glossary. They tap a card to enlarge it, and <b>Watch Film</b> opens the Hudl clip if the card has one.');
-  h+=hI('Update','Sharing the same file again updates the link you already sent. No need to send a new one.');
-  h+=hI('Teaching Card','Also under Share. Combines the card with a film still from your photos or a video clip into one graphic, with a caption and coaching notes. Save it as a PNG, share it, or turn it into a short video.');
+  h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on your Play sheets. Only an uploaded logo can be printed on a Play sheet.');
 
   h+=hSec('Keyboard shortcuts');
   h+=hK('Ctrl/Cmd + Z','Undo');
@@ -5162,8 +5149,8 @@ function bind(){
   // PDF Library modal (was "Playbooks")
   var btnPlaybooks=document.getElementById('btnPlaybooks');
   var playbooksModal=document.getElementById('playbooksModal');
-  if(btnPlaybooks&&playbooksModal){
-    btnPlaybooks.addEventListener('click',function(){playbooksModal.style.display='flex'});
+  if(playbooksModal){ // (the PDF Library button is gone; this block also wires the rest of the top bar)
+    if(btnPlaybooks)btnPlaybooks.addEventListener('click',function(){playbooksModal.style.display='flex'});
 
   // Perspective toggle
   var btnVD=document.getElementById('btnViewDef');
@@ -5295,8 +5282,8 @@ function bind(){
   // Scouting Reports modal
   var btnReports=document.getElementById('btnReports');
   var reportsModal=document.getElementById('reportsModal');
-  if(btnReports&&reportsModal){
-    btnReports.addEventListener('click',function(){reportsModal.style.display='flex'});
+  if(reportsModal){
+    if(btnReports)btnReports.addEventListener('click',function(){reportsModal.style.display='flex'});
     document.getElementById('reportsClose').addEventListener('click',function(){reportsModal.style.display='none'});
     reportsModal.addEventListener('click',function(e){if(e.target===reportsModal)reportsModal.style.display='none'});
     // Upload
