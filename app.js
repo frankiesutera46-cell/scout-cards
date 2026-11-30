@@ -3293,7 +3293,7 @@ function render(){
   if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
   // Topbar
   h+='<div class="v2-top">';
-  h+='<div class="v2-brand"><img src="juice-wordmark.png" alt="Juice"/></div>';
+  h+='<div class="v2-brand"><img src="jb-icon.svg" alt="Juice Box" width="28" height="28"/></div>';
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
   if(demoMode){h+='<span class="v2-user" style="color:#C6A355">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}

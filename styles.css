@@ -2310,3 +2310,19 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 /* The app never shows underneath the home page */
 #landing-page:not(.hidden) ~ #app{display:none!important}
 #landing-page .lp-hero-img video{display:block;width:100%;height:auto;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+/* Brand lockup: Juice Box icon + name */
+.jb-lockup{display:inline-flex;align-items:center;gap:11px;text-decoration:none;line-height:1}
+.jb-lockup img{width:40px;height:40px;display:block;flex-shrink:0}
+.jb-lockup-t{display:flex;flex-direction:column;gap:4px}
+.jb-lockup-t b{font:800 24px/1 'Inter Tight',system-ui,sans-serif;letter-spacing:-.03em;color:#f2f1ed;white-space:nowrap}
+.jb-lockup-t small{font:600 9px/1 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:rgba(242,241,237,.55)}
+.jb-lockup-light .jb-lockup-t b{color:#161614}.jb-lockup-light .jb-lockup-t small{color:#8a857f}
+#landing-page .lp-brand,#landing-page .lp-footer-brand{display:flex;align-items:center}
+#landing-page .lp-footer-brand .jb-lockup img{width:32px;height:32px}#landing-page .lp-footer-brand .jb-lockup-t b{font-size:19px}
+.auth-logo{display:flex;justify-content:center}.auth-logo .jb-lockup img{width:44px;height:44px}
+.v2-brand img{width:28px!important;height:28px!important;opacity:1!important;filter:none!important;border-radius:7px}
+.pbk-brand img{width:26px;height:26px;border-radius:6px}
+.jb-lockup-t{text-align:left}
+.auth-card .auth-logo{width:auto!important;height:auto!important;display:flex!important;margin:4px 0 22px!important}
+.auth-logo .jb-lockup img{margin:0!important;height:44px!important}
