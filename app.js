@@ -3099,6 +3099,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnExportPDF">Print / PDF</button>';
   h+='<button class="v2-menu-item" id="btnExportPNG">PNG</button>';
   h+='<button class="v2-menu-item" id="btnPlaySheet">Play sheet</button>';
+  h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
   h+='<div class="v2-menu-row"><span>Grid</span><button class="v2-menu-chip" data-grid-export="2">2-up</button><button class="v2-menu-chip" data-grid-export="4">4-up</button><button class="v2-menu-chip" data-grid-export="6">6-up</button></div>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnReports">Reports'+(getScoutReports().length?' ('+getScoutReports().length+')':'')+'</button>';
@@ -5119,6 +5120,8 @@ function bind(){
   var btnPS=document.getElementById('btnPlaySheet');
   if(btnPS)btnPS.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openPlaySheet()});
 
+  var btnC2P=document.getElementById('btnCardToPlaybook');
+  if(btnC2P)btnC2P.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';cardToPlaybook()});
   var btnShare=document.getElementById('btnShare');
   if(btnShare)btnShare.addEventListener('click',function(){shareToPlayers()});
 
@@ -6891,6 +6894,18 @@ function sharePngFileNative(canvas,name,title){
   });
 }
 
+// The card itself (same picture as PNG export) onto a call in the Playbook. It goes on the side the
+// Playbook was last on; the form lets the coach switch sides.
+async function cardToPlaybook(){
+  if(!window.JBPlaybook||!window.JBPlaybook.addSheet){alert('The Playbook is not available.');return}
+  var card=cards[activeIdx];if(!card)return;
+  var canvas=await svgToCanvas(buildFullSVG(card,appMode==='playdesign'),FW*2,FH*2);
+  if(!canvas){alert('Could not make the picture of this card');return}
+  var w=1400,h=Math.round(canvas.height*w/canvas.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
+  var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(canvas,0,0,w,h);
+  var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.88)});
+  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card'});
+}
 async function exportPNG(){
   // Export current card as PNG
   var card = cards[activeIdx];
