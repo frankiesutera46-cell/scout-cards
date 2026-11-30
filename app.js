@@ -301,6 +301,13 @@ function openAccount(isPaywall){
           '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:frankiesutera46@gmail.com">frankiesutera46@gmail.com</a>.</div></div>';
       }
     }
+    if(a.status==='comped'){
+      h+='<div class="jb-staff"><div class="jb-plan-h">Share with your staff</div>'+
+        '<div class="jb-sub" style="margin:0 0 10px">Free forever covers your account. Coaches you share Juice Box with get their own 7-day free trial, then pick a plan.</div>'+
+        '<button class="jb-btn" data-a="share">Copy link to Juice Box</button></div>';
+      h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
+      return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
+    }
     // Staff seats
     var cap=a.status==='comped'?null:(a.status==='trialing'?5:a.seats);
     h+='<div class="jb-staff"><div class="jb-plan-h">Your staff <span>'+(cap?a.used+' of '+cap+' seat'+(cap===1?'':'s')+' used'+(a.status==='trialing'?' during the trial':''):a.used+' coach'+(a.used===1?'':'es'))+'</span></div>'+
@@ -326,6 +333,7 @@ function openAccount(isPaywall){
     if(act==='plus'){seats=Math.min(200,seats+1);return upd()}
     if(act==='per'){per=b.getAttribute('data-v');return paint()}
     if(act==='checkout')return jbBilling({action:'checkout',seats:seats,interval:per},b,ov.querySelector('#jbMsg'));
+    if(act==='share'){var url=location.origin+'/';(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){say('Link copied: '+url)},function(){say(url)});return}
     if(act==='portal')return jbBilling({action:'portal'},b,ov.querySelector('#jbMsg'));
     if(act==='name'){var v=ov.querySelector('#jbTeamName').value;jbCall('jb_set_team_name',{p_name:v}).then(function(){a=jbAccess;say('Saved.')},function(err){say(err.message)});return}
     if(act==='invite'){var em=ov.querySelector('#jbInvite').value.trim();if(!em)return say('Type a coach’s email first.');
