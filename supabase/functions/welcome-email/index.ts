@@ -85,6 +85,21 @@ Deno.serve(async (req) => {
     });
     if (!ur.ok) return json({ error: "Sign in first" }, 401);
     const user = await ur.json();
+    // Preview: the owner (Frankie) can send himself a copy anytime. Touches nothing in the database.
+    const body = await req.json().catch(() => ({}));
+    if (body && body.preview && String(user.email).toLowerCase() === REPLY_TO) {
+      const ends = new Date(Date.now() + 7 * 864e5).toISOString();
+      const p = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + Deno.env.get("RESEND_API_KEY"), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: FROM, to: [user.email], reply_to: REPLY_TO,
+          subject: "[Preview] Your Juice Box Football trial is on",
+          html: emailHtml(ends), text: emailText(ends),
+        }),
+      });
+      return p.ok ? json({ sent: true, preview: true }) : json({ sent: false, error: await p.text() }, 502);
+    }
     // Claim the email first (welcomed_at was empty), so two tabs can never send it twice.
     const claimed = await db(
       "teams?owner=eq." + user.id + "&status=eq.trialing&welcomed_at=is.null",
