@@ -418,16 +418,21 @@ function sheetGuide(c){
     (c?'<p>You already have a '+thing+' named <b>'+esc(c.name)+'</b>, so this sheet goes on it.</p>'+
        '<div class="pbk-radio"><label><input type="radio" name="pfHow" value="add" checked/> Add it as another sheet ('+(c.imgs.length+1)+' total)</label>'+
        '<label><input type="radio" name="pfHow" value="replace"/> Replace the '+(c.imgs.length===1?'current sheet':'current '+c.imgs.length+' sheets')+'</label></div>'
-     :'<ol><li>Check the '+thing+' name.</li><li>Fill in <b>'+sd.K1+'</b> and <b>'+sd.K2+'</b>. That\'s how you\'ll find it: '+sd.typeLabel.toLowerCase()+' &rarr; '+sd.K1.toLowerCase()+' &rarr; '+sd.K2.toLowerCase()+'.</li><li>Set the <b>'+sd.typeLabel+'</b>, then Save.</li></ol>')+
+     :'<ol><li>Check the '+thing+' name.</li><li>Pick a <b>'+sd.K1+'</b> and <b>'+sd.K2+'</b> you already have, or type a new one. That\'s how you\'ll find it: '+sd.typeLabel.toLowerCase()+' &rarr; '+sd.K1.toLowerCase()+' &rarr; '+sd.K2.toLowerCase()+'.</li><li>Set the <b>'+sd.typeLabel+'</b>, then Save.</li></ol>')+
     '</div></div>';
+}
+// Tap one of the fronts (formations) or coverages (concepts) already in this playbook, or type a new one.
+function pickRow(target,vals,cur){
+  if(!vals.length)return '';
+  return '<div class="pbk-picks" data-for="'+target+'">'+vals.map(function(v){return '<button type="button" data-act="pick" data-v="'+esc(v)+'" class="'+(v===cur?'on':'')+'">'+esc(v)+'</button>'}).join('')+'</div>';
 }
 function openForm(id){
   var sd=SD(),c=id?find(id):null,P=S.pending,v=c||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
   modal('<div class="pbk-dh"><h2>'+(P?'Add play sheet to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
     '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
-    '<div class="pbk-f2">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(sd.ph.k1)+'"')+
-      field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(sd.ph.k2)+'"')+'</div>'+
+    '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k1)+'"')+pickRow('pfFront',uniq(function(x){return x.front}),v.front)+'</div>'+
+      '<div class="pbk-fcol">'+field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k2)+'"')+pickRow('pfCov',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}),v.coverage)+'</div></div>'+
     '<div class="pbk-f2">'+field(sd.typeLabel,'pfType',v.type,'list="pdlT" placeholder="'+esc(sd.ph.type)+'"')+
       field(sd.who,'pfWho',v.who,'list="pdlW" placeholder="'+esc(sd.ph.who)+'"')+'</div>'+
     '<div class="pbk-f2">'+field('Snaps called','pfSnaps',v.snaps||'','type="number" min="0" inputmode="numeric"')+
@@ -442,6 +447,7 @@ function openForm(id){
     '<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></div><div class="pbk-msg" id="pfMsg"></div></form>');
   var f=root.querySelector('#pbkForm');
   f.addEventListener('submit',function(e){e.preventDefault();saveForm(f)});
+  ['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e)e.addEventListener('input',function(){e.classList.remove('pbk-need');var r=root.querySelector('.pbk-picks[data-for="'+k+'"]');if(r)r.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===e.value)})})});
   var n=root.querySelector('#pfName');
   if(P){['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e&&!e.value)e.classList.add('pbk-need')});
     var first=root.querySelector('.pbk-need');if(first)first.focus();else if(n)n.focus();}
@@ -542,6 +548,8 @@ function onClick(e){
   if(act==='sharecopy')return shareCopy();
   if(act==='edit')return openForm(v);
   if(act==='add')return openForm(null);
+  if(act==='pick'){var row=t.parentNode,inp=root.querySelector('#'+row.getAttribute('data-for'));
+    if(inp){inp.value=v;inp.classList.remove('pbk-need');row.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)})}return}
   if(act==='del')return delCall(v,t);
   if(act==='import')return openImport();
   if(act==='tpl')return download('juice-box-'+(S.side==='off'?'offense':'defense')+'-playbook-template.csv',toCSV(normalize(SD().template,S.side)));
