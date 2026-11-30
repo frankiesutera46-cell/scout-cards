@@ -2211,3 +2211,13 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .lp-pricing-fine a{color:var(--accent)}
 @media(max-width:860px){.lp-tiers{grid-template-columns:repeat(2,1fr);gap:22px 14px}.lp-tier-pop{transform:none}}
 @media(max-width:600px){.lp-pricing{padding:56px 14px}.lp-tier-p{font-size:38px}}
+.lp-monthly{font-family:var(--font-body),monospace;color:var(--pencil);font-size:15px;margin:-8px 0 22px}
+.lp-per{display:inline-flex;border:2.5px solid var(--pencil);border-radius:999px;overflow:hidden}
+.lp-per button{font-family:var(--font-body),monospace;font-weight:700;font-size:13px;padding:7px 14px;border:0;background:var(--paper);color:var(--pencil);cursor:pointer}
+.lp-per button.on{background:var(--pencil);color:var(--paper)}
+.jb-per{display:inline-flex;gap:0;border:1px solid rgba(242,241,237,.18);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.jb-per button{font:inherit;font-size:11px;font-weight:700;padding:7px 14px;border:0;background:transparent;color:rgba(242,241,237,.7);cursor:pointer}
+.jb-per button.on{background:#8b5cf6;color:#fff}
+.jb-per em{font-style:normal;font-weight:400;opacity:.85;margin-left:4px}
+.jb-monthly{background:#262624;border:1px solid rgba(242,241,237,.1);border-radius:10px;padding:14px;text-align:center}
+.jb-monthly b{font-family:'Space Grotesk',sans-serif;font-size:26px}

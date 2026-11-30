@@ -1,6 +1,7 @@
 // Juice Box Football billing: starts Stripe Checkout for N coach seats, or opens the Stripe
 // billing portal (change seats, update card, invoices, cancel).
-// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, STRIPE_PRICE_ID, SITE_URL.
+// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, STRIPE_PRICE_YEARLY (volume-tiered,
+// per coach per year), STRIPE_PRICE_MONTHLY ($15 per coach per month), SITE_URL.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 const STRIPE = "https://api.stripe.com/v1";
@@ -78,11 +79,12 @@ Deno.serve(async (req) => {
     }
 
     const seats = Math.max(1, Math.min(200, parseInt(body.seats, 10) || 1));
+    const price = Deno.env.get(body.interval === "month" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_YEARLY")!;
     const s = await stripe("/checkout/sessions", {
       mode: "subscription",
       customer,
       client_reference_id: team.id,
-      "line_items[0][price]": Deno.env.get("STRIPE_PRICE_ID")!,
+      "line_items[0][price]": price,
       "line_items[0][quantity]": String(seats),
       "line_items[0][adjustable_quantity][enabled]": "true",
       "line_items[0][adjustable_quantity][minimum]": "1",

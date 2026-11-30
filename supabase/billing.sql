@@ -120,7 +120,19 @@ end $$;
 revoke all on function public.jb_access(), public.jb_invite(text), public.jb_remove_member(text), public.jb_set_team_name(text) from public, anon;
 grant execute on function public.jb_access(), public.jb_invite(text), public.jb_remove_member(text), public.jb_set_team_name(text) to authenticated;
 
--- Frankie's account is free forever.
-insert into public.teams (owner, status, seats, name)
-  select id, 'comped', 1000, 'Corner Canyon' from auth.users where lower(email) = lower('FRANKIE_EMAIL')
-on conflict (owner) do update set status = 'comped', seats = 1000;
+-- Everyone who signed up before plans were switched on is free forever (Frankie included).
+-- This runs only the first time (it leaves a marker), so running this file again never turns a
+-- paying or trial account into a free one. Accounts created after the first run get the 7-day trial.
+create table if not exists public.jb_launch (done_at timestamptz not null default now());
+alter table public.jb_launch enable row level security;
+do $$
+begin
+  if not exists (select 1 from public.jb_launch) then
+    insert into public.teams (owner, status, seats)
+      select id, 'comped', 1000 from auth.users
+    on conflict (owner) do update set status = 'comped', seats = 1000;
+    insert into public.jb_launch default values;
+  end if;
+end $$;
+update public.teams set name = 'Corner Canyon'
+  where name = '' and owner in (select id from auth.users where lower(email) = 'frankiesutera46@gmail.com');
