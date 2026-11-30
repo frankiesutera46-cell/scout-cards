@@ -3098,6 +3098,7 @@ function render(){
   h+='<div class="v2-menu" id="toolsMenu" style="display:none">';
   h+='<button class="v2-menu-item" id="btnExportPDF">Print / PDF</button>';
   h+='<button class="v2-menu-item" id="btnExportPNG">PNG</button>';
+  h+='<button class="v2-menu-item" id="btnPlaySheet">Play sheet</button>';
   h+='<div class="v2-menu-row"><span>Grid</span><button class="v2-menu-chip" data-grid-export="2">2-up</button><button class="v2-menu-chip" data-grid-export="4">4-up</button><button class="v2-menu-chip" data-grid-export="6">6-up</button></div>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnReports">Reports'+(getScoutReports().length?' ('+getScoutReports().length+')':'')+'</button>';
@@ -3293,6 +3294,7 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
+  h+=hI('Play sheet','A playbook page for the current card: the drawing on top with a title box and Field arrow, and two note boxes underneath (fronts and coverage to start; rename them). Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
   h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
@@ -5109,6 +5111,8 @@ function bind(){
 
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
+  var btnPS=document.getElementById('btnPlaySheet');
+  if(btnPS)btnPS.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openPlaySheet()});
 
   var btnShare=document.getElementById('btnShare');
   if(btnShare)btnShare.addEventListener('click',function(){shareToPlayers()});
@@ -7000,6 +7004,291 @@ function buildPDFFromImages(jpegDataUrls, imgW, imgH){
   // or do a simpler approach: open a print window
 
   return binArr;
+}
+
+// ===== PLAY SHEET EXPORT =====
+// One portrait page per card, laid out like a coach's playbook slide: the card on top (cropped to
+// what is drawn on it), a title box top-right, an optional FIELD arrow top-left, and two note
+// boxes underneath (fronts / coverage by default; both titles editable). Saved on the card as
+// sheetTitle, sheetField ('L' | 'R' | 'N'), frontTitle, frontNotes, covTitle, coverageNotes.
+// Text rule for the boxes: a line that starts with a term and a dash ("-Read- #2 attached…",
+// "Mix - #2 detached…") shows the term in red; *stars* make any other words red.
+var PS_W=1000,PS_H=1333;            // design units; the page is 7.5in x 10in (3:4)
+var PS_PX=2;                        // output pixels per design unit (2000 x 2666)
+var PS_TOP_ASPECT=1000/530;         // preferred shape of the field area (wide, like a cropped card)
+var PS_RED='#e8312a';
+function psDefaultTitles(){
+  var d={front:'FRONTS: ADJUSTMENTS/STUNTS',cov:'COVERAGE DETAILS:'};
+  try{var s=JSON.parse(localStorage.getItem('jbSheetTitles')||'null');if(s&&s.front)d.front=s.front;if(s&&s.cov)d.cov=s.cov}catch(_){}
+  return d;
+}
+function psFieldDefault(card){return card.hash==='L'?'R':card.hash==='R'?'L':'N'}
+function psSheet(card){
+  var t=psDefaultTitles();
+  return {
+    title:card.sheetTitle!=null?card.sheetTitle:String(card.play||'').toUpperCase(),
+    field:card.sheetField||psFieldDefault(card),
+    frontTitle:card.frontTitle||t.front,frontNotes:card.frontNotes||'',
+    covTitle:card.covTitle||t.cov,coverageNotes:card.coverageNotes||''
+  };
+}
+// The card drawn without its header, with everything except the field inside one group so its
+// bounding box can be measured for the crop.
+function psCardSVG(card,viewBox,w,h){
+  var prevMode=appMode;_bpCardOverride=card;appMode='scout';
+  syncRouteSpace(card);
+  // No header (the title box replaces it) and no card notes line (the two boxes replace it).
+  var c=Object.assign({},card,{showHeader:false,notes:''});
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+viewBox+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet">';
+  svg+=buildField(c);
+  svg+='<g id="psContent">';
+  // Same order and view as the field on screen, so a Defense-view card exports offense-on-top.
+  var rOff=getCurOffPlayers(c),rDef=getCurDefPlayers(c);
+  if(viewPerspective==='off'){
+    svg+=buildPlayers(rOff,c.asgn,null,'o_',false,c.cl,c.routePts,true,true);
+    svg+=buildPlayers(rDef,c.asgn,null,'d_',true,c.cl,c.routePts,true,true);
+  }else{
+    svg+=buildPlayers(rDef,c.asgn,null,'d_',true,c.cl,c.routePts,true,true);
+    svg+=buildPlayers(rOff,c.asgn,null,'o_',false,c.cl,c.routePts);
+  }
+  svg+=buildDrawnLines(getCurLines(c));
+  svg+=buildTextLabels(c);svg+=buildTextBoxes(c);
+  svg+='</g></svg>';
+  appMode=prevMode;_bpCardOverride=null;
+  return svg;
+}
+function psContentBox(card){
+  var host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-20000px;top:0;width:'+FW+'px;height:'+FH+'px;visibility:hidden';
+  host.innerHTML=psCardSVG(card,'0 0 '+FW+' '+FH,FW,FH);
+  document.body.appendChild(host);
+  var b=null;try{var g=host.querySelector('#psContent');if(g){var r=g.getBBox();if(r.width>0&&r.height>0)b={x:r.x,y:r.y,w:r.width,h:r.height}}}catch(_){}
+  host.remove();
+  return b||{x:0,y:0,w:FW,h:FH};
+}
+// Pick the crop: the drawing plus a margin, widened to the preferred shape and kept on the field.
+function psCrop(card){
+  var b=psContentBox(card),pad=22;
+  var x0=Math.max(0,b.x-pad),y0=Math.max(0,b.y-pad),x1=Math.min(FW,b.x+b.w+pad),y1=Math.min(FH,b.y+b.h+pad);
+  var w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  if(w/h<PS_TOP_ASPECT)w=Math.min(FW,h*PS_TOP_ASPECT);
+  if(w/h>PS_TOP_ASPECT)h=Math.min(FH,w/PS_TOP_ASPECT);
+  var x=Math.min(Math.max(0,cx-w/2),FW-w),y=Math.min(Math.max(0,cy-h/2),FH-h);
+  return {x:x,y:y,w:w,h:h};
+}
+async function psFieldImage(card){
+  var cr=psCrop(card);
+  var topH=Math.round(Math.min(700,Math.max(420,PS_W*cr.h/cr.w)));
+  var pw=PS_W*PS_PX,ph=topH*PS_PX;
+  var canvas=await svgToCanvas(psCardSVG(card,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,pw,ph),pw,ph);
+  return {canvas:canvas,topH:topH};
+}
+// "-Term- text" / "Term - text" -> term in red; *words* -> red anywhere.
+function psSegments(line){
+  var segs=[],m=line.match(/^(\s*-)(\S[^-–\n]{0,31}?)(\s*[-–]\s*)(\S.*)$/)||line.match(/^(\s*(?:[-–•]\s+)?)([^-–\s][^-–\n]{0,31}?)(\s+[-–]\s+)(.*)$/);
+  if(m){segs.push([m[1],false],[m[2],true],[m[3],false],[m[4],false])}else segs.push([line,false]);
+  var out=[];
+  segs.forEach(function(s){
+    if(s[1]){out.push(s);return}
+    var parts=s[0].split('*');
+    if(parts.length<3){out.push([s[0].replace(/\*/g,''),false]);return}
+    parts.forEach(function(p,i){if(p)out.push([p,i%2===1])});
+  });
+  return out.filter(function(s){return s[0]!==''});
+}
+function psFont(size,bold){return (bold?'bold ':'')+size+'px Calibri, Carlito, "Segoe UI", Arial, sans-serif'}
+// Lay text out inside a width. Returns lines of [text,red] runs and how tall they are.
+function psLayout(ctx,text,width,size,lh){
+  ctx.font=psFont(size,false);
+  var lines=[],paraGap=size*0.4;
+  String(text||'').replace(/\r/g,'').split('\n').forEach(function(raw){
+    if(!raw.trim()){lines.push({runs:[],gap:true});return}
+    var words=[];
+    psSegments(raw).forEach(function(s){s[0].split(/(\s+)/).forEach(function(w){if(w!=='')words.push([w,s[1]])})});
+    var cur=[],curW=0;
+    words.forEach(function(w){
+      var ww=ctx.measureText(w[0]).width;
+      if(curW+ww>width&&cur.length&&!/^\s+$/.test(w[0])){lines.push({runs:cur});cur=[];curW=0}
+      if(!cur.length&&/^\s+$/.test(w[0]))return;
+      if(ww>width){ // a single very long word: break it
+        var chunk='';for(var i=0;i<w[0].length;i++){var t=chunk+w[0][i];if(ctx.measureText(t).width>width&&chunk){cur.push([chunk,w[1]]);lines.push({runs:cur});cur=[];chunk=w[0][i]}else chunk=t}
+        cur.push([chunk,w[1]]);curW=ctx.measureText(chunk).width;return;
+      }
+      cur.push(w);curW+=ww;
+    });
+    lines.push({runs:cur});
+  });
+  var h=0;lines.forEach(function(l){h+=l.gap?paraGap:size*lh});
+  return {lines:lines,height:h};
+}
+function psDrawLines(ctx,lay,x,y,size,lh){
+  ctx.font=psFont(size,false);ctx.textBaseline='alphabetic';
+  lay.lines.forEach(function(l){
+    if(l.gap){y+=size*0.4;return}
+    var xx=x;y+=size*lh;
+    l.runs.forEach(function(r){ctx.fillStyle=r[1]?PS_RED:'#000';ctx.fillText(r[0],xx,y-size*(lh-1)/2-size*0.22);xx+=ctx.measureText(r[0]).width});
+  });
+}
+function psFitText(ctx,a,b,width,height){
+  // Same size in both boxes so the page reads as one; start roomy like a slide, shrink to fit.
+  var steps=[[21,1.9],[20,1.8],[19,1.7],[18,1.6],[17,1.55],[16,1.5],[15,1.45],[14,1.4],[13,1.35],[12,1.3],[11,1.25],[10,1.2]];
+  for(var i=0;i<steps.length;i++){
+    var s=steps[i],la=psLayout(ctx,a,width,s[0],s[1]),lb=psLayout(ctx,b,width,s[0],s[1]);
+    if(la.height<=height&&lb.height<=height)return {size:s[0],lh:s[1],a:la,b:lb,over:false};
+  }
+  var s=steps[steps.length-1];return {size:s[0],lh:s[1],a:psLayout(ctx,a,width,s[0],s[1]),b:psLayout(ctx,b,width,s[0],s[1]),over:true};
+}
+function psDrawSheet(canvas,field,sh,scale){
+  var ctx=canvas.getContext('2d');
+  canvas.width=Math.round(PS_W*scale);canvas.height=Math.round(PS_H*scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,PS_W,PS_H);
+  var topH=field?field.topH:530;
+  if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
+  // Title box, top right
+  if(sh.title&&sh.title.trim()){
+    ctx.font=psFont(30,true);
+    var tw=Math.max(200,Math.min(460,ctx.measureText(sh.title).width+70)),bx=PS_W-tw-4,by=4,bw=tw,bh=66;
+    ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,bh);
+    ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeRect(bx,by,bw,bh);
+    ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sh.title,bx+bw/2,by+bh/2+1);
+    ctx.textAlign='left';
+  }
+  // FIELD arrow, top left
+  if(sh.field==='L'||sh.field==='R'){
+    var ay=38;
+    ctx.fillStyle='#fff';ctx.fillRect(60,8,250,62); // keep yard numbers and lines out from behind the arrow
+    ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=6;
+    ctx.font='italic bold 28px Calibri, Carlito, Arial, sans-serif';ctx.textBaseline='middle';
+    if(sh.field==='L'){
+      ctx.beginPath();ctx.moveTo(108,ay);ctx.lineTo(175,ay);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(74,ay);ctx.lineTo(118,ay-17);ctx.lineTo(118,ay+17);ctx.closePath();ctx.fill();
+      ctx.fillText('FIELD',196,ay+1);
+    }else{
+      ctx.fillText('FIELD',74,ay+1);
+      var fx=74+ctx.measureText('FIELD').width+20;
+      ctx.beginPath();ctx.moveTo(fx,ay);ctx.lineTo(fx+67,ay);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(fx+101,ay);ctx.lineTo(fx+57,ay-17);ctx.lineTo(fx+57,ay+17);ctx.closePath();ctx.fill();
+    }
+  }
+  // Two note boxes
+  var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-gy-3,pad=14,headH=58;
+  ctx.lineWidth=5;ctx.strokeStyle='#000';
+  ctx.strokeRect(gx,gy,gw,gh);ctx.strokeRect(gx+gw+3,gy,gw,gh);
+  [[sh.frontTitle,gx],[sh.covTitle,gx+gw+3]].forEach(function(p){
+    if(!p[0])return;
+    var size=28;ctx.font=psFont(size,true);
+    while(ctx.measureText(p[0]).width>gw-2*pad&&size>16){size--;ctx.font=psFont(size,true)}
+    var w=ctx.measureText(p[0]).width,cx=p[1]+gw/2;
+    ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p[0],cx,gy+headH-16);
+    ctx.fillRect(cx-w/2,gy+headH-12,w,2.4);ctx.textAlign='left';
+  });
+  var fit=psFitText(ctx,sh.frontNotes,sh.coverageNotes,gw-2*pad,gh-headH-pad);
+  psDrawLines(ctx,fit.a,gx+pad,gy+headH-4,fit.size,fit.lh);
+  psDrawLines(ctx,fit.b,gx+gw+3+pad,gy+headH-4,fit.size,fit.lh);
+  return fit;
+}
+async function psRenderPage(card){
+  var f=await psFieldImage(card),c=document.createElement('canvas');
+  psDrawSheet(c,f,psSheet(card),PS_PX);return c;
+}
+// Minimal PDF: one JPEG per page, 7.5 x 10 in (540 x 720 pt). Built as bytes so the images stay binary.
+function psPDF(jpegs){
+  var enc=new TextEncoder(),parts=[],len=0,offs=[];
+  function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length}
+  function obj(n,body){offs[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')}
+  add('%PDF-1.4\n%âãÏÓ\n');
+  var n=jpegs.length,kids=[];
+  for(var i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+  obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);
+  obj(2,['<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>']);
+  jpegs.forEach(function(j,i){
+    var p=3+i*3,im=p+1,ct=p+2,cs='q 540 0 0 720 0 0 cm /Im Do Q';
+    obj(p,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 720] /Resources << /XObject << /Im '+im+' 0 R >> >> /Contents '+ct+' 0 R >>']);
+    obj(im,['<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>\nstream\n',j.bytes,'\nendstream']);
+    obj(ct,['<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream']);
+  });
+  var total=3+n*3,xref=len;
+  add('xref\n0 '+total+'\n0000000000 65535 f \n');
+  for(var k=1;k<total;k++)add(('0000000000'+offs[k]).slice(-10)+' 00000 n \n');
+  add('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function psJpeg(canvas){
+  var raw=atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]),b=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+  return {bytes:b,w:canvas.width,h:canvas.height};
+}
+function psFileName(s){return (String(s||'play_sheet').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'')||'play_sheet')}
+function psDownload(blob,name){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+async function psExport(kind,msgEl){
+  var say=function(t){if(msgEl)msgEl.textContent=t};
+  try{
+    if(kind==='png'){
+      var card=cards[activeIdx],c=await psRenderPage(card),name=psFileName(psSheet(card).title||card.play)+'.png';
+      if(await sharePngFileNative(c,name,card.play||'Play sheet')){say('');return}
+      c.toBlob(function(b){psDownload(b,name)},'image/png');say('');return;
+    }
+    var list=kind==='all'?cards.slice():[cards[activeIdx]],pages=[];
+    for(var i=0;i<list.length;i++){say('Building page '+(i+1)+' of '+list.length+'…');pages.push(psJpeg(await psRenderPage(list[i])))}
+    var nm=kind==='all'?psFileName(gameTitle)+'_play_sheets.pdf':psFileName(psSheet(list[0]).title||list[0].play)+'.pdf';
+    psDownload(psPDF(pages),nm);say('');
+  }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
+}
+async function openPlaySheet(){
+  var card=cards[activeIdx];if(!card)return;
+  var old=document.getElementById('psOv');if(old)old.remove();
+  var sh=psSheet(card);
+  var ov=document.createElement('div');ov.id='psOv';ov.className='ps-ov';
+  ov.innerHTML='<div class="ps-dlg" role="dialog" aria-modal="true" aria-label="Play sheet">'+
+    '<div class="ps-head"><h2>Play sheet</h2><button class="ps-btn" data-ps="close">Close</button></div>'+
+    '<div class="ps-body"><div class="ps-form">'+
+      '<div class="ps-row"><label class="ps-f ps-grow"><span>Title box</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
+      '<div class="ps-f"><span>Field arrow</span><div class="ps-seg" id="psField">'+
+        [['L','← Field'],['N','None'],['R','Field →']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.field===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+
+      '</div></div></div>'+
+      '<label class="ps-f"><span>Left box title</span><input id="psFT" value="'+esc(sh.frontTitle)+'"/></label>'+
+      '<label class="ps-f"><span>Left box</span><textarea id="psFN" rows="7" placeholder="-Safeties - Will make all of the coverage calls&#10;-Rip/Liz - to set the front over to the strength">'+esc(sh.frontNotes)+'</textarea></label>'+
+      '<label class="ps-f"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
+      '<label class="ps-f"><span>Right box</span><textarea id="psCN" rows="7" placeholder="-Read- #2 attached to the formation&#10;-Mix -#2 detached from the formation">'+esc(sh.coverageNotes)+'</textarea></label>'+
+      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Put <b>*stars*</b> around any other words you want red. Text shrinks to fit the boxes.</p>'+
+    '</div><div class="ps-prev"><canvas id="psCanvas"></canvas><div class="ps-fitnote" id="psFit"></div></div></div>'+
+    '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
+      '<button class="ps-btn" data-ps="png">PNG</button>'+
+      (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
+      '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
+  '</div>';
+  document.body.appendChild(ov);
+  var field=null,cv=ov.querySelector('#psCanvas');
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function cur(){return {title:ov.querySelector('#psTitle').value,field:(ov.querySelector('#psField .on')||{}).getAttribute?ov.querySelector('#psField .on').getAttribute('data-v'):'N',
+    frontTitle:ov.querySelector('#psFT').value,frontNotes:ov.querySelector('#psFN').value,covTitle:ov.querySelector('#psCT').value,coverageNotes:ov.querySelector('#psCN').value}}
+  function store(){
+    var s=cur();card.sheetTitle=s.title;card.sheetField=s.field;card.frontTitle=s.frontTitle;card.frontNotes=s.frontNotes;card.covTitle=s.covTitle;card.coverageNotes=s.coverageNotes;
+    try{localStorage.setItem('jbSheetTitles',JSON.stringify({front:s.frontTitle,cov:s.covTitle}))}catch(_){}
+    autoSave();
+  }
+  var raf=0;
+  function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
+    var fit=psDrawSheet(cv,field,cur(),0.6);
+    ov.querySelector('#psFit').textContent=fit.over?'Too much text to fit. Trim it a little or it will run past the boxes.':(fit.size<14?'Text shrunk to fit.':'');
+  })}
+  ov.addEventListener('input',function(){store();paint()});
+  ov.addEventListener('click',function(e){
+    if(e.target===ov){close();return}
+    var segB=e.target.closest('#psField button');
+    if(segB){ov.querySelectorAll('#psField button').forEach(function(b){b.classList.toggle('on',b===segB)});store();paint();return}
+    var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
+    if(act==='close'){close();return}
+    store();psExport(act,ov.querySelector('#psMsg'));
+  });
+  function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);
+  paint();
+  field=await psFieldImage(card);paint();
 }
 
 // Simpler, more reliable export: open print-friendly window
