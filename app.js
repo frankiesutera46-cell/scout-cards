@@ -3099,6 +3099,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnExportPNG">PNG</button>';
   h+='<button class="v2-menu-item" id="btnPlaySheet">Play sheet</button>';
   h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
+  h+='<button class="v2-menu-item" id="btnTeachingCard">Teaching Card</button>';
   h+='<div class="v2-menu-row"><span>Grid</span><button class="v2-menu-chip" data-grid-export="2">2-up</button><button class="v2-menu-chip" data-grid-export="4">4-up</button><button class="v2-menu-chip" data-grid-export="6">6-up</button></div>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
@@ -3296,6 +3297,7 @@ function render(){
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
   h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
+  h+=hI('Teaching Card','Combines the current card with a film still from your photos or a video clip into one graphic, with a caption and coaching notes, ready to send.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on your Play sheets. Only an uploaded logo can be printed on a Play sheet.');
 
@@ -5109,6 +5111,8 @@ function bind(){
 
   var btnC2P=document.getElementById('btnCardToPlaybook');
   if(btnC2P)btnC2P.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';cardToPlaybook()});
+  var btnTC=document.getElementById('btnTeachingCard');
+  if(btnTC)btnTC.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openTeachingCard()});
   var btnShare=document.getElementById('btnShare');
   if(btnShare)btnShare.addEventListener('click',function(){shareToPlayers()});
 
