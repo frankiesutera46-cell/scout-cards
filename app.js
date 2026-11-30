@@ -259,7 +259,8 @@ function jbBilling(body,btn,msg){
 function jbPlanLine(a){
   if(a.status==='comped')return '<b>Free forever</b>. Thanks for being an early member.';
   if(a.status==='trialing'){var d=jbDaysLeft(a);return a.active?'<b>Free trial</b>: '+d+' day'+(d===1?'':'s')+' left (ends '+jbFmtDate(a.trialEnds)+')':'<b>Free trial ended</b> '+jbFmtDate(a.trialEnds)}
-  if(a.status==='active')return '<b>Active</b>: '+a.seats+' coach seat'+(a.seats===1?'':'s')+(a.periodEnd?', renews '+jbFmtDate(a.periodEnd):'');
+  if(a.status==='active'){var pr='';if(a.interval==='year'||a.interval==='month'){var q=jbQuote(a.seats,a.interval);pr=' &middot; $'+q.total+q.unit+(q.n>1?' ($'+q.each+' per coach)':'')}
+    return '<b>Active</b>: '+a.seats+' coach seat'+(a.seats===1?'':'s')+pr+(a.periodEnd?', renews '+jbFmtDate(a.periodEnd):'')}
   if(a.status==='past_due')return '<b>Payment failed</b>. Update your card to keep editing.';
   return '<b>Canceled</b>';
 }

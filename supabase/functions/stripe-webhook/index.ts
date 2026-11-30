@@ -48,6 +48,7 @@ async function applySub(sub: any, teamHint?: string) {
   const patch = {
     status: STATUS[sub.status] || "canceled",
     seats: item?.quantity || 1,
+    billing_interval: item?.price?.recurring?.interval || item?.plan?.interval || null,
     current_period_end: end ? new Date(end * 1000).toISOString() : null,
     stripe_subscription_id: sub.id,
     stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
