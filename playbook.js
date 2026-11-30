@@ -109,6 +109,7 @@ function save(){
   if(S.view)return;
   try{localStorage.setItem(lsKey(),JSON.stringify(packData()))}catch(e){}
   var u=user();if(!u||!sb())return;
+  if(window.JBAccess&&!window.JBAccess.canEdit()){toast('View only: choose a plan to save changes');return}
   if(S.shareId){clearTimeout(shareTimer);shareTimer=setTimeout(function(){publishShare().catch(function(){})},2500)}
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async function(){
