@@ -37,7 +37,7 @@ var SIDES={
 };
 function SD(){return SIDES[S.side]||SIDES.def}
 
-var S={calls:[],store:{def:[],off:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false};
+var S={calls:[],store:{def:[],off:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false,selecting:false,sel:{}};
 var SHARE_TABLE='shares',shareTimer=null;
 var root=null,saveTimer=null;
 
@@ -69,7 +69,7 @@ function takeData(d){
 function packData(){sync();return {calls:S.store.def,ocalls:S.store.off,side:S.side}}
 function setSide(sd){
   if(sd===S.side||!SIDES[sd])return;
-  sync();S.side=sd;S.calls=S.store[sd];S.ty=S.a=S.b=null;S.mode='fc';
+  sync();S.side=sd;S.calls=S.store[sd];S.ty=S.a=S.b=null;S.mode='fc';S.sel={};
   draw();
   if(!S.view){save();signUrls().then(draw)}
 }
@@ -334,6 +334,7 @@ function shell(){
       '<input class="pbk-search" id="pbkQ" type="search" placeholder="Search calls" aria-label="Search calls"/>'+
       (S.view?'':'<button class="pbk-btn" data-act="add">Add call</button>'+
       '<button class="pbk-btn" data-act="import">Import</button>'+
+      '<button class="pbk-btn" data-act="selmode">Select &amp; export</button>'+
       '<button class="pbk-btn" data-act="share">Share</button>'+
       '<button class="pbk-btn pbk-primary" data-act="close">Back to cards</button>')+
     '</div>'+
@@ -367,12 +368,22 @@ function draw(){
   if(S.a!==null&&!p.some(function(c){return has(k1(c),S.a)})){S.a=null;S.b=null}
   var p1=S.a===null?p:p.filter(function(c){return has(k1(c),S.a)});
   if(S.b!==null&&!p1.some(function(c){return has(k2(c),S.b)}))S.b=null;
-  var p2=S.b===null?p1:p1.filter(function(c){return has(k2(c),S.b)});
+  var p2=S.b===null?p1:p1.filter(function(c){return has(k2(c),S.b)});S.shown=p2;
   var w1=(S.mode==='fc'?sd.K1:sd.K2).toLowerCase(),w2=(S.mode==='fc'?sd.K2:sd.K1).toLowerCase();
   h+='<div class="pbk-bar">'+sideSeg+'<div class="pbk-seg" role="group" aria-label="Sort order">'+
      '<button class="'+(S.mode==='fc'?'on':'')+'" data-act="mode" data-v="fc">'+sd.K1+', then '+sd.K2.toLowerCase()+'</button>'+
      '<button class="'+(S.mode==='cf'?'on':'')+'" data-act="mode" data-v="cf">'+sd.K2+', then '+sd.K1.toLowerCase()+'</button></div>'+
      '<span class="pbk-count">'+S.calls.length+' '+sd.noun+'</span></div>';
+  if(S.selecting){
+    var nSel=selected().length;
+    h+='<div class="pbk-selbar" id="pbkSelBar"><b>'+(nSel?nSel+' selected':'Tap '+sd.noun+' to select them')+'</b>'+
+      '<button class="pbk-btn" data-act="selshown">Select all shown ('+p2.length+')</button>'+
+      (nSel?'<button class="pbk-btn" data-act="selclear">Clear</button>':'')+
+      '<span class="pbk-selgap"></span><span class="pbk-selmsg" id="pbkExMsg"></span>'+
+      '<button class="pbk-btn" data-act="expdf">PDF &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
+      '<button class="pbk-btn" data-act="exppt">PowerPoint &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
+      '<button class="pbk-btn pbk-primary" data-act="seldone">Done</button></div>';
+  }
   h+='<section class="pbk-step"><h3>'+sd.typeLabel+'</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,sd.types),S.ty,z.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>1 · Pick a '+w1+'</h3><div class="pbk-chips">'+chipRow('a',tally(p,k1),S.a,p.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>2 · Pick a '+w2+(S.a?' in <b>'+esc(S.a)+'</b>':'')+'</h3><div class="pbk-chips">'+chipRow('b',tally(p1,k2),S.b,p1.length)+'</div></section>';
@@ -380,7 +391,9 @@ function draw(){
   if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
   p2.slice().sort(function(x,y){return y.snaps-x.snaps||x.name.localeCompare(y.name)}).forEach(function(c){
     var src=imgSrc(c);
-    h+='<button class="pbk-card" data-act="open" data-v="'+esc(c.id)+'">'+
+    var on=S.selecting&&S.sel[c.id];
+    h+='<button class="pbk-card'+(S.selecting?' pbk-selectable':'')+(on?' pbk-on':'')+'" data-act="'+(S.selecting?'tick':'open')+'" data-v="'+esc(c.id)+'"'+(S.selecting?' aria-pressed="'+(on?'true':'false')+'"':'')+'>'+
+      (S.selecting?'<span class="pbk-check" aria-hidden="true">'+(on?'&#10003;':'')+'</span>':'')+
       (src?'<img loading="lazy" alt="" src="'+esc(src)+'"/>':'<div class="pbk-noimg">'+(S.view?'No picture':'No picture yet')+'</div>')+
       '<div class="pbk-card-b"><div class="pbk-card-n">'+esc(c.name)+'</div>'+
       '<div class="pbk-meta"><b>'+esc(frontOf(c))+'</b><span>'+esc(covs(c).join(' / '))+'</span>'+(c.snaps?'<span>'+c.snaps+(c.snaps===1?' snap':' snaps')+'</span>':'')+(c.imgs.length>1?'<span>'+c.imgs.length+' sheets</span>':'')+'</div>'+
@@ -433,8 +446,9 @@ function openForm(id){
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
     '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k1)+'"')+pickRow('pfFront',uniq(function(x){return x.front}),v.front)+'</div>'+
       '<div class="pbk-fcol">'+field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k2)+'"')+pickRow('pfCov',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}),v.coverage)+'</div></div>'+
-    '<div class="pbk-f2">'+field(sd.typeLabel,'pfType',v.type,'list="pdlT" placeholder="'+esc(sd.ph.type)+'"')+
-      field(sd.who,'pfWho',v.who,'list="pdlW" placeholder="'+esc(sd.ph.who)+'"')+'</div>'+
+    '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.typeLabel,'pfType',v.type,'list="pdlT" placeholder="'+esc(sd.ph.type)+'"')+
+        pickRow('pfType',sd.types.concat(uniq(function(x){return x.type}).filter(function(t){return sd.types.indexOf(t)<0})),v.type)+'</div>'+
+      '<div class="pbk-fcol">'+field(sd.who,'pfWho',v.who,'list="pdlW" placeholder="'+esc(sd.ph.who)+'"')+pickRow('pfWho',uniq(function(x){return x.who}),v.who)+'</div></div>'+
     '<div class="pbk-f2">'+field('Snaps called','pfSnaps',v.snaps||'','type="number" min="0" inputmode="numeric"')+
       field('Tag (optional)','pfTag',v.tag,'list="pdlG" placeholder="'+esc(sd.ph.tag)+'"')+'</div>'+
     '<div class="pbk-f2">'+field('Slides or PDF pages (optional)','pfPage',(v.pages&&v.pages.length?v.pages.join(', '):''),'placeholder="2, 3, 9"')+
@@ -447,7 +461,7 @@ function openForm(id){
     '<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></div><div class="pbk-msg" id="pfMsg"></div></form>');
   var f=root.querySelector('#pbkForm');
   f.addEventListener('submit',function(e){e.preventDefault();saveForm(f)});
-  ['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e)e.addEventListener('input',function(){e.classList.remove('pbk-need');var r=root.querySelector('.pbk-picks[data-for="'+k+'"]');if(r)r.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===e.value)})})});
+  ['pfFront','pfCov','pfType','pfWho'].forEach(function(k){var e=root.querySelector('#'+k);if(e)e.addEventListener('input',function(){e.classList.remove('pbk-need');var r=root.querySelector('.pbk-picks[data-for="'+k+'"]');if(r)r.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===e.value)})})});
   var n=root.querySelector('#pfName');
   if(P){['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e&&!e.value)e.classList.add('pbk-need')});
     var first=root.querySelector('.pbk-need');if(first)first.focus();else if(n)n.focus();}
@@ -528,6 +542,131 @@ async function importPDF(file){
   }catch(e){impMsg('The PDF import stopped: '+(e.message||e))}
 }
 
+/* ---------- select & export ---------- */
+function selected(){return S.calls.filter(function(c){return S.sel[c.id]})}
+// Playbook order: pressure / play type, then front (formation), coverage (concept), name.
+function inBookOrder(list){
+  var ty=SD().types;
+  function ti(c){var i=ty.indexOf(typeOf(c));return i<0?ty.length:i}
+  return list.slice().sort(function(a,b){return ti(a)-ti(b)||frontOf(a).localeCompare(frontOf(b))||covs(a)[0].localeCompare(covs(b)[0])||a.name.localeCompare(b.name)});
+}
+function loadImg(src){
+  return new Promise(function(ok,no){
+    fetch(src).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()}).then(function(b){
+      var u=URL.createObjectURL(b),im=new Image();
+      im.onload=function(){ok(im);setTimeout(function(){URL.revokeObjectURL(u)},1000)};
+      im.onerror=function(){no(new Error('Could not read a picture'))};im.src=u;
+    }).catch(no);
+  });
+}
+function toJpeg(cv){
+  var raw=atob(cv.toDataURL('image/jpeg',0.88).split(',')[1]),b=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+  return {bytes:b,w:cv.width,h:cv.height,data:'data:image/jpeg;base64,'+btoa(raw)};
+}
+function imgPage(im){
+  var k=Math.min(1,2000/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+  var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
+  return toJpeg(cv);
+}
+// A call with no picture still gets a page: its name and details, so the export has every call.
+function textPage(c){
+  var sd=SD(),cv=document.createElement('canvas');cv.width=1500;cv.height=2000;
+  var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1500,2000);
+  x.fillStyle='#111';x.textBaseline='top';x.font='bold 84px Arial, sans-serif';
+  var y=140;
+  String(c.name).toUpperCase().split(/\s+/).reduce(function(lines,w){var l=lines[lines.length-1];if(l&&x.measureText(l+' '+w).width<1260)lines[lines.length-1]=l+' '+w;else lines.push(w);return lines},[]).forEach(function(l){x.fillText(l,120,y);y+=100});
+  x.fillRect(120,y+20,1260,6);y+=90;
+  [[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who],['Tag',c.tag]].forEach(function(r){
+    if(!r[1])return;x.font='bold 40px Arial, sans-serif';x.fillStyle='#666';x.fillText(String(r[0]).toUpperCase(),120,y);
+    x.font='56px Arial, sans-serif';x.fillStyle='#111';x.fillText(r[1],520,y-8);y+=100;
+  });
+  if(c.notes){x.font='44px Arial, sans-serif';x.fillStyle='#333';y+=30;
+    String(c.notes).split(/\s+/).reduce(function(lines,w){var l=lines[lines.length-1];if(l&&x.measureText(l+' '+w).width<1260)lines[lines.length-1]=l+' '+w;else lines.push(w);return lines},[]).slice(0,12).forEach(function(l){x.fillText(l,120,y);y+=60})}
+  x.font='italic 36px Arial, sans-serif';x.fillStyle='#999';x.fillText('No picture yet',120,1860);
+  return toJpeg(cv);
+}
+async function buildPages(list,say){
+  var out=[],nImgs=0,miss=0;list.forEach(function(c){nImgs+=Math.max(1,c.imgs.length)});
+  for(var i=0;i<list.length;i++){
+    var c=list[i],srcs=imgSrcs(c);
+    if(!srcs.length){out.push(textPage(c));say('Page '+out.length+' of '+nImgs);continue}
+    for(var j=0;j<srcs.length;j++){
+      say('Page '+(out.length+1)+' of '+nImgs);
+      try{out.push(imgPage(await loadImg(srcs[j])))}catch(e){miss++;out.push(textPage(c))}
+    }
+  }
+  return {pages:out,miss:miss};
+}
+// PDF with one JPEG per page; each page takes its picture's shape (long side 10 in).
+function makePDF(pages){
+  var enc=new TextEncoder(),parts=[],len=0,offs=[];
+  function add(v){var b=typeof v==='string'?enc.encode(v):v;parts.push(b);len+=b.length}
+  function obj(n,body){offs[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')}
+  add('%PDF-1.4\n%âãÏÓ\n');
+  var n=pages.length,kids=[];for(var i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+  obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);
+  obj(2,['<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>']);
+  pages.forEach(function(j,i){
+    var k=720/Math.max(j.w,j.h),pw=Math.round(j.w*k*100)/100,ph=Math.round(j.h*k*100)/100;
+    var p=3+i*3,im=p+1,ct=p+2,cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im Do Q';
+    obj(p,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im '+im+' 0 R >> >> /Contents '+ct+' 0 R >>']);
+    obj(im,['<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>\nstream\n',j.bytes,'\nendstream']);
+    obj(ct,['<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream']);
+  });
+  var total=3+n*3,xref=len;
+  add('xref\n0 '+total+'\n0000000000 65535 f \n');
+  for(var q=1;q<total;q++)add(('0000000000'+offs[q]).slice(-10)+' 00000 n \n');
+  add('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+var pptxP=null;
+function loadPptx(){
+  if(window.PptxGenJS)return Promise.resolve();
+  if(!pptxP)pptxP=new Promise(function(ok,no){
+    var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    sc.onload=function(){window.PptxGenJS?ok():no(new Error('PowerPoint maker did not load'))};
+    sc.onerror=function(){pptxP=null;no(new Error('PowerPoint maker did not load. Check your connection.'))};
+    document.head.appendChild(sc);
+  });
+  return pptxP;
+}
+async function makePPTX(pages,name){
+  await loadPptx();
+  var pp=new window.PptxGenJS(),tall=pages.filter(function(j){return j.h>j.w}).length>=pages.length/2;
+  var W=tall?7.5:13.333,H=tall?10:7.5;
+  pp.defineLayout({name:'JB',width:W,height:H});pp.layout='JB';pp.title=name;
+  pages.forEach(function(j){
+    var sl=pp.addSlide();sl.background={color:'FFFFFF'};
+    var k=Math.min(W/j.w,H/j.h),w=j.w*k,h=j.h*k;
+    sl.addImage({data:j.data,x:(W-w)/2,y:(H-h)/2,w:w,h:h});
+  });
+  return pp.write({outputType:'blob'});
+}
+function saveBlob(blob,name){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+var exporting=false;
+async function doExport(kind){
+  if(exporting)return;exporting=true;
+  var m=root.querySelector('#pbkExMsg'),say=function(t){if(m)m.textContent=t};
+  var sel=selected(),list=inBookOrder(sel.length?sel:S.calls),sd=SD();
+  root.querySelectorAll('[data-act=expdf],[data-act=exppt]').forEach(function(b){b.disabled=true});
+  try{
+    var r=await buildPages(list,say);
+    var base=(S.side==='off'?'offense':'defense')+'-playbook'+(sel.length?'-'+sel.length+'-'+sd.noun:'');
+    say(kind==='pdf'?'Making the PDF…':'Making the PowerPoint…');
+    if(kind==='pdf')saveBlob(makePDF(r.pages),base+'.pdf');
+    else saveBlob(await makePPTX(r.pages,sd.name+' playbook'),base+'.pptx');
+    say(r.miss?r.miss+' picture'+(r.miss===1?'':'s')+' could not be loaded and got a text page instead.':'');
+    toast('Exported '+list.length+' '+(list.length===1?(S.side==='off'?'play':'call'):sd.noun)+' ('+r.pages.length+' pages)');
+  }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
+  exporting=false;
+  root.querySelectorAll('[data-act=expdf],[data-act=exppt]').forEach(function(b){b.disabled=false});
+}
+
 /* ---------- wiring ---------- */
 function onClick(e){
   var t=e.target.closest('[data-act]');if(!t||!root.contains(t))return;
@@ -542,6 +681,13 @@ function onClick(e){
   if(act==='b'){S.b=v||null;return draw()}
   if(act==='open')return openCard(v);
   if(S.view)return;
+  if(act==='selmode'){S.selecting=!S.selecting;draw();return}
+  if(act==='seldone'){S.selecting=false;S.sel={};draw();return}
+  if(act==='tick'){if(S.sel[v])delete S.sel[v];else S.sel[v]=1;return draw()}
+  if(act==='selshown'){(S.shown||[]).forEach(function(c){S.sel[c.id]=1});return draw()}
+  if(act==='selclear'){S.sel={};return draw()}
+  if(act==='expdf')return doExport('pdf');
+  if(act==='exppt')return doExport('pptx');
   if(act==='share')return openShare();
   if(act==='shareon')return shareOn(t);
   if(act==='shareoff')return shareOff(t);
