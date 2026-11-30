@@ -64,11 +64,13 @@
   </div>
   <p class="lp-hero-byline">7 days free &middot; No card needed &middot; Any device with a browser</p>
   <div class="lp-hero-img">
-    <picture>
-      <source srcset="hero-app.webp" type="image/webp"/>
-      <img src="hero-app.jpg" width="2400" height="1500" alt="Juice Box Football editor: a Trips Right Dagger card drawn against a 4-3 Over front, with routes for every receiver" fetchpriority="high"/>
-    </picture>
+    <video id="lpHeroVideo" autoplay muted loop playsinline preload="auto" width="1920" height="1200" poster="hero-build-poster.jpg" aria-label="Building a 3rd and 7 Trips Right Dagger card against a 4-3 Over front in Juice Box Football: pick the formation and front, drag each route, name the play">
+      <source src="hero-build.mp4" type="video/mp4"/>
+      <source src="hero-build.webm" type="video/webm"/>
+      <img src="hero-app.jpg" width="2400" height="1500" alt="Juice Box Football editor: a Trips Right Dagger card drawn against a 4-3 Over front"/>
+    </video>
   </div>
+  <script>(function(){var v=document.getElementById('lpHeroVideo');if(!v)return;try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}}catch(e){}})();</script>
 </section>
 
 <!-- iPad emphasis -->

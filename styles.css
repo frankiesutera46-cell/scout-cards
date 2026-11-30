@@ -2309,3 +2309,4 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 
 /* The app never shows underneath the home page */
 #landing-page:not(.hidden) ~ #app{display:none!important}
+#landing-page .lp-hero-img video{display:block;width:100%;height:auto;border:0!important;border-radius:0!important;box-shadow:none!important}
