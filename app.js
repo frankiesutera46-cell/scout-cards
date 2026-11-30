@@ -2864,6 +2864,37 @@ function dockButton(o){
   return '<button class="'+cls+'" type="button"'+attrs+'>'+inner+'</button>';
 }
 
+// Floating popups (player / route / line / text box) can be dragged by their grip or empty edges.
+// The spot sticks while the same item stays selected; selecting something else resets it.
+var ppDrag={key:null,dx:0,dy:0};
+function ppApplyDrag(pPop,ctxEl,fwR){
+  var key=pPop.getAttribute('data-pp-key')||'';
+  if(ppDrag.key!==key){ppDrag={key:key,dx:0,dy:0}}
+  var baseL=parseFloat(ctxEl.style.left)||0,baseT=parseFloat(ctxEl.style.top)||0;
+  function place(){
+    // keep the card on the field
+    var px=parseFloat(pPop.style.left)||0,py=parseFloat(pPop.style.top)||0,cw=ctxEl.offsetWidth,ch=ctxEl.offsetHeight;
+    var L=baseL+ppDrag.dx,T=baseT+ppDrag.dy;
+    L=Math.max(4-px,Math.min(fwR.width-4-cw-px,L));T=Math.max(4-py,Math.min(fwR.height-4-ch-py,T));
+    ppDrag.dx=L-baseL;ppDrag.dy=T-baseT;
+    ctxEl.style.left=L+'px';ctxEl.style.top=T+'px';
+    ctxEl.classList.toggle('ctx-moved',!!(ppDrag.dx||ppDrag.dy));
+  }
+  if(ppDrag.dx||ppDrag.dy)place();
+  ctxEl.addEventListener('pointerdown',function(e){
+    var t=e.target;
+    if(t.closest('button,select,input,textarea,label,option,a,[data-pp-color],[data-rk]'))return;
+    e.preventDefault();e.stopPropagation();
+    var sx=e.clientX,sy=e.clientY,ox=ppDrag.dx,oy=ppDrag.dy;
+    try{ctxEl.setPointerCapture(e.pointerId)}catch(_){}
+    ctxEl.classList.add('ctx-dragging');
+    function mv(ev){ev.preventDefault();ev.stopPropagation();ppDrag.dx=ox+(ev.clientX-sx);ppDrag.dy=oy+(ev.clientY-sy);place()}
+    function up(ev){ev.stopPropagation();ctxEl.classList.remove('ctx-dragging');ctxEl.removeEventListener('pointermove',mv);ctxEl.removeEventListener('pointerup',up);ctxEl.removeEventListener('pointercancel',up)}
+    ctxEl.addEventListener('pointermove',mv);ctxEl.addEventListener('pointerup',up);ctxEl.addEventListener('pointercancel',up);
+  });
+  // a tap on the card must not reach the field (which would deselect)
+  ['click','mousedown','touchstart'].forEach(function(n){ctxEl.addEventListener(n,function(ev){if(!ev.target.closest('button,select,input,textarea,label,option,a'))ev.stopPropagation()})});
+}
 function playerAssignmentName(card,key){
   var rk=card.asgn&&card.asgn[key];
   if(!rk)return 'No assignment';
@@ -3813,16 +3844,16 @@ function render(){
         var cat=cats[ci][0],cn=cats[ci][1];
         tabsRow+='<button class="ctx-tab'+(popupCat===cat?' on':'')+'" data-pp-cat="'+cat+'" title="'+cn+'"><svg viewBox="0 0 24 24">'+(ctxIcons[cat]||ctxIcons.label)+'</svg><span>'+cn+'</span></button>';
       }
-      var ppData='id="playerPopup" data-pp-x="'+ppP.x+'" data-pp-y="'+ppP.y+'"';
-      h+='<div class="player-popup" '+ppData+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-tabs">'+tabsRow+'</div>'+(popupCat?'<div class="ctx-opts">'+subInner+'</div>':'')+'</div></div>';
+      var ppData='id="playerPopup" data-pp-key="p:'+selSide+':'+selPlayer+'" data-pp-x="'+ppP.x+'" data-pp-y="'+ppP.y+'"';
+      h+='<div class="player-popup" '+ppData+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-tabs">'+tabsRow+'</div>'+(popupCat?'<div class="ctx-opts">'+subInner+'</div>':'')+'</div></div>';
     }
   } else if(selLine!==null&&getCurLines(card)[selLine]&&getCurLines(card)[selLine].pts&&getCurLines(card)[selLine].pts.length>=2){
     // Line context card — motion head treatment (squiggle / dashed / off) + how much of
     // the line it covers. Anchored at the line's midpoint.
     var mln=getCurLines(card)[selLine];
     var mMid=polylinePointAt(mln.pts,polylineLength(mln.pts)/2).pt;
-    var ppDataL='id="playerPopup" data-pp-x="'+mMid.x.toFixed(1)+'" data-pp-y="'+mMid.y.toFixed(1)+'"';
-    h+='<div class="player-popup" '+ppDataL+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
+    var ppDataL='id="playerPopup" data-pp-key="l:'+mMid.x.toFixed(0)+','+mMid.y.toFixed(0)+'" data-pp-x="'+mMid.x.toFixed(1)+'" data-pp-y="'+mMid.y.toFixed(1)+'"';
+    h+='<div class="player-popup" '+ppDataL+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
     var mCur=mln.motion||'';
     var mOpts=[['','Solid'],['zig','Squiggle'],['dash','Dashed']];
     for(var moi=0;moi<mOpts.length;moi++){
@@ -3842,8 +3873,8 @@ function render(){
     var tbs4=getCurTB(card);
     var tb4=tbs4[selTextBox];
     if(tb4){
-      var ppDataT='id="playerPopup" data-pp-x="'+tb4.x+'" data-pp-y="'+tb4.y+'"';
-      h+='<div class="player-popup" '+ppDataT+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
+      var ppDataT='id="playerPopup" data-pp-key="t:'+selTextBox+'" data-pp-x="'+tb4.x+'" data-pp-y="'+tb4.y+'"';
+      h+='<div class="player-popup" '+ppDataT+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
       h+='<select class="sp-input" id="tbSizeSel" style="width:auto;padding:5px 6px">';
       var tbSizes=[8,10,12,14,16,20];
       for(var tsz=0;tsz<tbSizes.length;tsz++){h+='<option value="'+tbSizes[tsz]+'"'+(tb4.size===tbSizes[tsz]?' selected':'')+'>'+tbSizes[tsz]+'px</option>';}
@@ -4621,6 +4652,7 @@ function bind(){
               if(tail){var tailX=Math.max(16,Math.min(cardW-16,finalX-clampedLeft));tail.style.left=tailX+'px';}
             }
           }
+          if(ctxEl)ppApplyDrag(pPop,ctxEl,fwR);
           pPop.style.visibility='visible';
         }
       }catch(_){}
