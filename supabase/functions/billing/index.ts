@@ -1,10 +1,14 @@
 // Juice Box Football billing: starts Stripe Checkout for N coach seats, or opens the Stripe
 // billing portal (change seats, update card, invoices, cancel).
-// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, STRIPE_PRICE_YEARLY (volume-tiered,
-// per coach per year), STRIPE_PRICE_MONTHLY (volume-tiered, per coach per month), SITE_URL.
+// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, SITE_URL (optional).
+// Prices are found by lookup key, so test and live mode need no ID changes:
+//   juicebox_yearly  - volume tiers per coach per year  ($150 / $135 / $120 / $105)
+//   juicebox_monthly - volume tiers per coach per month ($15 / $13.50 / $12 / $10.50)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 const STRIPE = "https://api.stripe.com/v1";
+// Pin the API version: the account default is old (2018) and lacks some Checkout options.
+const SV = "2024-06-20";
 const SITE = Deno.env.get("SITE_URL") || "https://juiceboxfootball.cc";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +23,7 @@ async function stripe(path: string, params: Record<string, string>) {
     method: "POST",
     headers: {
       Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"),
+      "Stripe-Version": SV,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams(params),
@@ -26,6 +31,59 @@ async function stripe(path: string, params: Record<string, string>) {
   const b = await r.json();
   if (!r.ok) throw new Error(b?.error?.message || "Stripe error");
   return b;
+}
+
+async function priceFor(interval: string) {
+  const key = interval === "month" ? "juicebox_monthly" : "juicebox_yearly";
+  const r = await fetch(STRIPE + "/prices?active=true&lookup_keys[]=" + key, {
+    headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": SV },
+  });
+  const b = await r.json();
+  if (!r.ok || !b.data?.length) throw new Error("Price " + key + " not found in Stripe");
+  return b.data[0].id as string;
+}
+
+async function stripeGet(path: string) {
+  const r = await fetch(STRIPE + path, { headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": SV } });
+  const b = await r.json();
+  if (!r.ok) throw new Error(b?.error?.message || "Stripe error");
+  return b;
+}
+
+// The billing portal (change seats or yearly/monthly, update card, invoices, cancel). Made once and
+// reused: found by metadata, so it works the same in test and live mode with nothing set up by hand.
+async function portalConfig() {
+  const list = await stripeGet("/billing_portal/configurations?active=true&limit=100");
+  const found = list.data.find((c: any) => c.metadata?.app === "juicebox" && c.metadata?.v === "1");
+  if (found) return found.id as string;
+  const yearly = await priceFor("year"), monthly = await priceFor("month");
+  const c = await stripe("/billing_portal/configurations", {
+    "metadata[app]": "juicebox", "metadata[v]": "1",
+    "business_profile[headline]": "Juice Box Football: manage your plan",
+    "business_profile[privacy_policy_url]": SITE + "/privacy.html",
+    "business_profile[terms_of_service_url]": SITE + "/terms.html",
+    "features[customer_update][enabled]": "true",
+    "features[customer_update][allowed_updates][0]": "email",
+    "features[customer_update][allowed_updates][1]": "name",
+    "features[customer_update][allowed_updates][2]": "address",
+    "features[invoice_history][enabled]": "true",
+    "features[payment_method_update][enabled]": "true",
+    "features[subscription_cancel][enabled]": "true",
+    "features[subscription_cancel][mode]": "at_period_end",
+    "features[subscription_cancel][cancellation_reason][enabled]": "true",
+    "features[subscription_cancel][cancellation_reason][options][0]": "too_expensive",
+    "features[subscription_cancel][cancellation_reason][options][1]": "missing_features",
+    "features[subscription_cancel][cancellation_reason][options][2]": "unused",
+    "features[subscription_cancel][cancellation_reason][options][3]": "other",
+    "features[subscription_update][enabled]": "true",
+    "features[subscription_update][default_allowed_updates][0]": "price",
+    "features[subscription_update][default_allowed_updates][1]": "quantity",
+    "features[subscription_update][proration_behavior]": "create_prorations",
+    "features[subscription_update][products][0][product]": "juicebox_coach_seat",
+    "features[subscription_update][products][0][prices][0]": yearly,
+    "features[subscription_update][products][0][prices][1]": monthly,
+  });
+  return c.id as string;
 }
 
 async function db(path: string, init: RequestInit = {}) {
@@ -68,18 +126,18 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "portal") {
-      const p = await stripe("/billing_portal/sessions", { customer, return_url: SITE + "/?billing=portal" });
+      const p = await stripe("/billing_portal/sessions", { customer, configuration: await portalConfig(), return_url: SITE + "/?billing=portal" });
       return json({ url: p.url });
     }
 
     if (team.stripe_subscription_id && team.status !== "canceled") {
       // Already subscribed: seat changes happen in the portal.
-      const p = await stripe("/billing_portal/sessions", { customer, return_url: SITE + "/?billing=portal" });
+      const p = await stripe("/billing_portal/sessions", { customer, configuration: await portalConfig(), return_url: SITE + "/?billing=portal" });
       return json({ url: p.url });
     }
 
     const seats = Math.max(1, Math.min(200, parseInt(body.seats, 10) || 1));
-    const price = Deno.env.get(body.interval === "month" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_YEARLY")!;
+    const price = await priceFor(body.interval);
     const s = await stripe("/checkout/sessions", {
       mode: "subscription",
       customer,

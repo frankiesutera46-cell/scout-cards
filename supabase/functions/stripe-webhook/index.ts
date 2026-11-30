@@ -30,7 +30,7 @@ async function db(path: string, init: RequestInit = {}) {
 
 async function getSub(id: string) {
   const r = await fetch("https://api.stripe.com/v1/subscriptions/" + id, {
-    headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY") },
+    headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": "2024-06-20" },
   });
   if (!r.ok) throw new Error("Could not read subscription " + id);
   return r.json();
@@ -63,10 +63,12 @@ Deno.serve(async (req) => {
   const ev = JSON.parse(raw);
   try {
     const o = ev.data.object;
-    if (ev.type === "checkout.session.completed" && o.mode === "subscription" && o.subscription) {
+    if (ev.type === "checkout.session.completed" && o.subscription) { // (older API versions send no "mode")
       await applySub(await getSub(o.subscription), o.client_reference_id);
     } else if (ev.type.startsWith("customer.subscription.")) {
-      await applySub(o);
+      // Stripe can deliver these out of order (an "incomplete" event after the "active" one), so
+      // always read the subscription as it stands now instead of trusting the event's copy.
+      await applySub(await getSub(o.id));
     }
     return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {

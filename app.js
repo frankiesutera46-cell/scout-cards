@@ -206,10 +206,12 @@ function jbCall(fn,args){
 }
 function jbBilling(body,btn,msg){
   if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='Opening Stripe…'}
-  supabase.functions.invoke('billing',{body:body}).then(function(r){
+  supabase.functions.invoke('billing',{body:body}).then(async function(r){
     var url=r&&r.data&&r.data.url;
     if(url){location.href=url;return}
-    throw new Error((r&&r.data&&r.data.error)||(r&&r.error&&r.error.message)||'Billing is not set up yet');
+    var msg=(r&&r.data&&r.data.error)||(r&&r.error&&r.error.message)||'Billing is not set up yet';
+    try{var ctx=r&&r.error&&r.error.context;if(ctx&&ctx.status!==404){var j=await ctx.json();if(j&&j.error)msg=j.error}}catch(_){}
+    throw new Error(msg);
   }).catch(function(e){
     if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}
     if(msg)msg.textContent=/not set up|Failed to send|404|non-2xx|FunctionsFetchError|FunctionsHttpError/i.test(e.message)?'Payments aren’t switched on yet. Email frankiesutera46@gmail.com and we’ll get you set up.':e.message;
