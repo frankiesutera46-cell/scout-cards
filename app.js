@@ -85,11 +85,20 @@ function initAuth(){
   });
 
   // Landing page buttons — Sign Up
-  var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup'];
+  var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
   signupButtons.forEach(function(id){
     var el=document.getElementById(id);
     if(el)el.addEventListener('click',function(e){e.preventDefault();showSignIn()});
   });
+
+  // Pricing calculator on the landing page
+  (function(){
+    var c=document.getElementById('lpCalc');if(!c)return;var n=6;
+    function upd(){var q=jbQuote(n);document.getElementById('lpCalcN').textContent=n;
+      document.getElementById('lpCalcQ').innerHTML=n+' &times; $'+q.each+' = <b>$'+q.total+'/yr</b>'+(q.save?'<em>You save $'+q.save+'</em>':'')}
+    c.addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;n=Math.max(1,Math.min(200,n+parseInt(b.getAttribute('data-d'),10)));upd()});
+    upd();
+  })();
 
   // Smooth scroll for nav links
   document.querySelectorAll('.lp-nav-links a').forEach(function(a){
@@ -119,9 +128,9 @@ function initAuth(){
       migrateLocalStorage();reloadUserData();
       authScreen.classList.add('hidden');
       hideLanding();
-      if(!initialLoadDone){initialLoadDone=true;loadFromCloud()}
+      if(!initialLoadDone){initialLoadDone=true;loadFromCloud();loadAccess();jbHandleReturn()}
     }else{
-      currentUser=null;
+      currentUser=null;jbAccess=null;jbPaywallSeen=false;
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
       if(window.JBPlaybook)window.JBPlaybook.close();
@@ -136,9 +145,141 @@ function initAuth(){
       migrateLocalStorage();reloadUserData();
       authScreen.classList.add('hidden');
       hideLanding();
-      loadFromCloud();
+      loadFromCloud();loadAccess();jbHandleReturn();
     }
   });
+}
+
+
+/* ---------- Plans, seats and billing ----------
+   Per-coach yearly pricing with volume discounts (Stripe "volume" tiers: every seat at the tier price).
+   Access comes from the jb_access() database function; if billing isn't set up yet (function missing
+   or erroring) everyone keeps full access, so this can ship before Stripe is live. */
+function jbTiers(){return [{min:1,max:1,price:99,save:0},{min:2,max:4,price:89,save:10},{min:5,max:9,price:79,save:20},{min:10,max:Infinity,price:69,save:30}]} // a function, so the landing page can use it before this line runs
+function jbSeatPrice(n){var T=jbTiers();n=Math.max(1,n|0);for(var i=0;i<T.length;i++)if(n>=T[i].min&&n<=T[i].max)return T[i];return T[T.length-1]}
+function jbQuote(n){n=Math.max(1,n|0);var t=jbSeatPrice(n);return {n:n,each:t.price,total:t.price*n,save:99*n-t.price*n,pct:t.save}}
+var jbAccess=null; // null = unknown / billing not set up (full access)
+window.JBAccess={canEdit:function(){return !jbAccess||jbAccess.active!==false}};
+function jbDaysLeft(a){if(!a||!a.trialEnds)return 0;return Math.max(0,Math.ceil((Date.parse(a.trialEnds)-Date.now())/86400000))}
+function jbFmtDate(iso){try{return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(e){return ''}}
+function loadAccess(then){
+  if(!supabase||!currentUser){jbAccess=null;return}
+  supabase.rpc('jb_access').then(function(r){
+    if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
+    else jbAccess=r.data;
+    if(typeof then==='function')then();
+    render();
+    if(jbAccess&&jbAccess.active===false&&!jbPaywallSeen){jbPaywallSeen=true;openAccount(true)}
+  },function(){jbAccess=null});
+}
+var jbPaywallSeen=false;
+// After Stripe Checkout or the billing portal sends the coach back: say so and refresh the plan.
+function jbHandleReturn(){
+  var m=/[?&]billing=(success|cancel|portal)/.exec(location.search);if(!m)return;
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}
+  if(m[1]==='cancel'){showToast('Checkout canceled. Nothing was charged.');return}
+  if(m[1]==='portal'){setTimeout(function(){loadAccess()},800);return}
+  showToast('Payment received. Setting up your plan…');
+  var tries=0;(function poll(){tries++;loadAccess(function(){
+    if(jbAccess&&jbAccess.status==='active'){showToast('You’re all set. Thanks for supporting Juice Box!');return}
+    if(tries<8)setTimeout(poll,2000);
+  })})();
+}
+function jbBanner(){
+  var a=jbAccess;if(!a||demoMode)return '';
+  if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can look around, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
+  if(a.status==='trialing'&&a.role==='owner'){var d=jbDaysLeft(a);return '<div class="jb-banner">Free trial: <b>'+d+' day'+(d===1?'':'s')+' left</b>. <button id="jbBannerBtn">Choose a plan</button></div>'}
+  if(a.status==='past_due'&&a.role==='owner')return '<div class="jb-banner jb-banner-stop">Your last payment didn’t go through. <button id="jbBannerBtn">Update card</button></div>';
+  return '';
+}
+function jbCall(fn,args){
+  return supabase.rpc(fn,args||{}).then(function(r){if(r.error)throw new Error(r.error.message.replace(/^.*?: /,''));jbAccess=r.data;return r.data});
+}
+function jbBilling(body,btn,msg){
+  if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='Opening Stripe…'}
+  supabase.functions.invoke('billing',{body:body}).then(function(r){
+    var url=r&&r.data&&r.data.url;
+    if(url){location.href=url;return}
+    throw new Error((r&&r.data&&r.data.error)||(r&&r.error&&r.error.message)||'Billing is not set up yet');
+  }).catch(function(e){
+    if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}
+    if(msg)msg.textContent=/not set up|Failed to send|404|non-2xx|FunctionsFetchError|FunctionsHttpError/i.test(e.message)?'Payments aren’t switched on yet. Email frankiesutera46@gmail.com and we’ll get you set up.':e.message;
+  });
+}
+function jbPlanLine(a){
+  if(a.status==='comped')return '<b>Free forever</b> (founder account)';
+  if(a.status==='trialing'){var d=jbDaysLeft(a);return a.active?'<b>Free trial</b>: '+d+' day'+(d===1?'':'s')+' left (ends '+jbFmtDate(a.trialEnds)+')':'<b>Free trial ended</b> '+jbFmtDate(a.trialEnds)}
+  if(a.status==='active')return '<b>Active</b>: '+a.seats+' coach seat'+(a.seats===1?'':'s')+(a.periodEnd?', renews '+jbFmtDate(a.periodEnd):'');
+  if(a.status==='past_due')return '<b>Payment failed</b>. Update your card to keep editing.';
+  return '<b>Canceled</b>';
+}
+function openAccount(isPaywall){
+  var a=jbAccess,old=document.getElementById('jbAcct');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbAcct';ov.className='jb-acct-ov';
+  function seatPicker(n){
+    var q=jbQuote(n);
+    return '<div class="jb-seatpick"><span>Coaches</span><button type="button" data-a="minus" aria-label="Fewer coaches">&minus;</button><b id="jbSeatN">'+q.n+'</b><button type="button" data-a="plus" aria-label="More coaches">+</button>'+
+      '<div class="jb-quote" id="jbQuote">'+q.n+' &times; $'+q.each+' = <b>$'+q.total+'/yr</b>'+(q.save?' <em>Save $'+q.save+' ('+q.pct+'%)</em>':'')+'</div></div>';
+  }
+  function body(){
+    var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
+    h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
+    if(!a){
+      h+='<p class="jb-note">Plans aren’t switched on yet. Everything is free for now.</p>';
+      return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
+    }
+    if(a.role==='coach'){
+      h+='<div class="jb-row"><span>Team</span><div>'+esc(a.teamName||'Your staff')+'</div></div>';
+      h+='<div class="jb-row"><span>Plan</span><div>'+jbPlanLine(a)+'</div></div>';
+      h+='<p class="jb-note">Your seat is paid for by <b>'+esc(a.ownerEmail||'your head coach')+'</b>. Billing questions go to them.</p>';
+      return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
+    }
+    h+='<div class="jb-row"><span>Team name</span><div class="jb-inline"><input id="jbTeamName" maxlength="80" placeholder="e.g. Corner Canyon Football" value="'+esc(a.teamName||'')+'"/><button class="jb-btn" data-a="name">Save</button></div></div>';
+    h+='<div class="jb-row"><span>Plan</span><div>'+jbPlanLine(a)+'</div></div>';
+    var paid=a.status==='active'||a.status==='past_due';
+    if(a.status!=='comped'){
+      if(paid){
+        h+='<div class="jb-row"><span>Billing</span><div><button class="jb-btn jb-pri" data-a="portal">'+(a.status==='past_due'?'Update card':'Manage billing')+'</button><div class="jb-sub">Add or remove seats, update your card, download invoices or cancel. Opens Stripe.</div></div></div>';
+      }else{
+        h+='<div class="jb-plan"><div class="jb-plan-h">Choose your plan <span>Per coach, per year. Every feature included.</span></div>'+
+          '<div class="jb-tiers">'+jbTiers().map(function(t){return '<div class="jb-tier"><div class="jb-tier-n">'+(t.max===Infinity?t.min+'+':t.min===t.max?t.min:t.min+'&ndash;'+t.max)+' coach'+(t.max===1?'':'es')+'</div><div class="jb-tier-p">$'+t.price+'</div>'+(t.save?'<div class="jb-badge">Save '+t.save+'%</div>':'<div class="jb-badge jb-badge-0">&nbsp;</div>')+'</div>'}).join('')+'</div>'+
+          seatPicker(Math.max(1,a.used||1))+
+          '<button class="jb-btn jb-pri jb-wide" data-a="checkout">Continue to checkout</button>'+
+          '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:frankiesutera46@gmail.com">frankiesutera46@gmail.com</a>.</div></div>';
+      }
+    }
+    // Staff seats
+    var cap=a.status==='comped'?null:(a.status==='trialing'?5:a.seats);
+    h+='<div class="jb-staff"><div class="jb-plan-h">Your staff <span>'+(cap?a.used+' of '+cap+' seat'+(cap===1?'':'s')+' used'+(a.status==='trialing'?' during the trial':''):a.used+' coach'+(a.used===1?'':'es'))+'</span></div>'+
+      '<div class="jb-member"><span>'+esc(currentUser.email)+'</span><em>You</em></div>'+
+      (a.members||[]).map(function(m){return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em><button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
+      '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/><button class="jb-btn" data-a="invite">Invite</button></div>'+
+      '<div class="jb-sub">They sign in to Juice Box with that email and get full access on your plan. Each coach keeps their own cards and playbook.</div></div>';
+    h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
+    return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button>'+(isPaywall&&a.active===false?'<button class="jb-btn" data-a="close">Just look around</button>':'')+'</div></div>';
+  }
+  var seats=Math.max(1,(a&&a.used)||1);
+  function paint(){ov.innerHTML=body();var n=ov.querySelector('#jbSeatN');if(n){seats=Math.max(seats,1);n.textContent=seats;upd()}}
+  function upd(){var q=jbQuote(seats),n=ov.querySelector('#jbSeatN'),qq=ov.querySelector('#jbQuote');if(n)n.textContent=q.n;if(qq)qq.innerHTML=q.n+' &times; $'+q.each+' = <b>$'+q.total+'/yr</b>'+(q.save?' <em>Save $'+q.save+' ('+q.pct+'%)</em>':'')}
+  function say(t){var m=ov.querySelector('#jbMsg');if(m)m.textContent=t}
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var b=e.target.closest('[data-a]');if(!b)return;var act=b.getAttribute('data-a');
+    if(act==='close')return close();
+    if(act==='signout'){close();return signOut()}
+    if(act==='minus'){seats=Math.max(1,seats-1);return upd()}
+    if(act==='plus'){seats=Math.min(200,seats+1);return upd()}
+    if(act==='checkout')return jbBilling({action:'checkout',seats:seats},b,ov.querySelector('#jbMsg'));
+    if(act==='portal')return jbBilling({action:'portal'},b,ov.querySelector('#jbMsg'));
+    if(act==='name'){var v=ov.querySelector('#jbTeamName').value;jbCall('jb_set_team_name',{p_name:v}).then(function(){a=jbAccess;say('Saved.')},function(err){say(err.message)});return}
+    if(act==='invite'){var em=ov.querySelector('#jbInvite').value.trim();if(!em)return say('Type a coach’s email first.');
+      jbCall('jb_invite',{p_email:em}).then(function(){a=jbAccess;paint();say('Invited '+em+'. Tell them to sign in at juiceboxfootball.cc with that email.')},function(err){say(err.message)});return}
+    if(act==='remove'){var e2=b.getAttribute('data-e');jbCall('jb_remove_member',{p_email:e2}).then(function(){a=jbAccess;paint();say('Removed '+e2+'.')},function(err){say(err.message)});return}
+  });
+  document.addEventListener('keydown',onKey,true);
+  document.body.appendChild(ov);paint();
 }
 
 function showApp(){
@@ -299,6 +440,7 @@ function ensureRenderableData(){
 
 function saveToCloud(){
   if(!supabase||!currentUser||savingToCloud)return;
+  if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}return} // view only after the trial
   savingToCloud=true;
   if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
   var payload=buildSavePayload();
@@ -3082,6 +3224,7 @@ function render(){
   var h='<div class="app-shell v2'+(coachView?' coach-view':'')+(coachView&&coachFit?' coach-fit':'')+'">';
 
   // Demo banner
+  h+=jbBanner();
   if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Sign up to save your work! <button id="demoBannerSignUp">Sign Up Free</button></div>';}
   // Topbar
   h+='<div class="v2-top">';
@@ -3089,7 +3232,7 @@ function render(){
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
   if(demoMode){h+='<span class="v2-user" style="color:#C6A355">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
-  else if(currentUser){h+='<span class="v2-user">'+esc(currentUser.email)+'</span><button class="v2-iconbtn" id="btnSignOut" title="Sign out">Out</button>';}
+  else if(currentUser){h+='<button class="v2-iconbtn v2-acct" id="btnAccount" title="Account &amp; billing"><span class="v2-user">'+esc(currentUser.email)+'</span>Account</button>';}
   h+='<button class="v2-iconbtn" id="btnPlaybookTab" title="Your call playbook">Playbook</button>';
   // Tools dropdown (export + management actions, moved out of the Library panel)
   h+='<div class="v2-menu-wrap">';
@@ -5350,6 +5493,10 @@ function bind(){
     helpModal.addEventListener('click',function(e){if(e.target===helpModal)helpModal.style.display='none'});
   }
 
+  var btnAccount=document.getElementById('btnAccount');
+  if(btnAccount)btnAccount.addEventListener('click',function(){openAccount(false)});
+  var jbBB=document.getElementById('jbBannerBtn');
+  if(jbBB)jbBB.addEventListener('click',function(){if(jbAccess&&jbAccess.status==='past_due'&&jbAccess.role==='owner')jbBilling({action:'portal'},jbBB,null);else openAccount(true)});
   var btnSignOut=document.getElementById('btnSignOut');
   if(btnSignOut)btnSignOut.addEventListener('click',function(){signOut()});
   var btnExitDemo=document.getElementById('btnExitDemo');
