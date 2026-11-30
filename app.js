@@ -3299,7 +3299,7 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it with a Field arrow, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
+  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
   h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
@@ -7041,7 +7041,7 @@ function shrinkLogo(file){
 }
 // ===== PLAY SHEET EXPORT =====
 // One portrait page per card, laid out like a coach's playbook slide: the card on top (cropped to
-// what is drawn on it), a title box top-right, an optional FIELD arrow top-left, and two note
+// what is drawn on it), a title bar on top, and two note
 // boxes underneath (fronts / coverage by default; both titles editable). Saved on the card as
 // sheetTitle, sheetField ('L' | 'R' | 'N'), frontTitle, frontNotes, covTitle, coverageNotes.
 // Text rule for the boxes: a line that starts with a term and a dash ("-Read- #2 attached…",
@@ -7155,7 +7155,7 @@ function psContentBox(card){
 }
 // Pick the crop: the drawing plus a margin, widened to the preferred shape and kept on the field.
 function psCrop(card){
-  var b=psContentBox(card),pad=22,roof=(b.h+2*pad)*0.14; // roof: room for the title box and FIELD arrow
+  var b=psContentBox(card),pad=22,roof=0; // tight to the drawing
   var x0=Math.max(0,b.x-pad),y0=Math.max(0,b.y-pad-roof),x1=Math.min(FW,b.x+b.w+pad),y1=Math.min(FH,b.y+b.h+pad);
   var w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
   if(w/h<PS_TOP_ASPECT)w=Math.min(FW,h*PS_TOP_ASPECT);
@@ -7250,23 +7250,6 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   ctx.textAlign='left';
   ctx.translate(0,PS_BAR); // everything below sits under the bar
   if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
-  // FIELD arrow, top left
-  if(sh.field==='L'||sh.field==='R'){
-    var ay=38;
-    ctx.fillStyle='#fff';ctx.fillRect(60,8,250,62); // keep yard numbers and lines out from behind the arrow
-    ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=6;
-    ctx.font='italic bold 28px Calibri, Carlito, Arial, sans-serif';ctx.textBaseline='middle';
-    if(sh.field==='L'){
-      ctx.beginPath();ctx.moveTo(108,ay);ctx.lineTo(175,ay);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(74,ay);ctx.lineTo(118,ay-17);ctx.lineTo(118,ay+17);ctx.closePath();ctx.fill();
-      ctx.fillText('FIELD',196,ay+1);
-    }else{
-      ctx.fillText('FIELD',74,ay+1);
-      var fx=74+ctx.measureText('FIELD').width+20;
-      ctx.beginPath();ctx.moveTo(fx,ay);ctx.lineTo(fx+67,ay);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(fx+101,ay);ctx.lineTo(fx+57,ay-17);ctx.lineTo(fx+57,ay+17);ctx.closePath();ctx.fill();
-    }
-  }
   // Two note boxes
   var footH=B&&B.name?30:0;
   var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-PS_BAR-gy-3-footH,pad=14,headH=58;
@@ -7353,9 +7336,7 @@ async function openPlaySheet(){
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
         PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
-      '<div class="ps-f"><span>Field arrow</span><div class="ps-seg" id="psField">'+
-        [['L','← Field'],['N','None'],['R','Field →']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.field===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+
-      '</div></div></div>'+
+      '</div>'+
       '<label class="ps-f"><span>Left box title</span><input id="psFT" value="'+esc(sh.frontTitle)+'"/></label>'+
       '<label class="ps-f"><span>Left box</span><textarea id="psFN" rows="7" placeholder="-Safeties - Will make all of the coverage calls&#10;-Rip/Liz - to set the front over to the strength">'+esc(sh.frontNotes)+'</textarea></label>'+
       '<label class="ps-f"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
