@@ -64,7 +64,14 @@
     <a class="lp-btn lp-btn-sec lp-btn-lg" id="lpHeroSignup" href="#">Sign Up Free</a>
   </div>
   <p class="lp-hero-byline">No signup to try &middot; Any device with a browser &middot; Apple Pencil optional</p>
-  <div class="lp-hero-img"><img src="hero-card.png" width="1920" height="1200" alt="Juice Box Football editor showing a 3rd and 7 Trips Right Dagger scout card against a Tite front"/></div>
+  <div class="lp-hero-img">
+    <video id="lpHeroVideo" autoplay muted loop playsinline preload="auto" width="1920" height="1200" poster="hero-build-poster.jpg" aria-label="Building a 3rd and 7 Trips Right Dagger scout card against a Tite front in Juice Box Football: pick the formation and front, drag each route, name the play">
+      <source src="hero-build.mp4" type="video/mp4"/>
+      <source src="hero-build.webm" type="video/webm"/>
+      <img src="hero-card.png" width="1920" height="1200" alt="Juice Box Football editor showing a 3rd and 7 Trips Right Dagger scout card against a Tite front"/>
+    </video>
+  </div>
+  <script>(function(){var v=document.getElementById('lpHeroVideo');if(!v)return;try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}}catch(e){}})();</script>
 </section>
 
 <!-- iPad emphasis -->
