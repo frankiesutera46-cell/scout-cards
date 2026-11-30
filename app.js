@@ -119,7 +119,7 @@ function initAuth(){
   var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
   signupButtons.forEach(function(id){
     var el=document.getElementById(id);
-    if(el)el.addEventListener('click',function(e){e.preventDefault();showSignIn()});
+    if(el)el.addEventListener('click',function(e){e.preventDefault();try{jbTrack('trial_cta_clicked',{button:id})}catch(_){}showSignIn()});
   });
 
   // Pricing calculator on the landing page
@@ -163,6 +163,7 @@ function initAuth(){
     }
     if(session&&session.user){
       currentUser=session.user;
+      try{if(window.posthog&&posthog.identify)posthog.identify(session.user.id,{email:session.user.email})}catch(_){}
       migrateLocalStorage();reloadUserData();
       authScreen.classList.add('hidden');
       hideLanding();
@@ -215,13 +216,15 @@ function loadAccess(then){
     if(typeof then==='function')then();
     render();
     if(jbAccess&&jbAccess.active===false&&!jbPaywallSeen){jbPaywallSeen=true;openAccount(true)}
+    // Links in the trial emails (?plan) open the plan picker.
+    if(jbAccess&&!jbPlanLinkDone&&/[?&]plan\b/.test(location.search)){jbPlanLinkDone=true;try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}if(!document.getElementById('jbAcct'))openAccount(false)}
     // New trial: send the welcome email (the function sends it only once per account).
     if(jbAccess&&jbAccess.role==='owner'&&jbAccess.status==='trialing'&&jbAccess.active&&!jbWelcomeTried){
-      jbWelcomeTried=true;try{supabase.functions.invoke('welcome-email',{body:{}}).catch(function(){})}catch(_){}
+      jbWelcomeTried=true;try{supabase.functions.invoke('welcome-email',{body:{}}).then(function(r){if(r&&r.data&&r.data.sent)jbTrack('trial_started')}).catch(function(){})}catch(_){}
     }
   },function(){jbAccess=null});
 }
-var jbPaywallSeen=false,jbWelcomeTried=false;
+var jbPaywallSeen=false,jbWelcomeTried=false,jbPlanLinkDone=false;
 // After Stripe Checkout or the billing portal sends the coach back: say so and refresh the plan.
 function jbHandleReturn(){
   var m=/[?&]billing=(success|cancel|portal)/.exec(location.search);if(!m)return;
@@ -230,7 +233,7 @@ function jbHandleReturn(){
   if(m[1]==='portal'){setTimeout(function(){loadAccess()},800);return}
   showToast('Payment received. Setting up your plan…');
   var tries=0;(function poll(){tries++;loadAccess(function(){
-    if(jbAccess&&jbAccess.status==='active'){showToast('You’re all set. Thanks for supporting Juice Box!');return}
+    if(jbAccess&&jbAccess.status==='active'){try{jbTrack('paid',{seats:jbAccess.seats,interval:jbAccess.interval})}catch(_){}showToast('You’re all set. Thanks for supporting Juice Box!');return}
     if(tries<8)setTimeout(poll,2000);
   })})();
 }
@@ -334,7 +337,7 @@ function openAccount(isPaywall){
     if(act==='minus'){seats=Math.max(1,seats-1);return upd()}
     if(act==='plus'){seats=Math.min(200,seats+1);return upd()}
     if(act==='per'){per=b.getAttribute('data-v');return paint()}
-    if(act==='checkout')return jbBilling({action:'checkout',seats:seats,interval:per},b,ov.querySelector('#jbMsg'));
+    if(act==='checkout'){try{jbTrack('checkout_started',{seats:seats,interval:per})}catch(_){}return jbBilling({action:'checkout',seats:seats,interval:per},b,ov.querySelector('#jbMsg'))}
     if(act==='share'){var url=location.origin+'/';(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){say('Link copied: '+url)},function(){say(url)});return}
     if(act==='portal')return jbBilling({action:'portal'},b,ov.querySelector('#jbMsg'));
     if(act==='name'){var v=ov.querySelector('#jbTeamName').value;jbCall('jb_set_team_name',{p_name:v}).then(function(){a=jbAccess;say('Saved.')},function(err){say(err.message)});return}
@@ -503,6 +506,14 @@ function ensureRenderableData(){
   activeIdx=Math.max(0,Math.min(activeIdx||0,cards.length-1));
 }
 
+// Analytics: the first time a coach saves a card with real work on it (routes or assignments).
+function jbTrackFirstCard(payload){
+  try{
+    var k='jbFirstCard_'+(currentUser&&currentUser.id);if(localStorage.getItem(k))return;
+    var built=(payload.games||[]).some(function(g){return (g.cards||[]).some(function(c){return (c.asgn&&Object.keys(c.asgn).length)||(c.routePts&&Object.keys(c.routePts).length)||(c.lines&&c.lines.length)})});
+    if(built){localStorage.setItem(k,'1');jbTrack('first_card_built')}
+  }catch(_){}
+}
 function saveToCloud(){
   if(!supabase||!currentUser||savingToCloud)return;
   if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}return} // view only after the trial
@@ -511,7 +522,7 @@ function saveToCloud(){
   var payload=buildSavePayload();
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
-  function saved(r){savingToCloud=false;if(r&&!r.error)cloudStamp=Date.parse(iso);else if(hadDirty)settingsDirty=true}
+  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbTrackFirstCard(payload)}else if(hadDirty)settingsDirty=true}
   function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
@@ -565,6 +576,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)refr
 window.addEventListener('focus',refreshFromCloudIfNewer);
 
 function signOut(){
+  try{if(window.posthog&&posthog.reset)posthog.reset()}catch(_){}
   if(!supabase)return;
   supabase.auth.signOut().then(function(){
     currentUser=null;
@@ -1034,7 +1046,7 @@ var tbNid=1;
 var selLine=null; // index of selected drawn line
 
 // ===== TEAM BRANDING =====
-var teamBranding={logoUrl:'',teamName:'',primaryColor:'#1A3C2B'};
+var teamBranding={logoUrl:'',teamName:'',primaryColor:'#8b5cf6'};
 function loadBranding(){try{var r=localStorage.getItem(lsKey('scoutBranding'));if(r)teamBranding=Object.assign(teamBranding,JSON.parse(r))}catch(e){}}
 function saveBranding(){try{localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding))}catch(e){}syncSettingsSoon()}
 loadBranding();
@@ -1177,7 +1189,7 @@ function applyCloudSettings(st){
   // coach removed. The cloud list wins whenever there is one.
   if(Array.isArray(st.quickTexts))quickTexts=st.quickTexts;else upload=true;
   var cb=st.branding,cloudHasBrand=!!(cb&&(cb.teamName||cb.logoUrl));
-  if(cloudHasBrand||!first)teamBranding=Object.assign({logoUrl:'',teamName:'',primaryColor:'#1A3C2B'},cb||{});
+  if(cloudHasBrand||!first)teamBranding=Object.assign({logoUrl:'',teamName:'',primaryColor:'#8b5cf6'},cb||{});
   else if(teamBranding.teamName||teamBranding.logoUrl)upload=true;
   if(st.glossary||!first)glossaryPdf=st.glossary||null;
   else if(glossaryPdf)upload=true;
@@ -1963,14 +1975,14 @@ function buildField(card){
       var goalY=losLineY-(zone==='rz'?20:5)*YPX;
       if(goalY>hh+2){
         var ezTop=Math.max(hh,goalY-EZ_D);
-        s+='<rect x="'+SL+'" y="'+ezTop.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(goalY-ezTop).toFixed(1)+'" fill="#1A3C2B" opacity="0.12"/>';
+        s+='<rect x="'+SL+'" y="'+ezTop.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(goalY-ezTop).toFixed(1)+'" fill="#20201f" opacity="0.07"/>';
         s+='<line x1="'+SL+'" y1="'+goalY.toFixed(1)+'" x2="'+SR+'" y2="'+goalY.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
       }
     } else if(zone==='bu'){
       var ownGoalY=losLineY+5*YPX;
       if(ownGoalY<FH-2){
         var ezBot=Math.min(FH,ownGoalY+EZ_D);
-        s+='<rect x="'+SL+'" y="'+ownGoalY.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(ezBot-ownGoalY).toFixed(1)+'" fill="#1A3C2B" opacity="0.12"/>';
+        s+='<rect x="'+SL+'" y="'+ownGoalY.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(ezBot-ownGoalY).toFixed(1)+'" fill="#20201f" opacity="0.07"/>';
         s+='<line x1="'+SL+'" y1="'+ownGoalY.toFixed(1)+'" x2="'+SR+'" y2="'+ownGoalY.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
       }
     }
@@ -2094,9 +2106,9 @@ function labelSz(card,key){if(!card.lsz)card.lsz={};return card.lsz[key]||(LABEL
 function buildLabelBox(key,x,y,w,h,isSel){
   var s='';
   if(isSel){
-    s+='<rect x="'+(x-2)+'" y="'+(y-2)+'" width="'+(w+4)+'" height="'+(h+4)+'" fill="none" stroke="#1A3C2B" stroke-width="1" stroke-dasharray="3,2" rx="2" pointer-events="none"/>';
+    s+='<rect x="'+(x-2)+'" y="'+(y-2)+'" width="'+(w+4)+'" height="'+(h+4)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,2" rx="2" pointer-events="none"/>';
     var hx=x+w+2,hy=y+h+2;
-    s+='<rect x="'+(hx-4)+'" y="'+(hy-4)+'" width="8" height="8" fill="#1A3C2B" rx="1" data-dp="rsz_'+key+'" style="cursor:nwse-resize"/>';
+    s+='<rect x="'+(hx-4)+'" y="'+(hy-4)+'" width="8" height="8" fill="#8b5cf6" rx="1" data-dp="rsz_'+key+'" style="cursor:nwse-resize"/>';
   }
   return s;
 }
@@ -2370,13 +2382,13 @@ function buildDrawnLines(lines){
     if(isSel){
       for(var hi=0;hi<ln.pts.length;hi++){
         var hp=ln.pts[hi];
-        s+='<circle cx="'+hp.x.toFixed(1)+'" cy="'+hp.y.toFixed(1)+'" r="5" fill="#1A3C2B" stroke="#fff" stroke-width="1.5" data-lnpt="'+li+'_'+hi+'" style="cursor:grab" opacity="0.9"/>';
+        s+='<circle cx="'+hp.x.toFixed(1)+'" cy="'+hp.y.toFixed(1)+'" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-lnpt="'+li+'_'+hi+'" style="cursor:grab" opacity="0.9"/>';
       }
       // Midpoint circles for adding waypoints between existing points
       for(var mj=0;mj<ln.pts.length-1;mj++){
         var mp1=ln.pts[mj],mp2=ln.pts[mj+1];
         var mmx=(mp1.x+mp2.x)/2,mmy=(mp1.y+mp2.y)/2;
-        s+='<circle cx="'+mmx.toFixed(1)+'" cy="'+mmy.toFixed(1)+'" r="4" fill="rgba(26,60,43,0.3)" stroke="#1A3C2B" stroke-width="1" data-lnmid="'+li+'_'+mj+'" style="cursor:copy" opacity="0.6"/>';
+        s+='<circle cx="'+mmx.toFixed(1)+'" cy="'+mmy.toFixed(1)+'" r="4" fill="rgba(139,92,246,0.3)" stroke="#8b5cf6" stroke-width="1" data-lnmid="'+li+'_'+mj+'" style="cursor:copy" opacity="0.6"/>';
       }
     }
   }
@@ -2603,7 +2615,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     if(isDef){
       // Defense: text only - just the letter, no shapes
       var customDefCol=customLabels&&customLabels._dc&&customLabels._dc[pk];
-      var defCol=isSel?'#1A3C2B':(customDefCol||'#222222');
+      var defCol=isSel?'#8b5cf6':(customDefCol||'#222222');
       var dfs=lbl.length>2?14:18;
       s+='<rect x="'+(pp.x-14)+'" y="'+(pp.y-10)+'" width="28" height="20" fill="transparent" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+5)+'" text-anchor="middle" fill="'+defCol+'" font-size="'+dfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
@@ -2611,13 +2623,13 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       // Auto-positioned assignment label below defender
       var pnMap=playerNotes||{};
       if(pnMap[pk]){
-        var noteCol=isSel?'#1A3C2B':'#cc0000';
+        var noteCol=isSel?'#8b5cf6':'#cc0000';
         s+='<text x="'+pp.x+'" y="'+(pp.y+20)+'" text-anchor="middle" fill="'+noteCol+'" font-size="9" font-family="Arial,sans-serif" font-weight="bold" font-style="italic" pointer-events="none">'+esc(pnMap[pk])+'</text>';
       }
     } else if(pp.side==='c'){
       // CENTER: black-outline square, white fill
       var sz=9;
-      s+='<rect x="'+(pp.x-sz)+'" y="'+(pp.y-sz)+'" width="'+(sz*2)+'" height="'+(sz*2)+'" rx="1" fill="'+(isSel?'#1A3C2B':'#fff')+'" stroke="'+(isSel?'#1A3C2B':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<rect x="'+(pp.x-sz)+'" y="'+(pp.y-sz)+'" width="'+(sz*2)+'" height="'+(sz*2)+'" rx="1" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       // Defensive shade overlay on Center (left/right/full)
       var cShade=(bpCard()&&bpCard().olShade&&bpCard().olShade[pk])||null;
       if(cShade==='left'){s+='<rect x="'+(pp.x-sz+2)+'" y="'+(pp.y-sz+2)+'" width="'+(sz-2)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
@@ -2628,7 +2640,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     } else if(pp.side==='ol'){
       // OL: small black-outline oval — horizontal (wider than tall)
       var orx=11,ory=8;
-      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+orx+'" ry="'+ory+'" fill="'+(isSel?'#1A3C2B':'#fff')+'" stroke="'+(isSel?'#1A3C2B':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+orx+'" ry="'+ory+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       // Defensive shade overlay — left/right half or full
       var oShade=(bpCard()&&bpCard().olShade&&bpCard().olShade[pk])||null;
       if(oShade==='left'){s+='<path d="M '+pp.x+' '+(pp.y-ory+1)+' A '+(orx-1)+' '+(ory-1)+' 0 0 0 '+pp.x+' '+(pp.y+ory-1)+' Z" fill="#222" pointer-events="none"/>';}
@@ -2639,7 +2651,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     } else if((pp.side==='qb'||pp.side==='wr'||pp.side==='rb'||pp.side==='te')&&bpCard()&&bpCard().pShape&&bpCard().pShape[pk]==='letter'){
       // Per-player standalone letter — mirrors the defense look (no oval, just the label)
       var customOc=cl._pc&&cl._pc[pk];
-      var ocol=isSel?'#1A3C2B':(customOc||'#222222');
+      var ocol=isSel?'#8b5cf6':(customOc||'#222222');
       var ofs=lbl.length>2?12:16;
       s+='<rect x="'+(pp.x-14)+'" y="'+(pp.y-10)+'" width="28" height="20" fill="transparent" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+5)+'" text-anchor="middle" fill="'+ocol+'" font-size="'+ofs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
@@ -2649,7 +2661,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var qlbl=cl[pk]||'Q';
       var qfs=qlbl.length>2?8:qlbl.length>1?9:10;
       var qrx=11,qry=8;
-      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+qrx+'" ry="'+qry+'" fill="'+(isSel?'#1A3C2B':'#fff')+'" stroke="'+(isSel?'#1A3C2B':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+qrx+'" ry="'+qry+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':'#222')+'" font-size="'+qfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+qlbl+'</text>';
       if(showSelBox){s+='<rect x="'+(pp.x-qrx-3)+'" y="'+(pp.y-qry-3)+'" width="'+(qrx*2+6)+'" height="'+(qry*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='wr'||pp.side==='rb'||pp.side==='te'){
@@ -2661,8 +2673,8 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var oSty=(bpCard()&&bpCard().oStyle)||'color';
       var effFill=customPc||(oSty==='white'?'#ffffff':defFills[pp.side][0]);
       var whiteFill=(effFill.toLowerCase()==='#ffffff'||effFill.toLowerCase()==='#fff');
-      var pFill=isSel?'#1A3C2B':effFill;
-      var pStroke=isSel?'#1A3C2B':'#222';
+      var pFill=isSel?'#8b5cf6':effFill;
+      var pStroke=isSel?'#8b5cf6':'#222';
       var pTxt=isSel?'#fff':(whiteFill?'#222':'#fff');
       var srx=11,sry=8;
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+srx+'" ry="'+sry+'" fill="'+pFill+'" stroke="'+pStroke+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
@@ -2670,8 +2682,8 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(showSelBox){s+='<rect x="'+(pp.x-srx-3)+'" y="'+(pp.y-sry-3)+'" width="'+(srx*2+6)+'" height="'+(sry*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else {
       var customPc2=cl._pc&&cl._pc[pk];
-      var oFill=isSel?'#1A3C2B':(customPc2||'#888');
-      var oStroke=isSel?'#1A3C2B':(customPc2||'#666');
+      var oFill=isSel?'#8b5cf6':(customPc2||'#888');
+      var oStroke=isSel?'#8b5cf6':(customPc2||'#666');
       s+='<circle cx="'+pp.x+'" cy="'+pp.y+'" r="'+R+'" fill="'+oFill+'" stroke="'+oStroke+'" stroke-width="1.5" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+4)+'" text-anchor="middle" fill="#fff" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
     }
@@ -2700,7 +2712,7 @@ function buildWaypointHandles(card,players){
     // draw-anchor is offset past it (below).
     for(var i=1;i<pts.length;i++){
       var isEnd=(i===pts.length-1);
-      s+='<circle cx="'+pts[i].x.toFixed(1)+'" cy="'+pts[i].y.toFixed(1)+'" r="'+(isEnd?6:5)+'" fill="#1A3C2B" stroke="#fff" stroke-width="1.5" data-wp="'+selPlayer+'_'+i+'" style="cursor:grab" opacity="0.95"/>';
+      s+='<circle cx="'+pts[i].x.toFixed(1)+'" cy="'+pts[i].y.toFixed(1)+'" r="'+(isEnd?6:5)+'" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-wp="'+selPlayer+'_'+i+'" style="cursor:grab" opacity="0.95"/>';
     }
     // Translucent midpoint handles — DRAG to bow that segment into a curve (stored per-segment in
     // routeCurves). The handle sits on the curve's bulge so it tracks where the line actually bends.
@@ -2756,7 +2768,7 @@ function buildTextBoxes(card){
     var totalH=lines.length*lineH;
     var bx=tb.x-tw/2-4,by=tb.y-sz-2,bw=tw+8,bh=totalH+8;
     // Background rect for drag target
-    s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+(isSel?'rgba(26,60,43,0.08)':'transparent')+'" stroke="'+(isSel?'#1A3C2B':'none')+'" stroke-width="'+(isSel?'1':'0')+'" stroke-dasharray="'+(isSel?'3,2':'')+'" rx="3" data-tb="'+i+'" style="cursor:move"/>';
+    s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+(isSel?'rgba(139,92,246,0.08)':'transparent')+'" stroke="'+(isSel?'#8b5cf6':'none')+'" stroke-width="'+(isSel?'1':'0')+'" stroke-dasharray="'+(isSel?'3,2':'')+'" rx="3" data-tb="'+i+'" style="cursor:move"/>';
     s+='<text x="'+tb.x+'" y="'+tb.y+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">';
     for(var li=0;li<lines.length;li++){
       s+='<tspan x="'+tb.x+'" dy="'+(li===0?'0':lineH)+'">'+esc(lines[li])+'</tspan>';
@@ -2766,13 +2778,13 @@ function buildTextBoxes(card){
       var hx=bx+bw+6,hy=by+bh+6;
       // Resize handle (bottom-right) — larger invisible hit area for easier iPad touch
       s+='<rect x="'+(hx-12)+'" y="'+(hy-12)+'" width="24" height="24" fill="transparent" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize"/>';
-      s+='<rect x="'+(hx-6)+'" y="'+(hy-6)+'" width="12" height="12" fill="#1A3C2B" stroke="#fff" stroke-width="1.5" rx="2" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize;pointer-events:none"/>';
+      s+='<rect x="'+(hx-6)+'" y="'+(hy-6)+'" width="12" height="12" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" rx="2" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize;pointer-events:none"/>';
       // Duplicate handle (top-right) — tap to clone this text box. Big hit area for finger/Pencil.
       var dux=bx+bw+6,duy=by-6;
       s+='<rect x="'+(dux-15)+'" y="'+(duy-15)+'" width="30" height="30" fill="transparent" data-tbdup="'+i+'" style="cursor:copy"/>';
-      s+='<circle cx="'+dux+'" cy="'+duy+'" r="9.5" fill="#1A3C2B" stroke="#fff" stroke-width="1.5" data-tbdup="'+i+'" style="cursor:copy;pointer-events:none"/>';
+      s+='<circle cx="'+dux+'" cy="'+duy+'" r="9.5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-tbdup="'+i+'" style="cursor:copy;pointer-events:none"/>';
       s+='<rect x="'+(dux-1)+'" y="'+(duy-5)+'" width="6" height="7" rx="1.2" fill="none" stroke="#fff" stroke-width="1.2" pointer-events="none"/>';
-      s+='<rect x="'+(dux-5)+'" y="'+(duy-1)+'" width="6" height="7" rx="1.2" fill="#1A3C2B" stroke="#fff" stroke-width="1.2" pointer-events="none"/>';
+      s+='<rect x="'+(dux-5)+'" y="'+(duy-1)+'" width="6" height="7" rx="1.2" fill="#8b5cf6" stroke="#fff" stroke-width="1.2" pointer-events="none"/>';
     }
   }
   return s;
@@ -3296,7 +3308,7 @@ function render(){
   h+='<div class="v2-brand"><img src="jb-icon.svg" alt="Juice Box" width="28" height="28"/></div>';
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
-  if(demoMode){h+='<span class="v2-user" style="color:#C6A355">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
+  if(demoMode){h+='<span class="v2-user" style="color:#b69cfb">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
   else if(currentUser){h+='<button class="v2-iconbtn v2-acct" id="btnAccount" title="Account &amp; billing"><span class="v2-user">'+esc(currentUser.email)+'</span>Account</button>';}
   h+='<button class="v2-iconbtn" id="btnPlaybookTab" title="Your call playbook">Playbook</button>';
   // Tools dropdown (export + management actions, moved out of the Library panel)
@@ -3318,7 +3330,7 @@ function render(){
   // Team Branding Modal
   h+='<div id="brandingModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:400px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Team Branding</span><button id="brandingClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Team Branding</span><button id="brandingClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Team Name</label>';
   h+='<input id="brandTeamName" type="text" value="'+esc(teamBranding.teamName)+'" placeholder="e.g. Corner Canyon Chargers" style="width:100%;padding:8px 10px;border:1px solid rgba(58,58,56,.15);border-radius:2px;font-family:\'Space Grotesk\',sans-serif;font-size:13px"/></div>';
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Logo URL</label>';
@@ -3333,18 +3345,18 @@ function render(){
   h+='<div style="display:flex;align-items:center;gap:10px"><input id="brandColor" type="color" value="'+esc(teamBranding.primaryColor)+'" style="width:44px;height:34px;border:1px solid rgba(58,58,56,.15);border-radius:2px;cursor:pointer;padding:2px"/>';
   h+='<span id="brandColorHex" style="font-family:\'JetBrains Mono\',monospace;font-size:12px;color:#3A3A38">'+esc(teamBranding.primaryColor)+'</span></div></div>';
   h+='<div style="margin-bottom:14px;text-align:center"><img id="brandLogoPrev" src="'+esc(teamBranding.logoData||teamBranding.logoUrl||'')+'" style="max-height:60px;max-width:200px;object-fit:contain;'+((teamBranding.logoData||teamBranding.logoUrl)?'':'display:none')+'" onerror="this.style.display=\'none\'"/></div>';
-  h+='<button id="brandingSave" style="width:100%;padding:10px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">Save Branding</button>';
+  h+='<button id="brandingSave" style="width:100%;padding:10px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">Save Branding</button>';
   h+='</div></div>';
 
   // Playbooks Modal
   h+='<div id="playbooksModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">PDF Library</span><button id="playbooksClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">PDF Library</span><button id="playbooksClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   h+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-bottom:16px;letter-spacing:.05em">PDFs persist across weeks and are included when you share.</div>';
   // Upload area
   h+='<div style="margin-bottom:16px;padding:14px;background:#fff;border:1px solid rgba(58,58,56,.12);border-radius:2px;text-align:center">';
   h+='<input type="file" id="pbUploadFile" accept=".pdf" multiple style="display:none"/>';
-  h+='<button id="pbUploadBtn" style="padding:8px 20px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">+ Upload PDF</button>';
+  h+='<button id="pbUploadBtn" style="padding:8px 20px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">+ Upload PDF</button>';
   h+='<div id="pbUploadStatus" style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-top:6px;min-height:16px"></div>';
   h+='</div>';
   // Playbook list
@@ -3367,7 +3379,7 @@ function render(){
 
   // Glossary section
   h+='<div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(58,58,56,.12)">';
-  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:14px;color:#1A3C2B">Defensive Glossary</span></div>';
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:14px;color:#8b5cf6">Defensive Glossary</span></div>';
   h+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-bottom:12px;letter-spacing:.05em">Upload a terminology PDF your players can reference anytime.</div>';
   if(glossaryPdf){
     h+='<div style="display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border:1px solid rgba(58,58,56,.1);border-radius:2px">';
@@ -3392,12 +3404,12 @@ function render(){
   var sr=getScoutReports();
   h+='<div id="reportsModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Scouting Reports</span><button id="reportsClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Scouting Reports</span><button id="reportsClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   h+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-bottom:16px;letter-spacing:.05em">Upload scouting report PDFs for <strong>'+esc(gameTitle)+'</strong>. These change each week.</div>';
   // Upload area
   h+='<div style="margin-bottom:16px;padding:14px;background:#fff;border:1px solid rgba(58,58,56,.12);border-radius:2px;text-align:center">';
   h+='<input type="file" id="srUploadFile" accept=".pdf" multiple style="display:none"/>';
-  h+='<button id="srUploadBtn" style="padding:8px 20px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">+ Upload PDF</button>';
+  h+='<button id="srUploadBtn" style="padding:8px 20px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">+ Upload PDF</button>';
   h+='<div id="srUploadStatus" style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-top:6px;min-height:16px"></div>';
   h+='</div>';
   // Report list
@@ -3423,9 +3435,9 @@ function render(){
   // step with the UI when features change.
   h+='<div id="helpModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:28px 32px;width:680px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#2D4A3E;letter-spacing:.04em">How to Use Juice Box</span><button id="helpClose" aria-label="Close help" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#20201f;letter-spacing:.04em">How to Use Juice Box</span><button id="helpClose" aria-label="Close help" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
 
-  var hs='font-family:\'Oswald\',sans-serif;font-weight:600;font-size:14px;color:#2D4A3E;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #B8A88A';
+  var hs='font-family:\'Oswald\',sans-serif;font-weight:600;font-size:14px;color:#20201f;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #B8A88A';
   var ps='font-family:\'Space Grotesk\',sans-serif;font-size:13px;color:#3A3A38;line-height:1.6;margin-bottom:6px';
   var ts='font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.5);letter-spacing:.04em;margin-bottom:10px';
   var kb='background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc';
@@ -3437,7 +3449,7 @@ function render(){
   h+=hP('Juice Box Football is a scout card tool for football coaches. Draw the plays you expect to see, organize them by week, print or share them with your players, and keep your own call playbook one tap away.');
 
   h+=hSec('The screen');
-  h+=hI('Top bar','The play name (tap it to rename), then Playbook, Tools, Help and Share.');
+  h+=hI('Top bar','The play name (tap it to rename), then Playbook, Tools and Help.');
   h+=hI('Left panel','Setup for the card you are on: field, hash, view, formation, front and details. The arrow tab on its edge hides or shows it.');
   h+=hI('Field','The card itself. The toolbar floating over it has undo, the drawing tools and Coach View.');
   h+=hI('Right panel','Your library: files and the plays inside the open file. The arrow tab on its edge hides or shows it.');
@@ -3523,7 +3535,7 @@ function render(){
   // Saved Plays Modal
   h+='<div id="savedPlaysModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Saved Plays</span><button id="savedPlaysClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Saved Plays</span><button id="savedPlaysClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   h+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.45);margin-bottom:16px;letter-spacing:.05em">Save plays to reuse across weeks. Click a play to load it.</div>';
   h+='<div id="savedPlaysList">';
   if(savedPlays.length===0){
@@ -3533,7 +3545,7 @@ function render(){
       var sp=savedPlays[spi];
       h+='<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid rgba(58,58,56,.1);border-radius:3px;margin-bottom:6px;cursor:pointer;transition:.15s" data-spload="'+spi+'" onmouseover="this.style.borderColor=\'#C6A355\'" onmouseout="this.style.borderColor=\'rgba(58,58,56,.1)\'">';
       h+='<div style="flex:1;min-width:0">';
-      h+='<div style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;font-size:13px;color:#1A3C2B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(sp.name)+'</div>';
+      h+='<div style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;font-size:13px;color:#8b5cf6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(sp.name)+'</div>';
       var spMeta=[];
       if(sp.data&&sp.data.fk){var fmn=(FORMATIONS[sp.data.fk]||{}).name;if(fmn)spMeta.push(fmn)}
       if(sp.data&&sp.data.hash)spMeta.push(sp.data.hash);
@@ -5817,14 +5829,14 @@ function bind(){
     var m=document.createElement('div');m.id='qtEditModal';
     m.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;display:flex;align-items:center;justify-content:center';
     var mh='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:420px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.25);max-height:80vh;overflow-y:auto">';
-    mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Edit Quick Texts</span><button id="qtEditClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+    mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Edit Quick Texts</span><button id="qtEditClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
     mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.5);margin-bottom:12px">Click &times; to remove. Add new terms below.</div>';
     mh+='<div id="qtList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">';
     for(var i=0;i<quickTexts.length;i++){
       mh+='<div style="display:flex;align-items:center;gap:2px;background:#fff;border:1px solid rgba(58,58,56,.12);border-radius:3px;padding:4px 6px 4px 10px;font-family:\'JetBrains Mono\',monospace;font-size:11px;color:#3A3A38"><span>'+esc(quickTexts[i])+'</span><button data-qtdel="'+i+'" style="background:none;border:none;cursor:pointer;color:#999;font-size:14px;padding:0 2px;line-height:1">&times;</button></div>';
     }
     mh+='</div>';
-    mh+='<div style="display:flex;gap:6px;margin-bottom:12px"><input id="qtNewInput" type="text" placeholder="Add new text..." style="flex:1;padding:8px 10px;border:1px solid rgba(58,58,56,.15);border-radius:3px;font-family:\'JetBrains Mono\',monospace;font-size:11px"/><button id="qtAddBtn" style="padding:8px 14px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:3px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer">Add</button></div>';
+    mh+='<div style="display:flex;gap:6px;margin-bottom:12px"><input id="qtNewInput" type="text" placeholder="Add new text..." style="flex:1;padding:8px 10px;border:1px solid rgba(58,58,56,.15);border-radius:3px;font-family:\'JetBrains Mono\',monospace;font-size:11px"/><button id="qtAddBtn" style="padding:8px 14px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:3px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer">Add</button></div>';
     mh+='<button id="qtResetBtn" style="padding:6px 12px;background:transparent;border:1px dashed rgba(58,58,56,.2);border-radius:3px;font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.4);cursor:pointer">Reset to Defaults</button>';
     mh+='</div>';
     m.innerHTML=mh;
@@ -7663,7 +7675,7 @@ async function exportPrintView(subsetCards){
     html += '.card img{width:100%;height:100%;object-fit:contain}';
   }
   html += '.instructions{text-align:center;padding:16px;color:#666;font-size:13px;border-bottom:1px solid #ddd;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:16px}';
-  html += '.save-btn{background:#1A3C2B;color:#fff;border:none;padding:10px 28px;font-size:14px;font-weight:700;border-radius:4px;cursor:pointer;font-family:Arial,sans-serif;letter-spacing:.05em}';
+  html += '.save-btn{background:#8b5cf6;color:#fff;border:none;padding:10px 28px;font-size:14px;font-weight:700;border-radius:4px;cursor:pointer;font-family:Arial,sans-serif;letter-spacing:.05em}';
   html += '.save-btn:hover{background:#2a5c43}';
   html += '@media print{.instructions{display:none!important}}';
   html += '</style></head><body>';
@@ -7802,11 +7814,11 @@ function shareToPlayers(){
   var m=document.createElement('div');m.id='shareModal';
   m.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;display:flex;align-items:center;justify-content:center';
   var mh='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:460px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Share to Players</span><button id="shareModalClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Share to Players</span><button id="shareModalClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:rgba(58,58,56,.6);margin-bottom:16px">From <strong>'+esc(gameTitle)+'</strong>'+(activeTagFilter?' (filtered: '+esc(activeTagFilter)+')':'')+'</div>';
   // Teaching Card — single-play graphic (diagram + film frame) via the native share sheet
-  mh+='<button id="shareTeachingCard" style="display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:12px 14px;background:#fff;border:1px solid rgba(26,60,43,.3);border-radius:3px;margin-bottom:16px;cursor:pointer;text-align:left;touch-action:manipulation">'+
-     '<span style="font-size:16px">&#127916;</span><span><span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;color:#1A3C2B;display:block">TEACHING CARD</span>'+
+  mh+='<button id="shareTeachingCard" style="display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:12px 14px;background:#fff;border:1px solid rgba(139,92,246,.3);border-radius:3px;margin-bottom:16px;cursor:pointer;text-align:left;touch-action:manipulation">'+
+     '<span style="font-size:16px">&#127916;</span><span><span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;color:#8b5cf6;display:block">TEACHING CARD</span>'+
      '<span style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.5)">This play + a film frame &rarr; one shareable graphic</span></span></button>';
   // Section toggles
   var srForShare=getScoutReports();
@@ -7817,28 +7829,28 @@ function shareToPlayers(){
   mh+='<div style="margin-bottom:16px">';
   mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);margin-bottom:8px;font-weight:500">Include in Share</div>';
   // Scout Cards toggle
-  mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleCards" checked style="accent-color:#1A3C2B;width:16px;height:16px"/><div><div style="'+labelStyle+'">Scout Cards</div><div style="'+metaStyle+'">'+cardCount+' card'+(cardCount!==1?'s':'')+'</div></div></label>';
+  mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleCards" checked style="accent-color:#8b5cf6;width:16px;height:16px"/><div><div style="'+labelStyle+'">Scout Cards</div><div style="'+metaStyle+'">'+cardCount+' card'+(cardCount!==1?'s':'')+'</div></div></label>';
   // Scouting Reports toggle
   if(srForShare.length>0){
-    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleReports" checked style="accent-color:#1A3C2B;width:16px;height:16px"/><div><div style="'+labelStyle+'">Scouting Reports</div><div style="'+metaStyle+'">'+srForShare.length+' PDF'+(srForShare.length!==1?'s':'')+'</div></div></label>';
+    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleReports" checked style="accent-color:#8b5cf6;width:16px;height:16px"/><div><div style="'+labelStyle+'">Scouting Reports</div><div style="'+metaStyle+'">'+srForShare.length+' PDF'+(srForShare.length!==1?'s':'')+'</div></div></label>';
   }
   // Play Designs toggle
   if(pdForShare.length>0){
-    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareTogglePD" checked style="accent-color:#1A3C2B;width:16px;height:16px"/><div><div style="'+labelStyle+'">Play Designs</div><div style="'+metaStyle+'">'+pdForShare.length+' play'+(pdForShare.length!==1?'s':'')+'</div></div></label>';
+    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareTogglePD" checked style="accent-color:#8b5cf6;width:16px;height:16px"/><div><div style="'+labelStyle+'">Play Designs</div><div style="'+metaStyle+'">'+pdForShare.length+' play'+(pdForShare.length!==1?'s':'')+'</div></div></label>';
   }
   // Playbook toggle
   if(userPlaybooks.length>0){
-    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareTogglePB" checked style="accent-color:#1A3C2B;width:16px;height:16px"/><div><div style="'+labelStyle+'">Playbook</div><div style="'+metaStyle+'">'+userPlaybooks.length+' PDF'+(userPlaybooks.length!==1?'s':'')+'</div></div></label>';
+    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareTogglePB" checked style="accent-color:#8b5cf6;width:16px;height:16px"/><div><div style="'+labelStyle+'">Playbook</div><div style="'+metaStyle+'">'+userPlaybooks.length+' PDF'+(userPlaybooks.length!==1?'s':'')+'</div></div></label>';
   }
   // Glossary toggle
   if(glossaryPdf){
-    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleGlossary" checked style="accent-color:#1A3C2B;width:16px;height:16px"/><div><div style="'+labelStyle+'">Defensive Glossary</div><div style="'+metaStyle+'">'+esc(glossaryPdf.name)+'</div></div></label>';
+    mh+='<label style="'+toggleStyle+'"><input type="checkbox" id="shareToggleGlossary" checked style="accent-color:#8b5cf6;width:16px;height:16px"/><div><div style="'+labelStyle+'">Defensive Glossary</div><div style="'+metaStyle+'">'+esc(glossaryPdf.name)+'</div></div></label>';
   }
   mh+='</div>';
   // Status area
   mh+='<div id="shareStatus" style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:rgba(58,58,56,.5);margin-bottom:12px;min-height:18px"></div>';
   var hasExistingShare=!!games[activeGameIdx].shareId;
-  mh+='<button id="shareConfirmBtn" style="width:100%;padding:10px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">'+(hasExistingShare?'Update Share Link':'Create Share Link')+'</button>';
+  mh+='<button id="shareConfirmBtn" style="width:100%;padding:10px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">'+(hasExistingShare?'Update Share Link':'Create Share Link')+'</button>';
   if(hasExistingShare){mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.45);margin-top:6px;text-align:center">This will update your existing link &mdash; no need to send a new one</div>'}
   mh+='</div>';
   m.innerHTML=mh;
@@ -7956,7 +7968,7 @@ function renderShareViewer(data){
   var game=data.game||'Game Prep';
   var shareCards=data.cards||[];
   var brand=data.branding||{};
-  var pc=brand.primaryColor||'#1A3C2B';
+  var pc=brand.primaryColor||'#8b5cf6';
   var tn=brand.teamName||'';
   var logo=brand.logoUrl||'';
   var playbooks=data.playbooks||[];
@@ -8006,7 +8018,7 @@ function renderShareViewer(data){
   html+='.sv-wrap{max-width:1200px;margin:0 auto;padding:20px 16px;font-family:"Space Grotesk",Arial,sans-serif;overflow-x:hidden}';
   // Header
   html+='.sv-hdr{text-align:center;padding:20px 0 24px}';
-  html+='.sv-hdr h1{margin:0;font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700;color:#1A3C2B;letter-spacing:.02em}';
+  html+='.sv-hdr h1{margin:0;font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700;color:#8b5cf6;letter-spacing:.02em}';
   html+='.sv-hdr p{margin:6px 0 0;font-family:"JetBrains Mono",monospace;color:rgba(58,58,56,.45);font-size:11px;letter-spacing:.08em;word-wrap:break-word;overflow-wrap:break-word}';
   // Grid
   html+='.sv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}';
@@ -8020,7 +8032,7 @@ function renderShareViewer(data){
   html+='.sv-play{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:13px;color:#3A3A38;letter-spacing:.02em}';
   html+='.sv-dd{font-family:"JetBrains Mono",monospace;font-size:10px;color:rgba(58,58,56,.45);margin-top:2px;letter-spacing:.05em}';
   html+='.sv-tags{margin-top:5px}';
-  html+='.sv-tag{display:inline-block;background:rgba(26,60,43,.06);color:'+pc+';font-family:"JetBrains Mono",monospace;font-size:9px;padding:2px 7px;border-radius:2px;margin-right:3px;font-weight:500;letter-spacing:.03em;border:1px solid rgba(26,60,43,.12)}';
+  html+='.sv-tag{display:inline-block;background:rgba(139,92,246,.06);color:'+pc+';font-family:"JetBrains Mono",monospace;font-size:9px;padding:2px 7px;border-radius:2px;margin-right:3px;font-weight:500;letter-spacing:.03em;border:1px solid rgba(139,92,246,.12)}';
   html+='.sv-film{display:block;margin-top:8px;background:'+pc+';color:#F7F7F5;text-align:center;padding:9px 0;border-radius:2px;text-decoration:none;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:10px;letter-spacing:.05em;text-transform:uppercase;transition:opacity .15s}';
   html+='.sv-film:hover{opacity:.85}';
   // Playbook cards
@@ -8300,7 +8312,7 @@ async function exportScript(){
   var html='<!DOCTYPE html><html><head><title>'+esc(gameTitle)+' - Practice Script</title>';
   html+='<style>@page{size:portrait;margin:0.4in}body{margin:0;font-family:Arial,sans-serif;background:#fff;padding:20px}';
   html+='h1{font-size:18px;margin-bottom:4px}h2{font-size:11px;color:#666;margin-bottom:16px}';
-  html+='.period{font-size:14px;font-weight:bold;color:#1A3C2B;margin:16px 0 6px;padding:4px 0;border-bottom:2px solid #1A3C2B}';
+  html+='.period{font-size:14px;font-weight:bold;color:#8b5cf6;margin:16px 0 6px;padding:4px 0;border-bottom:2px solid #8b5cf6}';
   html+='.s-item{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eee}';
   html+='.s-num{font-weight:bold;font-size:14px;color:#333;min-width:28px}';
   html+='.s-thumb{width:120px;height:auto;border:1px solid #ddd;border-radius:3px}';
@@ -8351,12 +8363,12 @@ function openFilesModal(){
   m.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:6vh 0';
   var mono='font-family:\'JetBrains Mono\',monospace;';
   var mh='<div style="background:#F7F7F5;border-radius:4px;padding:20px;width:440px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#1A3C2B">Files</span>';
+  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Files</span>';
   mh+='<span><button id="fmSort" style="'+mono+'font-size:9px;font-weight:700;letter-spacing:.06em;background:#fff;border:1px solid rgba(58,58,56,.2);border-radius:3px;padding:5px 9px;cursor:pointer;margin-right:8px" title="Toggle sort">'+(filesSort==='az'?'A–Z':'RECENT')+'</button>';
   mh+='<button id="fmClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></span></div>';
   mh+='<div style="display:flex;gap:6px;margin-bottom:12px">';
   mh+='<input id="fmNew" type="text" placeholder="New file name (team, play type...)" style="flex:1;'+mono+'font-size:11px;padding:8px 10px;border:1px solid rgba(58,58,56,.2);border-radius:3px"/>';
-  mh+='<button id="fmCreate" style="'+mono+'font-size:10px;font-weight:700;padding:8px 14px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:3px;cursor:pointer">CREATE</button></div>';
+  mh+='<button id="fmCreate" style="'+mono+'font-size:10px;font-weight:700;padding:8px 14px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:3px;cursor:pointer">CREATE</button></div>';
   // sorted view of games (original indices preserved)
   var rows=[];for(var gi=0;gi<games.length;gi++)rows.push({i:gi,g:games[gi]});
   if(filesSort==='az')rows.sort(function(a,b){return String(a.g.name).toLowerCase()<String(b.g.name).toLowerCase()?-1:1});
@@ -8436,10 +8448,10 @@ function openFilePickerModal(title,excludeIdx,cb){
   m.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:8vh 0';
   var mono='font-family:\'JetBrains Mono\',monospace;';
   var mh='<div style="background:#F7F7F5;border-radius:4px;padding:20px;width:400px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
-  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:15px;color:#1A3C2B">'+esc(title)+'</span><button id="fpClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  mh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:15px;color:#8b5cf6">'+esc(title)+'</span><button id="fpClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
   mh+='<div style="display:flex;gap:6px;margin-bottom:12px">';
   mh+='<input id="fpNew" type="text" placeholder="New file name..." style="flex:1;'+mono+'font-size:11px;padding:8px 10px;border:1px solid rgba(58,58,56,.2);border-radius:3px"/>';
-  mh+='<button id="fpCreate" style="'+mono+'font-size:10px;font-weight:700;padding:8px 12px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:3px;cursor:pointer">NEW</button></div>';
+  mh+='<button id="fpCreate" style="'+mono+'font-size:10px;font-weight:700;padding:8px 12px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:3px;cursor:pointer">NEW</button></div>';
   for(var gi=0;gi<games.length;gi++){
     if(gi===excludeIdx)continue;
     var n=(games[gi].cards||[]).length;
@@ -8541,7 +8553,7 @@ function tcCompose(card,opts,cb){
   var W=1440;
   var svgStr=buildFullSVG(card,appMode==='playdesign');
   svgToCanvas(svgStr,W,Math.round(W*FH/FW)).then(function(diag){
-    var accent=(teamBranding&&teamBranding.primaryColor)||'#1A3C2B';
+    var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
     var headerH=0,dd=card.dd||'',pn=card.play||'';
     if(opts.labels&&(pn||dd))headerH=120;
     var diagH=diag?diag.height:Math.round(W*FH/FW);
@@ -8644,7 +8656,7 @@ function tcDrawContain(x,src,slot){
 // playing <video>), so what you preview is exactly what records.
 function tcDrawVideoFrame(x,fmt,opts,diag,film){
   var lay=tcVideoLayout(fmt,!!opts.caption);
-  var accent=(teamBranding&&teamBranding.primaryColor)||'#1A3C2B';
+  var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
   x.fillStyle='#0f0f0e';x.fillRect(0,0,fmt.w,fmt.h);
   var dSlot=opts.order==='film'?lay.b:lay.a;
   var fSlot=opts.order==='film'?lay.a:lay.b;
@@ -8999,7 +9011,7 @@ if(shareParam&&supabase){
   document.getElementById('landing-page').classList.add('hidden');
   supabase.from('shares').select('data').eq('id',shareParam).single().then(function(res){
     if(res.error||!res.data){
-      document.body.innerHTML='<div style="text-align:center;padding:80px 20px;font-family:Arial,sans-serif;color:#333"><h2>Share not found</h2><p style="color:#888;margin-top:8px">This link may have expired or been removed.</p><a href="'+window.location.pathname+'" style="display:inline-block;margin-top:16px;color:#1A3C2B;font-weight:600">← Back to Juice Box Football</a></div>';
+      document.body.innerHTML='<div style="text-align:center;padding:80px 20px;font-family:Arial,sans-serif;color:#333"><h2>Share not found</h2><p style="color:#888;margin-top:8px">This link may have expired or been removed.</p><a href="'+window.location.pathname+'" style="display:inline-block;margin-top:16px;color:#8b5cf6;font-weight:600">← Back to Juice Box Football</a></div>';
       return;
     }
     renderShareViewer(res.data.data);
