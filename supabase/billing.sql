@@ -15,9 +15,11 @@ create table if not exists public.teams (
   current_period_end timestamptz,
   stripe_customer_id text unique,
   stripe_subscription_id text unique,
+  billing_interval text,  -- year | month
   created_at timestamptz not null default now()
 );
 alter table public.teams enable row level security;
+alter table public.teams add column if not exists billing_interval text;
 
 create table if not exists public.team_members (
   team_id uuid not null references public.teams(id) on delete cascade,
@@ -80,7 +82,7 @@ begin
     'signedIn', true, 'role', role, 'teamId', t.id, 'teamName', t.name,
     'status', t.status, 'active', public.jb_team_active(t),
     'trialEnds', t.trial_ends, 'periodEnd', t.current_period_end,
-    'seats', t.seats, 'used', used + 1, 'hasBilling', t.stripe_customer_id is not null,
+    'seats', t.seats, 'interval', t.billing_interval, 'used', used + 1, 'hasBilling', t.stripe_customer_id is not null,
     'ownerEmail', (select email from auth.users where id = t.owner),
     'members', case when role = 'owner' then coalesce((select json_agg(json_build_object('email', m.email, 'joined', m.joined_at is not null) order by m.invited_at) from public.team_members m where m.team_id = t.id), '[]'::json) else '[]'::json end
   );
