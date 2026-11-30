@@ -3299,7 +3299,7 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
+  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
   h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
@@ -7325,6 +7325,27 @@ async function psExport(kind,msgEl){
     psDownload(psPDF(pages),nm);say('');
   }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
 }
+// Send the sheet to the Playbook: the side and play type come from the template (Defense / Offense
+// pass / Offense run), the name from the title, and the formation or front from the card.
+async function psToPlaybook(card,msgEl,closeEditor){
+  var say=function(t){if(msgEl)msgEl.textContent=t};
+  if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
+  try{
+    say('Getting the sheet ready…');
+    var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
+    var page=await psRenderPage(card,await psBrand());
+    var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
+    var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
+    var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
+    var name=(sh.title||card.play||'').trim(),front='',coverage='';
+    if(side==='off'){
+      if(card._offPreset==null&&FORMATIONS[card.fk])front=FORMATIONS[card.fk].name;
+      if(card.play&&card.play.trim().toLowerCase()!==name.toLowerCase())coverage=card.play.trim();
+    }else if(card._defPreset==null&&card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk])front=DEF_FRONTS[card.dfk].name;
+    say('');closeEditor();
+    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):''});
+  }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}
+}
 async function openPlaySheet(){
   var card=cards[activeIdx];if(!card)return;
   var old=document.getElementById('psOv');if(old)old.remove();
@@ -7347,6 +7368,7 @@ async function openPlaySheet(){
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
+      '<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>'+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
   document.body.appendChild(ov);
@@ -7390,6 +7412,7 @@ async function openPlaySheet(){
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
+    if(act==='playbook'){store();psToPlaybook(card,ov.querySelector('#psMsg'),close);return}
     store();psExport(act,ov.querySelector('#psMsg'));
   });
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();close()}}
