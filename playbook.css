@@ -121,3 +121,5 @@
 .pbk-check{position:absolute;top:8px;left:8px;z-index:1;width:24px;height:24px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .pbk-card.pbk-on{outline:3px solid var(--c-accent);outline-offset:-1px}
 .pbk-card.pbk-on .pbk-check{background:var(--c-accent);border-color:var(--c-accent)}
+.pbk-guide .pbk-guide-side{font-size:12px}
+.pbk-linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--c-accent-ink);text-decoration:underline;cursor:pointer}

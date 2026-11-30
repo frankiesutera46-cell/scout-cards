@@ -426,9 +426,11 @@ function field(label,id,val,extra){return '<label class="pbk-f"><span>'+label+'<
 function sheetGuide(c){
   var P=S.pending,sd=SD();if(!P)return '';
   var thing=S.side==='off'?'play':'call';
-  return '<div class="pbk-guide"><img src="'+esc(P.url)+'" alt="Play sheet"/><div>'+
-    '<b>Your play sheet is attached.</b>'+
-    (c?'<p>You already have a '+thing+' named <b>'+esc(c.name)+'</b>, so this sheet goes on it.</p>'+
+  var other=S.side==='off'?'def':'off';
+  return '<div class="pbk-guide"><img src="'+esc(P.url)+'" alt="'+esc(P.label)+'"/><div>'+
+    '<b>Your '+esc(P.label)+' is attached.</b>'+
+    '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. <button type="button" class="pbk-linkbtn" data-act="pendside" data-v="'+other+'">Put it in '+SIDES[other].name+' instead</button></p>'+
+    (c?'<p>You already have a '+thing+' named <b>'+esc(c.name)+'</b>, so this '+esc(P.label)+' goes on it.</p>'+
        '<div class="pbk-radio"><label><input type="radio" name="pfHow" value="add" checked/> Add it as another sheet ('+(c.imgs.length+1)+' total)</label>'+
        '<label><input type="radio" name="pfHow" value="replace"/> Replace the '+(c.imgs.length===1?'current sheet':'current '+c.imgs.length+' sheets')+'</label></div>'
      :'<ol><li>Check the '+thing+' name.</li><li>Pick a <b>'+sd.K1+'</b> and <b>'+sd.K2+'</b> you already have, or type a new one. That\'s how you\'ll find it: '+sd.typeLabel.toLowerCase()+' &rarr; '+sd.K1.toLowerCase()+' &rarr; '+sd.K2.toLowerCase()+'.</li><li>Set the <b>'+sd.typeLabel+'</b>, then Save.</li></ol>')+
@@ -441,7 +443,7 @@ function pickRow(target,vals,cur){
 }
 function openForm(id){
   var sd=SD(),c=id?find(id):null,P=S.pending,v=c||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
-  modal('<div class="pbk-dh"><h2>'+(P?'Add play sheet to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
+  modal('<div class="pbk-dh"><h2>'+(P?'Add '+esc(P.label)+' to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
     '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
     '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k1)+'"')+pickRow('pfFront',uniq(function(x){return x.front}),v.front)+'</div>'+
@@ -478,7 +480,7 @@ async function saveForm(f){
   var fi=root.querySelector('#pfImg'),files=fi?[].slice.call(fi.files||[]):[],P=S.pending;
   try{
     if(P){
-      var path=await putImage(P.blob,name+'-sheet'),how=root.querySelector('input[name="pfHow"]:checked');
+      var path=await putImage(P.blob,name+(P.label==='card'?'-card':'-sheet')),how=root.querySelector('input[name="pfHow"]:checked');
       if(c&&how&&how.value==='add'){o.imgs=o.imgs.concat([path])}
       else{var gone=o.imgs.slice();o.imgs=[path];removeImages(gone.filter(function(p){return !used(p,o)}))}
       o.img=o.imgs[0];
@@ -491,7 +493,7 @@ async function saveForm(f){
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
   if(!c)S.calls.push(o);
   var fromSheet=!!P;
-  save();closeModal();draw();toast(fromSheet?'Play sheet added to your playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
+  save();closeModal();draw();toast(fromSheet?'Added to your '+SD().name.toLowerCase()+' playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
   if(fromSheet)openCard(o.id);
 }
 function delCall(id,btn){
@@ -681,6 +683,7 @@ function onClick(e){
   if(act==='b'){S.b=v||null;return draw()}
   if(act==='open')return openCard(v);
   if(S.view)return;
+  if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
   if(act==='selmode'){S.selecting=!S.selecting;draw();return}
   if(act==='seldone'){S.selecting=false;S.sel={};draw();return}
   if(act==='tick'){if(S.sel[v])delete S.sel[v];else S.sel[v]=1;return draw()}
@@ -701,6 +704,12 @@ function onClick(e){
   if(act==='tpl')return download('juice-box-'+(S.side==='off'?'offense':'defense')+'-playbook-template.csv',toCSV(normalize(SD().template,S.side)));
   if(act==='export')return download('my-'+(S.side==='off'?'offense':'defense')+'-playbook.csv',toCSV(S.calls));
 }
+// Open the Add form for the waiting sheet or card: onto the call with the same name, or a new one.
+function openPending(){
+  var nm=String(S.pending.name||'').trim().toLowerCase(),hit=null;
+  S.calls.forEach(function(c){if(!hit&&nm&&c.name.trim().toLowerCase()===nm)hit=c});
+  openForm(hit?hit.id:null);
+}
 var api={
   open:function(){
     if(!root){root=document.createElement('div');root.className='pbk';root.addEventListener('click',onClick);document.body.appendChild(root);
@@ -714,10 +723,8 @@ var api={
     if(S.view)return;
     api.open();await load();
     if(o.side&&o.side!==S.side)setSide(o.side);
-    var nm=String(o.name||'').trim().toLowerCase(),hit=null;
-    S.calls.forEach(function(c){if(!hit&&nm&&c.name.trim().toLowerCase()===nm)hit=c});
-    S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||''};
-    openForm(hit?hit.id:null);
+    S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||'',label:o.label||'play sheet'};
+    openPending();
   },
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
 };
