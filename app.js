@@ -3282,10 +3282,10 @@ function render(){
   h+=hI('Bottom bar','The same cards as tabs. Drag a tab to reorder. The bar and the list stay where you scrolled them.');
 
   h+=hSec('Playbook');
-  h+=hP('<b>Playbook</b> in the top bar is your own call finder. Add every call once, then find any of them in three taps.');
-  h+=hI('Find a call','Pick a pressure type (Base, Sim, Blitz, Twist game), then a front, then a coverage. Flip the order to coverage first with the switch at the top. Search by name any time.');
-  h+=hI('Play card','Tap a call to see its drawing, front, coverage, pressure, who is coming and snaps. A call with several sheets shows them all in order.');
-  h+=hI('Import','Upload a call list as a CSV, then your playbook as a PDF. Each call with a slide number gets that page as its picture, and a call with several numbers gets every sheet. A blank template is in the Import window.');
+  h+=hP('<b>Playbook</b> in the top bar is your own call finder. Add every call once, then find any of them in three taps. It has a <b>Defense</b> side and an <b>Offense</b> side, each with its own call list; switch between them at the top.');
+  h+=hI('Find a call','Defense: pick a pressure type (Base, Sim, Blitz, Twist game), then a front, then a coverage. Offense: pick a play type (Run, Pass, RPO, Screen, Play action, Trick), then a formation, then a concept. Flip the order with the switch at the top. Search by name any time.');
+  h+=hI('Play card','Tap a call to see its drawing and details (front, coverage, pressure and who is coming on defense; formation, concept, play type and personnel on offense). A call with several sheets shows them all in order.');
+  h+=hI('Import','Upload a call list as a CSV, then your playbook as a PDF. Each call with a slide number gets that page as its picture, and a call with several numbers gets every sheet. Import fills the side you have open, and each side has its own blank template in the Import window.');
   h+=hI('Add call','Add or edit one call by hand, with one or more pictures.');
   h+=hI('Share','Creates a view-only link for your staff. They need no account and cannot change anything. Turn the link off at any time.');
   h+=hP('Only you can see your playbook unless you create a share link.');
