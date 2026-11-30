@@ -2125,3 +2125,7 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .ps-btn:hover{border-color:var(--c-ink-faint,#888)}
 .ps-primary{background:var(--c-accent,#8b5cf6);border-color:var(--c-accent,#8b5cf6);color:#fff}
 @media(max-width:760px){.ps-body{flex-direction:column}.ps-prev{width:100%;max-width:420px;align-self:center}}
+
+.ps-brand{display:flex;flex-direction:column;gap:6px}
+.ps-warn{font:12px/1.45 'Space Grotesk',sans-serif;color:#f59e0b}
+.ps-link{background:none;border:none;padding:0;color:var(--c-accent-ink,#c4b5fd);font:inherit;text-decoration:underline;cursor:pointer}

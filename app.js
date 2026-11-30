@@ -3119,10 +3119,15 @@ function render(){
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Logo URL</label>';
   h+='<input id="brandLogoUrl" type="url" value="'+esc(teamBranding.logoUrl)+'" placeholder="https://example.com/logo.png" style="width:100%;padding:8px 10px;border:1px solid rgba(58,58,56,.15);border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px"/>';
   h+='<div style="font-size:10px;color:rgba(58,58,56,.4);margin-top:3px;font-family:\'JetBrains Mono\',monospace">Paste a direct link to your team logo image</div></div>';
+  h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Or upload a logo file</label>';
+  h+='<input id="brandLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="width:100%;font-family:\'JetBrains Mono\',monospace;font-size:11px"/>';
+  h+='<div style="font-size:10px;color:rgba(58,58,56,.4);margin-top:3px;font-family:\'JetBrains Mono\',monospace">An uploaded file prints on Play sheets. Most logo links cannot. A PNG with a clear background looks best.</div>';
+  if(teamBranding.logoData)h+='<button id="brandLogoRemove" type="button" style="margin-top:6px;background:none;border:none;color:#b42318;font-family:\'JetBrains Mono\',monospace;font-size:10px;cursor:pointer;padding:0;text-decoration:underline">Remove uploaded logo</button>';
+  h+='</div>';
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Primary Color</label>';
   h+='<div style="display:flex;align-items:center;gap:10px"><input id="brandColor" type="color" value="'+esc(teamBranding.primaryColor)+'" style="width:44px;height:34px;border:1px solid rgba(58,58,56,.15);border-radius:2px;cursor:pointer;padding:2px"/>';
   h+='<span id="brandColorHex" style="font-family:\'JetBrains Mono\',monospace;font-size:12px;color:#3A3A38">'+esc(teamBranding.primaryColor)+'</span></div></div>';
-  if(teamBranding.logoUrl){h+='<div style="margin-bottom:14px;text-align:center"><img src="'+esc(teamBranding.logoUrl)+'" style="max-height:60px;max-width:200px;object-fit:contain" onerror="this.style.display=\'none\'"/></div>';}
+  h+='<div style="margin-bottom:14px;text-align:center"><img id="brandLogoPrev" src="'+esc(teamBranding.logoData||teamBranding.logoUrl||'')+'" style="max-height:60px;max-width:200px;object-fit:contain;'+((teamBranding.logoData||teamBranding.logoUrl)?'':'display:none')+'" onerror="this.style.display=\'none\'"/></div>';
   h+='<button id="brandingSave" style="width:100%;padding:10px;background:#1A3C2B;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">Save Branding</button>';
   h+='</div></div>';
 
@@ -3294,11 +3299,11 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: the drawing on top with a title box and Field arrow, and two note boxes underneath (fronts and coverage to start; rename them). Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card.');
+  h+=hI('Play sheet','A playbook page for the current card: the drawing on top with a title box and Field arrow, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo sits in the title box, your team color frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
   h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
-  h+=hI('Branding','Your team name, a link to your logo, and your team color. They show on the pages your players see.');
+  h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on the pages your players see and on Play sheets. Only an uploaded logo can be printed on a Play sheet.');
   h+=hI('Practice Script','Turns the right panel into a script. Pick a period (Indy, Team, 7on7, Blitz Period, Red Zone, 2-Minute, Special Teams), add cards, drag them into order, then <b>Print Script</b>.');
 
   h+=hSec('Sharing with players');
@@ -5127,10 +5132,21 @@ function bind(){
     var brandColor=document.getElementById('brandColor');
     var brandColorHex=document.getElementById('brandColorHex');
     brandColor.addEventListener('input',function(){brandColorHex.textContent=this.value});
+    var pendingLogo; // undefined = unchanged, '' = removed, data URL = new upload
+    var brandFile=document.getElementById('brandLogoFile'),brandPrev=document.getElementById('brandLogoPrev');
+    if(brandFile)brandFile.addEventListener('change',function(){
+      var f=this.files&&this.files[0];if(!f)return;
+      shrinkLogo(f).then(function(d){pendingLogo=d;if(brandPrev){brandPrev.src=d;brandPrev.style.display=''}})
+        .catch(function(){alert('That picture could not be read. Try a PNG or JPG.')});
+    });
+    var brandRm=document.getElementById('brandLogoRemove');
+    if(brandRm)brandRm.addEventListener('click',function(){pendingLogo='';var u=document.getElementById('brandLogoUrl').value.trim();if(brandPrev){if(u)brandPrev.src=u;else brandPrev.style.display='none'}this.textContent='Removed. Save to keep this.'});
     document.getElementById('brandingSave').addEventListener('click',function(){
       teamBranding.teamName=document.getElementById('brandTeamName').value.trim();
       teamBranding.logoUrl=document.getElementById('brandLogoUrl').value.trim();
       teamBranding.primaryColor=document.getElementById('brandColor').value;
+      if(pendingLogo!==undefined)teamBranding.logoData=pendingLogo;
+      psBrandCache=null;
       saveBranding();
       brandingModal.style.display='none';
       render();
@@ -7006,6 +7022,23 @@ function buildPDFFromImages(jpegDataUrls, imgW, imgH){
   return binArr;
 }
 
+// Uploaded team logo -> PNG data URL no bigger than 400px, kept with the branding settings.
+function shrinkLogo(file){
+  return new Promise(function(ok,no){
+    var r=new FileReader();
+    r.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var w=im.naturalWidth||im.width||400,h=im.naturalHeight||im.height||400,k=Math.min(1,400/Math.max(w,h));
+        var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        try{ok(c.toDataURL('image/png'))}catch(e){no(e)}
+      };
+      im.onerror=no;im.src=r.result;
+    };
+    r.onerror=no;r.readAsDataURL(file);
+  });
+}
 // ===== PLAY SHEET EXPORT =====
 // One portrait page per card, laid out like a coach's playbook slide: the card on top (cropped to
 // what is drawn on it), a title box top-right, an optional FIELD arrow top-left, and two note
@@ -7017,6 +7050,49 @@ var PS_W=1000,PS_H=1333;            // design units; the page is 7.5in x 10in (3
 var PS_PX=2;                        // output pixels per design unit (2000 x 2666)
 var PS_TOP_ASPECT=1000/530;         // preferred shape of the field area (wide, like a cropped card)
 var PS_RED='#e8312a';
+var PS_TEMPLATES=[
+  {k:'def',name:'Defense',front:'FRONTS: ADJUSTMENTS/STUNTS',cov:'COVERAGE DETAILS:',
+   ph1:'-Safeties - Will make all of the coverage calls\n-Rip/Liz - to set the front over to the strength',
+   ph2:'-Read- #2 attached to the formation\n-Mix -#2 detached from the formation'},
+  {k:'pass',name:'Offense pass',front:'PROTECTION & ROUTES:',cov:'QB READS & COACHING POINTS:',
+   ph1:'-Line- Big on big, back checks the Will\n-Z- Dig at 12, settle in the window vs zone\n-H- Seam, bend away from the safety',
+   ph2:'-Pre-snap- Find the post safety\n-Read- Seam to dig to Y hitch\n-vs Cover 0- Throw hot to the hitch'},
+  {k:'run',name:'Offense run',front:'BLOCKING RULES:',cov:'BACKFIELD & READS:',
+   ph1:'-PST- Base the 3 technique\n-PSG/C- Combo to the backside LB\n-Y- Reach the end man on the line',
+   ph2:'-RB- Aim at the outside hip of the guard, one cut\n-QB- Read the backside end, pull if he crashes'}
+];
+function psTemplateFor(front,cov){for(var i=0;i<PS_TEMPLATES.length;i++){var t=PS_TEMPLATES[i];if(t.front===front&&t.cov===cov)return t}return null}
+// ----- Team branding on the sheet: logo in the title box, team color on the frames and box
+// titles, team name along the bottom. Uses Tools > Branding. Off with the toggle in the editor.
+var psBrandCache=null;
+function psHasBrand(){return !!(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl||teamBranding.teamName))}
+function psBrandOn(){try{return localStorage.getItem('jbSheetBrand')!=='0'}catch(_){return true}}
+function psInk(hex){ // team color, unless it is too light to read on white
+  var m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return '#000';
+  var n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;
+  var L=function(c){return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};
+  return (0.2126*L(r)+0.7152*L(g)+0.0722*L(b))>0.45?'#000':'#'+m[1];
+}
+function psLoadLogo(){
+  var src=teamBranding.logoData||teamBranding.logoUrl;
+  if(!src)return Promise.resolve({img:null,problem:''});
+  return new Promise(function(ok){
+    var im=new Image(),fromLink=!teamBranding.logoData;
+    if(fromLink)im.crossOrigin='anonymous';
+    im.onload=function(){
+      try{var t=document.createElement('canvas');t.width=t.height=4;var x=t.getContext('2d');x.drawImage(im,0,0,4,4);t.toDataURL()}
+      catch(_){ok({img:null,problem:'link'});return}
+      ok({img:im,problem:''});
+    };
+    im.onerror=function(){ok({img:null,problem:fromLink?'link':'file'})};
+    im.src=src;
+  });
+}
+async function psBrand(){
+  if(!psHasBrand())return {on:false,has:false};
+  if(!psBrandCache){var lg=await psLoadLogo();psBrandCache={img:lg.img,problem:lg.problem}}
+  return {on:psBrandOn(),has:true,ink:psInk(teamBranding.primaryColor),name:teamBranding.teamName||'',img:psBrandCache.img,problem:psBrandCache.problem};
+}
 function psDefaultTitles(){
   var d={front:'FRONTS: ADJUSTMENTS/STUNTS',cov:'COVERAGE DETAILS:'};
   try{var s=JSON.parse(localStorage.getItem('jbSheetTitles')||'null');if(s&&s.front)d.front=s.front;if(s&&s.cov)d.cov=s.cov}catch(_){}
@@ -7068,8 +7144,8 @@ function psContentBox(card){
 }
 // Pick the crop: the drawing plus a margin, widened to the preferred shape and kept on the field.
 function psCrop(card){
-  var b=psContentBox(card),pad=22;
-  var x0=Math.max(0,b.x-pad),y0=Math.max(0,b.y-pad),x1=Math.min(FW,b.x+b.w+pad),y1=Math.min(FH,b.y+b.h+pad);
+  var b=psContentBox(card),pad=22,roof=(b.h+2*pad)*0.14; // roof: room for the title box and FIELD arrow
+  var x0=Math.max(0,b.x-pad),y0=Math.max(0,b.y-pad-roof),x1=Math.min(FW,b.x+b.w+pad),y1=Math.min(FH,b.y+b.h+pad);
   var w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
   if(w/h<PS_TOP_ASPECT)w=Math.min(FW,h*PS_TOP_ASPECT);
   if(w/h>PS_TOP_ASPECT)h=Math.min(FH,w/PS_TOP_ASPECT);
@@ -7085,7 +7161,11 @@ async function psFieldImage(card){
 }
 // "-Term- text" / "Term - text" -> term in red; *words* -> red anywhere.
 function psSegments(line){
-  var segs=[],m=line.match(/^(\s*-)(\S[^-–\n]{0,31}?)(\s*[-–]\s*)(\S.*)$/)||line.match(/^(\s*(?:[-–•]\s+)?)([^-–\s][^-–\n]{0,31}?)(\s+[-–]\s+)(.*)$/);
+  // A dash with a space on either side ends the term first, so hyphenated terms like Pre-snap stay
+  // whole; with no spaced dash nearby, the first dash ends it (-Lock Hammer-Safety matches...).
+  var segs=[],m=line.match(/^(\s*-)(\S.{0,31}?)(\s+[-\u2013]\s*|[-\u2013]\s+)(\S.*)$/)||
+    line.match(/^(\s*-)(\S[^-\u2013\n]{0,31}?)([-\u2013])(\S.*)$/)||
+    line.match(/^(\s*(?:[-\u2013\u2022]\s+)?)([^-\u2013\s].{0,31}?)(\s+[-\u2013]\s+)(.*)$/);
   if(m){segs.push([m[1],false],[m[2],true],[m[3],false],[m[4],false])}else segs.push([line,false]);
   var out=[];
   segs.forEach(function(s){
@@ -7138,20 +7218,26 @@ function psFitText(ctx,a,b,width,height){
   }
   var s=steps[steps.length-1];return {size:s[0],lh:s[1],a:psLayout(ctx,a,width,s[0],s[1]),b:psLayout(ctx,b,width,s[0],s[1]),over:true};
 }
-function psDrawSheet(canvas,field,sh,scale){
+function psDrawSheet(canvas,field,sh,scale,brand){
   var ctx=canvas.getContext('2d');
+  var B=brand&&brand.on?brand:null,ink=B?B.ink:'#000';
   canvas.width=Math.round(PS_W*scale);canvas.height=Math.round(PS_H*scale);
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,PS_W,PS_H);
   var topH=field?field.topH:530;
   if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
   // Title box, top right
-  if(sh.title&&sh.title.trim()){
+  var logo=B&&B.img?B.img:null,hasTitle=!!(sh.title&&sh.title.trim());
+  if(hasTitle||logo){
     ctx.font=psFont(30,true);
-    var tw=Math.max(200,Math.min(460,ctx.measureText(sh.title).width+70)),bx=PS_W-tw-4,by=4,bw=tw,bh=66;
+    var bh=66,lh=bh-16,lw=logo?Math.min(130,logo.width*lh/Math.max(1,logo.height)):0;
+    var textW=hasTitle?ctx.measureText(sh.title).width:0;
+    var tw=Math.max(hasTitle?200:0,Math.min(560,textW+(hasTitle?70:28)+(logo?lw+(hasTitle?14:0):0))),bx=PS_W-tw-4,by=4,bw=tw;
     ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,bh);
-    ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeRect(bx,by,bw,bh);
-    ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sh.title,bx+bw/2,by+bh/2+1);
+    ctx.lineWidth=5;ctx.strokeStyle=ink;ctx.strokeRect(bx,by,bw,bh);
+    var tx0=bx;
+    if(logo){ctx.drawImage(logo,bx+14,by+8,lw,lh);tx0=bx+14+lw}
+    if(hasTitle){ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sh.title,(tx0+bx+bw)/2,by+bh/2+1)}
     ctx.textAlign='left';
   }
   // FIELD arrow, top left
@@ -7172,25 +7258,33 @@ function psDrawSheet(canvas,field,sh,scale){
     }
   }
   // Two note boxes
-  var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-gy-3,pad=14,headH=58;
-  ctx.lineWidth=5;ctx.strokeStyle='#000';
+  var footH=B&&B.name?30:0;
+  var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-gy-3-footH,pad=14,headH=58;
+  ctx.lineWidth=5;ctx.strokeStyle=ink;
   ctx.strokeRect(gx,gy,gw,gh);ctx.strokeRect(gx+gw+3,gy,gw,gh);
   [[sh.frontTitle,gx],[sh.covTitle,gx+gw+3]].forEach(function(p){
     if(!p[0])return;
     var size=28;ctx.font=psFont(size,true);
     while(ctx.measureText(p[0]).width>gw-2*pad&&size>16){size--;ctx.font=psFont(size,true)}
     var w=ctx.measureText(p[0]).width,cx=p[1]+gw/2;
-    ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p[0],cx,gy+headH-16);
+    ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p[0],cx,gy+headH-16);
     ctx.fillRect(cx-w/2,gy+headH-12,w,2.4);ctx.textAlign='left';
   });
   var fit=psFitText(ctx,sh.frontNotes,sh.coverageNotes,gw-2*pad,gh-headH-pad);
   psDrawLines(ctx,fit.a,gx+pad,gy+headH-4,fit.size,fit.lh);
   psDrawLines(ctx,fit.b,gx+gw+3+pad,gy+headH-4,fit.size,fit.lh);
+  if(footH){
+    ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';
+    try{ctx.letterSpacing='3px'}catch(_){}
+    ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-footH/2-1);
+    try{ctx.letterSpacing='0px'}catch(_){}
+    ctx.textAlign='left';
+  }
   return fit;
 }
-async function psRenderPage(card){
+async function psRenderPage(card,brand){
   var f=await psFieldImage(card),c=document.createElement('canvas');
-  psDrawSheet(c,f,psSheet(card),PS_PX);return c;
+  psDrawSheet(c,f,psSheet(card),PS_PX,brand);return c;
 }
 // Minimal PDF: one JPEG per page, 7.5 x 10 in (540 x 720 pt). Built as bytes so the images stay binary.
 function psPDF(jpegs){
@@ -7228,12 +7322,12 @@ async function psExport(kind,msgEl){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   try{
     if(kind==='png'){
-      var card=cards[activeIdx],c=await psRenderPage(card),name=psFileName(psSheet(card).title||card.play)+'.png';
+      var card=cards[activeIdx],c=await psRenderPage(card,await psBrand()),name=psFileName(psSheet(card).title||card.play)+'.png';
       if(await sharePngFileNative(c,name,card.play||'Play sheet')){say('');return}
       c.toBlob(function(b){psDownload(b,name)},'image/png');say('');return;
     }
-    var list=kind==='all'?cards.slice():[cards[activeIdx]],pages=[];
-    for(var i=0;i<list.length;i++){say('Building page '+(i+1)+' of '+list.length+'…');pages.push(psJpeg(await psRenderPage(list[i])))}
+    var list=kind==='all'?cards.slice():[cards[activeIdx]],pages=[],brand=await psBrand();
+    for(var i=0;i<list.length;i++){say('Building page '+(i+1)+' of '+list.length+'…');pages.push(psJpeg(await psRenderPage(list[i],brand)))}
     var nm=kind==='all'?psFileName(gameTitle)+'_play_sheets.pdf':psFileName(psSheet(list[0]).title||list[0].play)+'.pdf';
     psDownload(psPDF(pages),nm);say('');
   }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
@@ -7246,6 +7340,8 @@ async function openPlaySheet(){
   ov.innerHTML='<div class="ps-dlg" role="dialog" aria-modal="true" aria-label="Play sheet">'+
     '<div class="ps-head"><h2>Play sheet</h2><button class="ps-btn" data-ps="close">Close</button></div>'+
     '<div class="ps-body"><div class="ps-form">'+
+      '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
+        PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title box</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '<div class="ps-f"><span>Field arrow</span><div class="ps-seg" id="psField">'+
         [['L','← Field'],['N','None'],['R','Field →']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.field===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+
@@ -7254,6 +7350,7 @@ async function openPlaySheet(){
       '<label class="ps-f"><span>Left box</span><textarea id="psFN" rows="7" placeholder="-Safeties - Will make all of the coverage calls&#10;-Rip/Liz - to set the front over to the strength">'+esc(sh.frontNotes)+'</textarea></label>'+
       '<label class="ps-f"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
       '<label class="ps-f"><span>Right box</span><textarea id="psCN" rows="7" placeholder="-Read- #2 attached to the formation&#10;-Mix -#2 detached from the formation">'+esc(sh.coverageNotes)+'</textarea></label>'+
+      '<div class="ps-brand" id="psBrandRow"></div>'+
       '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Put <b>*stars*</b> around any other words you want red. Text shrinks to fit the boxes.</p>'+
     '</div><div class="ps-prev"><canvas id="psCanvas"></canvas><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
@@ -7271,23 +7368,43 @@ async function openPlaySheet(){
     try{localStorage.setItem('jbSheetTitles',JSON.stringify({front:s.frontTitle,cov:s.covTitle}))}catch(_){}
     autoSave();
   }
+  var brand={on:false,has:false};
+  function tplSync(){
+    var t=psTemplateFor(ov.querySelector('#psFT').value,ov.querySelector('#psCT').value);
+    ov.querySelectorAll('#psTpl button').forEach(function(b){b.classList.toggle('on',!!t&&b.getAttribute('data-v')===t.k)});
+    var ph=t||PS_TEMPLATES[0];ov.querySelector('#psFN').placeholder=ph.ph1;ov.querySelector('#psCN').placeholder=ph.ph2;
+  }
+  function brandRow(){
+    var r=ov.querySelector('#psBrandRow');
+    if(!brand.has){r.innerHTML='<span class="ps-hint">Add your logo, team name and color in <button class="ps-link" data-ps="branding">Tools &rarr; Branding</button> to put them on the sheet.</span>';return}
+    r.innerHTML='<div class="ps-f"><span>Team branding</span><div class="ps-seg" id="psBrandSeg"><button data-v="1" class="'+(brand.on?'on':'')+'">On</button><button data-v="0" class="'+(brand.on?'':'on')+'">Off</button></div></div>'+
+      (brand.problem==='link'?'<span class="ps-warn">Your logo is a web link, which can\'t be put into downloads. Upload the logo file in <button class="ps-link" data-ps="branding">Tools &rarr; Branding</button>.</span>':
+       brand.problem==='file'?'<span class="ps-warn">Your uploaded logo could not be read. Upload it again in Tools &rarr; Branding.</span>':'');
+  }
   var raf=0;
   function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
-    var fit=psDrawSheet(cv,field,cur(),0.6);
+    var fit=psDrawSheet(cv,field,cur(),0.6,brand);
     ov.querySelector('#psFit').textContent=fit.over?'Too much text to fit. Trim it a little or it will run past the boxes.':(fit.size<14?'Text shrunk to fit.':'');
   })}
-  ov.addEventListener('input',function(){store();paint()});
+  ov.addEventListener('input',function(){store();tplSync();paint()});
   ov.addEventListener('click',function(e){
     if(e.target===ov){close();return}
     var segB=e.target.closest('#psField button');
     if(segB){ov.querySelectorAll('#psField button').forEach(function(b){b.classList.toggle('on',b===segB)});store();paint();return}
+    var tB=e.target.closest('#psTpl button');
+    if(tB){var t=PS_TEMPLATES.filter(function(x){return x.k===tB.getAttribute('data-v')})[0];
+      if(t){ov.querySelector('#psFT').value=t.front;ov.querySelector('#psCT').value=t.cov;store();tplSync();paint()}return}
+    var bB=e.target.closest('#psBrandSeg button');
+    if(bB){brand.on=bB.getAttribute('data-v')==='1';try{localStorage.setItem('jbSheetBrand',brand.on?'1':'0')}catch(_){}brandRow();paint();return}
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
+    if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     store();psExport(act,ov.querySelector('#psMsg'));
   });
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();close()}}
   document.addEventListener('keydown',onKey,true);
-  paint();
+  tplSync();brandRow();paint();
+  brand=await psBrand();brandRow();paint();
   field=await psFieldImage(card);paint();
 }
 
