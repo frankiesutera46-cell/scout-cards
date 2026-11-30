@@ -35,7 +35,7 @@ function emailHtml(trialEnds: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:2px solid #1c1c1b;border-radius:12px">
 <tr><td style="padding:28px 28px 8px 28px">
-  <img src="${SITE}/juice-wordmark-black.png" alt="Juice Box Football" width="120" style="display:block;margin-bottom:18px">
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:20px"><tr><td style="vertical-align:middle"><img src="${SITE}/icon-192.png" alt="Juice Box Football" width="44" height="44" style="display:block;border-radius:10px"></td><td style="padding-left:11px;vertical-align:middle"><div style="font:800 22px/1 Arial,sans-serif;letter-spacing:-.5px;color:#161614">Juice Box</div><div style="font:700 9px/1 Arial,sans-serif;letter-spacing:3px;color:#8a857f;margin-top:5px">FOOTBALL</div></td></tr></table>
   <h1 style="margin:0 0 10px;font:700 24px/1.25 Arial,sans-serif;color:#111">Welcome to Juice Box Football</h1>
   <p style="margin:0 0 18px;font:15px/1.55 Arial,sans-serif;color:#333">Your free trial is on. You have every feature until <b>${fmtDate(trialEnds)}</b>, with no card needed. Here's the fastest way to get your money's worth out of the next 7 days:</p>
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
