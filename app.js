@@ -3299,7 +3299,7 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: the drawing on top with a title box and Field arrow, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo sits in the title box, your team color frames the page and your team name runs along the bottom; switch it off in the editor.');
+  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it with a Field arrow, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
   h+=hI('Reports','Upload scouting report PDFs for the open file. They go out with that file when you share it.');
   h+=hI('PDF Library','Upload playbook PDFs that stay with your account across every file, plus a glossary PDF your players can look terms up in.');
@@ -7046,7 +7046,7 @@ function shrinkLogo(file){
 // sheetTitle, sheetField ('L' | 'R' | 'N'), frontTitle, frontNotes, covTitle, coverageNotes.
 // Text rule for the boxes: a line that starts with a term and a dash ("-Read- #2 attached…",
 // "Mix - #2 detached…") shows the term in red; *stars* make any other words red.
-var PS_W=1000,PS_H=1333;            // design units; the page is 7.5in x 10in (3:4)
+var PS_W=1000,PS_H=1333,PS_BAR=84;            // design units; the page is 7.5in x 10in (3:4)
 var PS_PX=2;                        // output pixels per design unit (2000 x 2666)
 var PS_TOP_ASPECT=1000/530;         // preferred shape of the field area (wide, like a cropped card)
 var PS_RED='#e8312a';
@@ -7088,7 +7088,18 @@ function psLoadLogo(){
     im.src=src;
   });
 }
+// Juice Box logo for the title bar when the team has no logo (or branding is off).
+var psJuicePromise=null;
+function psJuiceLogo(){
+  if(!psJuicePromise)psJuicePromise=new Promise(function(ok){
+    var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src='juice-icon.png';
+  });
+  return psJuicePromise;
+}
 async function psBrand(){
+  var juice=await psJuiceLogo(),r=await psBrandTeam();r.juice=juice;return r;
+}
+async function psBrandTeam(){
   if(!psHasBrand())return {on:false,has:false};
   if(!psBrandCache){var lg=await psLoadLogo();psBrandCache={img:lg.img,problem:lg.problem}}
   return {on:psBrandOn(),has:true,ink:psInk(teamBranding.primaryColor),name:teamBranding.teamName||'',img:psBrandCache.img,problem:psBrandCache.problem};
@@ -7225,21 +7236,20 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,PS_W,PS_H);
   var topH=field?field.topH:530;
-  if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
-  // Title box, top right
-  var logo=B&&B.img?B.img:null,hasTitle=!!(sh.title&&sh.title.trim());
-  if(hasTitle||logo){
-    ctx.font=psFont(30,true);
-    var bh=66,lh=bh-16,lw=logo?Math.min(130,logo.width*lh/Math.max(1,logo.height)):0;
-    var textW=hasTitle?ctx.measureText(sh.title).width:0;
-    var tw=Math.max(hasTitle?200:0,Math.min(560,textW+(hasTitle?70:28)+(logo?lw+(hasTitle?14:0):0))),bx=PS_W-tw-4,by=4,bw=tw;
-    ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,bh);
-    ctx.lineWidth=5;ctx.strokeStyle=ink;ctx.strokeRect(bx,by,bw,bh);
-    var tx0=bx;
-    if(logo){ctx.drawImage(logo,bx+14,by+8,lw,lh);tx0=bx+14+lw}
-    if(hasTitle){ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(sh.title,(tx0+bx+bw)/2,by+bh/2+1)}
-    ctx.textAlign='left';
+  // Title bar across the top: title on the left, logo on the right (team logo when branding is on)
+  var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
+  ctx.fillStyle=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626';ctx.fillRect(0,0,PS_W,PS_BAR);
+  var lh=PS_BAR-22,lw=0,lx;
+  if(logo){lw=Math.min(220,logo.width*lh/Math.max(1,logo.height));lx=PS_W-24-lw;ctx.drawImage(logo,lx,(PS_BAR-lh)/2,lw,lh)}
+  else if(juice){var jh=PS_BAR-18,jw=jh*1142/606;lw=jw;lx=PS_W-24-jw;ctx.drawImage(juice,59,312,1142,606,lx,(PS_BAR-jh)/2,jw,jh)}
+  if(sh.title&&sh.title.trim()){
+    var room=PS_W-40-(lw?lw+48:24),ts=40;ctx.font=psFont(ts,true);
+    while(ctx.measureText(sh.title).width>room&&ts>20){ts--;ctx.font=psFont(ts,true)}
+    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(sh.title,40,PS_BAR/2+1);
   }
+  ctx.textAlign='left';
+  ctx.translate(0,PS_BAR); // everything below sits under the bar
+  if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
   // FIELD arrow, top left
   if(sh.field==='L'||sh.field==='R'){
     var ay=38;
@@ -7259,7 +7269,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   }
   // Two note boxes
   var footH=B&&B.name?30:0;
-  var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-gy-3-footH,pad=14,headH=58;
+  var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-PS_BAR-gy-3-footH,pad=14,headH=58;
   ctx.lineWidth=5;ctx.strokeStyle=ink;
   ctx.strokeRect(gx,gy,gw,gh);ctx.strokeRect(gx+gw+3,gy,gw,gh);
   [[sh.frontTitle,gx],[sh.covTitle,gx+gw+3]].forEach(function(p){
@@ -7276,7 +7286,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   if(footH){
     ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';
     try{ctx.letterSpacing='3px'}catch(_){}
-    ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-footH/2-1);
+    ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-PS_BAR-footH/2-1);
     try{ctx.letterSpacing='0px'}catch(_){}
     ctx.textAlign='left';
   }
@@ -7342,7 +7352,7 @@ async function openPlaySheet(){
     '<div class="ps-body"><div class="ps-form">'+
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
         PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
-      '<div class="ps-row"><label class="ps-f ps-grow"><span>Title box</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
+      '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '<div class="ps-f"><span>Field arrow</span><div class="ps-seg" id="psField">'+
         [['L','← Field'],['N','None'],['R','Field →']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.field===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+
       '</div></div></div>'+
