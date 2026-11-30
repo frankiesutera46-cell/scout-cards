@@ -2326,3 +2326,8 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .jb-lockup-t{text-align:left}
 .auth-card .auth-logo{width:auto!important;height:auto!important;display:flex!important;margin:4px 0 22px!important}
 .auth-logo .jb-lockup img{margin:0!important;height:44px!important}
+
+/* Demo banner in the app's palette (was yellow/green) */
+.demo-banner{background:#1c1c1a!important;color:rgba(242,241,237,.8)!important;border-bottom:1px solid rgba(242,241,237,.1)!important;font-size:11px!important}
+.demo-banner button{background:#8b5cf6!important;color:#fff!important;border-radius:6px!important}
+.demo-banner button:hover{background:#7c4ae8!important}
