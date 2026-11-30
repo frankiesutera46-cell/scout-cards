@@ -147,7 +147,7 @@ function showApp(){
 }
 
 function getDemoData(){
-  var c1=mkCard();c1.fk='3x1R';c1.play='Dagger';c1.dd='3rd & 7';c1.hash='M';c1.dfk='tite';
+  var c1=mkCard();c1.fk='3x1R';c1.play='Dagger';c1.dd='3rd & 7';c1.hash='M';c1.dfk='nickel';
   c1.asgn={X:'go',Z:'dig',H:'seam',Y:'hitch',RB:'bpass'};
   c1.notes='#2 clears the seam, Z digs at 12 behind him. Y sits at 5 as the checkdown.';
   c1.tags=['Pass'];
@@ -2749,7 +2749,7 @@ function cardSetupHtml(card){
   var curFtSel=fieldTypeOf(card);
   var hdrOnNow=(card.showHeader!==false);
   var fks=Object.keys(FORMATIONS);
-  var dks=Object.keys(DEF_FRONTS);
+  var dks=Object.keys(DEF_FRONTS).filter(function(k){return k!=='tite'||card.dfk==='tite'}); // Tite is retired: only shown on cards that already use it
   var h='<div class="card-setup">';
   h+='<div class="card-setup-head"><div><div class="card-setup-kicker">Card Setup</div><div class="card-setup-title">Card #'+(activeIdx+1)+'</div></div>';
   h+='<div class="card-setup-meta">'+esc(HASH_LABELS[card.hash]||card.hash||'Middle')+'</div></div>';
@@ -2785,7 +2785,7 @@ var spCollapsed=(function(){try{
 var libSearch=''; // text in the Library search box (not saved)
 var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=='0'}catch(_){return true}})();
 var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R','Trips R'],['3x1L','Trips L'],['treyR','Trey R'],['treyL','Trey L'],['deuceR','Deuce R'],['deuceL','Deuce L'],['empty','Empty']];
-var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['tite','Tite'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
+var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
 var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank']];
 var SP_ZONES=[['mid','Open'],['fifty','Midfield'],['rz','Red Zone'],['gl','Goal Line'],['bu','Backed Up']];
 var SP_HASHES=[['L','L'],['M','M'],['R','R']];
