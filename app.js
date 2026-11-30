@@ -157,12 +157,15 @@ function initAuth(){
    Per-coach yearly pricing with volume discounts (Stripe "volume" tiers: every seat at the tier price).
    Access comes from the jb_access() database function; if billing isn't set up yet (function missing
    or erroring) everyone keeps full access, so this can ship before Stripe is live. */
-var JB_MONTHLY=15; // per coach per month, no volume discount
 function jbTiers(){return [{min:1,max:1,price:150,save:0},{min:2,max:4,price:135,save:10},{min:5,max:9,price:120,save:20},{min:10,max:Infinity,price:105,save:30}]} // a function, so the landing page can use it before this line runs
 function jbSeatPrice(n){var T=jbTiers();n=Math.max(1,n|0);for(var i=0;i<T.length;i++)if(n>=T[i].min&&n<=T[i].max)return T[i];return T[T.length-1]}
 function jbQuote(n,per){n=Math.max(1,n|0);
-  if(per==='month')return {n:n,each:15,total:15*n,save:0,pct:0,unit:'/mo'};
-  var t=jbSeatPrice(n);return {n:n,each:t.price,total:t.price*n,save:150*n-t.price*n,pct:t.save,unit:'/yr'}}
+  var t=jbSeatPrice(n);
+  if(per==='month'){var m=jbMonthly(t);return {n:n,each:jbMoney(m),total:jbMoney(m*n),save:jbMoney(15*n-m*n),pct:t.save,unit:'/mo'}}
+  return {n:n,each:t.price,total:t.price*n,save:150*n-t.price*n,pct:t.save,unit:'/yr'}}
+// Monthly: $15 per coach with the same volume discounts as yearly ($13.50, $12, $10.50).
+function jbMonthly(t){return Math.round(15*(100-t.save))/100}
+function jbMoney(v){v=Math.round(v*100)/100;return v%1?v.toFixed(2):String(v)}
 function jbQuoteHtml(q,saveWord){return q.n+' &times; $'+q.each+' = <b>$'+q.total+q.unit+'</b>'+(q.save?'<em>'+(saveWord||'Save')+' $'+q.save+(saveWord?'':' ('+q.pct+'%)')+'</em>':'')}
 var jbAccess=null; // null = unknown / billing not set up (full access)
 window.JBAccess={canEdit:function(){return !jbAccess||jbAccess.active!==false}};
@@ -228,7 +231,7 @@ function openAccount(isPaywall){
     return '<div class="jb-seatpick"><span>Coaches</span><button type="button" data-a="minus" aria-label="Fewer coaches">&minus;</button><b id="jbSeatN">'+q.n+'</b><button type="button" data-a="plus" aria-label="More coaches">+</button>'+
       '<div class="jb-quote" id="jbQuote">'+jbQuoteHtml(q)+'</div></div>';
   }
-  function perToggle(){return '<div class="jb-per"><button type="button" data-a="per" data-v="year" class="'+(per==='year'?'on':'')+'">Yearly <em>save up to 42%</em></button><button type="button" data-a="per" data-v="month" class="'+(per==='month'?'on':'')+'">Monthly</button></div>'}
+  function perToggle(){return '<div class="jb-per"><button type="button" data-a="per" data-v="year" class="'+(per==='year'?'on':'')+'">Yearly <em>save 17%</em></button><button type="button" data-a="per" data-v="month" class="'+(per==='month'?'on':'')+'">Monthly</button></div>'}
   function body(){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
@@ -250,7 +253,8 @@ function openAccount(isPaywall){
         h+='<div class="jb-row"><span>Billing</span><div><button class="jb-btn jb-pri" data-a="portal">'+(a.status==='past_due'?'Update card':'Manage billing')+'</button><div class="jb-sub">Add or remove seats, update your card, download invoices or cancel. Opens Stripe.</div></div></div>';
       }else{
         h+='<div class="jb-plan"><div class="jb-plan-h">Choose your plan <span>Per coach. Every feature included.</span></div>'+perToggle()+
-          (per==='month'?'<div class="jb-monthly"><b>$'+JB_MONTHLY+'</b> per coach / month<div class="jb-sub">Cancel anytime. Yearly is cheaper: from $150 per coach per year.</div></div>':'<div class="jb-tiers">'+jbTiers().map(function(t){return '<div class="jb-tier"><div class="jb-tier-n">'+(t.max===Infinity?t.min+'+':t.min===t.max?t.min:t.min+'&ndash;'+t.max)+' coach'+(t.max===1?'':'es')+'</div><div class="jb-tier-p">$'+t.price+'</div>'+(t.save?'<div class="jb-badge">Save '+t.save+'%</div>':'<div class="jb-badge jb-badge-0">&nbsp;</div>')+'</div>'}).join('')+'</div>')+
+          '<div class="jb-tiers">'+jbTiers().map(function(t){return '<div class="jb-tier"><div class="jb-tier-n">'+(t.max===Infinity?t.min+'+':t.min===t.max?t.min:t.min+'&ndash;'+t.max)+' coach'+(t.max===1?'':'es')+'</div><div class="jb-tier-p">$'+(per==='month'?jbMoney(jbMonthly(t)):t.price)+'<small>'+(per==='month'?'/mo':'/yr')+'</small></div>'+(t.save?'<div class="jb-badge">Save '+t.save+'%</div>':'<div class="jb-badge jb-badge-0">&nbsp;</div>')+'</div>'}).join('')+'</div>'+
+          (per==='month'?'<div class="jb-sub">Cancel anytime. Yearly costs about 17% less.</div>':'')+
           seatPicker(Math.max(1,a.used||1))+
           '<button class="jb-btn jb-pri jb-wide" data-a="checkout">Continue to checkout</button>'+
           '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:frankiesutera46@gmail.com">frankiesutera46@gmail.com</a>.</div></div>';

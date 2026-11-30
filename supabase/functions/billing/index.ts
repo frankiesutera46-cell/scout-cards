@@ -1,7 +1,7 @@
 // Juice Box Football billing: starts Stripe Checkout for N coach seats, or opens the Stripe
 // billing portal (change seats, update card, invoices, cancel).
 // Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, STRIPE_PRICE_YEARLY (volume-tiered,
-// per coach per year), STRIPE_PRICE_MONTHLY ($15 per coach per month), SITE_URL.
+// per coach per year), STRIPE_PRICE_MONTHLY (volume-tiered, per coach per month), SITE_URL.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 const STRIPE = "https://api.stripe.com/v1";
