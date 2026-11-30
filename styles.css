@@ -2222,3 +2222,4 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .jb-monthly{background:#262624;border:1px solid rgba(242,241,237,.1);border-radius:10px;padding:14px;text-align:center}
 .jb-monthly b{font-family:'Space Grotesk',sans-serif;font-size:26px}
 .jb-tier-p small{font-size:11px;font-weight:400;opacity:.6;margin-left:1px}
+.auth-card .auth-forgot{display:block;margin:-2px auto 8px}

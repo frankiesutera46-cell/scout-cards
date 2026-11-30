@@ -37,24 +37,55 @@ function initAuth(){
   var authMsg=document.getElementById('authMsg');
   var authSubmit=document.getElementById('authSubmit');
   var authGoogle=document.getElementById('authGoogle');
-  var isSignUp=false;
-
-  authToggle.addEventListener('click',function(){
-    isSignUp=!isSignUp;
-    authSubmit.textContent=isSignUp?'Sign Up':'Sign In';
-    authToggle.textContent=isSignUp?"Already have an account? Sign In":"Don't have an account? Sign Up";
-    authErr.textContent='';authMsg.textContent='';
-  });
+  var authForgot=document.getElementById('authForgot');
+  var authEmailEl=document.getElementById('authEmail');
+  var authPassEl=document.getElementById('authPass');
+  // Modes: 'in' sign in, 'up' start a trial, 'forgot' send a reset link, 'newpass' set a new password
+  // (after the coach clicks the link in the reset email).
+  var mode='in';
+  function setMode(m){
+    mode=m;authErr.textContent='';authMsg.textContent='';
+    var show=function(el,on){if(el)el.style.display=on?'':'none'};
+    show(authEmailEl,m!=='newpass');show(authPassEl,m!=='forgot');
+    authEmailEl.required=m!=='newpass';authPassEl.required=m!=='forgot';
+    authPassEl.placeholder=m==='newpass'?'New password (6+ characters)':'Password';
+    authPassEl.autocomplete=m==='in'?'current-password':'new-password';
+    authSubmit.textContent={in:'Sign In',up:'Start Free Trial',forgot:'Send reset link',newpass:'Save new password'}[m];
+    show(authForgot,m==='in');
+    show(authToggle,m!=='newpass');
+    authToggle.textContent=m==='in'?"Don't have an account? Start your free trial":m==='up'?'Already have an account? Sign In':'Back to sign in';
+    var g=document.getElementById('authGoogle'),d=document.querySelector('#auth-screen .auth-divider');
+    show(g,m==='in'||m==='up');show(d,m==='in'||m==='up');
+    if(m==='newpass')authMsg.textContent='Choose a new password for '+(currentUser?currentUser.email:'your account')+'.';
+    if(m==='forgot')authMsg.textContent='Enter your email and we’ll send you a link to reset your password.';
+  }
+  window.JBAuthMode=function(m){authScreen.classList.remove('hidden');setMode(m)};
+  authToggle.addEventListener('click',function(){setMode(mode==='in'?'up':'in')});
+  authForgot.addEventListener('click',function(){var e=authEmailEl.value;setMode('forgot');authEmailEl.value=e;authEmailEl.focus()});
 
   authForm.addEventListener('submit',function(e){
     e.preventDefault();
-    var email=document.getElementById('authEmail').value.trim();
-    var pass=document.getElementById('authPass').value;
+    var email=authEmailEl.value.trim();
+    var pass=authPassEl.value;
     authErr.textContent='';authMsg.textContent='';
     authSubmit.disabled=true;
-    if(isSignUp){
-      supabase.auth.signUp({email:email,password:pass}).then(function(res){
-        authSubmit.disabled=false;
+    var done=function(){authSubmit.disabled=false};
+    if(mode==='forgot'){
+      supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'}).then(function(res){
+        done();
+        if(res.error){authErr.textContent=/not authorized/i.test(res.error.message)?'Password reset email isn’t switched on yet. Email frankiesutera46@gmail.com and we’ll reset it for you.':res.error.message;return}
+        authMsg.textContent='Check your email. If '+email+' has an account, a reset link is on its way. It can take a minute.';
+      },function(){done();authErr.textContent='Could not send the email. Try again in a minute.'});
+    }else if(mode==='newpass'){
+      supabase.auth.updateUser({password:pass}).then(function(res){
+        done();
+        if(res.error){authErr.textContent=res.error.message;return}
+        authPassEl.value='';authScreen.classList.add('hidden');setMode('in');
+        showToast('Password updated. You’re signed in.');
+      },function(){done();authErr.textContent='Could not save it. Try again.'});
+    }else if(mode==='up'){
+      supabase.auth.signUp({email:email,password:pass,options:{emailRedirectTo:location.origin+'/'}}).then(function(res){
+        done();
         if(res.error){authErr.textContent=res.error.message;return}
         if(res.data.user&&!res.data.session){
           authMsg.textContent='Check your email for a confirmation link!';
@@ -62,11 +93,12 @@ function initAuth(){
       });
     }else{
       supabase.auth.signInWithPassword({email:email,password:pass}).then(function(res){
-        authSubmit.disabled=false;
-        if(res.error){authErr.textContent=res.error.message;return}
+        done();
+        if(res.error){authErr.textContent=/invalid login/i.test(res.error.message)?'Wrong email or password. Tap “Forgot password?” to reset it.':res.error.message;return}
       });
     }
   });
+  setMode('in');
 
   authGoogle.addEventListener('click',function(){
     supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin}});
@@ -78,11 +110,9 @@ function initAuth(){
   });
 
   // Landing page buttons — Demo
-  var demoButtons=['lpNavDemo','lpHeroDemo','lpCtaDemo','lpFootDemo'];
-  demoButtons.forEach(function(id){
-    var el=document.getElementById(id);
-    if(el)el.addEventListener('click',function(e){e.preventDefault();enterDemoMode()});
-  });
+  // The public demo is gone (the 7-day trial replaced it). juiceboxfootball.cc/?demo still opens
+  // the sample-card editor without an account, for screenshots and showing the app in person.
+  if(/[?&]demo\b/.test(location.search))setTimeout(function(){if(!currentUser)enterDemoMode()},0);
 
   // Landing page buttons — Sign Up
   var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
@@ -123,8 +153,13 @@ function initAuth(){
   }
   window.addEventListener('hashchange',stripBareHash);
   stripBareHash();
+  var recoveryLink=/type=recovery/.test(location.hash);
   supabase.auth.onAuthStateChange(function(event,session){
     stripBareHash();
+    if(event==='PASSWORD_RECOVERY'||(recoveryLink&&session&&session.user)){
+      recoveryLink=false;
+      setTimeout(function(){if(window.JBAuthMode)window.JBAuthMode('newpass')},50);
+    }
     if(session&&session.user){
       currentUser=session.user;
       migrateLocalStorage();reloadUserData();
@@ -179,9 +214,13 @@ function loadAccess(then){
     if(typeof then==='function')then();
     render();
     if(jbAccess&&jbAccess.active===false&&!jbPaywallSeen){jbPaywallSeen=true;openAccount(true)}
+    // New trial: send the welcome email (the function sends it only once per account).
+    if(jbAccess&&jbAccess.role==='owner'&&jbAccess.status==='trialing'&&jbAccess.active&&!jbWelcomeTried){
+      jbWelcomeTried=true;try{supabase.functions.invoke('welcome-email',{body:{}}).catch(function(){})}catch(_){}
+    }
   },function(){jbAccess=null});
 }
-var jbPaywallSeen=false;
+var jbPaywallSeen=false,jbWelcomeTried=false;
 // After Stripe Checkout or the billing portal sends the coach back: say so and refresh the plan.
 function jbHandleReturn(){
   var m=/[?&]billing=(success|cancel|portal)/.exec(location.search);if(!m)return;
@@ -3240,7 +3279,7 @@ function render(){
 
   // Demo banner
   h+=jbBanner();
-  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Sign up to save your work! <button id="demoBannerSignUp">Sign Up Free</button></div>';}
+  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
   // Topbar
   h+='<div class="v2-top">';
   h+='<div class="v2-brand"><img src="juice-wordmark.png" alt="Juice"/></div>';
