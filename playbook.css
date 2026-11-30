@@ -95,3 +95,13 @@
 .pbk-side button{min-width:84px}
 .pbk-bar .pbk-side + .pbk-seg{margin-right:auto}
 .pbk-side-note{background:var(--c-accent-soft);color:var(--c-accent-ink);border-radius:8px;padding:8px 10px}
+
+/* Add a play sheet from the Play sheet editor */
+.pbk-guide{display:flex;gap:12px;align-items:flex-start;background:var(--c-accent-soft);color:var(--c-ink);border-radius:10px;padding:10px 12px}
+.pbk-guide img{width:92px;flex:0 0 92px;border:1px solid rgba(0,0,0,.15);border-radius:4px;background:#fff}
+.pbk-guide b{color:var(--c-accent-ink)}
+.pbk-guide p,.pbk-guide ol{margin:6px 0 0}
+.pbk-guide ol{padding-left:18px}
+.pbk-guide li{margin:2px 0}
+.pbk-guide .pbk-radio{margin-top:8px}
+.pbk-need{outline:2px solid var(--c-accent);outline-offset:0}

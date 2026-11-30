@@ -84,10 +84,14 @@ function normalize(list,side){
       snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||''};
   });
 }
-async function load(){
-  var u=user(),key=u?u.id:null;
-  if(S.loadedFor===key)return;
-  S.loadedFor=key;takeData(null);S.urls={};S.shareId=null;
+var loadP=null;
+function load(){ // one load per signed-in user; callers can await the one in flight
+  var key=user()?user().id:null;
+  if(S.loadedFor===key&&loadP)return loadP;
+  S.loadedFor=key;loadP=load1();return loadP;
+}
+async function load1(){
+  var u=user();takeData(null);S.urls={};S.shareId=null;
   try{var r=localStorage.getItem(lsKey());if(r)takeData(JSON.parse(r))}catch(e){}
   if(u&&sb()){
     S.busy='Loading your playbook…';draw();
@@ -390,7 +394,7 @@ function draw(){
 
 /* ---------- modals ---------- */
 function modal(html){var m=root.querySelector('#pbkModal');m.innerHTML=html?'<div class="pbk-ov" data-act="ov"><div class="pbk-dlg" role="dialog" aria-modal="true">'+html+'</div></div>':'';}
-function closeModal(){modal('')}
+function closeModal(){if(S.pending){try{URL.revokeObjectURL(S.pending.url)}catch(e){}S.pending=null}modal('')}
 function find(id){for(var i=0;i<S.calls.length;i++)if(S.calls[i].id===id)return S.calls[i];return null}
 
 function openCard(id){
@@ -406,10 +410,21 @@ function openCard(id){
 function opts(id,vals){return '<datalist id="'+id+'">'+vals.map(function(v){return '<option value="'+esc(v)+'">'}).join('')+'</datalist>'}
 function uniq(fn){var o={};S.calls.forEach(function(c){[].concat(fn(c)).forEach(function(v){if(v)o[v]=1})});return Object.keys(o).sort()}
 function field(label,id,val,extra){return '<label class="pbk-f"><span>'+label+'</span><input id="'+id+'" value="'+esc(val)+'" '+(extra||'')+'/></label>'}
+function sheetGuide(c){
+  var P=S.pending,sd=SD();if(!P)return '';
+  var thing=S.side==='off'?'play':'call';
+  return '<div class="pbk-guide"><img src="'+esc(P.url)+'" alt="Play sheet"/><div>'+
+    '<b>Your play sheet is attached.</b>'+
+    (c?'<p>You already have a '+thing+' named <b>'+esc(c.name)+'</b>, so this sheet goes on it.</p>'+
+       '<div class="pbk-radio"><label><input type="radio" name="pfHow" value="add" checked/> Add it as another sheet ('+(c.imgs.length+1)+' total)</label>'+
+       '<label><input type="radio" name="pfHow" value="replace"/> Replace the '+(c.imgs.length===1?'current sheet':'current '+c.imgs.length+' sheets')+'</label></div>'
+     :'<ol><li>Check the '+thing+' name.</li><li>Fill in <b>'+sd.K1+'</b> and <b>'+sd.K2+'</b>. That\'s how you\'ll find it: '+sd.typeLabel.toLowerCase()+' &rarr; '+sd.K1.toLowerCase()+' &rarr; '+sd.K2.toLowerCase()+'.</li><li>Set the <b>'+sd.typeLabel+'</b>, then Save.</li></ol>')+
+    '</div></div>';
+}
 function openForm(id){
-  var sd=SD(),c=id?find(id):null,v=c||{name:'',front:S.mode==='fc'&&S.a?S.a:'',coverage:S.mode==='cf'&&S.a?S.a:'',type:S.ty||sd.defType,who:'',snaps:'',tag:'',page:'',link:'',notes:''};
-  modal('<div class="pbk-dh"><h2>'+(c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
-    '<form class="pbk-form" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+
+  var sd=SD(),c=id?find(id):null,P=S.pending,v=c||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
+  modal('<div class="pbk-dh"><h2>'+(P?'Add play sheet to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
+    '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
     '<div class="pbk-f2">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(sd.ph.k1)+'"')+
       field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(sd.ph.k2)+'"')+'</div>'+
@@ -420,14 +435,17 @@ function openForm(id){
     '<div class="pbk-f2">'+field('Slides or PDF pages (optional)','pfPage',(v.pages&&v.pages.length?v.pages.join(', '):''),'placeholder="2, 3, 9"')+
       field('Link (optional)','pfLink',v.link,'type="url" placeholder="https://"')+'</div>'+
     '<label class="pbk-f"><span>Notes (optional)</span><textarea id="pfNotes" rows="2">'+esc(v.notes)+'</textarea></label>'+
-    '<label class="pbk-f"><span>Pictures of the play'+(c&&c.img?' (leave empty to keep the current '+c.imgs.length+'; choosing new ones replaces them)':' (pick more than one for several sheets)')+'</span><input id="pfImg" type="file" accept="image/*" multiple/></label>'+
+    (P?'':'<label class="pbk-f"><span>Pictures of the play'+(c&&c.img?' (leave empty to keep the current '+c.imgs.length+'; choosing new ones replaces them)':' (pick more than one for several sheets)')+'</span><input id="pfImg" type="file" accept="image/*" multiple/></label>')+
     opts('pdlF',uniq(function(x){return x.front}))+opts('pdlC',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}))+
     opts('pdlT',sd.types.concat(uniq(function(x){return x.type}).filter(function(t){return sd.types.indexOf(t)<0})))+opts('pdlW',uniq(function(x){return x.who}))+opts('pdlG',uniq(function(x){return x.tag}))+
     '<div class="pbk-form-btns">'+(c?'<button type="button" class="pbk-btn pbk-danger" data-act="del" data-v="'+esc(c.id)+'">Delete call</button>':'<span></span>')+
     '<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></div><div class="pbk-msg" id="pfMsg"></div></form>');
   var f=root.querySelector('#pbkForm');
   f.addEventListener('submit',function(e){e.preventDefault();saveForm(f)});
-  var n=root.querySelector('#pfName');if(n&&!c)n.focus();
+  var n=root.querySelector('#pfName');
+  if(P){['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e&&!e.value)e.classList.add('pbk-need')});
+    var first=root.querySelector('.pbk-need');if(first)first.focus();else if(n)n.focus();}
+  else if(n&&!c)n.focus();
 }
 function val(id){var e=root.querySelector('#'+id);return e?String(e.value).trim():''}
 async function saveForm(f){
@@ -437,9 +455,14 @@ async function saveForm(f){
   var o=c||{id:newId(),img:'',imgs:[]};
   o.name=name;o.front=val('pfFront');o.coverage=val('pfCov');o.type=val('pfType')||SD().defType;o.who=val('pfWho');
   o.snaps=parseInt(val('pfSnaps'),10)||0;o.tag=val('pfTag');o.pages=nums(val('pfPage'));o.page=o.pages[0]||0;o.link=val('pfLink');o.notes=val('pfNotes');
-  var files=[].slice.call(root.querySelector('#pfImg').files||[]);
+  var fi=root.querySelector('#pfImg'),files=fi?[].slice.call(fi.files||[]):[],P=S.pending;
   try{
-    if(files.length){
+    if(P){
+      var path=await putImage(P.blob,name+'-sheet'),how=root.querySelector('input[name="pfHow"]:checked');
+      if(c&&how&&how.value==='add'){o.imgs=o.imgs.concat([path])}
+      else{var gone=o.imgs.slice();o.imgs=[path];removeImages(gone.filter(function(p){return !used(p,o)}))}
+      o.img=o.imgs[0];
+    }else if(files.length){
       var old=o.imgs.slice(),next=[];
       for(var i=0;i<files.length;i++)next.push(await putImage(await shrink(files[i],1400),name+'-'+(i+1)));
       o.imgs=next;o.img=next[0];
@@ -447,7 +470,9 @@ async function saveForm(f){
     }
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
   if(!c)S.calls.push(o);
-  save();closeModal();draw();toast(c?'Call updated':(S.side==='off'?'Play added':'Call added'));
+  var fromSheet=!!P;
+  save();closeModal();draw();toast(fromSheet?'Play sheet added to your playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
+  if(fromSheet)openCard(o.id);
 }
 function delCall(id,btn){
   if(btn.getAttribute('data-sure')!=='1'){btn.setAttribute('data-sure','1');btn.textContent='Tap again to delete';return}
@@ -529,6 +554,17 @@ var api={
     shell();root.classList.add('open');draw();if(!S.view)load();
   },
   close:function(){if(root&&!S.view)root.classList.remove('open')},
+  // From the Play sheet editor: open the Playbook on the right side with the sheet attached to a
+  // new call (or to the call with the same name) and tell the coach what to fill in.
+  addSheet:async function(o){
+    if(S.view)return;
+    api.open();await load();
+    if(o.side&&o.side!==S.side)setSide(o.side);
+    var nm=String(o.name||'').trim().toLowerCase(),hit=null;
+    S.calls.forEach(function(c){if(!hit&&nm&&c.name.trim().toLowerCase()===nm)hit=c});
+    S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||''};
+    openForm(hit?hit.id:null);
+  },
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
 };
 window.JBPlaybook=api;
