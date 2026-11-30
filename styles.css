@@ -2306,3 +2306,6 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 #landing-page .lp-fcard p,#landing-page .lp-step p,#landing-page .lp-ipad-point,#landing-page .lp-faq-item p{font-size:15px!important;line-height:1.55!important}
 #landing-page .lp-faq-item summary{font-weight:600!important;font-size:15px!important}
 #landing-page .lp-tier-p{font-family:'Inter Tight',system-ui,sans-serif!important;font-weight:800!important;letter-spacing:-.03em!important}
+
+/* The app never shows underneath the home page */
+#landing-page:not(.hidden) ~ #app{display:none!important}
