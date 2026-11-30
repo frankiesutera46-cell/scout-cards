@@ -7,7 +7,7 @@
    Bump CACHE when this file's logic changes to drop old caches. */
 var CACHE = 'jbf-v4';
 var CORE = ['./', './index.html', './styles.css', './app.js', './playbook.js', './playbook.css',
-            './juice-wordmark.png', './juice-full.png', './juice-icon.png', './jb-icon.svg'];
+            './juice-wordmark.png', './juice-full.png', './juice-icon.png', './jb-icon.svg', './jb-icon-256.png'];
 
 self.addEventListener('install', function(e){
   self.skipWaiting();
