@@ -7326,7 +7326,7 @@ async function psExport(kind,msgEl){
   }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
 }
 // Send the sheet to the Playbook: the side and play type come from the template (Defense / Offense
-// pass / Offense run), the name from the title, and the formation or front from the card.
+// pass / Offense run) and the name from the title. Front and coverage are picked in the Playbook.
 async function psToPlaybook(card,msgEl,closeEditor){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
@@ -7337,11 +7337,7 @@ async function psToPlaybook(card,msgEl,closeEditor){
     var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
     var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
     var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
-    var name=(sh.title||card.play||'').trim(),front='',coverage='';
-    if(side==='off'){
-      if(card._offPreset==null&&FORMATIONS[card.fk])front=FORMATIONS[card.fk].name;
-      if(card.play&&card.play.trim().toLowerCase()!==name.toLowerCase())coverage=card.play.trim();
-    }else if(card._defPreset==null&&card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk])front=DEF_FRONTS[card.dfk].name;
+    var name=(sh.title||card.play||'').trim(),front='',coverage=''; // the coach picks these in the Playbook
     say('');closeEditor();
     window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):''});
   }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}

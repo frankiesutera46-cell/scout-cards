@@ -105,3 +105,9 @@
 .pbk-guide li{margin:2px 0}
 .pbk-guide .pbk-radio{margin-top:8px}
 .pbk-need{outline:2px solid var(--c-accent);outline-offset:0}
+.pbk-fcol{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pbk-fcol .pbk-f{flex:none}
+.pbk-picks{display:flex;flex-wrap:wrap;gap:6px;max-height:96px;overflow:auto}
+.pbk-picks button{font:inherit;font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--c-line,rgba(255,255,255,.18));background:transparent;color:var(--c-ink);cursor:pointer}
+.pbk-picks button:hover{border-color:var(--c-accent)}
+.pbk-picks button.on{background:var(--c-accent);border-color:var(--c-accent);color:#fff}
