@@ -1875,3 +1875,8 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .ctx-card{touch-action:none}
 .ctx-card.ctx-dragging,.ctx-card.ctx-dragging .ctx-grip{cursor:grabbing}
 .ctx-card.ctx-moved .ctx-tail{display:none}
+
+/* Coverage zone color dots in the zone popup */
+.pp-btn.pp-zdot{width:22px;min-width:22px;height:22px;flex:0 0 22px;padding:0;border-radius:50%;background:var(--zc)!important;opacity:.75;border:2px solid transparent!important}
+.pp-btn.pp-zdot.act{opacity:1;border-color:#fff!important;box-shadow:0 0 0 2px rgba(139,92,246,.7)}
+.app-shell .ctx-card .pp-btn.pp-zdot,.app-shell .ctx-card .pp-btn.pp-zdot.act,.ctx-card .pp-btn.pp-zdot.act{background:var(--zc)!important;color:transparent!important}

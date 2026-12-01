@@ -1003,6 +1003,30 @@ var currentLine=null; // {pts:[], color, width, style}
 var currentShape=null; // {type, x1, y1, x2, y2, color, width}
 var currentStraightLine=null; // {pts:[], color, width, style} for click-to-place straight lines
 var DRAW_COLORS=['#cc0000','#0055cc','#000000','#888888','#9333ea','#16a34a','#1A3C2B'];
+// Coverage zones: translucent filled shapes drawn under players and routes.
+var ZONE_COLORS=['#3b82f6','#ef4444','#eab308','#22c55e','#8b5cf6','#f97316','#6b7280'];
+var ZONE_SHAPES=[['zoval','Oval','<ellipse cx="12" cy="12" rx="10" ry="6"/>'],['zcircle','Circle','<circle cx="12" cy="12" r="8"/>'],['zsquare','Square','<rect x="4" y="4" width="16" height="16" rx="1.5"/>'],['ztri','Triangle','<path d="M12 4 21 20H3z"/>']];
+var zoneColor='#3b82f6',lastZoneShape='zoval';
+function isZoneMode(m){return typeof m==='string'&&m.charAt(0)==='z'}
+// Circle/square zones keep equal width and height while dragging.
+function zoneBox(t,x1,y1,x2,y2){
+  if(t==='zcircle'||t==='zsquare'){var dx=x2-x1,dy=y2-y1,m=Math.max(Math.abs(dx),Math.abs(dy));x2=x1+(dx<0?-m:m);y2=y1+(dy<0?-m:m)}
+  return{x1:x1,y1:y1,x2:x2,y2:y2};
+}
+function zoneSvg(ln,extra){
+  var x=Math.min(ln.x1,ln.x2),y=Math.min(ln.y1,ln.y2),w=Math.abs(ln.x2-ln.x1),h=Math.abs(ln.y2-ln.y1);
+  var paint=' fill="'+ln.color+'" fill-opacity="0.32" stroke="'+ln.color+'" stroke-opacity="0.6" stroke-width="1.5"'+(extra||'');
+  if(ln.shape==='circle')return'<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+(w/2)+'" ry="'+(h/2)+'"'+paint+'/>';
+  if(ln.shape==='tri')return'<path d="M'+(x+w/2)+' '+y+' L'+(x+w)+' '+(y+h)+' L'+x+' '+(y+h)+' Z" stroke-linejoin="round"'+paint+'/>';
+  return'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3"'+paint+'/>';
+}
+function buildZones(lines){
+  var s='';
+  for(var li=0;li<lines.length;li++){var ln=lines[li];if(!ln.zone)continue;
+    var isSel=(selLine===li)||(typeof multiSel!=='undefined'&&multiSel.indexOf('L_'+li)>=0);
+    s+=zoneSvg(ln,' data-linesel="'+li+'" data-line="'+li+'" style="cursor:pointer"'+(isSel?' filter="url(#selGlow)"':''));}
+  return s;
+}
 var DRAW_WIDTHS=[1.5,2.5,4];
 
 // Feature 3: Tags
@@ -2349,6 +2373,7 @@ function buildDrawnLines(lines){
   var s='';
   for(var li=0;li<lines.length;li++){
     var ln=lines[li];
+    if(ln.zone)continue; // coverage zones are drawn under the players by buildZones()
     // Shape entries (circle/rect)
     if(ln.shape){
       var isSel=(selLine===li)||(typeof multiSel!=='undefined'&&multiSel.indexOf('L_'+li)>=0);
@@ -2750,6 +2775,18 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
 }
 
 // ===== WAYPOINT HANDLES =====
+// Corner handles to resize the selected shape or zone.
+function buildShapeHandles(card){
+  if(selLine===null||selLine===undefined)return'';
+  var ln=getCurLines(card)[selLine];if(!ln||!ln.shape)return'';
+  var x1=Math.min(ln.x1,ln.x2),x2=Math.max(ln.x1,ln.x2),y1=Math.min(ln.y1,ln.y2),y2=Math.max(ln.y1,ln.y2);
+  var C=[[x1,y1],[x2,y1],[x2,y2],[x1,y2]],s='<rect x="'+x1+'" y="'+y1+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,3" pointer-events="none"/>';
+  for(var i=0;i<4;i++){
+    s+='<circle cx="'+C[i][0]+'" cy="'+C[i][1]+'" r="14" fill="transparent" data-shph="'+selLine+'_'+i+'" style="cursor:'+(i%2?'nesw':'nwse')+'-resize"/>';
+    s+='<rect x="'+(C[i][0]-5)+'" y="'+(C[i][1]-5)+'" width="10" height="10" rx="2" fill="#fff" stroke="#8b5cf6" stroke-width="2" pointer-events="none"/>';
+  }
+  return s;
+}
 function buildWaypointHandles(card,players){
   if(!selPlayer)return '';
   // Allow anchor + waypoints for offense always, and for defense in both scout mode (to draw
@@ -3667,10 +3704,19 @@ function render(){
     h+='<button class="fc-btn'+(eraserMode?' on':'')+'" id="tbErase" title="Eraser"><svg viewBox="0 0 24 24"><path d="M20 20H7L3 16l9-9 8 8-4 4"/></svg></button>';
     h+='<button class="fc-btn'+(shapeMode==='circle'?' on':'')+'" id="tbCircle" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>';
     h+='<button class="fc-btn'+(shapeMode==='rect'?' on':'')+'" id="tbRect" title="Rectangle"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>';
+    h+='<button class="fc-btn'+(isZoneMode(shapeMode)?' on':'')+'" id="tbZone" title="Zone (coverage)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6.5" fill="currentColor" fill-opacity=".35"/></svg></button>';
     h+='<button class="fc-btn'+(textMode?' on':'')+'" id="tbText" title="Text"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></button>';
     h+='</div>';
     // inline style strip drops below the cluster when a draw tool is active
-    if((drawMode&&!eraserMode)||shapeMode){
+    if(isZoneMode(shapeMode)){
+      h+='<div class="pen-strip zone-strip">';
+      for(var zsi=0;zsi<ZONE_SHAPES.length;zsi++){var zs=ZONE_SHAPES[zsi];
+        h+='<button class="ps-style'+(shapeMode===zs[0]?' on':'')+'" data-zshape="'+zs[0]+'" title="'+zs[1]+' zone"><svg viewBox="0 0 24 24">'+zs[2]+'</svg></button>';}
+      h+='<span class="fc-sep"></span>';
+      for(var zci=0;zci<ZONE_COLORS.length;zci++){var zc=ZONE_COLORS[zci];
+        h+='<button class="ps-dot zone-dot'+(zoneColor===zc?' on act':'')+'" data-zcolor="'+zc+'" style="background:'+zc+'"></button>';}
+      h+='</div>';
+    } else if((drawMode&&!eraserMode)||shapeMode){
       h+='<div class="pen-strip">';
       for(var dci=0;dci<DRAW_COLORS.length;dci++){
         var dc=DRAW_COLORS[dci];
@@ -3738,7 +3784,7 @@ function render(){
   // them DOWN to fill the container — the field still grows to fill the space, never capped at 720.
   var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+FH);
   h+='<div class="field-wrap"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(FH*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+'>';
-  h+=buildField(card);
+  h+=buildField(card);h+=buildZones(getCurLines(card));
   var rOff=getCurOffPlayers(card);
   var rDef=getCurDefPlayers(card);
   if(appMode==='playdesign'&&viewPerspective==='def'){
@@ -3747,28 +3793,28 @@ function render(){
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true,card.pn);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,rDef);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rDef);
   } else if(appMode==='playdesign'&&viewPerspective==='off'){
     // PD offensive: defense top (no routes), offense bottom (routes up)
     h+=buildPlayers(rDef,{},selSide==='def'?selPlayer:null,'d_',true,card.cl,null,false);
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,false,card.pn);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rOff);
   } else if(viewPerspective==='off'){
     // Scout offensive: offense top (routes down), defense bottom (no routes)
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,true);
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
   } else {
     // Scout defensive (default): defense top (no routes), offense bottom (routes up)
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
   }
   h+='</svg>';
   // Floating two-level player context popup — categories on bottom, sub-options on top when active
@@ -3903,6 +3949,14 @@ function render(){
       var ppData='id="playerPopup" data-pp-key="p:'+selSide+':'+selPlayer+'" data-pp-x="'+ppP.x+'" data-pp-y="'+ppP.y+'"';
       h+='<div class="player-popup" '+ppData+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-tabs">'+tabsRow+'</div>'+(popupCat?'<div class="ctx-opts">'+subInner+'</div>':'')+'</div></div>';
     }
+  } else if(selLine!==null&&getCurLines(card)[selLine]&&getCurLines(card)[selLine].zone){
+    var zln=getCurLines(card)[selLine];
+    var zcx=(zln.x1+zln.x2)/2,zcy=Math.min(zln.y1,zln.y2);
+    h+='<div class="player-popup" id="playerPopup" data-pp-key="z:'+selLine+'" data-pp-x="'+zcx.toFixed(1)+'" data-pp-y="'+zcy.toFixed(1)+'"><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none;flex-wrap:nowrap;align-items:center;gap:5px">';
+    for(var zsw=0;zsw<ZONE_COLORS.length;zsw++){h+='<button class="pp-btn pp-zdot'+(zln.color===ZONE_COLORS[zsw]?' act':'')+'" data-zset="'+ZONE_COLORS[zsw]+'" title="Color" style="--zc:'+ZONE_COLORS[zsw]+'"></button>';}
+    h+='<button class="pp-btn" id="btnDupZone">Dup</button>';
+    h+='<button class="pp-btn" id="btnDelZone">&#x2715;</button>';
+    h+='</div></div></div>';
   } else if(selLine!==null&&getCurLines(card)[selLine]&&getCurLines(card)[selLine].pts&&getCurLines(card)[selLine].pts.length>=2){
     // Line context card — motion head treatment (squiggle / dashed / off) + how much of
     // the line it covers. Anchored at the line's midpoint.
@@ -4313,10 +4367,24 @@ function bind(){
         }
         e.preventDefault();return;
       }
+      // Shape / zone resize handle
+      var shphAttr=e.target.getAttribute&&e.target.getAttribute('data-shph');
+      if(shphAttr){
+        var shParts=shphAttr.split('_'),shLn=getCurLines(card)[parseInt(shParts[0])];
+        if(shLn&&shLn.shape){
+          var corner=parseInt(shParts[1]);
+          var sx1=Math.min(shLn.x1,shLn.x2),sx2=Math.max(shLn.x1,shLn.x2),sy1=Math.min(shLn.y1,shLn.y2),sy2=Math.max(shLn.y1,shLn.y2);
+          var opp=[[sx2,sy2],[sx1,sy2],[sx1,sy1],[sx2,sy1]][corner];
+          pushUndo();
+          dragInfo={isShapeHandle:true,lineIdx:parseInt(shParts[0]),fx:opp[0],fy:opp[1],moved:false};
+          try{if(e.pointerId!==undefined&&svg.setPointerCapture){svg.setPointerCapture(e.pointerId);_svgCapPid=e.pointerId;}}catch(_){}
+          e.preventDefault();bindDrag();return;
+        }
+      }
       // Shape mode: click-drag to draw circle or rectangle
       if(shapeMode){
         var pt=svgPoint(svg,e);
-        currentShape={type:shapeMode,x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,color:drawColor,width:drawWidth};
+        currentShape={type:shapeMode,x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,color:isZoneMode(shapeMode)?zoneColor:drawColor,width:drawWidth};
         e.preventDefault();return;
       }
       // Line midpoint click to add waypoint
@@ -5957,6 +6025,24 @@ function bind(){
     });
   });
 
+  // === ZONE TOOL ===
+  var tbZone=document.getElementById('tbZone');
+  if(tbZone)tbZone.addEventListener('click',function(){
+    if(isZoneMode(shapeMode)){shapeMode=false}else{shapeMode=lastZoneShape;drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
+    selPlayer=null;selTextBox=null;render();
+  });
+  document.querySelectorAll('[data-zshape]').forEach(function(b){b.addEventListener('click',function(){shapeMode=lastZoneShape=this.getAttribute('data-zshape');render()})});
+  document.querySelectorAll('[data-zcolor]').forEach(function(b){b.addEventListener('click',function(){zoneColor=this.getAttribute('data-zcolor');render()})});
+  document.querySelectorAll('[data-zset]').forEach(function(b){b.addEventListener('click',function(){
+    var zl=getCurLines(cards[activeIdx])[selLine];if(!zl)return;pushUndo();zl.color=zoneColor=this.getAttribute('data-zset');render()})});
+  var btnDupZone=document.getElementById('btnDupZone');
+  if(btnDupZone)btnDupZone.addEventListener('click',function(){
+    var zls=getCurLines(cards[activeIdx]),zl=zls[selLine];if(!zl)return;pushUndo();
+    var cp=JSON.parse(JSON.stringify(zl));cp.x1+=16;cp.x2+=16;cp.y1+=16;cp.y2+=16;zls.push(cp);selLine=zls.length-1;render()});
+  var btnDelZone=document.getElementById('btnDelZone');
+  if(btnDelZone)btnDelZone.addEventListener('click',function(){
+    var zls=getCurLines(cards[activeIdx]);if(!zls[selLine])return;pushUndo();zls.splice(selLine,1);selLine=null;render()});
+
   // === SHAPE TOOL BUTTONS ===
   var tbCircle=document.getElementById('tbCircle');
   if(tbCircle)tbCircle.addEventListener('click',function(){
@@ -6307,6 +6393,15 @@ function bindDrag(){
     }
 
     // Shape drawing preview
+    if(currentShape&&isZoneMode(currentShape.type)){
+      var zp=svgPoint(svg,e),zb=zoneBox(currentShape.type,currentShape.x1,currentShape.y1,zp.x,zp.y);
+      currentShape.x2=zb.x2;currentShape.y2=zb.y2;
+      var zShape={oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)];
+      var zg=document.getElementById('shapePreview');
+      if(!zg){zg=document.createElementNS('http://www.w3.org/2000/svg','g');zg.id='shapePreview';svg.appendChild(zg)}
+      zg.innerHTML=zoneSvg({shape:zShape,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color});
+      e.preventDefault();return;
+    }
     if(currentShape){
       var pt2=svgPoint(svg,e);
       currentShape.x2=pt2.x;currentShape.y2=pt2.y;
@@ -6539,6 +6634,19 @@ function bindDrag(){
       return;
     }
 
+    // Shape / zone resize: the opposite corner stays put
+    if(dragInfo.isShapeHandle){
+      var shl=getCurLines(card)[dragInfo.lineIdx],sp=svgPoint(svg,e);
+      if(shl){
+        var nx2=sp.x,ny2=sp.y;
+        if(shl.lock){var b2=zoneBox('zsquare',dragInfo.fx,dragInfo.fy,nx2,ny2);nx2=b2.x2;ny2=b2.y2}
+        if(Math.abs(nx2-dragInfo.fx)<8)nx2=dragInfo.fx+(nx2<dragInfo.fx?-8:8);
+        if(Math.abs(ny2-dragInfo.fy)<8)ny2=dragInfo.fy+(ny2<dragInfo.fy?-8:8);
+        shl.x1=dragInfo.fx;shl.y1=dragInfo.fy;shl.x2=nx2;shl.y2=ny2;dragInfo.moved=true;
+        render();bindDrag();
+      }
+      return;
+    }
     // Drawn line endpoint drag
     if(dragInfo.isLinePt){
       var ln=getCurLines(card)[dragInfo.lineIdx];
@@ -6745,6 +6853,10 @@ function bindDrag(){
         var card=cards[activeIdx];
         pushUndo();
         var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
+        if(isZoneMode(currentShape.type)){
+          card[lk].push({shape:{oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)],zone:1,lock:(currentShape.type==='zcircle'||currentShape.type==='zsquare')?1:0,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color});
+          selLine=card[lk].length-1;
+        } else
         card[lk].push({shape:currentShape.type,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color,width:currentShape.width});
       }
       currentShape=null;
@@ -7140,7 +7252,7 @@ function buildFullSVG(card,forPlayDesign){
   // Notes section removed — Play Designer exports now match the scout card height (no extra 180px band).
   var totalH=FH;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
-  svg += buildField(card);
+  svg += buildField(card);svg += buildZones(getCurLines(card));
   svg += buildDrawnLines(getCurLines(card));
   if(isPD){
     var fOff=getPDOffPlayers(card);
@@ -7457,7 +7569,7 @@ function psCardSVG(card,viewBox,w,h){
   // No header (the title box replaces it) and no card notes line (the two boxes replace it).
   var c=Object.assign({},card,{showHeader:false,notes:''});
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+viewBox+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet">';
-  svg+=buildField(c);
+  svg+=buildField(c);svg+=buildZones(getCurLines(c));
   svg+='<g id="psContent">';
   // Same order and view as the field on screen, so a Defense-view card exports offense-on-top.
   var rOff=getCurOffPlayers(c),rDef=getCurDefPlayers(c);
@@ -7788,7 +7900,7 @@ async function exportPrintView(subsetCards){
       // For PD: render field-only SVG (no notes baked in)
       var prevM=appMode;appMode='playdesign';
       var pdSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+FH+'" width="'+FW*2+'" height="'+FH*2+'">';
-      pdSvg+=buildField(card);pdSvg+=buildDrawnLines(getCurLines(card));
+      pdSvg+=buildField(card);pdSvg+=buildZones(getCurLines(card));pdSvg+=buildDrawnLines(getCurLines(card));
       var fOff=getPDOffPlayers(card);var fDef=getPDDefPlayers(card);
       pdSvg+=buildPlayers(fOff,{},null,'o_',false,card.cl,null,false);
       pdSvg+=buildPlayers(fDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
