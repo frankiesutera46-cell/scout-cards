@@ -15,7 +15,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}}};
+window.JBF={sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -1790,7 +1790,62 @@ function getCurLinesKey(){
   if(appMode==='playdesign') return viewPerspective==='off'?'linesOffPd':'linesPd';
   return viewPerspective==='off'?'linesOff':'lines';
 }
-function getCurLines(card){var k=getCurLinesKey();return card[k]||(card[k]=[])}
+function getCurLines(card){var k=getCurLinesKey();var a=card[k]||(card[k]=[]);if(a.length)syncBranches(card,a);return a}
+// ===== BRANCH LINES =====
+// A line started on top of another drawn line or a player's route snaps onto it and stays attached:
+// it remembers how far along the parent it starts (bf = 0..1 of the parent's length) and follows
+// when the parent moves or is reshaped.
+function jbLineId(ln){if(!ln.lid)ln.lid='l'+Math.random().toString(36).slice(2,9);return ln.lid}
+function polyLen(p){var L=0;for(var i=1;i<p.length;i++)L+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return L}
+function pointAtFrac(p,f){
+  var L=polyLen(p),want=Math.max(0,Math.min(1,f))*L,acc=0;
+  for(var i=1;i<p.length;i++){var sl=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);
+    if(acc+sl>=want&&sl>0){var t=(want-acc)/sl;return{x:p[i-1].x+(p[i].x-p[i-1].x)*t,y:p[i-1].y+(p[i].y-p[i-1].y)*t}}acc+=sl}
+  return{x:p[p.length-1].x,y:p[p.length-1].y};
+}
+function projectOnPoly(p,x,y){
+  var best=null,acc=0,L=polyLen(p)||1;
+  for(var i=1;i<p.length;i++){var ax=p[i-1].x,ay=p[i-1].y,bx=p[i].x,by=p[i].y,vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy,sl=Math.sqrt(l2);
+    var t=l2?Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l2)):0,qx=ax+vx*t,qy=ay+vy*t,d=Math.hypot(x-qx,y-qy);
+    if(!best||d<best.d)best={d:d,x:qx,y:qy,frac:(acc+sl*t)/L};acc+=sl}
+  return best;
+}
+var routeGeom={}; // player routes as drawn in the last render: {'o_H':[pts]}
+function branchParentPts(card,lines,ref){
+  if(!ref)return null;
+  if(ref.charAt(0)==='A'){var rg=routeGeom[ref.slice(2)];return rg&&rg.length>1?rg:null}
+  for(var i=0;i<lines.length;i++){if(lines[i].lid===ref.slice(2)&&lines[i].pts&&lines[i].pts.length>1)return lines[i].pts}
+  return null;
+}
+// Nearest line or route (within `tol` field units) to start a branch from.
+function findBranchParent(card,lines,x,y,skip,tol){
+  var best=null;tol=tol||12;
+  for(var i=0;i<lines.length;i++){var ln=lines[i];if(ln===skip||ln.shape||!ln.pts||ln.pts.length<2)continue;
+    var pr=projectOnPoly(ln.pts,x,y);if(pr&&pr.d<=tol&&(!best||pr.d<best.d))best={d:pr.d,x:pr.x,y:pr.y,frac:pr.frac,ln:ln}}
+  for(var k in routeGeom){var rp=routeGeom[k];if(!rp||rp.length<2)continue;
+    var pr2=projectOnPoly(rp,x,y);if(pr2&&pr2.d<=tol&&(!best||pr2.d<best.d))best={d:pr2.d,x:pr2.x,y:pr2.y,frac:pr2.frac,ref:'A:'+k}}
+  if(best&&best.ln){best.ref='L:'+jbLineId(best.ln);delete best.ln}
+  // Starting right on a parent's very first point is really starting at the player: leave it to the player anchor.
+  return best;
+}
+function attachBranch(card,lines,ln,tol){
+  if(!ln||ln.shape||!ln.pts||!ln.pts.length)return false;
+  var bp=findBranchParent(card,lines,ln.pts[0].x,ln.pts[0].y,ln,tol);
+  if(!bp){delete ln.branchOf;delete ln.bf;return false}
+  var dx=bp.x-ln.pts[0].x,dy=bp.y-ln.pts[0].y;
+  for(var i=0;i<ln.pts.length;i++){ln.pts[i].x+=dx;ln.pts[i].y+=dy}
+  ln.branchOf=bp.ref;ln.bf=bp.frac;delete ln.anchor;return true;
+}
+function syncBranches(card,lines){
+  for(var pass=0;pass<3;pass++){var moved=false;
+    for(var i=0;i<lines.length;i++){var ln=lines[i];if(!ln.branchOf||!ln.pts||!ln.pts.length)continue;
+      if(typeof dragInfo!=='undefined'&&dragInfo&&(dragInfo.isLineDrag||(dragInfo.isLinePt&&dragInfo.ptIdx===0))&&lines[dragInfo.lineIdx]===ln)continue;
+      var pp=branchParentPts(card,lines,ln.branchOf);
+      if(!pp){if(ln.branchOf.charAt(0)==='L'){delete ln.branchOf;delete ln.bf}continue} // a player route may just not be drawn yet this render
+      var P=pointAtFrac(pp,ln.bf||0),dx=P.x-ln.pts[0].x,dy=P.y-ln.pts[0].y;
+      if(Math.abs(dx)>0.01||Math.abs(dy)>0.01){for(var j=0;j<ln.pts.length;j++){ln.pts[j].x+=dx;ln.pts[j].y+=dy}moved=true}}
+    if(!moved)break}
+}
 function getCurTBKey(){
   if(appMode==='playdesign') return viewPerspective==='off'?'pdTextBoxesOff':'pdTextBoxes';
   return viewPerspective==='off'?'textBoxesOff':'textBoxes';
@@ -2428,6 +2483,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var isRight=rp.x>CX;
       var pts=(rpm[rk2]&&rpm[rk2].length>=2)?rpm[rk2]:routePath(ra,rp.x,rp.y,isRight,dirDown);
       if(pts.length<2)continue;
+      routeGeom[prefix+rk2]=pts.map(function(q){return{x:q.x,y:q.y}});
       var isMot=rt.t==='motion',isBlk=rt.t==='block';
       // Offset the start point off the player so the line doesn't begin inside the marker —
       // r=11 clears the offensive circle; r=13 clears the defender's letter (defense is text-only).
@@ -4292,6 +4348,8 @@ function bind(){
       }
       // Click line/shape to select or drag-move it
       var lineSelAttr=e.target.getAttribute&&e.target.getAttribute('data-linesel');
+      // Tapping the visible stroke itself (not just its wider hit area) also selects the line.
+      if((lineSelAttr===null||lineSelAttr===undefined)&&e.target.getAttribute&&!eraserMode)lineSelAttr=e.target.getAttribute('data-line');
       if(lineSelAttr!==null&&lineSelAttr!==undefined&&!drawMode&&!eraserMode&&!shapeMode&&!selectMode){
         var clickedIdx=parseInt(lineSelAttr);
         var pt=svgPoint(svg,e);
@@ -6673,6 +6731,7 @@ function bindDrag(){
         if(currentLine.style==='zig'){newLine.style='arrow';newLine.motion='zig';newLine.mfrac=0.66;}
         var anc=findNearestPlayer(card,currentLine.pts[0].x,currentLine.pts[0].y,18);
         if(anc)newLine.anchor=anc.prefix+anc.key;
+        else attachBranch(card,card[lk],newLine);
         card[lk].push(newLine);
       }
       currentLine=null;
@@ -6693,6 +6752,13 @@ function bindDrag(){
       if(sp)sp.remove();
       render();
       return;
+    }
+    // A dragged line re-attaches to the line/route its start now sits on (or detaches if pulled away).
+    if(dragInfo&&(dragInfo.isLineDrag||(dragInfo.isLinePt&&dragInfo.ptIdx===0))){
+      try{
+        var _bc=cards[activeIdx],_bl=_bc[getCurLinesKey()]||[],_bln=_bl[dragInfo.lineIdx];
+        if(_bln&&!_bln.shape&&_bln.pts&&!_bln.anchor)attachBranch(_bc,_bl,_bln,_bln.branchOf?14:8);
+      }catch(_){}
     }
     if(dragInfo){
       var wasMoved=dragInfo.moved;
@@ -6753,6 +6819,7 @@ function bindDrag(){
         if(currentLine.style==='zig'){newLine2.style='arrow';newLine2.motion='zig';newLine2.mfrac=0.66;}
         var anc2=findNearestPlayer(card,currentLine.pts[0].x,currentLine.pts[0].y,18);
         if(anc2)newLine2.anchor=anc2.prefix+anc2.key;
+        else attachBranch(card,card[lk],newLine2);
         card[lk].push(newLine2);
       }
       currentLine=null;
@@ -6909,6 +6976,7 @@ function commitStraightLine(){
   var newLine={pts:currentStraightLine.pts,color:currentStraightLine.color,width:currentStraightLine.width,style:currentStraightLine.style};
   var anc=findNearestPlayer(card,currentStraightLine.pts[0].x,currentStraightLine.pts[0].y,18);
   if(anc)newLine.anchor=anc.prefix+anc.key;
+  else attachBranch(card,card[lk],newLine);
   card[lk].push(newLine);
   selLine=card[lk].length-1;
   currentStraightLine=null;
