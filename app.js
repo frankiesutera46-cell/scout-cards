@@ -74,7 +74,7 @@ function initAuth(){
     if(mode==='forgot'){
       supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'}).then(function(res){
         done();
-        if(res.error){authErr.textContent=/not authorized/i.test(res.error.message)?'Password reset email isn’t switched on yet. Email frankiesutera46@gmail.com and we’ll reset it for you.':res.error.message;return}
+        if(res.error){authErr.textContent=/not authorized/i.test(res.error.message)?'Password reset email isn’t switched on yet. Email hello@juiceboxfootball.cc and we’ll reset it for you.':res.error.message;return}
         authMsg.textContent='Check your email. If '+email+' has an account, a reset link is on its way. It can take a minute.';
       },function(){done();authErr.textContent='Could not send the email. Try again in a minute.'});
     }else if(mode==='newpass'){
@@ -257,7 +257,7 @@ function jbBilling(body,btn,msg){
     throw new Error(msg);
   }).catch(function(e){
     if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}
-    if(msg)msg.textContent=/not set up|Failed to send|404|non-2xx|FunctionsFetchError|FunctionsHttpError/i.test(e.message)?'Payments aren’t switched on yet. Email frankiesutera46@gmail.com and we’ll get you set up.':e.message;
+    if(msg)msg.textContent=/not set up|Failed to send|404|non-2xx|FunctionsFetchError|FunctionsHttpError/i.test(e.message)?'Payments aren’t switched on yet. Email hello@juiceboxfootball.cc and we’ll get you set up.':e.message;
   });
 }
 function jbPlanLine(a){
@@ -303,7 +303,7 @@ function openAccount(isPaywall){
           (per==='month'?'<div class="jb-sub">Cancel anytime. Yearly costs about 17% less.</div>':'')+
           seatPicker(Math.max(1,a.used||1))+
           '<button class="jb-btn jb-pri jb-wide" data-a="checkout">Continue to checkout</button>'+
-          '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:frankiesutera46@gmail.com">frankiesutera46@gmail.com</a>.</div></div>';
+          '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.</div></div>';
       }
     }
     if(a.status==='comped'){
