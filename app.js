@@ -2775,6 +2775,18 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
 }
 
 // ===== WAYPOINT HANDLES =====
+// Corner handles to resize the selected shape or zone.
+function buildShapeHandles(card){
+  if(selLine===null||selLine===undefined)return'';
+  var ln=getCurLines(card)[selLine];if(!ln||!ln.shape)return'';
+  var x1=Math.min(ln.x1,ln.x2),x2=Math.max(ln.x1,ln.x2),y1=Math.min(ln.y1,ln.y2),y2=Math.max(ln.y1,ln.y2);
+  var C=[[x1,y1],[x2,y1],[x2,y2],[x1,y2]],s='<rect x="'+x1+'" y="'+y1+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,3" pointer-events="none"/>';
+  for(var i=0;i<4;i++){
+    s+='<circle cx="'+C[i][0]+'" cy="'+C[i][1]+'" r="14" fill="transparent" data-shph="'+selLine+'_'+i+'" style="cursor:'+(i%2?'nesw':'nwse')+'-resize"/>';
+    s+='<rect x="'+(C[i][0]-5)+'" y="'+(C[i][1]-5)+'" width="10" height="10" rx="2" fill="#fff" stroke="#8b5cf6" stroke-width="2" pointer-events="none"/>';
+  }
+  return s;
+}
 function buildWaypointHandles(card,players){
   if(!selPlayer)return '';
   // Allow anchor + waypoints for offense always, and for defense in both scout mode (to draw
@@ -3781,28 +3793,28 @@ function render(){
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true,card.pn);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,rDef);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rDef);
   } else if(appMode==='playdesign'&&viewPerspective==='off'){
     // PD offensive: defense top (no routes), offense bottom (routes up)
     h+=buildPlayers(rDef,{},selSide==='def'?selPlayer:null,'d_',true,card.cl,null,false);
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,false,card.pn);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rOff);
   } else if(viewPerspective==='off'){
     // Scout offensive: offense top (routes down), defense bottom (no routes)
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,true);
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
   } else {
     // Scout defensive (default): defense top (no routes), offense bottom (routes up)
     h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
     h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts);
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
+    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
   }
   h+='</svg>';
   // Floating two-level player context popup — categories on bottom, sub-options on top when active
@@ -4354,6 +4366,20 @@ function bind(){
           svg.appendChild(mk);
         }
         e.preventDefault();return;
+      }
+      // Shape / zone resize handle
+      var shphAttr=e.target.getAttribute&&e.target.getAttribute('data-shph');
+      if(shphAttr){
+        var shParts=shphAttr.split('_'),shLn=getCurLines(card)[parseInt(shParts[0])];
+        if(shLn&&shLn.shape){
+          var corner=parseInt(shParts[1]);
+          var sx1=Math.min(shLn.x1,shLn.x2),sx2=Math.max(shLn.x1,shLn.x2),sy1=Math.min(shLn.y1,shLn.y2),sy2=Math.max(shLn.y1,shLn.y2);
+          var opp=[[sx2,sy2],[sx1,sy2],[sx1,sy1],[sx2,sy1]][corner];
+          pushUndo();
+          dragInfo={isShapeHandle:true,lineIdx:parseInt(shParts[0]),fx:opp[0],fy:opp[1],moved:false};
+          try{if(e.pointerId!==undefined&&svg.setPointerCapture){svg.setPointerCapture(e.pointerId);_svgCapPid=e.pointerId;}}catch(_){}
+          e.preventDefault();bindDrag();return;
+        }
       }
       // Shape mode: click-drag to draw circle or rectangle
       if(shapeMode){
@@ -6608,6 +6634,19 @@ function bindDrag(){
       return;
     }
 
+    // Shape / zone resize: the opposite corner stays put
+    if(dragInfo.isShapeHandle){
+      var shl=getCurLines(card)[dragInfo.lineIdx],sp=svgPoint(svg,e);
+      if(shl){
+        var nx2=sp.x,ny2=sp.y;
+        if(shl.lock){var b2=zoneBox('zsquare',dragInfo.fx,dragInfo.fy,nx2,ny2);nx2=b2.x2;ny2=b2.y2}
+        if(Math.abs(nx2-dragInfo.fx)<8)nx2=dragInfo.fx+(nx2<dragInfo.fx?-8:8);
+        if(Math.abs(ny2-dragInfo.fy)<8)ny2=dragInfo.fy+(ny2<dragInfo.fy?-8:8);
+        shl.x1=dragInfo.fx;shl.y1=dragInfo.fy;shl.x2=nx2;shl.y2=ny2;dragInfo.moved=true;
+        render();bindDrag();
+      }
+      return;
+    }
     // Drawn line endpoint drag
     if(dragInfo.isLinePt){
       var ln=getCurLines(card)[dragInfo.lineIdx];
@@ -6815,7 +6854,7 @@ function bindDrag(){
         pushUndo();
         var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
         if(isZoneMode(currentShape.type)){
-          card[lk].push({shape:{oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)],zone:1,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color});
+          card[lk].push({shape:{oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)],zone:1,lock:(currentShape.type==='zcircle'||currentShape.type==='zsquare')?1:0,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color});
           selLine=card[lk].length-1;
         } else
         card[lk].push({shape:currentShape.type,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color,width:currentShape.width});
