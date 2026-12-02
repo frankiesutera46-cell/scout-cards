@@ -2006,3 +2006,6 @@ body:not(.jb-dark-field) .re-tag-len rect{fill:#e4e2db}body:not(.jb-dark-field) 
 body:not(.jb-dark-field) .re-tag-ang rect{fill:#8b5cf6}body:not(.jb-dark-field) .re-tag-ang text{fill:#fff}
 body:not(.jb-dark-field) .re-tag-live rect{fill:#16a34a}body:not(.jb-dark-field) .re-tag-live text{fill:#fff}
 body:not(.jb-dark-field) .re-pt{stroke:#161614}
+.re-ib{display:inline-flex;align-items:center;justify-content:center;min-width:56px;padding:0 10px}
+.re-ico{width:36px;height:16px;display:block}.re-ico-sq{width:20px;height:20px}
+.re-row .re-ib{flex:0 0 auto}
