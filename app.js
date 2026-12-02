@@ -1507,7 +1507,7 @@ function showRadialTools(anchor,mode){
 // y = yards upfield. The editor draws the receiver on the right side of the ball; routes mirror
 // automatically for players on the left.
 function jbXpy(){return (FIELD_W||640)/53.333} // px per yard across the field
-var RE={open:false,pts:[[0,0]],seg:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',edit:-1,player:null,side:'off',hist:[]};
+var RE={open:false,pts:[[0,0]],seg:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',width:'med',edit:-1,player:null,side:'off',hist:[]};
 var RE_S=22,RE_X0=-15,RE_X1=15,RE_Y0=-3,RE_Y1=26;
 function reX(x){return (x-RE_X0)*RE_S}
 function reY(y){return (RE_Y1-y)*RE_S}
@@ -1517,10 +1517,10 @@ function reEntryFromYards(name){
   var pts=RE.pts,offsets=[];
   for(var i=1;i<pts.length;i++)offsets.push([(pts[i][0]-pts[i-1][0])*jbXpy(),-(pts[i][1]-pts[i-1][1])*YPX]);
   var cp=function(o){return JSON.parse(JSON.stringify(o))};
-  var e={name:name,offsets:offsets,wasRight:true,type:'pass',yd:cp(pts),style:{style:RE.style,end:RE.end}};
+  var e={name:name,offsets:offsets,wasRight:true,type:'pass',yd:cp(pts),style:{style:'solid',end:RE.end,width:RE.width}};
   var seg={};Object.keys(RE.seg).forEach(function(k){if(RE.seg[k]&&+k<pts.length-1)seg[k]=RE.seg[k]});
   if(Object.keys(seg).length)e.ydSeg=seg;
-  var br=RE.br.filter(function(b){return b.pts.length&&b.at<pts.length}).map(function(b){return {at:b.at,pts:cp(b.pts),dashed:!!b.dashed}});
+  var br=RE.br.filter(function(b){return b.pts.length&&b.at<pts.length}).map(function(b){var st=b.st||(b.dashed?'dashed':'solid');return {at:b.at,pts:cp(b.pts),st:st,dashed:st==='dashed'}});
   if(br.length)e.br=br;
   return e;
 }
@@ -1533,9 +1533,10 @@ function reYardsFromEntry(cr){
 function reLoad(cr){
   RE.pts=reYardsFromEntry(cr);RE.seg=cr.ydSeg?JSON.parse(JSON.stringify(cr.ydSeg)):{};
   RE.br=cr.br?JSON.parse(JSON.stringify(cr.br)):[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];
-  RE.style=(cr.style&&cr.style.style)||'solid';RE.end=(cr.style&&cr.style.end)||'arrow';RE.name=cr.name;
+  RE.style=(cr.style&&cr.style.style)||'solid';RE.end=(cr.style&&cr.style.end)||'arrow';RE.width=(cr.style&&cr.style.width)||'med';RE.name=cr.name;
+  RE.br.forEach(function(b){if(!b.st)b.st=b.dashed?'dashed':'solid'});
 }
-function reReset(){RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow'}
+function reReset(){RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow';RE.width='med'}
 function reOpen(o){
   o=o||{};
   RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();
@@ -1556,7 +1557,12 @@ function reTag(x,y,txt,anchor,cls){
 function reLen(a,b){var dx=b[0]-a[0],dy=b[1]-a[1];return Math.sqrt(dx*dx+dy*dy)}
 function reFmt(n){var r=Math.round(n*2)/2;return (r%1===0?r.toFixed(0):r.toFixed(1))}
 function reAngle(a,b,c){var v1x=a[0]-b[0],v1y=a[1]-b[1],v2x=c[0]-b[0],v2y=c[1]-b[1];var d=Math.sqrt(v1x*v1x+v1y*v1y)*Math.sqrt(v2x*v2x+v2y*v2y);if(!d)return null;return Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/d)))*180/Math.PI)}
-function reLegDashed(p,j){return p<0?RE.seg[j]==='dashed':!!RE.br[p].dashed}
+function reLegSt(p,j){if(p<0)return RE.seg[j]||'solid';var b=RE.br[p];return b.st||(b.dashed?'dashed':'solid')}
+function reLegDashed(p,j){return reLegSt(p,j)==='dashed'}
+function reSetLegSt(p,j,st){if(p<0){if(st==='solid')delete RE.seg[j];else RE.seg[j]=st}else{RE.br[p].st=st;RE.br[p].dashed=st==='dashed'}}
+// One style for the whole route: every leg of the main route and every option.
+function reWholeSt(){var all=[];for(var j=0;j<RE.pts.length-1;j++)all.push(reLegSt(-1,j));RE.br.forEach(function(b,i){all.push(reLegSt(i,0))});if(!all.length)return 'solid';return all.every(function(x){return x===all[0]})?all[0]:'mixed'}
+function reSwPx(){return RE.width==='thin'?2.5:RE.width==='thick'?6:4}
 function reEndCap(a,b){
   var s='',ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
   if(RE.end==='block'){var nx=-Math.sin(ang)*9,ny=Math.cos(ang)*9;s+='<line x1="'+(reX(b[0])+nx)+'" y1="'+(reY(b[1])+ny)+'" x2="'+(reX(b[0])-nx)+'" y2="'+(reY(b[1])-ny)+'" class="re-route"/>'}
@@ -1576,7 +1582,9 @@ function reSvg(ghost){
     var P=rePath(p);
     for(var j=0;j<P.length-1;j++){
       var a=P[j],b=P[j+1],last=(j===P.length-2),selLeg=RE.leg&&RE.leg.p===p&&RE.leg.j===j;
-      s+='<line x1="'+reX(a[0])+'" y1="'+reY(a[1])+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="re-route'+(p>=0?' re-opt':'')+(selLeg?' re-legsel':'')+'"'+(reLegDashed(p,j)?' stroke-dasharray="10,7"':'')+(last&&RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
+      var lst=reLegSt(p,j),cls='re-route'+(p>=0?' re-opt':'')+(selLeg?' re-legsel':''),sw=' style="stroke-width:'+reSwPx()+'"';
+      if(lst==='zig'){var zp=zigzagD([{x:reX(a[0]),y:reY(a[1])},{x:reX(b[0]),y:reY(b[1])}]);s+='<path d="'+zp+'" class="'+cls+'"'+sw+'/>';if(last&&RE.end==='arrow')s+='<line x1="'+(reX(b[0])-(reX(b[0])-reX(a[0]))*0.02)+'" y1="'+(reY(b[1])-(reY(b[1])-reY(a[1]))*0.02)+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="'+cls+'"'+sw+' marker-end="url(#reArr)"/>'}
+      else s+='<line x1="'+reX(a[0])+'" y1="'+reY(a[1])+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="'+cls+'"'+sw+(lst==='dashed'?' stroke-dasharray="10,7"':'')+(last&&RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
       if(last)s+=reEndCap(a,b);
     }
   });
@@ -1621,14 +1629,21 @@ function reRender(){
     if(!isPlayer)h+='<button class="re-b" id="reDelPt">Delete point</button>';
     h+='</div>';
   } else if(RE.leg){
-    var lg=RE.leg,dsh=reLegDashed(lg.p,lg.j);
-    h+='<div class="re-h">'+(lg.p<0?'Leg '+(lg.j+1):'Option '+(lg.p+1))+'</div><div class="re-row">';
-    h+='<button class="re-b'+(!dsh?' on':'')+'" data-re-leg="solid">Solid</button><button class="re-b'+(dsh?' on':'')+'" data-re-leg="dashed">Dashed</button></div>';
+    var lg=RE.leg,lst2=reLegSt(lg.p,lg.j);
+    h+='<div class="re-h">'+(lg.p<0?'This leg (leg '+(lg.j+1)+')':'Option '+(lg.p+1))+'</div><div class="re-row">';
+    [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(lst2===o[0]?' on':'')+'" data-re-leg="'+o[0]+'">'+o[1]+'</button>'});
+    h+='</div>';
     h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button></div>';
     h+='<p class="re-p">'+(lg.p<0?'Split a leg, then dash one half for a route that goes solid into dashed.':'Options are one style end to end.')+'</p>';
   }
   if(RE.ap>=0)h+='<div class="re-row"><button class="re-b re-danger" id="reDelOpt">Delete option '+(RE.ap+1)+'</button></div>';
-  h+='<div class="re-h">End</div><div class="re-row">';
+  var whole=reWholeSt();
+  h+='<div class="re-h">Line (whole route)</div><div class="re-row">';
+  [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(whole===o[0]?' on':'')+'" data-re-whole="'+o[0]+'">'+o[1]+'</button>'});
+  h+='</div>'+(whole==='mixed'?'<p class="re-p">Legs are mixed. Tap a leg to change just that leg.</p>':'<p class="re-p">Tap a single leg to style just that leg.</p>');
+  h+='<div class="re-h">Width</div><div class="re-row">';
+  [['thin','Thin'],['med','Medium'],['thick','Thick']].forEach(function(o){h+='<button class="re-b'+(RE.width===o[0]?' on':'')+'" data-re-width="'+o[0]+'">'+o[1]+'</button>'});
+  h+='</div><div class="re-h">End</div><div class="re-row">';
   [['arrow','Arrow'],['block','Bar'],['dot','Dot'],['none','None']].forEach(function(o){h+='<button class="re-b'+(RE.end===o[0]?' on':'')+'" data-re-end="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div><div class="re-h">My routes</div>';
   if(!customRoutes.length)h+='<p class="re-p">Nothing saved yet.</p>';
@@ -1656,7 +1671,7 @@ function reBindSvg(){
     if(RE.sel||RE.leg){RE.sel=null;RE.leg=null;reRender();return} // first tap off a selection just clears it
     var pt=reSvgPt(svg,e),AP=rePath(RE.ap),L=AP[AP.length-1];
     if(pt[0]===L[0]&&pt[1]===L[1])return;
-    rePush();if(RE.ap<0)RE.pts.push(pt);else RE.br[RE.ap].pts.push(pt);reRender();
+    var inh=reWholeSt();rePush();if(RE.ap<0){RE.pts.push(pt);if(inh!=='solid'&&inh!=='mixed'&&RE.pts.length>2)RE.seg[RE.pts.length-2]=inh}else RE.br[RE.ap].pts.push(pt);reRender();
   });
   svg.addEventListener('pointermove',function(e){
     if(drag){var p=reSvgPt(svg,e),cur=reGetPt(drag.p,drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(drag.p,drag.k,p);drag.moved=true;reRedraw(null)}return}
@@ -1691,8 +1706,10 @@ function reBind(){
     else RE.br[lg.p].pts.splice(lg.j,0,m);
     RE.leg={p:lg.p,j:lg.j+1};reRender()});
   ov.querySelectorAll('[data-re-ap]').forEach(function(b){b.onclick=function(){RE.ap=+b.getAttribute('data-re-ap');RE.sel=null;RE.leg=null;reRender()}});
-  ov.querySelectorAll('[data-re-leg]').forEach(function(b){b.onclick=function(){var lg=RE.leg;if(!lg)return;rePush();var d=b.getAttribute('data-re-leg')==='dashed';
-    if(lg.p<0){if(d)RE.seg[lg.j]='dashed';else delete RE.seg[lg.j]}else RE.br[lg.p].dashed=d;reRender()}});
+  ov.querySelectorAll('[data-re-leg]').forEach(function(b){b.onclick=function(){var lg=RE.leg;if(!lg)return;rePush();reSetLegSt(lg.p,lg.j,b.getAttribute('data-re-leg'));reRender()}});
+  ov.querySelectorAll('[data-re-whole]').forEach(function(b){b.onclick=function(){rePush();var st=b.getAttribute('data-re-whole');
+    for(var j=0;j<RE.pts.length-1;j++)reSetLegSt(-1,j,st);RE.br.forEach(function(br,i){reSetLegSt(i,0,st)});reRender()}});
+  ov.querySelectorAll('[data-re-width]').forEach(function(b){b.onclick=function(){RE.width=b.getAttribute('data-re-width');reRender()}});
   ov.querySelectorAll('[data-re-end]').forEach(function(b){b.onclick=function(){RE.end=b.getAttribute('data-re-end');reRender()}});
   ov.querySelectorAll('[data-re-load]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-load'),cr=customRoutes[i];if(!cr)return;RE.edit=i;reLoad(cr);reRender()}});
   ov.querySelectorAll('[data-re-del]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-del'),cr=customRoutes[i];if(!cr)return;
@@ -1746,7 +1763,9 @@ function jbApplySavedRoute(card,key,pp,cr,dirDown){
       if(!b.pts||!b.pts.length||b.at>=pts.length)return;
       var lp=[{x:pts[b.at].x,y:pts[b.at].y}];
       b.pts.forEach(function(p){lp.push({x:pp.x+(p[0]-cr.yd[0][0])*jbXpy()*mir,y:los-p[1]*YPX})});
-      var ln={pts:lp,color:'#000000',width:drawWidth,style:lst,dashed:!!b.dashed,crFor:pfx+key};
+      var bst=b.st||(b.dashed?'dashed':'solid'),bw=cr.style&&cr.style.width;
+      var ln={pts:lp,color:'#000000',width:bw==='thin'?1.5:bw==='thick'?4:2.5,style:lst,dashed:bst==='dashed',crFor:pfx+key};
+      if(bst==='zig'){ln.motion='zig';ln.mfrac=1}
       if(b.at===0)ln.anchor=pfx+key;else{ln.branchOf='A:'+pfx+key;ln.bf=tot?cum[b.at]/tot:0}
       card[lk].push(ln);
     });
@@ -3053,7 +3072,8 @@ function buildShapeHandles(card){
 }
 // ===== CLEAN ROUTE BREAKS: yard snapping + live measurements while dragging route/line points =====
 var JB_XPY=FIELD_W/53.333; // px per yard across the field (12)
-function jbSnapOn(){try{return localStorage.getItem('jbSnap')!=='0'}catch(e){return true}}
+// Off by default: snapping on the field is opt-in (Tools, or the Snap chip on a player's Routes tab). The route editor always snaps.
+function jbSnapOn(){try{return localStorage.getItem('jbSnap')==='1'}catch(e){return false}}
 function jbLosY(){var pd=(appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off');return pd?PD_LOS_Y:LOS_Y}
 // Snap a dragged point relative to the previous point of its route: depth to whole yards from the LOS,
 // and the break to a clean 0/45/90 degree angle when it's close (within 8 degrees).
@@ -4192,7 +4212,8 @@ function render(){
           // My routes: routes the coach drew once and saved. Tap to put one on this player
           // (mirrored automatically when the player is on the other side).
           var curSrc=(card.crSrc&&card.crSrc[selPlayer])||'';
-          h+='<div class="pp-sub">My routes</div>';
+          h+='<button class="pp-btn'+(jbSnapOn()?' act':'')+'" data-pp-snap="1" aria-pressed="'+(jbSnapOn()?'true':'false')+'" title="Snap route points to whole yards when you draw or drag on the field">Snap to yards: '+(jbSnapOn()?'On':'Off')+'</button>';
+          h+='<div style="flex-basis:100%;height:0"></div><div class="pp-sub">My routes</div>';
           if(customRoutes.length){
             for(var cri=0;cri<customRoutes.length;cri++){
               var crn=customRoutes[cri].name;
@@ -5225,6 +5246,11 @@ function bind(){
         jbApplySavedRoute(card,selPlayer,pp2,cr,selSide==='def'&&appMode==='playdesign'&&viewPerspective==='def');
         render();
       });
+    });
+    pPop.querySelectorAll('[data-pp-snap]').forEach(function(b){
+      b.addEventListener('click',function(){var on=!jbSnapOn();try{localStorage.setItem('jbSnap',on?'1':'0')}catch(e){}
+        var st=document.getElementById('snapState');if(st)st.textContent=on?'On':'Off';
+        if(typeof jbTrack==='function')jbTrack('snap_toggled',{on:on});render()});
     });
     pPop.querySelectorAll('[data-pp-redit]').forEach(function(b){
       b.addEventListener('click',function(){reOpen({edit:parseInt(this.getAttribute('data-pp-redit')),player:selPlayer,side:selSide})});
