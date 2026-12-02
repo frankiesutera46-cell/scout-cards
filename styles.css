@@ -1978,3 +1978,4 @@ body.jb-dark-field #fSvg line[stroke="#bbb"],body.jb-dark-field #fSvg line[strok
 .re-optb{border-color:#6d5aa8}
 .re-danger{border-color:#7f1d1d;color:#fca5a5}
 .re-badge{font-family:'JetBrains Mono',monospace;font-size:10px;color:#c9b6ff;margin-left:6px}
+.jbs-cell.jbs-none{border:none;cursor:default;background:transparent}
