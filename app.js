@@ -3051,6 +3051,57 @@ function buildShapeHandles(card){
   }
   return s;
 }
+// ===== CLEAN ROUTE BREAKS: yard snapping + live measurements while dragging route/line points =====
+var JB_XPY=FIELD_W/53.333; // px per yard across the field (12)
+function jbSnapOn(){try{return localStorage.getItem('jbSnap')!=='0'}catch(e){return true}}
+function jbLosY(){var pd=(appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off');return pd?PD_LOS_Y:LOS_Y}
+// Snap a dragged point relative to the previous point of its route: depth to whole yards from the LOS,
+// and the break to a clean 0/45/90 degree angle when it's close (within 8 degrees).
+function jbSnapPt(prev,x,y){
+  if(!prev)return {x:x,y:y};
+  var los=jbLosY();
+  var dx=x-prev.x,dy=y-prev.y,len=Math.sqrt(dx*dx+dy*dy);
+  if(len<4)return {x:x,y:y};
+  var a=Math.atan2(dy,dx)*180/Math.PI,q=Math.round(a/45)*45,kind=null;
+  if(Math.abs(a-q)<=8){kind=((q%180)+180)%180===0?'h':(((q%180)+180)%180===90?'v':'d')}
+  var sy=los-Math.round((los-y)/YPX)*YPX;
+  if(kind==='h')return {x:Math.round(x),y:prev.y};
+  if(kind==='v')return {x:prev.x,y:sy};
+  if(kind==='d'){var ddy=sy-prev.y;var sgn=(Math.cos(q*Math.PI/180)>=0)?1:-1;return {x:prev.x+sgn*Math.abs(ddy),y:sy}}
+  return {x:x,y:sy};
+}
+function jbYdLen(a,b){var dx=(b.x-a.x)/JB_XPY,dy=(b.y-a.y)/YPX;return Math.sqrt(dx*dx+dy*dy)}
+function jbBreakDeg(a,b,c){
+  var v1x=(a.x-b.x)/JB_XPY,v1y=(a.y-b.y)/YPX,v2x=(c.x-b.x)/JB_XPY,v2y=(c.y-b.y)/YPX;
+  var d=Math.sqrt(v1x*v1x+v1y*v1y)*Math.sqrt(v2x*v2x+v2y*v2y);if(!d)return null;
+  return Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/d)))*180/Math.PI);
+}
+function jbMeasureTag(x,y,txt,anchor){
+  var w=txt.length*6.2+10,ax=anchor==='end'?x-w:anchor==='middle'?x-w/2:x;
+  return '<rect x="'+ax.toFixed(1)+'" y="'+(y-9).toFixed(1)+'" width="'+w.toFixed(1)+'" height="14" rx="3" fill="#161614" opacity="0.88"/>'+
+    '<text x="'+(ax+w/2).toFixed(1)+'" y="'+(y+1.5).toFixed(1)+'" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Arial,sans-serif" fill="#ffffff">'+txt+'</text>';
+}
+// Draw depth at every break, the length of the segments touching the dragged point, and its break angle.
+function jbShowMeasure(svg,pts,idx){
+  if(!svg||!pts||pts.length<2)return;
+  var g=svg.querySelector('#jbMeasure');
+  if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='jbMeasure';g.setAttribute('pointer-events','none');svg.appendChild(g)}
+  var los=jbLosY(),h='';
+  for(var i=1;i<pts.length;i++){
+    var dep=Math.round((los-pts[i].y)/YPX);
+    // Put the depth tag on the side away from the route's legs so it never sits on a line.
+    var leftLeg=(pts[i-1].x<pts[i].x-5)||(i<pts.length-1&&pts[i+1].x<pts[i].x-5);
+    h+=leftLeg?jbMeasureTag(pts[i].x+9,pts[i].y-10,dep+' Yds','start'):jbMeasureTag(pts[i].x-9,pts[i].y-10,dep+' Yds','end');
+  }
+  var segs=[];if(idx>0)segs.push(idx-1);if(idx<pts.length-1)segs.push(idx);
+  for(var k=0;k<segs.length;k++){
+    var a=pts[segs[k]],b=pts[segs[k]+1],L=jbYdLen(a,b);
+    var flat=Math.abs(b.x-a.x)>Math.abs(b.y-a.y);
+    if(L>=1)h+=flat?jbMeasureTag((a.x+b.x)/2,(a.y+b.y)/2+15,(Math.round(L*2)/2)+' yd','middle'):jbMeasureTag((a.x+b.x)/2+8,(a.y+b.y)/2+4,(Math.round(L*2)/2)+' yd','start');
+  }
+  if(idx>0&&idx<pts.length-1){var dg=jbBreakDeg(pts[idx-1],pts[idx],pts[idx+1]);if(dg!==null)h+=jbMeasureTag(pts[idx].x+10,pts[idx].y+16,dg+'°','start')}
+  g.innerHTML=h;
+}
 function buildWaypointHandles(card,players){
   if(!selPlayer)return '';
   // Allow anchor + waypoints for offense always, and for defense in both scout mode (to draw
@@ -3712,6 +3763,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2&ndash;8 plays a page)</button>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnRouteEditor">Route editor</button>';
+  h+='<button class="v2-menu-item" id="btnSnapRoutes">Snap routes to yards: <b id="snapState">'+(jbSnapOn()?'On':'Off')+'</b></button>';
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
   h+='</div></div>';
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
@@ -5869,6 +5921,11 @@ function bind(){
   })}
   var btnRouteEditor=document.getElementById('btnRouteEditor');
   if(btnRouteEditor)btnRouteEditor.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';reOpen({})});
+  var btnSnapRoutes=document.getElementById('btnSnapRoutes');
+  if(btnSnapRoutes){btnSnapRoutes.addEventListener('click',function(e){
+    e.stopPropagation();var on=!jbSnapOn();try{localStorage.setItem('jbSnap',on?'1':'0')}catch(er){}
+    var st=document.getElementById('snapState');if(st)st.textContent=on?'On':'Off';
+  })}
   var btnToolsMenu=document.getElementById('btnToolsMenu');
   var toolsMenu=document.getElementById('toolsMenu');
   if(btnToolsMenu&&toolsMenu){
@@ -6899,6 +6956,9 @@ function bindDrag(){
     // CHLK-style segment build — draw a live dashed preview from the anchor to the current pointer
     if(dragInfo.isRouteBuild){
       dragInfo.moved=true;
+      if(jbSnapOn()&&!e.altKey){var rsn=jbSnapPt({x:dragInfo.startX,y:dragInfo.startY},nx,ny);nx=rsn.x;ny=rsn.y}
+      var rbBase=(card.routePts&&card.routePts[dragInfo.player])||[{x:dragInfo.startX,y:dragInfo.startY}];
+      jbShowMeasure(svg,rbBase.concat([{x:nx,y:ny}]),rbBase.length);
       // Stash the latest position so pointerup can commit it (the preview element is torn down on release).
       dragInfo.lastX=nx;
       dragInfo.lastY=ny;
@@ -6928,6 +6988,8 @@ function bindDrag(){
         if(e.shiftKey&&wpPts.length>1){
           var ref=wpPts[dragInfo.wpIdx>0?dragInfo.wpIdx-1:dragInfo.wpIdx+1];
           if(Math.abs(nx-ref.x)>Math.abs(ny-ref.y)){ny=ref.y}else{nx=ref.x}
+        } else if(jbSnapOn()&&!e.altKey&&dragInfo.wpIdx>0){
+          var wsn=jbSnapPt(wpPts[dragInfo.wpIdx-1],nx,ny);nx=wsn.x;ny=wsn.y;
         }
         wpPts[dragInfo.wpIdx].x=nx;
         wpPts[dragInfo.wpIdx].y=ny;
@@ -6943,6 +7005,7 @@ function bindDrag(){
           var hitEl=svg.querySelector('[data-routehit="'+(selSide==='def'?'d_':'o_')+dragInfo.player+'"]');
           if(hitEl)hitEl.setAttribute('d',d);
         }
+        jbShowMeasure(svg,wpPts,dragInfo.wpIdx);
       }
       return;
     }
@@ -6983,6 +7046,8 @@ function bindDrag(){
     if(dragInfo.isLinePt){
       var ln=getCurLines(card)[dragInfo.lineIdx];
       if(ln&&ln.pts[dragInfo.ptIdx]){
+        var lnRef=dragInfo.ptIdx>0?ln.pts[dragInfo.ptIdx-1]:ln.pts[1];
+        if(jbSnapOn()&&!e.altKey&&!e.shiftKey&&ln.pts.length<=12&&lnRef){var lsn=jbSnapPt(lnRef,nx,ny);nx=lsn.x;ny=lsn.y}
         ln.pts[dragInfo.ptIdx].x=nx;
         ln.pts[dragInfo.ptIdx].y=ny;
         // Update handle position
@@ -7002,6 +7067,7 @@ function bindDrag(){
           for(var li3=1;li3<ln.pts.length;li3++){d2+=' L '+ln.pts[li3].x.toFixed(1)+' '+ln.pts[li3].y.toFixed(1)}
           hitEl.setAttribute('d',d2);
         }
+        if(ln.pts.length<=12)jbShowMeasure(svg,ln.pts,dragInfo.ptIdx);
       }
       return;
     }
