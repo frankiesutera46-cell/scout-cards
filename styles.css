@@ -1980,3 +1980,12 @@ body.jb-dark-field #fSvg line[stroke="#bbb"],body.jb-dark-field #fSvg line[strok
 .re-badge{font-family:'JetBrains Mono',monospace;font-size:10px;color:#c9b6ff;margin-left:6px}
 .jbs-cell.jbs-none{border:none;cursor:default;background:transparent}
 body.jb-dark-field #fSvg .jb-grid{stroke:#2e2e2b}
+
+.re-load{display:flex;align-items:center;gap:8px}
+.re-th{width:26px;height:26px;flex:none;background:#161614;border-radius:4px}
+.re-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.re-chk{display:flex;align-items:center;padding:0 8px;background:#242421;border-radius:8px 0 0 8px}
+.re-chk input{width:18px;height:18px;accent-color:#8b5cf6}
+.re-item .re-chk+.re-load{border-radius:0}
+.re-mv{background:#242421;border:none;border-left:1px solid #1b1b19;color:#d6d4cd;width:36px;cursor:pointer;font-size:14px}
+.re-mv:last-child{border-radius:0 8px 8px 0}.re-mv:disabled{opacity:.3;cursor:default}

@@ -1539,7 +1539,7 @@ function reLoad(cr){
 function reReset(){RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow';RE.width='med'}
 function reOpen(o){
   o=o||{};
-  RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();
+  RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();RE.manage=!!o.manage&&customRoutes.length>0;RE.pick={};
   if(o.edit!=null&&customRoutes[o.edit]){RE.edit=o.edit;reLoad(customRoutes[o.edit])}
   else if(o.pts){RE.pts=o.pts;RE.seg=o.seg||{};RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
   var ov=document.getElementById('reOv');
@@ -1616,6 +1616,7 @@ function reRender(){
   h+='<input id="reName" class="re-in" maxlength="24" placeholder="Route name (e.g. Spray Basic)" value="'+esc(RE.name)+'"/>';
   h+='<button class="re-save" id="reSave">'+(RE.edit>=0?'Save changes':'Save route')+(RE.player?' &amp; use on '+esc(String(RE.player)):'')+'</button><button class="re-x" id="reClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="re-body"><div class="re-side-panel">';
+  var hDraw='';(function(){var h='';
   h+='<div class="re-h">Drawing</div><div class="re-row">';
   h+='<button class="re-b'+(RE.ap<0?' on':'')+'" data-re-ap="-1">Main route</button>';
   for(var bi=0;bi<RE.br.length;bi++)h+='<button class="re-b re-optb'+(RE.ap===bi?' on':'')+'" data-re-ap="'+bi+'">Option '+(bi+1)+'</button>';
@@ -1645,12 +1646,39 @@ function reRender(){
   [['thin','Thin'],['med','Medium'],['thick','Thick']].forEach(function(o){h+='<button class="re-b'+(RE.width===o[0]?' on':'')+'" data-re-width="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div><div class="re-h">End</div><div class="re-row">';
   [['arrow','Arrow'],['block','Bar'],['dot','Dot'],['none','None']].forEach(function(o){h+='<button class="re-b'+(RE.end===o[0]?' on':'')+'" data-re-end="'+o[0]+'">'+o[1]+'</button>'});
-  h+='</div><div class="re-h">My routes</div>';
+  h+='</div>';hDraw=h})();
+  if(!RE.manage)h+=hDraw;
+  h+='<div class="re-h">My routes</div>';
   if(!customRoutes.length)h+='<p class="re-p">Nothing saved yet.</p>';
-  for(var i=0;i<customRoutes.length;i++)h+='<div class="re-item'+(RE.edit===i?' on':'')+'"><button class="re-load" data-re-load="'+i+'">'+esc(customRoutes[i].name)+(customRoutes[i].br?' <span class="re-badge">'+customRoutes[i].br.length+' opt</span>':'')+'</button><button class="re-del" data-re-del="'+i+'" aria-label="Delete '+esc(customRoutes[i].name)+'">&#x2715;</button></div>';
+  if(customRoutes.length){
+    h+='<div class="re-row"><button class="re-b'+(RE.manage?' on':'')+'" id="reManage" aria-pressed="'+(RE.manage?'true':'false')+'">'+(RE.manage?'Done':'Manage')+'</button>';
+    if(RE.manage){var nSel=Object.keys(RE.pick||{}).length;
+      h+='<button class="re-b" id="rePickAll">'+(nSel===customRoutes.length?'None':'All')+'</button>';
+      h+='<button class="re-b re-danger" id="reDelPicked"'+(nSel?'':' disabled')+'>Delete'+(nSel?' ('+nSel+')':'')+'</button>';}
+    h+='</div>';
+    if(RE.manage)h+='<p class="re-p">Check routes to delete them. Arrows set the order they show on the Routes tab. To rename, open a route, change its name and save.</p>';
+  }
+  for(var i=0;i<customRoutes.length;i++){
+    var cri=customRoutes[i];
+    h+='<div class="re-item'+(RE.edit===i?' on':'')+'">';
+    if(RE.manage)h+='<label class="re-chk"><input type="checkbox" data-re-pick="'+i+'"'+(RE.pick&&RE.pick[i]?' checked':'')+' aria-label="Select '+esc(cri.name)+'"/></label>';
+    h+='<button class="re-load" data-re-load="'+i+'">'+reThumb(cri)+'<span class="re-nm">'+esc(cri.name)+'</span>'+(cri.br?'<span class="re-badge">'+cri.br.length+' opt</span>':'')+'</button>';
+    if(RE.manage){h+='<button class="re-mv" data-re-mv="'+i+'_-1"'+(i?'':' disabled')+' aria-label="Move '+esc(cri.name)+' up">&#x2191;</button><button class="re-mv" data-re-mv="'+i+'_1"'+(i<customRoutes.length-1?'':' disabled')+' aria-label="Move '+esc(cri.name)+' down">&#x2193;</button><button class="re-mv" data-re-dup="'+i+'" aria-label="Duplicate '+esc(cri.name)+'" title="Duplicate">&#x29C9;</button>'}
+    else h+='<button class="re-del" data-re-del="'+i+'" aria-label="Delete '+esc(cri.name)+'">&#x2715;</button>';
+    h+='</div>';
+  }
   h+='<button class="re-b re-new" id="reNew">+ New route</button>';
   h+='</div><div class="re-canvas" id="reCanvas">'+reSvg(null)+'</div></div></div>';
   ov.innerHTML=h;reBind();
+}
+// Tiny picture of a saved route for the list.
+function reThumb(cr){
+  var paths=[reYardsFromEntry(cr)];(cr.br||[]).forEach(function(b){paths.push([paths[0][b.at]||[0,0]].concat(b.pts||[]))});
+  var xs=[],ys=[];paths.forEach(function(P){P.forEach(function(p){xs.push(p[0]);ys.push(p[1])})});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),sp=Math.max(x1-x0,y1-y0,1),k=26/sp;
+  var ox=(30-(x1-x0)*k)/2,oy=(30-(y1-y0)*k)/2,out='<svg class="re-th" viewBox="0 0 30 30" aria-hidden="true">';
+  paths.forEach(function(P,pi){var d='';P.forEach(function(p,i){d+=(i?'L':'M')+(ox+(p[0]-x0)*k).toFixed(1)+' '+(30-oy-(p[1]-y0)*k).toFixed(1)});out+='<path d="'+d+'" fill="none" stroke="'+(pi?'#c9b6ff':'#f2f1ed')+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'});
+  return out+'</svg>';
 }
 function reSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
   var x=Math.round(q.x/RE_S+RE_X0),y=Math.round(RE_Y1-q.y/RE_S);return [Math.max(RE_X0,Math.min(RE_X1,x)),Math.max(RE_Y0,Math.min(RE_Y1,y))]}
@@ -1712,6 +1740,22 @@ function reBind(){
   ov.querySelectorAll('[data-re-width]').forEach(function(b){b.onclick=function(){RE.width=b.getAttribute('data-re-width');reRender()}});
   ov.querySelectorAll('[data-re-end]').forEach(function(b){b.onclick=function(){RE.end=b.getAttribute('data-re-end');reRender()}});
   ov.querySelectorAll('[data-re-load]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-load'),cr=customRoutes[i];if(!cr)return;RE.edit=i;reLoad(cr);reRender()}});
+  on('reManage',function(){RE.manage=!RE.manage;RE.pick={};reRender()});
+  on('rePickAll',function(){var all=Object.keys(RE.pick||{}).length===customRoutes.length;RE.pick={};if(!all)customRoutes.forEach(function(_,i){RE.pick[i]=1});reRender()});
+  ov.querySelectorAll('[data-re-pick]').forEach(function(c){c.onchange=function(){var i=+c.getAttribute('data-re-pick');RE.pick=RE.pick||{};if(c.checked)RE.pick[i]=1;else delete RE.pick[i];reRender()}});
+  on('reDelPicked',function(){var ids=Object.keys(RE.pick||{}).map(Number).sort(function(a,b){return b-a});if(!ids.length)return;
+    if(!confirm('Delete '+ids.length+' saved route'+(ids.length>1?'s':'')+'? Plays that already use them keep their routes.'))return;
+    var editName=RE.edit>=0&&customRoutes[RE.edit]?customRoutes[RE.edit]:null;
+    ids.forEach(function(i){customRoutes.splice(i,1)});RE.edit=editName?customRoutes.indexOf(editName):-1;RE.pick={};
+    if(!customRoutes.length)RE.manage=false;rebuildCustomRoutes();savePresets();reRender()});
+  ov.querySelectorAll('[data-re-mv]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-re-mv').split('_'),i=+a[0],j=i+(+a[1]);if(j<0||j>=customRoutes.length)return;
+    var cur=RE.edit>=0?customRoutes[RE.edit]:null,t=customRoutes[i];customRoutes[i]=customRoutes[j];customRoutes[j]=t;
+    var pk=RE.pick||{},pi=!!pk[i],pj=!!pk[j];delete pk[i];delete pk[j];if(pi)pk[j]=1;if(pj)pk[i]=1;
+    RE.edit=cur?customRoutes.indexOf(cur):-1;rebuildCustomRoutes();savePresets();reRender()}});
+  ov.querySelectorAll('[data-re-dup]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-dup'),cr=customRoutes[i];if(!cr)return;
+    var cp=JSON.parse(JSON.stringify(cr)),base=cr.name.replace(/ \(copy( \d+)?\)$/,''),n=1,nm;
+    do{nm=base+' (copy'+(n>1?' '+n:'')+')';n++}while(customRoutes.some(function(r){return r.name.toLowerCase()===nm.toLowerCase()}));
+    cp.name=nm.slice(0,40);customRoutes.splice(i+1,0,cp);RE.pick={};rebuildCustomRoutes();savePresets();reRender()}});
   ov.querySelectorAll('[data-re-del]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-del'),cr=customRoutes[i];if(!cr)return;
     if(!confirm('Delete the saved route "'+cr.name+'"? Plays that already use it keep their route.'))return;
     customRoutes.splice(i,1);if(RE.edit===i)RE.edit=-1;else if(RE.edit>i)RE.edit--;rebuildCustomRoutes();savePresets();reRender()}});
@@ -1721,6 +1765,7 @@ function reBind(){
     if(RE.pts.length<2){alert('Tap the grid to draw the route first.');return}
     var entry=reEntryFromYards(name);
     var at=RE.edit;
+    if(at>=0){for(var jj=0;jj<customRoutes.length;jj++){if(jj!==at&&customRoutes[jj].name.toLowerCase()===name.toLowerCase()){alert('You already have a route named "'+customRoutes[jj].name+'". Pick another name.');nm.focus();return}}}
     if(at<0)for(var j=0;j<customRoutes.length;j++){if(customRoutes[j].name.toLowerCase()===name.toLowerCase()){at=j;break}}
     if(at>=0&&RE.edit<0&&!confirm('Replace your saved route "'+customRoutes[at].name+'"?'))return;
     if(at>=0)customRoutes[at]=entry;else{customRoutes.push(entry);at=customRoutes.length-1}
@@ -4224,6 +4269,7 @@ function render(){
           }
           h+='<div style="flex-basis:100%;height:0"></div>';
           h+='<button class="pp-btn act" data-pp-reditor="new">+ New route</button>';
+          if(customRoutes.length)h+='<button class="pp-btn" data-pp-reditor="manage">Manage routes</button>';
           var ppRp=card.routePts&&card.routePts[selPlayer];
           if(ppRp&&ppRp.length>=2)h+='<button class="pp-btn" data-pp-reditor="cur">Edit this route in the editor</button>';
         } else if(popupCat==='block'){
@@ -5250,7 +5296,7 @@ function bind(){
     pPop.querySelectorAll('[data-pp-reditor]').forEach(function(b){
       b.addEventListener('click',function(){
         var mode=this.getAttribute('data-pp-reditor');
-        var o={player:selPlayer,side:selSide};
+        var o={player:selPlayer,side:selSide};if(mode==='manage'){o={manage:true}}
         if(mode==='cur'){
           var pSrc=selSide==='def'?getCurDefPlayers(card):getCurOffPlayers(card);var pp2=pSrc[selPlayer];
           var rp=card.routePts&&card.routePts[selPlayer];
