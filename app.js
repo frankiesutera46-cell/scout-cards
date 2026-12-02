@@ -1499,6 +1499,28 @@ function showRadialTools(anchor,mode){
   menu.style.left=center+'px';
   radialToolState.menu=menu;
 }
+// ===== WHAT'S NEW =====
+var JB_WHATS_NEW=[
+  {id:'2026-12-02',date:'December 2, 2026',items:[
+    ['Route editor','Build a route once on a yard grid, exactly: every break snaps to whole yards and shows its depth, length and angle. Tools &rarr; Route editor, or a receiver&rsquo;s Routes tab.'],
+    ['Saved routes','Your routes live on every receiver&rsquo;s Routes tab. One tap puts one on a player, flipped to his side automatically.'],
+    ['Option routes','Add choice and option branches off any break.'],
+    ['Bends and styles','Drag the &#9670; on a leg to curve it. Style the whole route or one leg solid, dashed or squiggle, or make just the start of the route squiggle or dashed.'],
+    ['Manage routes','Delete several at once, set their order, or duplicate one to make a variation.'],
+    ['Snap to yards on the field','Optional: turn it on in the Routes tab and the routes you draw on the field snap to clean yards and breaks too.']
+  ]},
+  {id:'2026-12-01',date:'December 1, 2026',items:[
+    ['Dark mode','The Dark button in the top bar turns the field dark gray with white lines. Easier on the eyes; prints stay white.'],
+    ['Install sheets','Tools &rarr; Install sheet: 2 to 12 plays per sheet from any file, numbered, with your logo and team color.'],
+    ['Field grid','A light 1-yard grid on the field: Field &rarr; Grid.']
+  ]},
+  {id:'2026-11-30',date:'November 30, 2026',items:[
+    ['Coverage zones','See-through ovals, circles, squares and triangles with resize handles.'],
+    ['Branch lines','Start a line on a route and it branches off it, staying attached when things move.'],
+    ['Movable menus','Drag any pop-up menu by its grip to move it out of the way.']
+  ]}
+];
+
 // ===== ROUTE EDITOR =====
 // A separate mode for building routes precisely on a yard grid (CHLK-style). Points snap to whole
 // yards, and every break shows its depth, leg lengths and angle. Routes are saved by name to
@@ -3964,6 +3986,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
   h+='</div></div>';
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
+  h+='<button class="v2-iconbtn" id="btnWhatsNew" title="What&rsquo;s new"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What&rsquo;s new<span class="wn-dot" id="wnDot" hidden></span></button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
   h+='</div></div>';
 
@@ -4089,7 +4112,7 @@ function render(){
   h+=hP('Juice Box Football is a scout card tool for football coaches. Draw the plays you expect to see, organize them by week, print or share them with your players, and keep your own call playbook one tap away.');
 
   h+=hSec('The screen');
-  h+=hI('Top bar','The play name (tap it to rename), then Playbook, Tools and Help.');
+  h+=hI('Top bar','The play name (tap it to rename), then <b>Playbook</b>, <b>Tools</b>, <b>Dark</b> (a dark field that is easier on the eyes; prints stay white), <b>What&rsquo;s new</b> and <b>Help</b>.');
   h+=hI('Left panel','Setup for the card you are on: field, hash, view, formation, front and details. The arrow tab on its edge hides or shows it.');
   h+=hI('Field','The card itself. The toolbar floating over it has undo, the drawing tools and Coach View.');
   h+=hI('Right panel','Your library: files and the plays inside the open file. The arrow tab on its edge hides or shows it.');
@@ -4103,7 +4126,7 @@ function render(){
   h+=hP('Everything saves on its own as you work. Signed in, it also syncs to your account so it is there on your other devices.');
 
   h+=hSec('Left panel: card setup');
-  h+=hI('Field','High School, College, NFL or Blank hash marks. Then where on the field: Open, Midfield, Red Zone, Goal Line or Backed Up. <b>Line to Gain</b> adds the first-down line.');
+  h+=hI('Field','High School, College, NFL or Blank hash marks. Then where on the field: Open, Midfield, Red Zone, Goal Line or Backed Up. <b>Line to Gain</b> adds the first-down line. <b>Grid</b> adds a light 1-yard grid, which also prints.');
   h+=hI('Hash','Ball on the left hash, middle or right hash.');
   h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
   h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
@@ -4124,17 +4147,31 @@ function render(){
   h+=hI('Move','Drag any player. Positions are saved per card.');
   h+=hI('Draw a route','Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again to add the next leg.');
   h+=hI('Shape a route','Drag any point on the route to move it. Drag the small grey handle in the middle of a leg to bend it into a curve. Double-tap a point to remove it.');
-  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Block</b> adds a drive block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg.');
+  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Block</b> adds a drive block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
+  h+=hI('Snap to yards','Off by default. Turn it on in a receiver&rsquo;s <b>Routes</b> tab (or under Tools) and routes you draw or drag on the field snap to whole yards and clean straight, flat or 45&deg; breaks, with live depth, length and angle tags while you drag.');
+  h+=hI('Option branches','With the Pen, start a line on a route or on another line and it branches off it: it stays attached when you move the route or the player.');
+  h+=hI('Pop-up menus','Drag a menu by the grip bar at its top to move it out of the way.');
 
   h+=hSec('Drawing tools');
   h+=hI('Select','Drag a box around players, drawings and text to select several at once, then move or delete them together.');
   h+=hI('Pen','Draw on the field. A strip under the toolbar sets the color, the width and the style: Solid, Arrow, Block, Dotted, Motion (a squiggle that turns into a solid line) or Marker for freehand. <b>Dashed</b> works with any of them.');
   h+=hI('Eraser','Tap a drawn line to remove it.');
-  h+=hI('Circle and Rectangle','Mark a zone or a spot on the field.');
+  h+=hI('Circle and Rectangle','Mark a spot on the field.');
+  h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate.');
   h+=hI('Undo and Redo','The two arrows at the top left of the field.');
   h+=hI('Delete Selected','Removes whatever is selected. <b>Clear All</b> next to it wipes every drawing, route and text box on the card.');
   h+=hI('Coach View','Fills the screen with the card for teaching or film sessions. Step through cards with the arrows, switch view, and tap the last button to fit or fill the screen. Escape or the exit button leaves it.');
+
+  h+=hSec('Route editor');
+  h+=hP('Build a route once, exactly, then put it on any receiver with one tap. Open it from <b>Tools &rarr; Route editor</b>, or tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>.');
+  h+=hI('Draw','Tap the grid to add each break. Drag a point to move it. Everything snaps to whole yards, and tags show the depth of every break (from the line of scrimmage), each leg&rsquo;s length and the angle of each break.');
+  h+=hI('Bend','Drag the &#9670; in the middle of a leg to curve it. Tap the leg, then Straighten, to undo it.');
+  h+=hI('Line style','The Line row styles the whole route solid, dashed or squiggle. Tap one leg to style just that leg, or Split it in half. <b>Start of route</b> makes the first &#8531;, &#189;, &#8532; or all of it squiggle or dashed. Width and End (arrow, bar, dot, none) are below.');
+  h+=hI('Options','Tap a break point (or the player) and <b>+ Option from here</b> to draw a choice or option route. Switch between the main route and each option at the top.');
+  h+=hI('Sides','Opened from a receiver on the left, the editor shows the sideline on the left. Routes flip automatically for either side.');
+  h+=hI('Save and use','Name it and Save. If you opened it from a player, the route goes on that player too. Saved routes show on every receiver&rsquo;s Routes tab and sync to your account.');
+  h+=hI('Manage','<b>Manage</b> under My routes: check routes to delete several at once, use the arrows to set their order, or duplicate one to make a variation. To rename, open it, change the name and save.');
 
   h+=hSec('Library: files and plays');
   h+=hI('Search','The box at the top of the library searches every file at once: play names, notes, D&amp;D, tags, routes, formation, front and text on the card. Tap a result to open it. Press / to jump to search.');
@@ -4158,7 +4195,9 @@ function render(){
   h+=hI('PNG','Saves the current card as an image.');
   h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
   h+=hI('Teaching Card','Combines the current card with a film still from your photos or a video clip into one graphic, with a caption and coaching notes, ready to send.');
-  h+=hI('Grid','Prints several cards on one page: 2-up, 4-up or 6-up.');
+  h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Numbers, your logo in both top corners and your team color come from Branding.');
+  h+=hI('Route editor','Opens the route editor (see above).');
+  h+=hI('Snap routes to yards','Turns snapping on the field on or off.');
   h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on your Play sheets. Only an uploaded logo can be printed on a Play sheet.');
 
   h+=hSec('Keyboard shortcuts');
@@ -4170,6 +4209,18 @@ function render(){
   h+=hK('Escape','Leave a drawing tool, deselect, or exit Coach View');
 
   h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &mdash; juiceboxfootball.cc</div>';
+  h+='</div></div>';
+
+  // What's New Modal: newest first. Add a release at the top of JB_WHATS_NEW when shipping something coaches will notice.
+  h+='<div id="wnModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">';
+  h+='<div style="background:#F7F7F5;border-radius:4px;padding:28px 32px;width:620px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#20201f;letter-spacing:.04em">What&rsquo;s new</span><button id="wnClose" aria-label="Close what&rsquo;s new" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
+  JB_WHATS_NEW.forEach(function(r){
+    h+='<div class="wn-rel"><div class="wn-date">'+r.date+'</div>';
+    r.items.forEach(function(it){h+='<div class="wn-item"><b>'+it[0]+'</b><span>'+it[1]+'</span></div>'});
+    h+='</div>';
+  });
+  h+='<div class="wn-foot">Ideas or something not working? <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a></div>';
   h+='</div></div>';
 
   // Saved Plays Modal
@@ -6302,6 +6353,14 @@ function bind(){
   }
 
   // Help modal
+  var btnWN=document.getElementById('btnWhatsNew'),wnModal=document.getElementById('wnModal'),wnDot=document.getElementById('wnDot');
+  if(btnWN&&wnModal){
+    var wnSeen='';try{wnSeen=localStorage.getItem('jbWnSeen')||''}catch(e){}
+    if(wnDot)wnDot.hidden=(wnSeen===JB_WHATS_NEW[0].id);
+    btnWN.addEventListener('click',function(){wnModal.style.display='flex';try{localStorage.setItem('jbWnSeen',JB_WHATS_NEW[0].id)}catch(e){}if(wnDot)wnDot.hidden=true;if(typeof jbTrack==='function')jbTrack('whats_new_opened',{})});
+    document.getElementById('wnClose').addEventListener('click',function(){wnModal.style.display='none'});
+    wnModal.addEventListener('click',function(e){if(e.target===wnModal)wnModal.style.display='none'});
+  }
   var btnHelp=document.getElementById('btnHelp');
   var helpModal=document.getElementById('helpModal');
   if(btnHelp&&helpModal){

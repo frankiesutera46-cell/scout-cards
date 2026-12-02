@@ -357,7 +357,7 @@ select:focus{
 
 /* --- Modals, share & tutorial: clean modern panels ---
    Branding / Playbooks / Reports / Help / Share / Auth — white card on dim backdrop. */
-#brandingModal,#playbooksModal,#reportsModal,#helpModal,#shareModal,#auth-screen{
+#brandingModal,#playbooksModal,#reportsModal,#helpModal,#shareModal,#auth-screen,#wnModal{
   font-family:var(--font-body),system-ui,sans-serif !important;
 }
 #brandingModal > div,
@@ -365,7 +365,7 @@ select:focus{
 #reportsModal > div,
 #helpModal > div,
 #shareModal > div,
-#auth-screen .auth-card{
+#auth-screen .auth-card,#wnModal > div{
   background:var(--surface) !important;
   border:1px solid var(--border) !important;
   border-radius:18px !important;
@@ -378,7 +378,7 @@ select:focus{
 #playbooksModal > div > div > span,
 #reportsModal > div > div > span,
 #helpModal > div > div > span,
-#shareModal > div > div > span{
+#shareModal > div > div > span,#wnModal > div > div > span{
   font-family:var(--font-display),monospace !important;
   font-size:20px !important;
   font-weight:700 !important;
@@ -387,7 +387,8 @@ select:focus{
   text-transform:none !important;
 }
 /* Section sub-headings inside Help modal */
-#helpModal > div div[style*="text-transform:uppercase"]{
+#helpModal > div div[style*="text-transform:uppercase"],/* Section sub-headings inside Help modal */
+#wnModal > div div[style*="text-transform:uppercase"]{
   font-family:var(--font-display),monospace !important;
   font-size:11px !important;
   font-weight:700 !important;
@@ -409,7 +410,7 @@ select:focus{
 #helpModal > div div[style*="font-size:13px"],
 #helpModal > div div[style*="font-size:14px"],
 #shareModal > div div[style*="font-size:11px"],
-#shareModal > div div[style*="font-size:13px"]{
+#shareModal > div div[style*="font-size:13px"],#wnModal p,#wnModal > div div[style*="font-size:13px"],#wnModal > div div[style*="font-size:14px"]{
   font-family:var(--font-body),system-ui,sans-serif !important;
   font-size:13px !important;
   line-height:1.55 !important;
@@ -417,7 +418,7 @@ select:focus{
   letter-spacing:0 !important;
 }
 /* Buttons inside modals */
-#brandingModal button, #playbooksModal button, #reportsModal button, #helpModal button, #shareModal button{
+#brandingModal button, #playbooksModal button, #reportsModal button, #helpModal button, #shareModal button,#wnModal button{
   font-family:var(--font-body),system-ui,sans-serif !important;
   font-size:13px !important;
   border-radius:10px !important;
@@ -431,16 +432,16 @@ select:focus{
   cursor:pointer;
   transition:background .12s,border-color .12s;
 }
-#brandingModal button:hover, #playbooksModal button:hover, #reportsModal button:hover, #helpModal button:hover, #shareModal button:hover{
+#brandingModal button:hover, #playbooksModal button:hover, #reportsModal button:hover, #helpModal button:hover, #shareModal button:hover,#wnModal button:hover{
   background:#f2f2f1 !important;
   border-color:var(--border-strong) !important;
 }
-#brandingModal button:active, #playbooksModal button:active, #reportsModal button:active, #helpModal button:active, #shareModal button:active{
+#brandingModal button:active, #playbooksModal button:active, #reportsModal button:active, #helpModal button:active, #shareModal button:active,#wnModal button:active{
   background:#ececea !important;
   transform:none !important;
 }
 /* Close (×) buttons */
-#brandingModal button[id$="Close"], #playbooksModal button[id$="Close"], #reportsModal button[id$="Close"], #helpModal button[id$="Close"], #shareModal button[id$="Close"]{
+#brandingModal button[id$="Close"], #playbooksModal button[id$="Close"], #reportsModal button[id$="Close"], #helpModal button[id$="Close"], #shareModal button[id$="Close"],#wnModal button[id$="Close"]{
   background:transparent !important;
   border:none !important;
   box-shadow:none !important;
@@ -474,7 +475,7 @@ select:focus{
 #reportsModal input, #reportsModal textarea, #reportsModal select,
 #helpModal input, #helpModal textarea, #helpModal select,
 #shareModal input, #shareModal textarea, #shareModal select,
-#auth-screen input{
+#auth-screen input,#wnModal input,#wnModal textarea,#wnModal select{
   font-family:var(--font-body),system-ui,sans-serif !important;
   font-size:13px !important;
   border:1px solid var(--border) !important;
@@ -484,7 +485,8 @@ select:focus{
   padding:8px 12px !important;
 }
 /* Keyboard hints in tutorial */
-#helpModal kbd{
+#helpModal kbd,/* Keyboard hints in tutorial */
+#wnModal kbd{
   font-family:'JetBrains Mono',monospace !important;
   background:#f4f4f2 !important;
   border:1px solid var(--border) !important;
@@ -2009,3 +2011,15 @@ body:not(.jb-dark-field) .re-pt{stroke:#161614}
 .re-ib{display:inline-flex;align-items:center;justify-content:center;min-width:56px;padding:0 10px}
 .re-ico{width:36px;height:16px;display:block}.re-ico-sq{width:20px;height:20px}
 .re-row .re-ib{flex:0 0 auto}
+
+/* What's new */
+#btnWhatsNew{position:relative}
+.wn-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#8b5cf6;box-shadow:0 0 0 2px #161614}
+.wn-dot[hidden]{display:none}
+.wn-rel{margin:14px 0 6px}
+.wn-date{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7c3aed;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #e4e2db}
+.wn-item{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:6px 0;font-family:'Inter Tight',system-ui,sans-serif;font-size:13.5px;line-height:1.5;color:#3A3A38}
+.wn-item b{color:#161614}
+.wn-foot{margin-top:16px;font-size:12.5px;color:#6b6a65;font-family:'Inter Tight',system-ui,sans-serif}
+.wn-foot a{color:#7c3aed}
+@media (max-width:640px){.wn-item{grid-template-columns:1fr;gap:2px}}
