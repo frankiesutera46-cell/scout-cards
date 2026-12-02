@@ -8313,7 +8313,7 @@ async function exportPlayGrid(perPage){
 // with the team's logo in both top corners, then print or save as PDF. The sheet lives for
 // the session: cards are referenced directly, so edits to a play show up on the sheet.
 var jbSheet={per:6,title:'',num:true,slots:[],sel:-1};
-var JB_SHEET_LAYOUT={2:[1,2],4:[2,2],6:[2,3],8:[2,4]};
+var JB_SHEET_LAYOUT={2:[1,2],4:[2,2],6:[2,3],8:[2,4],10:[2,5],12:[3,4]};
 function jbCardName(c){return (c.play||'').trim()||'Untitled play'}
 function jbCardThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildFullSVG(c))}catch(e){return ''}}
 function jbSheetPages(){
@@ -8343,7 +8343,7 @@ function jbRenderSheet(){
   var h='<div class="jbs-box" role="dialog" aria-label="Install sheet">';
   h+='<div class="jbs-top"><div class="jbs-ttl">Install sheet</div>';
   h+='<div class="jbs-ctl"><span class="jbs-lbl">Boxes</span>';
-  [2,4,6,8].forEach(function(n){h+='<button class="jbs-chip'+(jbSheet.per===n?' on':'')+'" data-jbs-per="'+n+'">'+n+'</button>'});
+  [2,4,6,8,10,12].forEach(function(n){h+='<button class="jbs-chip'+(jbSheet.per===n?' on':'')+'" data-jbs-per="'+n+'">'+n+'</button>'});
   h+='<label class="jbs-lbl" for="jbsTitle">Title</label><input id="jbsTitle" class="jbs-in" maxlength="40" value="'+esc(jbSheet.title)+'"/>';
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
@@ -8400,13 +8400,16 @@ async function jbPrintSheet(){
   for(var j=0;j<=last;j++){var c=jbSheet.slots[j];if(c){var cv=await svgToCanvas(buildFullSVG(c),FW*2,FH*2);imgs[j]=cv?cv.toDataURL('image/png'):''}}
   var d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
   var hh='<!DOCTYPE html><html><head><title>'+esc(jbSheet.title||'Install sheet')+'</title><style>@page{size:letter portrait;margin:0.35in}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#161614}';
-  hh+='.pg{height:10.3in;display:flex;flex-direction:column;page-break-after:always}.pg:last-child{page-break-after:auto}';
-  hh+='.ph{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ph img{width:44px;height:44px;object-fit:contain}.ph span{width:44px}';
+  // Fixed inch sizes (not flex guesses) so a page of 8, 10 or 12 plays never spills onto a second sheet.
+  var GAP=0.08,HDR=0.62,FTR=0.22,CH=0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
+  hh+='.pg{height:'+PG+'in;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}';
+  hh+='.ph{height:'+HDR+'in;flex:none;display:flex;align-items:center;gap:10px;margin-bottom:0}.ph img{width:0.46in;height:0.46in;object-fit:contain}.ph span{width:0.46in}';
   hh+='.pt{flex:1;text-align:center;font-size:20px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 0;border-top:3px solid '+col+';border-bottom:3px solid '+col+'}';
-  hh+='.gr{flex:1;display:grid;grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',minmax(0,1fr));gap:6px}';
-  hh+='.ce{border:1.5px solid #161614;display:flex;flex-direction:column;min-height:0}.chd{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 6px;border-bottom:1.5px solid #161614;background:#f2f1ed}';
-  hh+='.chd b{background:'+col+';color:#fff;min-width:18px;text-align:center;border-radius:3px;padding:0 4px}.im{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px}.im img{max-width:100%;max-height:100%;object-fit:contain}';
-  hh+='.pf{display:flex;justify-content:space-between;font-size:9px;color:#555;margin-top:6px}</style></head><body>';
+  var fs=rc[0]>2||rc[1]>4?9.5:11;
+  hh+='.gr{height:'+gridH.toFixed(3)+'in;flex:none;display:grid;grid-template-columns:repeat('+rc[0]+',minmax(0,1fr));grid-template-rows:repeat('+rc[1]+','+rowH.toFixed(3)+'in);gap:'+GAP+'in;margin-top:0.06in}';
+  hh+='.ce{border:1.5px solid #161614;display:flex;flex-direction:column;overflow:hidden;height:'+rowH.toFixed(3)+'in}.chd{height:'+CH+'in;flex:none;display:flex;align-items:center;gap:6px;font-size:'+fs+'px;font-weight:700;padding:0 6px;border-bottom:1.5px solid #161614;background:#f2f1ed;white-space:nowrap;overflow:hidden}';
+  hh+='.chd span{overflow:hidden;text-overflow:ellipsis}.chd b{background:'+col+';color:#fff;min-width:18px;text-align:center;border-radius:3px;padding:0 4px}.im{height:'+imH.toFixed(3)+'in;flex:none;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}.im img{max-width:100%;max-height:'+(imH-0.04).toFixed(3)+'in;object-fit:contain}';
+  hh+='.pf{height:'+FTR+'in;flex:none;display:flex;align-items:flex-end;justify-content:space-between;font-size:9px;color:#555}</style></head><body>';
   for(var p=0;p<pages;p++){
     hh+='<div class="pg"><div class="ph">'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'<div class="pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'</div><div class="gr">';
     for(var k=0;k<jbSheet.per;k++){
