@@ -1663,6 +1663,29 @@ function reSvg(ghost){
   s+='</svg>';
   return s;
 }
+// Icon buttons for the route editor panel (labels stay as title / aria-label for screen readers).
+function reIco(k){
+  var z='M3 8 l3-4 l3 8 l3-8 l3 8 l3-8 l3 8 l3-8 l3 8 l3-4',o='<svg viewBox="0 0 40 16" aria-hidden="true" class="re-ico">',e='</svg>';
+  var L=function(x1,x2,extra){return '<line x1="'+x1+'" y1="8" x2="'+x2+'" y2="8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"'+(extra||'')+'/>'};
+  switch(k){
+    case 'solid':return o+L(3,37)+e;
+    case 'dashed':return o+L(3,37,' stroke-dasharray="5,4"')+e;
+    case 'zig':return o+'<path d="'+z+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+e;
+    case 'h-zig':return o+'<path d="M3 8 l2.5-4 l2.5 8 l2.5-8 l2.5 8 l2.5-8 l2.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+L(18,37)+e;
+    case 'h-dashed':return o+L(3,18,' stroke-dasharray="4,3"')+L(21,37)+e;
+    case 'thin':return o+'<line x1="3" y1="8" x2="37" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'+e;
+    case 'med':return o+'<line x1="3" y1="8" x2="37" y2="8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'+e;
+    case 'thick':return o+'<line x1="3" y1="8" x2="37" y2="8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'+e;
+    case 'arrow':return o+L(3,31)+'<path d="M29 3 L37 8 L29 13 z" fill="currentColor"/>'+e;
+    case 'block':return o+L(3,35)+'<line x1="36" y1="2" x2="36" y2="14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'+e;
+    case 'dot':return o+L(3,32)+'<circle cx="34" cy="8" r="3.6" fill="currentColor"/>'+e;
+    case 'none':return o+L(3,37)+e;
+    case 'undo':return '<svg viewBox="0 0 24 24" aria-hidden="true" class="re-ico re-ico-sq"><path d="M9 7 L4 12 L9 17 M4 12 H15 a5 5 0 0 1 0 10 H12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-4)"/></svg>';
+    case 'clear':return '<svg viewBox="0 0 24 24" aria-hidden="true" class="re-ico re-ico-sq"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  return '';
+}
+function reIB(cls,attr,icon,label){return '<button class="re-b re-ib'+cls+'" '+attr+' title="'+label+'" aria-label="'+label+'">'+reIco(icon)+'</button>'}
 function reRender(){
   var ov=document.getElementById('reOv');if(!ov)return;
   var h='<div class="re-box" role="dialog" aria-label="Route editor"><div class="re-top"><div class="re-ttl">Route editor</div>';
@@ -1674,7 +1697,7 @@ function reRender(){
   h+='<button class="re-b'+(RE.ap<0?' on':'')+'" data-re-ap="-1">Main route</button>';
   for(var bi=0;bi<RE.br.length;bi++)h+='<button class="re-b re-optb'+(RE.ap===bi?' on':'')+'" data-re-ap="'+bi+'">Option '+(bi+1)+'</button>';
   h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b>. Drag a point to move it. Everything snaps to whole yards.</p><p class="re-p"><b>Bend a leg:</b> drag the &#9670; in the middle of it.</p>';
-  h+='<div class="re-row"><button class="re-b" id="reUndo"'+(RE.hist.length?'':' disabled')+'>Undo</button><button class="re-b" id="reClear">Clear</button></div>';
+  h+='<div class="re-row">'+reIB('','id="reUndo"'+(RE.hist.length?'':' disabled'),'undo','Undo')+reIB('','id="reClear"','clear','Clear the route')+'</div>';
   // context: selected point or leg
   if(RE.sel){
     var sp=RE.sel,isPlayer=sp.p<0&&sp.k===0;
@@ -1685,7 +1708,7 @@ function reRender(){
   } else if(RE.leg){
     var lg=RE.leg,lst2=reLegSt(lg.p,lg.j);
     h+='<div class="re-h">'+(lg.p<0?'This leg (leg '+(lg.j+1)+')':'Option '+(lg.p+1))+'</div><div class="re-row">';
-    [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(lst2===o[0]?' on':'')+'" data-re-leg="'+o[0]+'">'+o[1]+'</button>'});
+    [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+=reIB(lst2===o[0]?' on':'','data-re-leg="'+o[0]+'"',o[0],o[1]+' leg')});
     h+='</div>';
     h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button>'+(lg.p<0&&RE.curve[lg.j]?'<button class="re-b" id="reStraight">Straighten</button>':'')+'</div>';
     h+='<p class="re-p">'+(lg.p<0?'Drag the &#9670; on the leg to bend it.':'Options stay straight.')+'</p>';
@@ -1694,17 +1717,17 @@ function reRender(){
   if(RE.ap>=0)h+='<div class="re-row"><button class="re-b re-danger" id="reDelOpt">Delete option '+(RE.ap+1)+'</button></div>';
   var whole=reWholeSt();
   h+='<div class="re-h">Line (whole route)</div><div class="re-row">';
-  [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(whole===o[0]?' on':'')+'" data-re-whole="'+o[0]+'">'+o[1]+'</button>'});
+  [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+=reIB(whole===o[0]?' on':'','data-re-whole="'+o[0]+'"',o[0],o[1]+' route')});
   h+='</div>'+(whole==='mixed'?'<p class="re-p">Legs are mixed. Tap a leg to change just that leg.</p>':'<p class="re-p">Tap a single leg to style just that leg.</p>');
   var hd=RE.head&&RE.head.st?RE.head:null;
   h+='<div class="re-h">Start of route</div><div class="re-row">';
-  [['','Solid'],['zig','Squiggle'],['dashed','Dashed']].forEach(function(o){h+='<button class="re-b'+((hd?hd.st:'')===o[0]?' on':'')+'" data-re-head="'+o[0]+'">'+o[1]+'</button>'});
+  [['','solid','Solid start'],['zig','h-zig','Squiggle start'],['dashed','h-dashed','Dashed start']].forEach(function(o){h+=reIB((hd?hd.st:'')===o[0]?' on':'','data-re-head="'+o[0]+'"',o[1],o[2])});
   h+='</div>';
   if(hd){h+='<div class="re-row">';[[0.33,'&#8531;'],[0.5,'&#189;'],[0.66,'&#8532;'],[1,'All']].forEach(function(o){h+='<button class="re-b'+(Math.abs(hd.frac-o[0])<0.01?' on':'')+'" data-re-hfrac="'+o[0]+'" title="How much of the route">'+o[1]+'</button>'});h+='</div><p class="re-p">The first part of the route, by length, is '+(hd.st==='zig'?'squiggle':'dashed')+'; the rest stays as drawn.</p>'}
   h+='<div class="re-h">Width</div><div class="re-row">';
-  [['thin','Thin'],['med','Medium'],['thick','Thick']].forEach(function(o){h+='<button class="re-b'+(RE.width===o[0]?' on':'')+'" data-re-width="'+o[0]+'">'+o[1]+'</button>'});
+  [['thin','Thin'],['med','Medium'],['thick','Thick']].forEach(function(o){h+=reIB(RE.width===o[0]?' on':'','data-re-width="'+o[0]+'"',o[0],o[1]+' line')});
   h+='</div><div class="re-h">End</div><div class="re-row">';
-  [['arrow','Arrow'],['block','Bar'],['dot','Dot'],['none','None']].forEach(function(o){h+='<button class="re-b'+(RE.end===o[0]?' on':'')+'" data-re-end="'+o[0]+'">'+o[1]+'</button>'});
+  [['arrow','Arrow'],['block','Bar'],['dot','Dot'],['none','No end']].forEach(function(o){h+=reIB(RE.end===o[0]?' on':'','data-re-end="'+o[0]+'"',o[0],o[1])});
   h+='</div>';hDraw=h})();
   if(!RE.manage)h+=hDraw;
   h+='<div class="re-h">My routes</div>';
