@@ -1972,3 +1972,9 @@ body.jb-dark-field #fSvg line[stroke="#bbb"],body.jb-dark-field #fSvg line[strok
 .re-tag-ang rect{fill:#8b5cf6}.re-tag-ang text{fill:#fff}
 .re-tag-live rect{fill:#22c55e}.re-tag-live text{fill:#0b2512}
 .re-tag{pointer-events:none}
+.re-opt.re-route{stroke:#c9b6ff}.re-pt.re-opt{fill:#c9b6ff}
+.re-leghit{stroke:transparent;stroke-width:18;cursor:pointer}
+.re-legsel{stroke:#8b5cf6 !important}
+.re-optb{border-color:#6d5aa8}
+.re-danger{border-color:#7f1d1d;color:#fca5a5}
+.re-badge{font-family:'JetBrains Mono',monospace;font-size:10px;color:#c9b6ff;margin-left:6px}

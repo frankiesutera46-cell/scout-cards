@@ -1507,13 +1507,22 @@ function showRadialTools(anchor,mode){
 // y = yards upfield. The editor draws the receiver on the right side of the ball; routes mirror
 // automatically for players on the left.
 function jbXpy(){return (FIELD_W||640)/53.333} // px per yard across the field
-var RE={open:false,pts:[[0,0]],sel:-1,name:'',style:'solid',end:'arrow',edit:-1,player:null,side:'off',hist:[]};
+var RE={open:false,pts:[[0,0]],seg:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',edit:-1,player:null,side:'off',hist:[]};
 var RE_S=22,RE_X0=-15,RE_X1=15,RE_Y0=-3,RE_Y1=26;
 function reX(x){return (x-RE_X0)*RE_S}
 function reY(y){return (RE_Y1-y)*RE_S}
-function reEntryFromYards(name,pts,style,end){
-  var offsets=[];for(var i=1;i<pts.length;i++)offsets.push([(pts[i][0]-pts[i-1][0])*jbXpy(),-(pts[i][1]-pts[i-1][1])*YPX]);
-  return {name:name,offsets:offsets,wasRight:true,type:'pass',yd:pts.map(function(p){return [p[0],p[1]]}),style:{style:style,end:end}};
+// Every path as a list of yard points: path -1 is the main route; path i is option i, which starts at main point br[i].at.
+function rePath(p){return p<0?RE.pts:[RE.pts[RE.br[p].at]].concat(RE.br[p].pts)}
+function reEntryFromYards(name){
+  var pts=RE.pts,offsets=[];
+  for(var i=1;i<pts.length;i++)offsets.push([(pts[i][0]-pts[i-1][0])*jbXpy(),-(pts[i][1]-pts[i-1][1])*YPX]);
+  var cp=function(o){return JSON.parse(JSON.stringify(o))};
+  var e={name:name,offsets:offsets,wasRight:true,type:'pass',yd:cp(pts),style:{style:RE.style,end:RE.end}};
+  var seg={};Object.keys(RE.seg).forEach(function(k){if(RE.seg[k]&&+k<pts.length-1)seg[k]=RE.seg[k]});
+  if(Object.keys(seg).length)e.ydSeg=seg;
+  var br=RE.br.filter(function(b){return b.pts.length&&b.at<pts.length}).map(function(b){return {at:b.at,pts:cp(b.pts),dashed:!!b.dashed}});
+  if(br.length)e.br=br;
+  return e;
 }
 function reYardsFromEntry(cr){
   if(cr.yd)return cr.yd.map(function(p){return [p[0],p[1]]});
@@ -1521,19 +1530,25 @@ function reYardsFromEntry(cr){
   (cr.offsets||[]).forEach(function(o){x+=o[0]*mir/jbXpy();y+=-o[1]/YPX;pts.push([Math.round(x),Math.round(y)])});
   return pts;
 }
+function reLoad(cr){
+  RE.pts=reYardsFromEntry(cr);RE.seg=cr.ydSeg?JSON.parse(JSON.stringify(cr.ydSeg)):{};
+  RE.br=cr.br?JSON.parse(JSON.stringify(cr.br)):[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];
+  RE.style=(cr.style&&cr.style.style)||'solid';RE.end=(cr.style&&cr.style.end)||'arrow';RE.name=cr.name;
+}
+function reReset(){RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow'}
 function reOpen(o){
   o=o||{};
-  RE.open=true;RE.sel=-1;RE.hist=[];RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;
-  RE.pts=[[0,0]];RE.name='';RE.style='solid';RE.end='arrow';
-  if(o.edit!=null&&customRoutes[o.edit]){var cr=customRoutes[o.edit];RE.edit=o.edit;RE.name=cr.name;RE.pts=reYardsFromEntry(cr);if(cr.style){RE.style=cr.style.style||'solid';RE.end=cr.style.end||'arrow'}}
-  else if(o.pts){RE.pts=o.pts;RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
+  RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();
+  if(o.edit!=null&&customRoutes[o.edit]){RE.edit=o.edit;reLoad(customRoutes[o.edit])}
+  else if(o.pts){RE.pts=o.pts;RE.seg=o.seg||{};RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
   var ov=document.getElementById('reOv');
   if(!ov){ov=document.createElement('div');ov.id='reOv';ov.className='re-ov';document.body.appendChild(ov)}
   ov.style.display='flex';reRender();
   if(typeof jbTrack==='function')jbTrack('route_editor_opened',{edit:RE.edit>=0});
 }
 function reClose(){RE.open=false;var ov=document.getElementById('reOv');if(ov)ov.style.display='none'}
-function rePush(){RE.hist.push(JSON.stringify(RE.pts));if(RE.hist.length>60)RE.hist.shift()}
+function rePush(){RE.hist.push(JSON.stringify({pts:RE.pts,seg:RE.seg,br:RE.br,ap:RE.ap}));if(RE.hist.length>80)RE.hist.shift()}
+function rePop(){if(!RE.hist.length)return;var h=JSON.parse(RE.hist.pop());RE.pts=h.pts;RE.seg=h.seg;RE.br=h.br;RE.ap=h.ap<RE.br.length?h.ap:-1;RE.sel=null;RE.leg=null}
 function reTag(x,y,txt,anchor,cls){
   var w=txt.length*7+12,ax=anchor==='end'?x-w:anchor==='middle'?x-w/2:x;
   return '<g class="re-tag'+(cls?' '+cls:'')+'"><rect x="'+ax.toFixed(1)+'" y="'+(y-10).toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/><text x="'+(ax+w/2).toFixed(1)+'" y="'+(y+2.5).toFixed(1)+'" text-anchor="middle">'+txt+'</text></g>';
@@ -1541,6 +1556,13 @@ function reTag(x,y,txt,anchor,cls){
 function reLen(a,b){var dx=b[0]-a[0],dy=b[1]-a[1];return Math.sqrt(dx*dx+dy*dy)}
 function reFmt(n){var r=Math.round(n*2)/2;return (r%1===0?r.toFixed(0):r.toFixed(1))}
 function reAngle(a,b,c){var v1x=a[0]-b[0],v1y=a[1]-b[1],v2x=c[0]-b[0],v2y=c[1]-b[1];var d=Math.sqrt(v1x*v1x+v1y*v1y)*Math.sqrt(v2x*v2x+v2y*v2y);if(!d)return null;return Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/d)))*180/Math.PI)}
+function reLegDashed(p,j){return p<0?RE.seg[j]==='dashed':!!RE.br[p].dashed}
+function reEndCap(a,b){
+  var s='',ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
+  if(RE.end==='block'){var nx=-Math.sin(ang)*9,ny=Math.cos(ang)*9;s+='<line x1="'+(reX(b[0])+nx)+'" y1="'+(reY(b[1])+ny)+'" x2="'+(reX(b[0])-nx)+'" y2="'+(reY(b[1])-ny)+'" class="re-route"/>'}
+  else if(RE.end==='dot')s+='<circle cx="'+reX(b[0])+'" cy="'+reY(b[1])+'" r="5" fill="#f2f1ed"/>';
+  return s;
+}
 function reSvg(ghost){
   var W=(RE_X1-RE_X0)*RE_S,H=(RE_Y1-RE_Y0)*RE_S,s='<svg id="reSvg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-label="Route grid">';
   s+='<defs><marker id="reArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2f1ed"/></marker></defs>';
@@ -1548,26 +1570,35 @@ function reSvg(ghost){
   for(var x=RE_X0;x<=RE_X1;x++){s+='<line x1="'+reX(x)+'" y1="0" x2="'+reX(x)+'" y2="'+H+'" class="'+(x%5===0?'re-g5':'re-g1')+'"/>'}
   for(var y=RE_Y0;y<=RE_Y1;y++){s+='<line x1="0" y1="'+reY(y)+'" x2="'+W+'" y2="'+reY(y)+'" class="'+(y===0?'re-los':(y%5===0?'re-g5':'re-g1'))+'"/>';if(y>0&&y%5===0)s+='<text x="6" y="'+(reY(y)-4)+'" class="re-ylab">'+y+'</text>'}
   s+='<text x="'+(W-8)+'" y="'+(reY(0)+16)+'" text-anchor="end" class="re-side">SIDELINE &rarr;</text><text x="8" y="'+(reY(0)+16)+'" class="re-side">&larr; BALL</text>';
-  var P=RE.pts,d='';
-  for(var i=0;i<P.length;i++)d+=(i?' L ':'M ')+reX(P[i][0])+' '+reY(P[i][1]);
-  var dash=RE.style==='dashed'?' stroke-dasharray="10,7"':'';
-  if(P.length>1)s+='<path d="'+d+'" class="re-route"'+dash+(RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
-  if(P.length>1){var L=P[P.length-1],Pv=P[P.length-2],ang=Math.atan2(-(L[1]-Pv[1]),L[0]-Pv[0]);
-    if(RE.end==='block'){var nx=-Math.sin(ang)*9,ny=Math.cos(ang)*9;s+='<line x1="'+(reX(L[0])+nx)+'" y1="'+(reY(L[1])+ny)+'" x2="'+(reX(L[0])-nx)+'" y2="'+(reY(L[1])-ny)+'" class="re-route"/>'}
-    else if(RE.end==='dot')s+='<circle cx="'+reX(L[0])+'" cy="'+reY(L[1])+'" r="5" fill="#f2f1ed"/>';}
-  if(ghost&&P.length){var G=P[P.length-1];s+='<line x1="'+reX(G[0])+'" y1="'+reY(G[1])+'" x2="'+reX(ghost[0])+'" y2="'+reY(ghost[1])+'" class="re-ghost"/>';
-    var gl=reLen(G,ghost);s+=reTag(reX(ghost[0])+12,reY(ghost[1])-12,reFmt(gl)+' yd · '+ghost[1]+' deep','start','re-tag-live')}
-  // player
+  var paths=[-1];for(var bi=0;bi<RE.br.length;bi++)paths.push(bi);
+  // legs (each its own stroke so a leg can be solid or dashed), with a wide invisible hit line to select it
+  paths.forEach(function(p){
+    var P=rePath(p);
+    for(var j=0;j<P.length-1;j++){
+      var a=P[j],b=P[j+1],last=(j===P.length-2),selLeg=RE.leg&&RE.leg.p===p&&RE.leg.j===j;
+      s+='<line x1="'+reX(a[0])+'" y1="'+reY(a[1])+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="re-route'+(p>=0?' re-opt':'')+(selLeg?' re-legsel':'')+'"'+(reLegDashed(p,j)?' stroke-dasharray="10,7"':'')+(last&&RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
+      if(last)s+=reEndCap(a,b);
+    }
+  });
+  if(ghost){var AP=rePath(RE.ap),G=AP[AP.length-1];s+='<line x1="'+reX(G[0])+'" y1="'+reY(G[1])+'" x2="'+reX(ghost[0])+'" y2="'+reY(ghost[1])+'" class="re-ghost"/>';
+    s+=reTag(reX(ghost[0])+12,reY(ghost[1])-12,reFmt(reLen(G,ghost))+' yd · '+ghost[1]+' deep','start','re-tag-live')}
   s+='<ellipse cx="'+reX(0)+'" cy="'+reY(0)+'" rx="15" ry="11" fill="#cc0000" stroke="#f2f1ed" stroke-width="2"/><text x="'+reX(0)+'" y="'+(reY(0)+4.5)+'" text-anchor="middle" class="re-pl">'+(RE.player?esc(String(RE.player)).slice(0,2):'Z')+'</text>';
   // measurements
-  for(var j=1;j<P.length;j++){
-    var a=P[j-1],b=P[j],mx=(reX(a[0])+reX(b[0]))/2,my=(reY(a[1])+reY(b[1]))/2,flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]);
-    s+=flat?reTag(mx,my+20,reFmt(reLen(a,b))+' yd','middle','re-tag-len'):reTag(mx+12,my,reFmt(reLen(a,b))+' yd','start','re-tag-len');
-    var leftLeg=(a[0]<b[0])||(j<P.length-1&&P[j+1][0]<b[0]);
-    s+=leftLeg?reTag(reX(b[0])+12,reY(b[1])-14,b[1]+' Yds','start'):reTag(reX(b[0])-12,reY(b[1])-14,b[1]+' Yds','end');
-    if(j<P.length-1){var dg=reAngle(a,b,P[j+1]);if(dg!==null)s+=reTag(reX(b[0])+(leftLeg?12:-12),reY(b[1])+18,dg+'°',leftLeg?'start':'end','re-tag-ang')}
-  }
-  for(var k=1;k<P.length;k++)s+='<circle cx="'+reX(P[k][0])+'" cy="'+reY(P[k][1])+'" r="'+(RE.sel===k?10:8)+'" class="re-pt'+(RE.sel===k?' sel':'')+'" data-rept="'+k+'"/>';
+  paths.forEach(function(p){
+    var P=rePath(p);
+    for(var j=1;j<P.length;j++){
+      var a=P[j-1],b=P[j],mx=(reX(a[0])+reX(b[0]))/2,my=(reY(a[1])+reY(b[1]))/2,flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]);
+      s+=flat?reTag(mx,my+20,reFmt(reLen(a,b))+' yd','middle','re-tag-len'):reTag(mx+12,my,reFmt(reLen(a,b))+' yd','start','re-tag-len');
+      var leftLeg=(a[0]<b[0])||(j<P.length-1&&P[j+1][0]<b[0]);
+      s+=leftLeg?reTag(reX(b[0])+12,reY(b[1])-14,b[1]+' Yds','start'):reTag(reX(b[0])-12,reY(b[1])-14,b[1]+' Yds','end');
+      if(j<P.length-1){var dg=reAngle(a,b,P[j+1]);if(dg!==null&&dg!==180)s+=reTag(reX(b[0])+(leftLeg?12:-12),reY(b[1])+18,dg+'°',leftLeg?'start':'end','re-tag-ang')}
+    }
+  });
+  // leg hit lines on top of tags, then point handles on top of everything
+  paths.forEach(function(p){var P=rePath(p);for(var j=0;j<P.length-1;j++)s+='<line x1="'+reX(P[j][0])+'" y1="'+reY(P[j][1])+'" x2="'+reX(P[j+1][0])+'" y2="'+reY(P[j+1][1])+'" class="re-leghit" data-releg="'+p+'_'+j+'"/>'});
+  paths.forEach(function(p){var P=rePath(p);for(var k=(p<0?1:1);k<P.length;k++){var sel=RE.sel&&RE.sel.p===p&&RE.sel.k===k;
+    s+='<circle cx="'+reX(P[k][0])+'" cy="'+reY(P[k][1])+'" r="'+(sel?10:8)+'" class="re-pt'+(p>=0?' re-opt':'')+(sel?' sel':'')+'" data-rept="'+p+'_'+k+'"/>'}});
+  if(RE.ap<0||true){var sp=RE.sel&&RE.sel.p<0&&RE.sel.k===0;s+='<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="transparent" data-rept="-1_0" style="cursor:pointer"/>'+(sp?'<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="none" stroke="#8b5cf6" stroke-width="3"/>':'')}
   s+='</svg>';
   return s;
 }
@@ -1577,15 +1608,31 @@ function reRender(){
   h+='<input id="reName" class="re-in" maxlength="24" placeholder="Route name (e.g. Spray Basic)" value="'+esc(RE.name)+'"/>';
   h+='<button class="re-save" id="reSave">'+(RE.edit>=0?'Save changes':'Save route')+(RE.player?' &amp; use on '+esc(String(RE.player)):'')+'</button><button class="re-x" id="reClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="re-body"><div class="re-side-panel">';
-  h+='<div class="re-h">Draw</div><p class="re-p">Tap the grid to add the next break. Drag a point to move it. Everything snaps to whole yards.</p>';
-  h+='<div class="re-row"><button class="re-b" id="reUndo">Undo</button><button class="re-b" id="reDelPt"'+(RE.sel>0?'':' disabled')+'>Delete point</button><button class="re-b" id="reClear">Clear</button></div>';
-  h+='<div class="re-h">Line</div><div class="re-row">';
-  [['solid','Solid'],['dashed','Dashed']].forEach(function(o){h+='<button class="re-b'+(RE.style===o[0]?' on':'')+'" data-re-style="'+o[0]+'">'+o[1]+'</button>'});
-  h+='</div><div class="re-row">';
+  h+='<div class="re-h">Drawing</div><div class="re-row">';
+  h+='<button class="re-b'+(RE.ap<0?' on':'')+'" data-re-ap="-1">Main route</button>';
+  for(var bi=0;bi<RE.br.length;bi++)h+='<button class="re-b re-optb'+(RE.ap===bi?' on':'')+'" data-re-ap="'+bi+'">Option '+(bi+1)+'</button>';
+  h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b>. Drag a point to move it. Everything snaps to whole yards.</p>';
+  h+='<div class="re-row"><button class="re-b" id="reUndo"'+(RE.hist.length?'':' disabled')+'>Undo</button><button class="re-b" id="reClear">Clear</button></div>';
+  // context: selected point or leg
+  if(RE.sel){
+    var sp=RE.sel,isPlayer=sp.p<0&&sp.k===0;
+    h+='<div class="re-h">'+(isPlayer?'Player':'Point')+'</div><div class="re-row">';
+    if(sp.p<0)h+='<button class="re-b on" id="reBranch">+ Option from here</button>';
+    if(!isPlayer)h+='<button class="re-b" id="reDelPt">Delete point</button>';
+    h+='</div>';
+  } else if(RE.leg){
+    var lg=RE.leg,dsh=reLegDashed(lg.p,lg.j);
+    h+='<div class="re-h">'+(lg.p<0?'Leg '+(lg.j+1):'Option '+(lg.p+1))+'</div><div class="re-row">';
+    h+='<button class="re-b'+(!dsh?' on':'')+'" data-re-leg="solid">Solid</button><button class="re-b'+(dsh?' on':'')+'" data-re-leg="dashed">Dashed</button></div>';
+    h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button></div>';
+    h+='<p class="re-p">'+(lg.p<0?'Split a leg, then dash one half for a route that goes solid into dashed.':'Options are one style end to end.')+'</p>';
+  }
+  if(RE.ap>=0)h+='<div class="re-row"><button class="re-b re-danger" id="reDelOpt">Delete option '+(RE.ap+1)+'</button></div>';
+  h+='<div class="re-h">End</div><div class="re-row">';
   [['arrow','Arrow'],['block','Bar'],['dot','Dot'],['none','None']].forEach(function(o){h+='<button class="re-b'+(RE.end===o[0]?' on':'')+'" data-re-end="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div><div class="re-h">My routes</div>';
   if(!customRoutes.length)h+='<p class="re-p">Nothing saved yet.</p>';
-  for(var i=0;i<customRoutes.length;i++)h+='<div class="re-item'+(RE.edit===i?' on':'')+'"><button class="re-load" data-re-load="'+i+'">'+esc(customRoutes[i].name)+'</button><button class="re-del" data-re-del="'+i+'" aria-label="Delete '+esc(customRoutes[i].name)+'">&#x2715;</button></div>';
+  for(var i=0;i<customRoutes.length;i++)h+='<div class="re-item'+(RE.edit===i?' on':'')+'"><button class="re-load" data-re-load="'+i+'">'+esc(customRoutes[i].name)+(customRoutes[i].br?' <span class="re-badge">'+customRoutes[i].br.length+' opt</span>':'')+'</button><button class="re-del" data-re-del="'+i+'" aria-label="Delete '+esc(customRoutes[i].name)+'">&#x2715;</button></div>';
   h+='<button class="re-b re-new" id="reNew">+ New route</button>';
   h+='</div><div class="re-canvas" id="reCanvas">'+reSvg(null)+'</div></div></div>';
   ov.innerHTML=h;reBind();
@@ -1593,57 +1640,82 @@ function reRender(){
 function reSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
   var x=Math.round(q.x/RE_S+RE_X0),y=Math.round(RE_Y1-q.y/RE_S);return [Math.max(RE_X0,Math.min(RE_X1,x)),Math.max(RE_Y0,Math.min(RE_Y1,y))]}
 function reRedraw(ghost){var c=document.getElementById('reCanvas');if(c){c.innerHTML=reSvg(ghost);reBindSvg()}}
+function reGetPt(p,k){return p<0?RE.pts[k]:RE.br[p].pts[k-1]}
+function reSetPt(p,k,v){if(p<0)RE.pts[k]=v;else RE.br[p].pts[k-1]=v}
 function reBindSvg(){
   var svg=document.getElementById('reSvg');if(!svg)return;
   var drag=null;
   svg.addEventListener('pointerdown',function(e){
-    var k=e.target.getAttribute&&e.target.getAttribute('data-rept');
-    if(k){drag={k:+k,moved:false};RE.sel=+k;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
-    var p=reSvgPt(svg,e),L=RE.pts[RE.pts.length-1];
-    if(p[0]===L[0]&&p[1]===L[1])return;
-    rePush();RE.pts.push(p);RE.sel=-1;reRender();
+    var t=e.target.getAttribute&&e.target;
+    var rp=t.getAttribute('data-rept');
+    if(rp){var a=rp.split('_'),p=+a[0],k=+a[1];
+      if(p<0&&k===0){RE.sel={p:-1,k:0};RE.leg=null;reRender();return}
+      drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
+    var lg=t.getAttribute('data-releg');
+    if(lg){var b=lg.split('_');RE.leg={p:+b[0],j:+b[1]};RE.sel=null;if(+b[0]>=0)RE.ap=+b[0];reRender();return}
+    if(RE.sel||RE.leg){RE.sel=null;RE.leg=null;reRender();return} // first tap off a selection just clears it
+    var pt=reSvgPt(svg,e),AP=rePath(RE.ap),L=AP[AP.length-1];
+    if(pt[0]===L[0]&&pt[1]===L[1])return;
+    rePush();if(RE.ap<0)RE.pts.push(pt);else RE.br[RE.ap].pts.push(pt);reRender();
   });
   svg.addEventListener('pointermove',function(e){
-    if(drag){var p=reSvgPt(svg,e),cur=RE.pts[drag.k];if(p[0]!==cur[0]||p[1]!==cur[1]){RE.pts[drag.k]=p;drag.moved=true;reRedraw(null)}return}
-    if(e.pointerType==='mouse')reRedraw(reSvgPt(svg,e));
+    if(drag){var p=reSvgPt(svg,e),cur=reGetPt(drag.p,drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(drag.p,drag.k,p);drag.moved=true;reRedraw(null)}return}
+    if(e.pointerType==='mouse'&&!RE.sel&&!RE.leg)reRedraw(reSvgPt(svg,e));
   });
   var up=function(){if(drag){if(!drag.moved)RE.hist.pop();drag=null;reRender()}};
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
   svg.addEventListener('pointerleave',function(e){if(!drag&&e.pointerType==='mouse')reRedraw(null)});
 }
 function reBind(){
-  var ov=document.getElementById('reOv'),$=function(id){return document.getElementById(id)};
+  var ov=document.getElementById('reOv'),$=function(id){return document.getElementById(id)},on=function(id,f){var el=$(id);if(el)el.onclick=f};
   reBindSvg();
-  var nm=$('reName');nm.oninput=function(){RE.name=nm.value};
-  $('reClose').onclick=reClose;
-  $('reUndo').onclick=function(){if(RE.hist.length){RE.pts=JSON.parse(RE.hist.pop());RE.sel=-1;reRender()}};
-  $('reDelPt').onclick=function(){if(RE.sel>0){rePush();RE.pts.splice(RE.sel,1);RE.sel=-1;reRender()}};
-  $('reClear').onclick=function(){rePush();RE.pts=[[0,0]];RE.sel=-1;reRender()};
-  $('reNew').onclick=function(){RE.edit=-1;RE.name='';RE.pts=[[0,0]];RE.hist=[];RE.sel=-1;RE.style='solid';RE.end='arrow';reRender()};
-  ov.querySelectorAll('[data-re-style]').forEach(function(b){b.onclick=function(){RE.style=b.getAttribute('data-re-style');reRender()}});
+  var nm=$('reName');nm.oninput=function(){RE.name=nm.value;nm.classList.remove('re-need')};
+  on('reClose',reClose);
+  on('reUndo',function(){rePop();reRender()});
+  on('reClear',function(){rePush();RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;reRender()});
+  on('reNew',function(){RE.edit=-1;reReset();reRender()});
+  on('reBranch',function(){if(!RE.sel||RE.sel.p>=0)return;rePush();RE.br.push({at:RE.sel.k,pts:[],dashed:false});RE.ap=RE.br.length-1;RE.sel=null;reRender()});
+  on('reDelPt',function(){var sp=RE.sel;if(!sp)return;rePush();
+    if(sp.p<0){RE.pts.splice(sp.k,1);
+      // keep options attached: ones on the deleted point move back one point; leg styles shift with the legs
+      RE.br.forEach(function(b){if(b.at>=sp.k)b.at=Math.max(0,b.at-1)});
+      var ns={};Object.keys(RE.seg).forEach(function(j){j=+j;if(j<sp.k-1)ns[j]=RE.seg[j];else if(j>sp.k-1)ns[j-1]=RE.seg[j]});RE.seg=ns;
+    } else RE.br[sp.p].pts.splice(sp.k-1,1);
+    RE.sel=null;reRender()});
+  on('reDelOpt',function(){if(RE.ap<0)return;rePush();RE.br.splice(RE.ap,1);RE.ap=-1;RE.sel=null;RE.leg=null;reRender()});
+  on('reSplit',function(){var lg=RE.leg;if(!lg)return;var P=rePath(lg.p),a=P[lg.j],b=P[lg.j+1];
+    var m=[Math.round((a[0]+b[0])/2),Math.round((a[1]+b[1])/2)];if((m[0]===a[0]&&m[1]===a[1])||(m[0]===b[0]&&m[1]===b[1]))return;
+    rePush();
+    if(lg.p<0){RE.pts.splice(lg.j+1,0,m);RE.br.forEach(function(br){if(br.at>lg.j)br.at++});
+      var ns={};Object.keys(RE.seg).forEach(function(j){j=+j;ns[j>lg.j?j+1:j]=RE.seg[j]});if(RE.seg[lg.j])ns[lg.j+1]=RE.seg[lg.j];RE.seg=ns;}
+    else RE.br[lg.p].pts.splice(lg.j,0,m);
+    RE.leg={p:lg.p,j:lg.j+1};reRender()});
+  ov.querySelectorAll('[data-re-ap]').forEach(function(b){b.onclick=function(){RE.ap=+b.getAttribute('data-re-ap');RE.sel=null;RE.leg=null;reRender()}});
+  ov.querySelectorAll('[data-re-leg]').forEach(function(b){b.onclick=function(){var lg=RE.leg;if(!lg)return;rePush();var d=b.getAttribute('data-re-leg')==='dashed';
+    if(lg.p<0){if(d)RE.seg[lg.j]='dashed';else delete RE.seg[lg.j]}else RE.br[lg.p].dashed=d;reRender()}});
   ov.querySelectorAll('[data-re-end]').forEach(function(b){b.onclick=function(){RE.end=b.getAttribute('data-re-end');reRender()}});
-  ov.querySelectorAll('[data-re-load]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-load'),cr=customRoutes[i];if(!cr)return;RE.edit=i;RE.name=cr.name;RE.pts=reYardsFromEntry(cr);RE.hist=[];RE.sel=-1;if(cr.style){RE.style=cr.style.style||'solid';RE.end=cr.style.end||'arrow'}reRender()}});
+  ov.querySelectorAll('[data-re-load]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-load'),cr=customRoutes[i];if(!cr)return;RE.edit=i;reLoad(cr);reRender()}});
   ov.querySelectorAll('[data-re-del]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-re-del'),cr=customRoutes[i];if(!cr)return;
     if(!confirm('Delete the saved route "'+cr.name+'"? Plays that already use it keep their route.'))return;
     customRoutes.splice(i,1);if(RE.edit===i)RE.edit=-1;else if(RE.edit>i)RE.edit--;rebuildCustomRoutes();savePresets();reRender()}});
-  $('reSave').onclick=function(){
+  on('reSave',function(){
     var name=(RE.name||'').trim();
     if(!name){nm.focus();nm.classList.add('re-need');return}
     if(RE.pts.length<2){alert('Tap the grid to draw the route first.');return}
-    var entry=reEntryFromYards(name,RE.pts,RE.style,RE.end);
+    var entry=reEntryFromYards(name);
     var at=RE.edit;
     if(at<0)for(var j=0;j<customRoutes.length;j++){if(customRoutes[j].name.toLowerCase()===name.toLowerCase()){at=j;break}}
     if(at>=0&&RE.edit<0&&!confirm('Replace your saved route "'+customRoutes[at].name+'"?'))return;
     if(at>=0)customRoutes[at]=entry;else{customRoutes.push(entry);at=customRoutes.length-1}
     RE.edit=at;rebuildCustomRoutes();savePresets();
-    if(typeof jbTrack==='function')jbTrack('route_saved',{});
+    if(typeof jbTrack==='function')jbTrack('route_saved',{options:(entry.br||[]).length});
     if(RE.player){
       var card=cards[activeIdx],pSrc=RE.side==='def'?getCurDefPlayers(card):getCurOffPlayers(card),pp=pSrc[RE.player];
       if(pp){pushUndo();jbApplySavedRoute(card,RE.player,pp,entry,false)}
       reClose();render();return;
     }
     reRender();
-  };
+  });
 }
 // Put a saved route on a player as an editable hand-drawn route (mirrored to the player's side).
 function jbApplySavedRoute(card,key,pp,cr,dirDown){
@@ -1660,7 +1732,25 @@ function jbApplySavedRoute(card,key,pp,cr,dirDown){
   card.asgn[key]='custom';
   var cp=function(o){return JSON.parse(JSON.stringify(o))};
   if(!card.routeStyle)card.routeStyle={};if(cr.style)card.routeStyle[key]=cp(cr.style);else delete card.routeStyle[key];
-  if(!card.routeSegStyle)card.routeSegStyle={};if(cr.seg)card.routeSegStyle[key]=cp(cr.seg);else delete card.routeSegStyle[key];
+  var segSrc=cr.seg||cr.ydSeg;
+  if(!card.routeSegStyle)card.routeSegStyle={};if(segSrc)card.routeSegStyle[key]=cp(segSrc);else delete card.routeSegStyle[key];
+  // Options (choice / option routes): each becomes a line branching off this player's route at its
+  // break point, so it stays attached when the route or player moves. Re-applying replaces them.
+  var pfx=(selSide==='def')?'d_':'o_',lk=getCurLinesKey();
+  if(!card[lk])card[lk]=[];
+  card[lk]=card[lk].filter(function(ln){return ln.crFor!==pfx+key});
+  if(cr.br&&cr.yd&&!dirDown){
+    var tot=polylineLength(pts),cum=[0];for(var q=1;q<pts.length;q++)cum.push(cum[q-1]+Math.hypot(pts[q].x-pts[q-1].x,pts[q].y-pts[q-1].y));
+    var endSt=(cr.style&&cr.style.end)||'arrow',lst=endSt==='arrow'?'arrow':endSt==='block'?'block':endSt==='dot'?'dot':'line';
+    cr.br.forEach(function(b){
+      if(!b.pts||!b.pts.length||b.at>=pts.length)return;
+      var lp=[{x:pts[b.at].x,y:pts[b.at].y}];
+      b.pts.forEach(function(p){lp.push({x:pp.x+(p[0]-cr.yd[0][0])*jbXpy()*mir,y:los-p[1]*YPX})});
+      var ln={pts:lp,color:'#000000',width:drawWidth,style:lst,dashed:!!b.dashed,crFor:pfx+key};
+      if(b.at===0)ln.anchor=pfx+key;else{ln.branchOf='A:'+pfx+key;ln.bf=tot?cum[b.at]/tot:0}
+      card[lk].push(ln);
+    });
+  }
   if(!card.routeCurves)card.routeCurves={};
   if(cr.curves){var cv=cp(cr.curves),flip=mir*yd;Object.keys(cv).forEach(function(k){if(cv[k])cv[k].b*=flip});card.routeCurves[key]=cv}else delete card.routeCurves[key];
   if(!card.crSrc)card.crSrc={};card.crSrc[key]=cr.name;
@@ -5085,7 +5175,7 @@ function bind(){
           var pSrc=selSide==='def'?getCurDefPlayers(card):getCurOffPlayers(card);var pp2=pSrc[selPlayer];
           var rp=card.routePts&&card.routePts[selPlayer];
           if(pp2&&rp&&rp.length>=2){var mir=pp2.x>CX?1:-1;var losE=((appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off'))?PD_LOS_Y:LOS_Y;o.pts=rp.map(function(p,i){return i?[Math.round((p.x-rp[0].x)*mir/jbXpy()),Math.round((losE-p.y)/YPX)]:[0,0]});
-            var rs=card.routeStyle&&card.routeStyle[selPlayer];if(rs)o.style={style:rs.style,end:rs.end};o.name=(card.crSrc&&card.crSrc[selPlayer])||''}
+            var rs=card.routeStyle&&card.routeStyle[selPlayer];if(rs)o.style={style:rs.style,end:rs.end};var rss=card.routeSegStyle&&card.routeSegStyle[selPlayer];if(rss){o.seg={};Object.keys(rss).forEach(function(j){if(rss[j]==='dashed')o.seg[j]='dashed'})}o.name=(card.crSrc&&card.crSrc[selPlayer])||''}
         }
         reOpen(o);
       });
