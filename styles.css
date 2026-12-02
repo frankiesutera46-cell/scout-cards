@@ -2042,3 +2042,20 @@ body:not(.jb-dark-field) .re-pt{stroke:#161614}
 .jbs-brand>.jbs-lbl{padding-top:11px}
 .jbs-logo[hidden]{display:none !important}
 .jbs-ph .jbs-logo[hidden]+.jbs-pt{margin-left:0}
+
+/* Teaching card controls: no squashing/overlap, brand picker and inputs match the pills */
+.tc2-controls>*{flex-shrink:0}
+.tc2-sec{margin-bottom:-4px !important}
+.tc2-controls .jb-bp-seg{border:0;border-radius:0;gap:5px;overflow:visible;flex-wrap:wrap}
+.tc2-controls .jb-bp-seg button{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.03em;padding:7px 12px;min-height:0;border-radius:10px;background:#262624;color:rgba(242,241,237,.75);border:1px solid rgba(242,241,237,.14) !important;opacity:1}
+.tc2-controls .jb-bp-seg button.on{background:rgba(139,92,246,.2);color:#cdb8ff;border-color:rgba(139,92,246,.45) !important}
+.tc2-controls .jb-bp-pick,.tc2-controls .jb-bp-name{background:#262624;border:1px solid rgba(242,241,237,.15);border-radius:9px;color:#f2f1ed;font:600 11px 'JetBrains Mono',monospace;min-height:36px}
+.tc2-controls .jb-bp-name{flex:1;min-width:120px;font:13px 'Space Grotesk',sans-serif}
+.tc2-controls .jb-bp-color{font:11px 'JetBrains Mono',monospace;color:#d6d5d0}
+.tc2-controls #tcCaption,.tc2-controls textarea{background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.15) !important;border-radius:9px !important}
+#tcVidOpts{flex-direction:column;gap:12px}
+.tc2-preview img{box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.tc2-title-row{display:flex;gap:8px}
+.tc2-title-row input{flex:1;min-width:0;background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.15) !important;border-radius:9px;padding:10px 12px;font:13px 'Space Grotesk',sans-serif;min-height:40px;box-sizing:border-box}
+.tc2-title-row input#tcDD{flex:0 0 38%;font-family:'JetBrains Mono',monospace;font-size:12px}
+.tc2-group{display:flex;flex-direction:column;gap:12px}
