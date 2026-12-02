@@ -9676,7 +9676,7 @@ function tcCompose(card,opts,cb){
     var diagH=diag?diag.height-cut:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
-    if(film&&film.width){filmH=Math.min(1100,Math.round(W*film.height/film.width));}
+    if(film&&film.width){filmH=Math.max(160,Math.min(3000,Math.round((diag?diag.height-(opts.labels?Math.round(HDR_H*diag.height/FH):0):W*FH/FW)*(1-_tcSplit)/Math.max(.1,_tcSplit))));}
     // notes strip (wrapped)
     var notesLines=[],notesH=0;
     var meas=document.createElement('canvas').getContext('2d');
@@ -9773,8 +9773,9 @@ function tcTrimCanvas(cv){
 function tcRound(x,X,Y,W,H,R){x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,R);else x.rect(X,Y,W,H)}
 // Zoom + position for the play (d) and the film (f) on the teaching card. z=1 is the normal fit;
 // x/y is the point of the picture kept in the middle of its box.
-var _tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}},_tcSlots=null,_tcSvgC=null;
-function tcZoomReset(){_tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}}}
+var _tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}},_tcSlots=null,_tcSvgC=null,_tcSplit=0.5;
+// _tcSplit: share of the picture area given to the play (the film gets the rest).
+function tcZoomReset(){_tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}};_tcSplit=0.5}
 function tcSvgCanvas(svg,w,h){
   if(_tcSvgC&&_tcSvgC.k===svg)return Promise.resolve(_tcSvgC);
   return svgToCanvas(svg,w,h).then(function(c){_tcSvgC={k:svg,c:c,t:null};return _tcSvgC});
@@ -9830,8 +9831,8 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,ins,lay.head*0.72,maxW)}
   // Size both panels to the diagram's shape so the diagram and film line up edge to edge.
   var ar=diag&&diag.width?diag.height/diag.width:0.66,A=lay.a,Bs=lay.b;
-  if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.min(tw2*0.62,A.h/ar),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
-  else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.min(A.w*ar,(tot-lay.pad)*0.55);
+  if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.round(tw2*_tcSplit),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
+  else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.round((tot-lay.pad)*_tcSplit);
     if(opts.order==='film'){Bs={x:A.x,y:top,w:A.w,h:tot-lay.pad-dh};A={x:A.x,y:top+Bs.h+lay.pad,w:A.w,h:dh}}
     else{A={x:A.x,y:top,w:A.w,h:dh};Bs={x:A.x,y:top+dh+lay.pad,w:A.w,h:tot-lay.pad-dh}}}
   var dSlot=fmt.w>fmt.h&&opts.order==='film'?Bs:A,fSlot=fmt.w>fmt.h&&opts.order==='film'?A:Bs;
@@ -9859,7 +9860,7 @@ function tcPickVideoMime(){
   return '';
 }
 // Record the film clip playing inside the composed layout. Uses a separate <video> element
-// so the scrub preview is untouched. Caps at 30s. cb(blob) on success, onErr(message) on failure.
+// so the scrub preview is untouched. Records the whole clip, however long. cb(blob) on success, onErr(message) on failure.
 function tcRecordVideo(card,opts,cb,onErr){
   var mime=tcPickVideoMime();
   if(!mime){onErr('Video recording is not supported in this browser');return;}
@@ -9885,8 +9886,10 @@ function tcRecordVideo(card,opts,cb,onErr){
       rec.onstop=function(){cleanup();cb(chunks.length?new Blob(chunks,{type:mime.split(';')[0]}):null);};
       function stopAll(){try{if(rec.state!=='inactive')rec.stop();}catch(_){cleanup();cb(null);}}
       rv.addEventListener('ended',stopAll);
-      capTimer=setTimeout(stopAll,30000);
-      function draw(){tcDrawVideoFrame(x,fmt,opts,diag,rv);raf=requestAnimationFrame(draw);}
+      var lastP=-1;
+      function draw(){tcDrawVideoFrame(x,fmt,opts,diag,rv);
+        if(opts.onProgress){var p=Math.floor(rv.currentTime);if(p!==lastP){lastP=p;opts.onProgress(rv.currentTime,rv.duration)}}
+        raf=requestAnimationFrame(draw);}
       rv.currentTime=0;
       rv.play().then(function(){started=true;rec.start(250);draw();})
         .catch(function(){fail('Could not play the film clip');});
@@ -9931,6 +9934,8 @@ function openTeachingCard(){
   mh+='<button class="tc2-pill" data-tcfmt="v169">16:9</button>';
   mh+='<button class="tc2-pill" data-tcfmt="v11">1:1</button>';
   mh+='</div>';
+  mh+='<div class="tc2-sec">Play / film size</div>';
+  mh+='<div class="tc2-zoom tc2-split"><label for="tcSplit">Play</label><input type="range" id="tcSplit" min="20" max="80" step="1" value="50"/><span id="tcSplitV">50 / 50</span><label class="tc2-r">Film</label></div>';
   mh+='<div class="tc2-sec">Zoom</div>';
   mh+='<div class="tc2-zoom"><label for="tcZoomD">Play</label><input type="range" id="tcZoomD" min="50" max="300" step="5" value="100"/><span id="tcZoomDv">100%</span></div>';
   mh+='<div class="tc2-zoom"><label for="tcZoomF">Film</label><input type="range" id="tcZoomF" min="50" max="300" step="5" value="100"/><span id="tcZoomFv">100%</span></div>';
@@ -10040,9 +10045,11 @@ function openTeachingCard(){
   function zLabels(){zD.value=Math.round(_tcZoom.d.z*100);zF.value=Math.round(_tcZoom.f.z*100);
     document.getElementById('tcZoomDv').textContent=zD.value+'%';document.getElementById('tcZoomFv').textContent=zF.value+'%'}
   function zDraw(){if(zRaf)return;zRaf=requestAnimationFrame(function(){zRaf=0;recompose()})}
+  var spl=document.getElementById('tcSplit');
+  spl.addEventListener('input',function(){_tcSplit=spl.value/100;document.getElementById('tcSplitV').textContent=spl.value+' / '+(100-spl.value);zDraw()});
   zD.addEventListener('input',function(){_tcZoom.d.z=zD.value/100;zLabels();zDraw()});
   zF.addEventListener('input',function(){_tcZoom.f.z=zF.value/100;zLabels();zDraw()});
-  document.getElementById('tcZoomReset').addEventListener('click',function(){tcZoomReset();zLabels();recompose()});
+  document.getElementById('tcZoomReset').addEventListener('click',function(){tcZoomReset();zLabels();spl.value=50;document.getElementById('tcSplitV').textContent='50 / 50';recompose()});
   function zHit(e){
     if(!_tcSlots)return null;var r=prev.getBoundingClientRect();if(!r.width)return null;
     var px=(e.clientX-r.left)*_tcSlots.W/r.width,py=(e.clientY-r.top)*_tcSlots.H/r.height;
@@ -10082,7 +10089,8 @@ function openTeachingCard(){
     if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
     var btn=videoBtn;
     btn.disabled=true;btn.textContent='Recording…';
-    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},function(blob){
+    var mmss=function(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)};
+    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card),onProgress:function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')}},function(blob){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob

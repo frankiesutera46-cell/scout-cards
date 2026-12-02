@@ -2067,3 +2067,5 @@ body:not(.jb-dark-field) .re-pt{stroke:#161614}
 .tc2-zoomfoot button{background:#262624;border:1px solid rgba(242,241,237,.15);border-radius:9px;color:#d6d5d0;font:600 10px 'JetBrains Mono',monospace;padding:7px 12px;cursor:pointer}
 #tcPrev{touch-action:none;cursor:grab;user-select:none;-webkit-user-drag:none}
 #tcPrev:active{cursor:grabbing}
+.tc2-split span{width:56px;text-align:center}
+.tc2-split .tc2-r{width:30px;text-align:right}
