@@ -9781,7 +9781,7 @@ function tcSvgCanvas(svg,w,h){
   return svgToCanvas(svg,w,h).then(function(c){_tcSvgC={k:svg,c:c,t:null};return _tcSvgC});
 }
 function tcDrawZoomed(x,src,slot,zs,cover,bg){
-  var sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw||!sh||!slot.w||!slot.h)return null;
+  var sw=src.videoWidth||src.displayWidth||src.width,sh=src.videoHeight||src.displayHeight||src.height;if(!sw||!sh||!slot.w||!slot.h)return null;
   var base=cover?Math.max(slot.w/sw,slot.h/sh):Math.min(slot.w/sw,slot.h/sh),sc=base*zs.z,dw=sw*sc,dh=sh*sc;
   var dx=slot.x+slot.w/2-zs.x*dw,dy=slot.y+slot.h/2-zs.y*dh;
   // Never leave a gap at an edge when the picture is bigger than its box; center it when smaller.
@@ -9896,6 +9896,88 @@ function tcRecordVideo(card,opts,cb,onErr){
     });
     rv.src=_tcVideoURL;
   });
+}
+// ===== Fast video export (no real-time recording) =====
+// Decodes the clip frame by frame (WebCodecs), draws each frame into the teaching-card layout and
+// encodes an MP4, so a 2-minute clip doesn't take 2 minutes. MP4 / MOV clips only (iPhone, Hudl);
+// anything else, or a browser without WebCodecs, falls back to tcRecordVideo.
+var _tcLibs=null;
+function tcLoadScript(src){return new Promise(function(ok,no){var el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=function(){no(new Error('load '+src))};document.head.appendChild(el)})}
+function tcLoadVideoLibs(){
+  if(!_tcLibs)_tcLibs=Promise.all([window.MP4Box?0:tcLoadScript('vendor/mp4box.all.min.js'),window.Mp4Muxer?0:tcLoadScript('vendor/mp4-muxer.js')]).catch(function(e){_tcLibs=null;throw e});
+  return _tcLibs;
+}
+function tcFastCapable(){return !!(window.VideoEncoder&&window.VideoDecoder&&window.VideoFrame&&window.EncodedVideoChunk)}
+function tcDemux(buf){
+  return new Promise(function(ok,no){
+    var f=MP4Box.createFile(),track=null,samples=[];
+    f.onError=function(e){no(new Error('demux: '+e))};
+    f.onReady=function(info){track=info.videoTracks&&info.videoTracks[0];if(!track)return;f.setExtractionOptions(track.id,null,{nbSamples:1e9});f.start()};
+    f.onSamples=function(id,u,list){for(var i=0;i<list.length;i++)samples.push(list[i])};
+    try{buf.fileStart=0;f.appendBuffer(buf);f.flush()}catch(e){no(e);return}
+    setTimeout(function(){if(!track||!samples.length)no(new Error('not an mp4 video'));else ok({f:f,track:track,samples:samples})},0);
+  });
+}
+function tcCodecDesc(f,track){
+  var trak=f.getTrackById(track.id),DS=window.DataStream||MP4Box.DataStream;
+  var ents=trak.mdia.minf.stbl.stsd.entries;
+  for(var i=0;i<ents.length;i++){var box=ents[i].avcC||ents[i].hvcC||ents[i].vpcC||ents[i].av1C;
+    if(box){var st=new DS(undefined,0,DS.BIG_ENDIAN);box.write(st);return new Uint8Array(st.buffer,8)}}
+  return undefined;
+}
+function tcTrackRotation(track){
+  var m=track.matrix;if(!m||m.length<4)return 0;
+  var a=Math.round(Math.atan2(m[1],m[0])*180/Math.PI);return ((a%360)+360)%360;
+}
+async function tcFastExport(card,opts,onProgress){
+  await tcLoadVideoLibs();
+  var fmt=opts.fmt,buf=await (await fetch(_tcVideoURL)).arrayBuffer();
+  var dm=await tcDemux(buf),track=dm.track,samples=dm.samples,rot=tcTrackRotation(track);
+  var dcfg={codec:track.codec,codedWidth:track.video.width,codedHeight:track.video.height,description:tcCodecDesc(dm.f,track)};
+  var ds=await VideoDecoder.isConfigSupported(dcfg).catch(function(){return {supported:false}});
+  if(!ds.supported)throw new Error('decoder: '+track.codec);
+  var ecfg=null,cands=['avc1.640028','avc1.4d0028','avc1.42e028','avc1.640033'];
+  for(var ci=0;ci<cands.length&&!ecfg;ci++){
+    var c0={codec:cands[ci],width:fmt.w,height:fmt.h,bitrate:8000000,framerate:30,avc:{format:'avc'}};
+    var es=await VideoEncoder.isConfigSupported(c0).catch(function(){return {supported:false}});if(es.supported)ecfg=c0;
+  }
+  if(!ecfg)throw new Error('no H.264 encoder');
+  var svgStr=tcDiagramSVG(card,true);
+  var res=await Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]);
+  var diag=tcTrimCanvas(res[0]);_tcVidBrand=res[1];
+  var muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:fmt.w,height:fmt.h},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  var err=null,encoder=new VideoEncoder({output:function(ch,meta){muxer.addVideoChunk(ch,meta)},error:function(e){err=e}});
+  encoder.configure(ecfg);
+  var cv=document.createElement('canvas');cv.width=fmt.w;cv.height=fmt.h;var x=cv.getContext('2d');
+  var rc=rot?document.createElement('canvas'):null,ready=[],done=0,total=samples.length,t0=null;
+  var decoder=new VideoDecoder({output:function(fr){ready.push(fr)},error:function(e){err=e}});
+  decoder.configure(dcfg);
+  function render(fr){
+    var src=fr;
+    if(rot){var w=fr.displayWidth,h=fr.displayHeight,sw=rot%180?h:w,sh=rot%180?w:h;
+      if(rc.width!==sw||rc.height!==sh){rc.width=sw;rc.height=sh}
+      var rx=rc.getContext('2d');rx.setTransform(1,0,0,1,0,0);rx.translate(sw/2,sh/2);rx.rotate(rot*Math.PI/180);rx.drawImage(fr,-w/2,-h/2,w,h);src=rc}
+    tcDrawVideoFrame(x,fmt,opts,diag,src);
+    if(t0===null)t0=fr.timestamp;
+    var out=new VideoFrame(cv,{timestamp:fr.timestamp-t0,duration:fr.duration||undefined});
+    encoder.encode(out,{keyFrame:done%60===0});out.close();fr.close();done++;
+    if(onProgress&&done%10===0)onProgress(done/total);
+  }
+  function drain(){while(ready.length)render(ready.shift())}
+  function idle(){return new Promise(function(r){setTimeout(r,0)})}
+  for(var i=0;i<samples.length;i++){
+    if(err)throw err;
+    var sm=samples[i];
+    decoder.decode(new EncodedVideoChunk({type:sm.is_sync?'key':'delta',timestamp:Math.round(1e6*sm.cts/sm.timescale),duration:Math.round(1e6*sm.duration/sm.timescale),data:sm.data}));
+    drain();
+    while(decoder.decodeQueueSize>6||encoder.encodeQueueSize>6){await idle();drain();if(err)throw err}
+  }
+  await decoder.flush();drain();
+  await encoder.flush();
+  if(err)throw err;
+  if(!done)throw new Error('no frames');
+  decoder.close();encoder.close();muxer.finalize();
+  return new Blob([muxer.target.buffer],{type:'video/mp4'});
 }
 function shareVideoFileNative(blob,name,title){
   return new Promise(function(resolve){
@@ -10088,9 +10170,10 @@ function openTeachingCard(){
   videoBtn.addEventListener('click',function(){
     if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
     var btn=videoBtn;
-    btn.disabled=true;btn.textContent='Recording…';
+    btn.disabled=true;btn.textContent='Exporting…';
     var mmss=function(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)};
-    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card),onProgress:function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')}},function(blob){
+    var vopts={fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)};
+    function deliver(blob){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
@@ -10102,10 +10185,16 @@ function openTeachingCard(){
           showToast('Video saved (sharing not available here)');
         }
       });
-    },function(err){
-      btn.disabled=false;btn.innerHTML='&#127909; Create Video';
-      showToast(err);
-    });
+    }
+    function record(){
+      btn.textContent='Recording…';
+      vopts.onProgress=function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')};
+      tcRecordVideo(card,vopts,deliver,function(err){btn.disabled=false;btn.innerHTML='&#127909; Create Video';showToast(err)});
+    }
+    if(!tcFastCapable()){record();return}
+    tcFastExport(card,vopts,function(p){btn.textContent='Exporting… '+Math.min(99,Math.round(p*100))+'%'})
+      .then(function(b){try{window.__tcExportPath='fast'}catch(_){}deliver(b)})
+      .catch(function(e){try{window.__tcExportPath='record';console.warn('Fast export unavailable, recording instead:',e&&e.message)}catch(_){}record()});
   });
 
   function tcName(){return ((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.png';}
