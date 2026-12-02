@@ -9567,14 +9567,37 @@ function tcWrapText(ctx,text,maxW){
   return out;
 }
 
+var _tcCustomImg=null;
+function tcBrandPrefs(){var d={mode:psHasBrand()?'team':'juice',color:'#8b5cf6',logo:''};try{var s=JSON.parse(localStorage.getItem('jbTcBrand')||'null');if(s){d.mode=s.mode||d.mode;d.color=s.color||d.color;d.logo=s.logo||''}}catch(e){}return d}
+function tcSaveBrandPrefs(p){try{localStorage.setItem('jbTcBrand',JSON.stringify(p))}catch(e){/* logo too big for storage: keep it for this session */}}
+// Downscale an uploaded logo to at most 512px so it fits in local storage.
+function tcShrinkLogo(file,cb){
+  var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+    var k=Math.min(1,512/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/png'))};im.onerror=function(){cb(null)};im.src=rd.result};
+  rd.onerror=function(){cb(null)};rd.readAsDataURL(file);
+}
+// The brand object the title bar draws from (same shape as the play sheet's psBrand()).
+async function tcBrandFor(mode){
+  var juice=await psJuiceLogo();
+  if(mode==='juice')return {on:false,juice:juice};
+  if(mode==='custom'){
+    var p=tcBrandPrefs();
+    if(p.logo&&!_tcCustomImg)_tcCustomImg=await new Promise(function(ok){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=p.logo});
+    return {on:true,has:true,ink:p.color||'#262626',img:p.logo?_tcCustomImg:null,juice:juice,name:''};
+  }
+  var b=await psBrand();b.on=b.has?true:false;return b;
+}
 function tcCompose(card,opts,cb){
   var W=1440;
   var svgStr=buildFullSVG(card,appMode==='playdesign');
-  Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),psBrand().catch(function(){return null})]).then(function(res){
+  Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),tcBrandFor(opts.brand).catch(function(){return null})]).then(function(res){
     var diag=res[0],brand=res[1];
     var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
     // Title bar like the play sheet: team color (or charcoal), play name on the left, logo on the right.
     var B=brand&&brand.on?brand:null,barCol=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626';
+    var hx=/^#?([0-9a-f]{6})$/i.exec(barCol),lum=0;if(hx){var nn=parseInt(hx[1],16);lum=(0.299*(nn>>16&255)+0.587*(nn>>8&255)+0.114*(nn&255))/255}
+    var barTxt=lum>0.62?'#161614':'#ffffff',barSub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.78)';
     var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
     var headerH=0,dd=card.dd||'',pn=card.play||'';
     if((opts.labels&&(pn||dd))||logo||juice)headerH=120;
@@ -9604,8 +9627,8 @@ function tcCompose(card,opts,cb){
       if(opts.labels){
         var room=W-56-(lw?lw+90:56),tsz=50;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif';
         while(x.measureText(pn).width>room*(dd?0.7:1)&&tsz>26){tsz--;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif'}
-        x.fillStyle='#ffffff';x.textBaseline='middle';x.textAlign='left';x.fillText(pn||'',56,headerH/2+2);
-        if(dd){var pw=x.measureText(pn||'').width;x.font='30px "JetBrains Mono",monospace';x.fillStyle='rgba(255,255,255,.78)';x.fillText(dd,56+pw+(pn?28:0),headerH/2+3)}
+        x.fillStyle=barTxt;x.textBaseline='middle';x.textAlign='left';x.fillText(pn||'',56,headerH/2+2);
+        if(dd){var pw=x.measureText(pn||'').width;x.font='30px "JetBrains Mono",monospace';x.fillStyle=barSub;x.fillText(dd,56+pw+(pn?28:0),headerH/2+3)}
       }
       y=headerH;
     }
@@ -9789,6 +9812,20 @@ function openTeachingCard(){
   mh+='<div class="tc2-sec">Caption</div>';
   mh+='<input type="text" id="tcCaption" maxlength="80" placeholder="Optional caption (80 chars)..." style="width:100%;box-sizing:border-box;background:#262624;border:1px solid rgba(242,241,237,.18);border-radius:4px;color:#f2f1ed;font-family:\'Space Grotesk\',sans-serif;font-size:13px;padding:8px 10px"/>';
   mh+='</div>';
+  // Branding for this graphic: the team brand from Branding, the Juice Box mark, or a custom logo and
+  // color picked right here (remembered on this device for next time).
+  var tcb=tcBrandPrefs();
+  mh+='<div class="tc2-sec">Branding</div>';
+  mh+='<div class="tc2-pills" role="group" aria-label="Branding">';
+  [['team','Team brand'],['juice','Juice Box'],['custom','Custom']].forEach(function(o){mh+='<button class="tc2-pill'+(tcb.mode===o[0]?' on':'')+'" data-tcbrand="'+o[0]+'" aria-pressed="'+(tcb.mode===o[0]?'true':'false')+'">'+o[1]+'</button>'});
+  mh+='</div>';
+  mh+='<div id="tcCustomRow" class="tc2-custom"'+(tcb.mode==='custom'?'':' hidden')+'>';
+  mh+='<input type="file" id="tcLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none"/>';
+  mh+='<button class="tc2-btn tc2-small" id="tcLogoPick">'+(tcb.logo?'Change logo':'Upload logo')+'</button>';
+  mh+='<img id="tcLogoPrev" alt="Custom logo" '+(tcb.logo?'src="'+tcb.logo+'"':'hidden')+'/>';
+  mh+='<label class="tc2-color">Color <input type="color" id="tcColor" value="'+esc(tcb.color)+'"/></label>';
+  mh+='</div>';
+  if(tcb.mode==='team'&&!psHasBrand())mh+='<p class="tc2-note" id="tcNoTeam">No team brand yet: set one in Tools &rarr; Branding, or use Custom.</p>';
   mh+='<div class="tc2-sec">Labels</div>';
   mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show play name &amp; down/distance</label>';
   mh+='<div class="tc2-sec">Notes</div>';
@@ -9813,7 +9850,7 @@ function openTeachingCard(){
   }
   function recompose(){
     if(tcFmt==='card'){
-      tcCompose(card,{labels:labelsEl.checked,notes:notesEl.value.trim()},showPrev);
+      tcCompose(card,{labels:labelsEl.checked,notes:notesEl.value.trim(),brand:tcBrandPrefs().mode},showPrev);
       return;
     }
     // Video-format preview: the exact frame the recording will produce, film as still frame.
@@ -9839,6 +9876,24 @@ function openTeachingCard(){
   }
 
   document.getElementById('tcClose').addEventListener('click',tcCleanup);
+  m.querySelectorAll('[data-tcbrand]').forEach(function(b){b.addEventListener('click',function(){
+    var p=tcBrandPrefs();p.mode=b.getAttribute('data-tcbrand');tcSaveBrandPrefs(p);
+    m.querySelectorAll('[data-tcbrand]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
+    document.getElementById('tcCustomRow').hidden=p.mode!=='custom';
+    var nt=document.getElementById('tcNoTeam');if(nt)nt.hidden=p.mode!=='team';
+    if(p.mode==='custom'&&!p.logo)document.getElementById('tcLogoFile').click();
+    recomposeSoon();
+  })});
+  document.getElementById('tcLogoPick').addEventListener('click',function(){document.getElementById('tcLogoFile').click()});
+  document.getElementById('tcLogoFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    tcShrinkLogo(f,function(url){if(!url)return;var p=tcBrandPrefs();p.logo=url;p.mode='custom';tcSaveBrandPrefs(p);_tcCustomImg=null;
+      var pv=document.getElementById('tcLogoPrev');pv.src=url;pv.hidden=false;document.getElementById('tcLogoPick').textContent='Change logo';
+      m.querySelectorAll('[data-tcbrand]').forEach(function(x){var on=x.getAttribute('data-tcbrand')==='custom';x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
+      document.getElementById('tcCustomRow').hidden=false;var nt=document.getElementById('tcNoTeam');if(nt)nt.hidden=true;
+      recomposeSoon()});
+  });
+  document.getElementById('tcColor').addEventListener('input',function(){var p=tcBrandPrefs();p.color=this.value;tcSaveBrandPrefs(p);recomposeSoon()});
   document.getElementById('tcPick').addEventListener('click',function(){document.getElementById('tcFile').click();});
   document.getElementById('tcFile').addEventListener('change',function(){
     var f=this.files&&this.files[0];if(!f)return;
