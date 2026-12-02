@@ -1973,7 +1973,7 @@ body.jb-dark-field #fSvg line[stroke="#bbb"],body.jb-dark-field #fSvg line[strok
 .re-tag-live rect{fill:#22c55e}.re-tag-live text{fill:#0b2512}
 .re-tag{pointer-events:none}
 .re-opt.re-route{stroke:#c9b6ff}.re-pt.re-opt{fill:#c9b6ff}
-.re-leghit{stroke:transparent;stroke-width:18;cursor:pointer}
+.re-leghit{stroke:transparent;stroke-width:26;cursor:pointer}
 .re-legsel{stroke:#8b5cf6 !important}
 .re-optb{border-color:#6d5aa8}
 .re-danger{border-color:#7f1d1d;color:#fca5a5}
@@ -1989,7 +1989,7 @@ body.jb-dark-field #fSvg .jb-grid{stroke:#2e2e2b}
 .re-item .re-chk+.re-load{border-radius:0}
 .re-mv{background:#242421;border:none;border-left:1px solid #1b1b19;color:#d6d4cd;width:36px;cursor:pointer;font-size:14px}
 .re-mv:last-child{border-radius:0 8px 8px 0}.re-mv:disabled{opacity:.3;cursor:default}
-.re-bend{fill:#8b5cf6;stroke:#fff;stroke-width:2;cursor:grab}
+.re-bend{fill:rgba(139,92,246,.35);stroke:#8b5cf6;stroke-width:2;cursor:grab}.re-bend.on{fill:#8b5cf6;stroke:#fff}
 
 /* Route editor canvas follows the Dark field setting: light grid unless dark mode is on */
 body:not(.jb-dark-field) .re-canvas{background:#e9e8e3}

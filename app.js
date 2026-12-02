@@ -1624,8 +1624,10 @@ function reSvg(ghost){
   });
   // leg hit lines on top of tags, then point handles on top of everything
   paths.forEach(function(p){var P=rePath(p);for(var j=0;j<P.length-1;j++)s+='<path d="'+reLegD(p,j)+'" fill="none" class="re-leghit" data-releg="'+p+'_'+j+'"/>'});
-  if(RE.leg&&RE.leg.p<0&&RE.leg.j<RE.pts.length-1){var bm=reLegMid(-1,RE.leg.j);
-    s+='<rect x="'+(bm.x-9)+'" y="'+(bm.y-9)+'" width="18" height="18" rx="3" transform="rotate(45 '+bm.x+' '+bm.y+')" class="re-bend" data-rebend="'+RE.leg.j+'"><title>Drag to bend this leg</title></rect>'}
+  // A bend handle sits in the middle of every main-route leg, always visible: drag it to curve the leg.
+  for(var bj=0;bj<RE.pts.length-1;bj++){var bm=reLegMid(-1,bj),bsel=RE.leg&&RE.leg.p<0&&RE.leg.j===bj,bsz=bsel?18:14;
+    if(reLegYds(-1,bj)<1.5)continue;
+    s+='<rect x="'+(bm.x-bsz/2)+'" y="'+(bm.y-bsz/2)+'" width="'+bsz+'" height="'+bsz+'" rx="3" transform="rotate(45 '+bm.x+' '+bm.y+')" class="re-bend'+(bsel||RE.curve[bj]?' on':'')+'" data-rebend="'+bj+'"><title>Drag to bend this leg</title></rect>'}
   paths.forEach(function(p){var P=rePath(p);for(var k=(p<0?1:1);k<P.length;k++){var sel=RE.sel&&RE.sel.p===p&&RE.sel.k===k;
     s+='<circle cx="'+reX(P[k][0])+'" cy="'+reY(P[k][1])+'" r="'+(sel?10:8)+'" class="re-pt'+(p>=0?' re-opt':'')+(sel?' sel':'')+'" data-rept="'+p+'_'+k+'"/>'}});
   if(RE.ap<0||true){var sp=RE.sel&&RE.sel.p<0&&RE.sel.k===0;s+='<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="transparent" data-rept="-1_0" style="cursor:pointer"/>'+(sp?'<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="none" stroke="#8b5cf6" stroke-width="3"/>':'')}
@@ -1642,7 +1644,7 @@ function reRender(){
   h+='<div class="re-h">Drawing</div><div class="re-row">';
   h+='<button class="re-b'+(RE.ap<0?' on':'')+'" data-re-ap="-1">Main route</button>';
   for(var bi=0;bi<RE.br.length;bi++)h+='<button class="re-b re-optb'+(RE.ap===bi?' on':'')+'" data-re-ap="'+bi+'">Option '+(bi+1)+'</button>';
-  h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b>. Drag a point to move it. Everything snaps to whole yards.</p>';
+  h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b>. Drag a point to move it. Everything snaps to whole yards.</p><p class="re-p"><b>Bend a leg:</b> drag the &#9670; in the middle of it.</p>';
   h+='<div class="re-row"><button class="re-b" id="reUndo"'+(RE.hist.length?'':' disabled')+'>Undo</button><button class="re-b" id="reClear">Clear</button></div>';
   // context: selected point or leg
   if(RE.sel){
@@ -1657,7 +1659,7 @@ function reRender(){
     [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(lst2===o[0]?' on':'')+'" data-re-leg="'+o[0]+'">'+o[1]+'</button>'});
     h+='</div>';
     h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button>'+(lg.p<0&&RE.curve[lg.j]?'<button class="re-b" id="reStraight">Straighten</button>':'')+'</div>';
-    h+='<p class="re-p">'+(lg.p<0?'Drag the purple diamond on the leg to bend it.':'Options stay straight.')+'</p>';
+    h+='<p class="re-p">'+(lg.p<0?'Drag the &#9670; on the leg to bend it.':'Options stay straight.')+'</p>';
     h+='<p class="re-p">'+(lg.p<0?'Split a leg, then dash one half for a route that goes solid into dashed.':'Options are one style end to end.')+'</p>';
   }
   if(RE.ap>=0)h+='<div class="re-row"><button class="re-b re-danger" id="reDelOpt">Delete option '+(RE.ap+1)+'</button></div>';
@@ -1705,20 +1707,22 @@ function reThumb(cr){
 }
 function reSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
   var x=Math.round(q.x/RE_S+RE_X0),y=Math.round(RE_Y1-q.y/RE_S);if(RE.flip)x=-x;return [Math.max(RE_X0,Math.min(RE_X1,x)),Math.max(RE_Y0,Math.min(RE_Y1,y))]}
-function reRedraw(ghost){var c=document.getElementById('reCanvas');if(c){c.innerHTML=reSvg(ghost);reBindSvg()}}
+// Redraw inside the same <svg> element so an in-progress drag keeps its pointer capture and listeners.
+function reRedraw(ghost){var svg=document.getElementById('reSvg');if(!svg)return;svg.innerHTML=reSvg(ghost).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}
 function reGetPt(p,k){return p<0?RE.pts[k]:RE.br[p].pts[k-1]}
 function reSetPt(p,k,v){if(p<0)RE.pts[k]=v;else RE.br[p].pts[k-1]=v}
 function reBindSvg(){
   var svg=document.getElementById('reSvg');if(!svg)return;
-  var drag=null;
+  // Drag state lives on RE (not in this closure): the SVG is rebuilt on every move, so a local
+  // variable would be lost after the first redraw and a RE.drag would stop after one step.
   svg.addEventListener('pointerdown',function(e){
     var t=e.target.getAttribute&&e.target;
     var rp=t.getAttribute('data-rept');
     if(rp){var a=rp.split('_'),p=+a[0],k=+a[1];
       if(p<0&&k===0){RE.sel={p:-1,k:0};RE.leg=null;reRender();return}
-      drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
+      RE.drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
     var bd=t.getAttribute('data-rebend');
-    if(bd!=null){drag={bend:+bd,moved:false};svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
+    if(bd!=null){RE.drag={bend:+bd,moved:false};RE.leg={p:-1,j:+bd};RE.sel=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
     var lg=t.getAttribute('data-releg');
     if(lg){var b=lg.split('_');RE.leg={p:+b[0],j:+b[1]};RE.sel=null;if(+b[0]>=0)RE.ap=+b[0];reRender();return}
     if(RE.sel||RE.leg){RE.sel=null;RE.leg=null;reRender();return} // first tap off a selection just clears it
@@ -1727,16 +1731,16 @@ function reBindSvg(){
     var inh=reWholeSt();rePush();if(RE.ap<0){RE.pts.push(pt);if(inh!=='solid'&&inh!=='mixed'&&RE.pts.length>2)RE.seg[RE.pts.length-2]=inh}else RE.br[RE.ap].pts.push(pt);reRender();
   });
   svg.addEventListener('pointermove',function(e){
-    if(drag&&drag.bend!=null){var sp=svg.createSVGPoint();sp.x=e.clientX;sp.y=e.clientY;var q=sp.matrixTransform(svg.getScreenCTM().inverse());
-      var L=reLegPts(-1,drag.bend),cv=routeSegDecompose(L[0],L[1],q.x,q.y);
-      if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[drag.bend];else RE.curve[drag.bend]=RE.flip?{a:cv.a,b:-cv.b}:cv;
-      drag.moved=true;reRedraw(null);return}
-    if(drag){var p=reSvgPt(svg,e),cur=reGetPt(drag.p,drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(drag.p,drag.k,p);drag.moved=true;reRedraw(null)}return}
+    if(RE.drag&&RE.drag.bend!=null){var sp=svg.createSVGPoint();sp.x=e.clientX;sp.y=e.clientY;var q=sp.matrixTransform(svg.getScreenCTM().inverse());
+      var L=reLegPts(-1,RE.drag.bend),cv=routeSegDecompose(L[0],L[1],q.x,q.y);
+      if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[RE.drag.bend];else RE.curve[RE.drag.bend]=RE.flip?{a:cv.a,b:-cv.b}:cv;
+      RE.drag.moved=true;reRedraw(null);return}
+    if(RE.drag){var p=reSvgPt(svg,e),cur=reGetPt(RE.drag.p,RE.drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(RE.drag.p,RE.drag.k,p);RE.drag.moved=true;reRedraw(null)}return}
     if(e.pointerType==='mouse'&&!RE.sel&&!RE.leg)reRedraw(reSvgPt(svg,e));
   });
-  var up=function(){if(drag){if(!drag.moved)RE.hist.pop();drag=null;reRender()}};
+  var up=function(){if(RE.drag){if(!RE.drag.moved)RE.hist.pop();RE.drag=null;reRender()}};
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-  svg.addEventListener('pointerleave',function(e){if(!drag&&e.pointerType==='mouse')reRedraw(null)});
+  svg.addEventListener('pointerleave',function(e){if(!RE.drag&&e.pointerType==='mouse')reRedraw(null)});
 }
 function reBind(){
   var ov=document.getElementById('reOv'),$=function(id){return document.getElementById(id)},on=function(id,f){var el=$(id);if(el)el.onclick=f};
