@@ -1937,7 +1937,7 @@ function buildField(card){
   var hh=hdrH(card);
 
   // White field background
-  s+='<rect x="0" y="0" width="'+FW+'" height="'+FH+'" fill="#ffffff"/>';
+  s+='<rect class="jb-bg" x="0" y="0" width="'+FW+'" height="'+FH+'" fill="#ffffff"/>';
 
   // Clip field content below header
   s+='<defs><clipPath id="fieldClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath></defs>';
@@ -3448,6 +3448,7 @@ function render(){
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
   h+='</div></div>';
+  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
   h+='</div></div>';
 
@@ -5540,6 +5541,19 @@ function bind(){
   var btnVO=document.getElementById('btnViewOff');
   if(btnVO)btnVO.addEventListener('click',function(){if(viewPerspective!=='off'){viewPerspective='off';selPlayer=null;render()}});
   // Tools dropdown (topbar) — toggle, close on outside tap or after any item action
+  // Dark field: a display-only theme for the editor (prints and exports stay white).
+  var btnDarkField=document.getElementById('btnDarkField');
+  function jbApplyDark(on){
+    document.body.classList.toggle('jb-dark-field',!!on);
+    if(btnDarkField){btnDarkField.setAttribute('aria-pressed',on?'true':'false');btnDarkField.classList.toggle('active',!!on)}
+  }
+  var jbDarkOn=false;try{jbDarkOn=localStorage.getItem('jbDarkField')==='1'}catch(e){}
+  jbApplyDark(jbDarkOn);
+  if(btnDarkField){btnDarkField.addEventListener('click',function(){
+    jbDarkOn=!jbDarkOn;try{localStorage.setItem('jbDarkField',jbDarkOn?'1':'0')}catch(e){}
+    jbApplyDark(jbDarkOn);
+    if(typeof jbTrack==='function')jbTrack('dark_field_toggled',{on:jbDarkOn});
+  })}
   var btnToolsMenu=document.getElementById('btnToolsMenu');
   var toolsMenu=document.getElementById('toolsMenu');
   if(btnToolsMenu&&toolsMenu){
