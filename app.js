@@ -1509,7 +1509,9 @@ function showRadialTools(anchor,mode){
 function jbXpy(){return (FIELD_W||640)/53.333} // px per yard across the field
 var RE={open:false,pts:[[0,0]],seg:{},curve:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',width:'med',edit:-1,player:null,side:'off',hist:[]};
 var RE_S=22,RE_X0=-15,RE_X1=15,RE_Y0=-3,RE_Y1=26;
-function reX(x){return (x-RE_X0)*RE_S}
+// RE.flip mirrors the view for a receiver on the left (sideline left, ball right). Points stay stored
+// as 'outside = +x', so a route reads the same either way.
+function reX(x){return ((RE.flip?-x:x)-RE_X0)*RE_S}
 function reY(y){return (RE_Y1-y)*RE_S}
 // Every path as a list of yard points: path -1 is the main route; path i is option i, which starts at main point br[i].at.
 function rePath(p){return p<0?RE.pts:[RE.pts[RE.br[p].at]].concat(RE.br[p].pts)}
@@ -1542,6 +1544,9 @@ function reReset(){RE.pts=[[0,0]];RE.seg={};RE.curve={};RE.br=[];RE.ap=-1;RE.sel
 function reOpen(o){
   o=o||{};
   RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();RE.manage=!!o.manage&&customRoutes.length>0;RE.pick={};
+  // Show the route from the selected receiver's side of the ball.
+  RE.flip=false;
+  if(RE.player){try{var oc=cards[activeIdx],ops=RE.side==='def'?getCurDefPlayers(oc):getCurOffPlayers(oc),opp=ops&&ops[RE.player];if(opp)RE.flip=opp.x<CX}catch(e){}}
   if(o.edit!=null&&customRoutes[o.edit]){RE.edit=o.edit;reLoad(customRoutes[o.edit])}
   else if(o.pts){RE.pts=o.pts;RE.seg=o.seg||{};RE.curve=o.curve||{};RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
   var ov=document.getElementById('reOv');
@@ -1567,7 +1572,7 @@ function reWholeSt(){var all=[];for(var j=0;j<RE.pts.length-1;j++)all.push(reLeg
 // Bends (main route legs only): stored like the field's route curves ({a,b} offsets of the leg's
 // middle), so a saved route carries its bends onto players.
 function reLegPts(p,j){var P=rePath(p);return [{x:reX(P[j][0]),y:reY(P[j][1])},{x:reX(P[j+1][0]),y:reY(P[j+1][1])}]}
-function reLegCurve(p,j){return p<0&&RE.curve?RE.curve[j]:null}
+function reLegCurve(p,j){var c=p<0&&RE.curve?RE.curve[j]:null;return c&&RE.flip?{a:c.a,b:-c.b}:c}
 function reLegD(p,j){var L=reLegPts(p,j),c=reLegCurve(p,j);return c?routeSegD(L,{0:c}):'M '+L[0].x+' '+L[0].y+' L '+L[1].x+' '+L[1].y}
 function reLegMid(p,j){var L=reLegPts(p,j),c=reLegCurve(p,j);return c?routeSegMid(L[0],L[1],c):{x:(L[0].x+L[1].x)/2,y:(L[0].y+L[1].y)/2}}
 function reLegSamples(p,j,n){var L=reLegPts(p,j),c=reLegCurve(p,j),out=[];n=n||16;
@@ -1585,11 +1590,12 @@ function reEndCap(a,b){
 }
 function reSvg(ghost){
   var W=(RE_X1-RE_X0)*RE_S,H=(RE_Y1-RE_Y0)*RE_S,s='<svg id="reSvg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-label="Route grid">';
-  s+='<defs><marker id="reArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f2f1ed"/></marker></defs>';
-  s+='<rect width="'+W+'" height="'+H+'" fill="#1f1f1d"/>';
+  s+='<defs><marker id="reArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="re-arrhd" d="M0,0 L10,5 L0,10 z" fill="#f2f1ed"/></marker></defs>';
+  s+='<rect class="re-bgr" width="'+W+'" height="'+H+'" fill="#1f1f1d"/>';
   for(var x=RE_X0;x<=RE_X1;x++){s+='<line x1="'+reX(x)+'" y1="0" x2="'+reX(x)+'" y2="'+H+'" class="'+(x%5===0?'re-g5':'re-g1')+'"/>'}
   for(var y=RE_Y0;y<=RE_Y1;y++){s+='<line x1="0" y1="'+reY(y)+'" x2="'+W+'" y2="'+reY(y)+'" class="'+(y===0?'re-los':(y%5===0?'re-g5':'re-g1'))+'"/>';if(y>0&&y%5===0)s+='<text x="6" y="'+(reY(y)-4)+'" class="re-ylab">'+y+'</text>'}
-  s+='<text x="'+(W-8)+'" y="'+(reY(0)+16)+'" text-anchor="end" class="re-side">SIDELINE &rarr;</text><text x="8" y="'+(reY(0)+16)+'" class="re-side">&larr; BALL</text>';
+  if(RE.flip)s+='<text x="'+(W-8)+'" y="'+(reY(0)+16)+'" text-anchor="end" class="re-side">BALL &rarr;</text><text x="8" y="'+(reY(0)+16)+'" class="re-side">&larr; SIDELINE</text>';
+  else s+='<text x="'+(W-8)+'" y="'+(reY(0)+16)+'" text-anchor="end" class="re-side">SIDELINE &rarr;</text><text x="8" y="'+(reY(0)+16)+'" class="re-side">&larr; BALL</text>';
   var paths=[-1];for(var bi=0;bi<RE.br.length;bi++)paths.push(bi);
   // legs (each its own stroke so a leg can be solid or dashed), with a wide invisible hit line to select it
   paths.forEach(function(p){
@@ -1611,7 +1617,7 @@ function reSvg(ghost){
     for(var j=1;j<P.length;j++){
       var a=P[j-1],b=P[j],lm=reLegMid(p,j-1),mx=lm.x,my=lm.y,flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]),ly=reFmt(reLegYds(p,j-1));
       s+=flat?reTag(mx,my+20,ly+' yd','middle','re-tag-len'):reTag(mx+12,my,ly+' yd','start','re-tag-len');
-      var leftLeg=(a[0]<b[0])||(j<P.length-1&&P[j+1][0]<b[0]);
+      var leftLeg=(reX(a[0])<reX(b[0]))||(j<P.length-1&&reX(P[j+1][0])<reX(b[0]));
       s+=leftLeg?reTag(reX(b[0])+12,reY(b[1])-14,b[1]+' Yds','start'):reTag(reX(b[0])-12,reY(b[1])-14,b[1]+' Yds','end');
       if(j<P.length-1){var dg=reAngle(a,b,P[j+1]);if(dg!==null&&dg!==180)s+=reTag(reX(b[0])+(leftLeg?12:-12),reY(b[1])+18,dg+'°',leftLeg?'start':'end','re-tag-ang')}
     }
@@ -1698,7 +1704,7 @@ function reThumb(cr){
   return out+'</svg>';
 }
 function reSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
-  var x=Math.round(q.x/RE_S+RE_X0),y=Math.round(RE_Y1-q.y/RE_S);return [Math.max(RE_X0,Math.min(RE_X1,x)),Math.max(RE_Y0,Math.min(RE_Y1,y))]}
+  var x=Math.round(q.x/RE_S+RE_X0),y=Math.round(RE_Y1-q.y/RE_S);if(RE.flip)x=-x;return [Math.max(RE_X0,Math.min(RE_X1,x)),Math.max(RE_Y0,Math.min(RE_Y1,y))]}
 function reRedraw(ghost){var c=document.getElementById('reCanvas');if(c){c.innerHTML=reSvg(ghost);reBindSvg()}}
 function reGetPt(p,k){return p<0?RE.pts[k]:RE.br[p].pts[k-1]}
 function reSetPt(p,k,v){if(p<0)RE.pts[k]=v;else RE.br[p].pts[k-1]=v}
@@ -1723,7 +1729,7 @@ function reBindSvg(){
   svg.addEventListener('pointermove',function(e){
     if(drag&&drag.bend!=null){var sp=svg.createSVGPoint();sp.x=e.clientX;sp.y=e.clientY;var q=sp.matrixTransform(svg.getScreenCTM().inverse());
       var L=reLegPts(-1,drag.bend),cv=routeSegDecompose(L[0],L[1],q.x,q.y);
-      if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[drag.bend];else RE.curve[drag.bend]=cv;
+      if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[drag.bend];else RE.curve[drag.bend]=RE.flip?{a:cv.a,b:-cv.b}:cv;
       drag.moved=true;reRedraw(null);return}
     if(drag){var p=reSvgPt(svg,e),cur=reGetPt(drag.p,drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(drag.p,drag.k,p);drag.moved=true;reRedraw(null)}return}
     if(e.pointerType==='mouse'&&!RE.sel&&!RE.leg)reRedraw(reSvgPt(svg,e));

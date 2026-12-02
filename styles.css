@@ -1990,3 +1990,19 @@ body.jb-dark-field #fSvg .jb-grid{stroke:#2e2e2b}
 .re-mv{background:#242421;border:none;border-left:1px solid #1b1b19;color:#d6d4cd;width:36px;cursor:pointer;font-size:14px}
 .re-mv:last-child{border-radius:0 8px 8px 0}.re-mv:disabled{opacity:.3;cursor:default}
 .re-bend{fill:#8b5cf6;stroke:#fff;stroke-width:2;cursor:grab}
+
+/* Route editor canvas follows the Dark field setting: light grid unless dark mode is on */
+body:not(.jb-dark-field) .re-canvas{background:#e9e8e3}
+body:not(.jb-dark-field) .re-bgr{fill:#ffffff}
+body:not(.jb-dark-field) .re-g1{stroke:#ececea}
+body:not(.jb-dark-field) .re-g5{stroke:#cfcec9}
+body:not(.jb-dark-field) .re-ylab,body:not(.jb-dark-field) .re-side{fill:#8a8984}
+body:not(.jb-dark-field) .re-route{stroke:#161614}
+body:not(.jb-dark-field) .re-opt.re-route{stroke:#6d28d9}
+body:not(.jb-dark-field) .re-arrhd{fill:#161614}
+body:not(.jb-dark-field) .re-canvas circle[fill="#f2f1ed"]{fill:#161614}
+body:not(.jb-dark-field) .re-tag rect{fill:#161614}body:not(.jb-dark-field) .re-tag text{fill:#ffffff}
+body:not(.jb-dark-field) .re-tag-len rect{fill:#e4e2db}body:not(.jb-dark-field) .re-tag-len text{fill:#161614}
+body:not(.jb-dark-field) .re-tag-ang rect{fill:#8b5cf6}body:not(.jb-dark-field) .re-tag-ang text{fill:#fff}
+body:not(.jb-dark-field) .re-tag-live rect{fill:#16a34a}body:not(.jb-dark-field) .re-tag-live text{fill:#fff}
+body:not(.jb-dark-field) .re-pt{stroke:#161614}
