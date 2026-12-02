@@ -1507,7 +1507,7 @@ function showRadialTools(anchor,mode){
 // y = yards upfield. The editor draws the receiver on the right side of the ball; routes mirror
 // automatically for players on the left.
 function jbXpy(){return (FIELD_W||640)/53.333} // px per yard across the field
-var RE={open:false,pts:[[0,0]],seg:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',width:'med',edit:-1,player:null,side:'off',hist:[]};
+var RE={open:false,pts:[[0,0]],seg:{},curve:{},br:[],ap:-1,sel:null,leg:null,name:'',style:'solid',end:'arrow',width:'med',edit:-1,player:null,side:'off',hist:[]};
 var RE_S=22,RE_X0=-15,RE_X1=15,RE_Y0=-3,RE_Y1=26;
 function reX(x){return (x-RE_X0)*RE_S}
 function reY(y){return (RE_Y1-y)*RE_S}
@@ -1520,6 +1520,8 @@ function reEntryFromYards(name){
   var e={name:name,offsets:offsets,wasRight:true,type:'pass',yd:cp(pts),style:{style:'solid',end:RE.end,width:RE.width}};
   var seg={};Object.keys(RE.seg).forEach(function(k){if(RE.seg[k]&&+k<pts.length-1)seg[k]=RE.seg[k]});
   if(Object.keys(seg).length)e.ydSeg=seg;
+  var cvs={};Object.keys(RE.curve||{}).forEach(function(k){if(RE.curve[k]&&+k<pts.length-1)cvs[k]=cp(RE.curve[k])});
+  if(Object.keys(cvs).length)e.curves=cvs;
   var br=RE.br.filter(function(b){return b.pts.length&&b.at<pts.length}).map(function(b){var st=b.st||(b.dashed?'dashed':'solid');return {at:b.at,pts:cp(b.pts),st:st,dashed:st==='dashed'}});
   if(br.length)e.br=br;
   return e;
@@ -1531,25 +1533,25 @@ function reYardsFromEntry(cr){
   return pts;
 }
 function reLoad(cr){
-  RE.pts=reYardsFromEntry(cr);RE.seg=cr.ydSeg?JSON.parse(JSON.stringify(cr.ydSeg)):{};
+  RE.pts=reYardsFromEntry(cr);RE.seg=cr.ydSeg?JSON.parse(JSON.stringify(cr.ydSeg)):{};RE.curve=cr.curves?JSON.parse(JSON.stringify(cr.curves)):{};
   RE.br=cr.br?JSON.parse(JSON.stringify(cr.br)):[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];
   RE.style=(cr.style&&cr.style.style)||'solid';RE.end=(cr.style&&cr.style.end)||'arrow';RE.width=(cr.style&&cr.style.width)||'med';RE.name=cr.name;
   RE.br.forEach(function(b){if(!b.st)b.st=b.dashed?'dashed':'solid'});
 }
-function reReset(){RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow';RE.width='med'}
+function reReset(){RE.pts=[[0,0]];RE.seg={};RE.curve={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;RE.hist=[];RE.name='';RE.style='solid';RE.end='arrow';RE.width='med'}
 function reOpen(o){
   o=o||{};
   RE.open=true;RE.player=o.player||null;RE.side=o.side||'off';RE.edit=-1;reReset();RE.manage=!!o.manage&&customRoutes.length>0;RE.pick={};
   if(o.edit!=null&&customRoutes[o.edit]){RE.edit=o.edit;reLoad(customRoutes[o.edit])}
-  else if(o.pts){RE.pts=o.pts;RE.seg=o.seg||{};RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
+  else if(o.pts){RE.pts=o.pts;RE.seg=o.seg||{};RE.curve=o.curve||{};RE.name=o.name||'';if(o.style){RE.style=o.style.style||'solid';RE.end=o.style.end||'arrow'}}
   var ov=document.getElementById('reOv');
   if(!ov){ov=document.createElement('div');ov.id='reOv';ov.className='re-ov';document.body.appendChild(ov)}
   ov.style.display='flex';reRender();
   if(typeof jbTrack==='function')jbTrack('route_editor_opened',{edit:RE.edit>=0});
 }
 function reClose(){RE.open=false;var ov=document.getElementById('reOv');if(ov)ov.style.display='none'}
-function rePush(){RE.hist.push(JSON.stringify({pts:RE.pts,seg:RE.seg,br:RE.br,ap:RE.ap}));if(RE.hist.length>80)RE.hist.shift()}
-function rePop(){if(!RE.hist.length)return;var h=JSON.parse(RE.hist.pop());RE.pts=h.pts;RE.seg=h.seg;RE.br=h.br;RE.ap=h.ap<RE.br.length?h.ap:-1;RE.sel=null;RE.leg=null}
+function rePush(){RE.hist.push(JSON.stringify({pts:RE.pts,seg:RE.seg,curve:RE.curve,br:RE.br,ap:RE.ap}));if(RE.hist.length>80)RE.hist.shift()}
+function rePop(){if(!RE.hist.length)return;var h=JSON.parse(RE.hist.pop());RE.pts=h.pts;RE.seg=h.seg;RE.curve=h.curve||{};RE.br=h.br;RE.ap=h.ap<RE.br.length?h.ap:-1;RE.sel=null;RE.leg=null}
 function reTag(x,y,txt,anchor,cls){
   var w=txt.length*7+12,ax=anchor==='end'?x-w:anchor==='middle'?x-w/2:x;
   return '<g class="re-tag'+(cls?' '+cls:'')+'"><rect x="'+ax.toFixed(1)+'" y="'+(y-10).toFixed(1)+'" width="'+w.toFixed(1)+'" height="17" rx="4"/><text x="'+(ax+w/2).toFixed(1)+'" y="'+(y+2.5).toFixed(1)+'" text-anchor="middle">'+txt+'</text></g>';
@@ -1562,6 +1564,18 @@ function reLegDashed(p,j){return reLegSt(p,j)==='dashed'}
 function reSetLegSt(p,j,st){if(p<0){if(st==='solid')delete RE.seg[j];else RE.seg[j]=st}else{RE.br[p].st=st;RE.br[p].dashed=st==='dashed'}}
 // One style for the whole route: every leg of the main route and every option.
 function reWholeSt(){var all=[];for(var j=0;j<RE.pts.length-1;j++)all.push(reLegSt(-1,j));RE.br.forEach(function(b,i){all.push(reLegSt(i,0))});if(!all.length)return 'solid';return all.every(function(x){return x===all[0]})?all[0]:'mixed'}
+// Bends (main route legs only): stored like the field's route curves ({a,b} offsets of the leg's
+// middle), so a saved route carries its bends onto players.
+function reLegPts(p,j){var P=rePath(p);return [{x:reX(P[j][0]),y:reY(P[j][1])},{x:reX(P[j+1][0]),y:reY(P[j+1][1])}]}
+function reLegCurve(p,j){return p<0&&RE.curve?RE.curve[j]:null}
+function reLegD(p,j){var L=reLegPts(p,j),c=reLegCurve(p,j);return c?routeSegD(L,{0:c}):'M '+L[0].x+' '+L[0].y+' L '+L[1].x+' '+L[1].y}
+function reLegMid(p,j){var L=reLegPts(p,j),c=reLegCurve(p,j);return c?routeSegMid(L[0],L[1],c):{x:(L[0].x+L[1].x)/2,y:(L[0].y+L[1].y)/2}}
+function reLegSamples(p,j,n){var L=reLegPts(p,j),c=reLegCurve(p,j),out=[];n=n||16;
+  if(!c){for(var i=0;i<=n;i++)out.push({x:L[0].x+(L[1].x-L[0].x)*i/n,y:L[0].y+(L[1].y-L[0].y)*i/n});return out}
+  var M=routeSegMid(L[0],L[1],c),Cx=2*M.x-(L[0].x+L[1].x)/2,Cy=2*M.y-(L[0].y+L[1].y)/2;
+  for(var k=0;k<=n;k++){var t=k/n,u=1-t;out.push({x:u*u*L[0].x+2*u*t*Cx+t*t*L[1].x,y:u*u*L[0].y+2*u*t*Cy+t*t*L[1].y})}return out}
+function reLegYds(p,j){var S=reLegSamples(p,j,24),d=0;for(var i=1;i<S.length;i++)d+=Math.hypot(S[i].x-S[i-1].x,S[i].y-S[i-1].y);return d/RE_S}
+function reShiftCurves(fn){var nc={};Object.keys(RE.curve||{}).forEach(function(k){var t=fn(+k);if(t!=null)nc[t]=RE.curve[k]});RE.curve=nc}
 function reSwPx(){return RE.width==='thin'?2.5:RE.width==='thick'?6:4}
 function reEndCap(a,b){
   var s='',ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
@@ -1583,8 +1597,8 @@ function reSvg(ghost){
     for(var j=0;j<P.length-1;j++){
       var a=P[j],b=P[j+1],last=(j===P.length-2),selLeg=RE.leg&&RE.leg.p===p&&RE.leg.j===j;
       var lst=reLegSt(p,j),cls='re-route'+(p>=0?' re-opt':'')+(selLeg?' re-legsel':''),sw=' style="stroke-width:'+reSwPx()+'"';
-      if(lst==='zig'){var zp=zigzagD([{x:reX(a[0]),y:reY(a[1])},{x:reX(b[0]),y:reY(b[1])}]);s+='<path d="'+zp+'" class="'+cls+'"'+sw+'/>';if(last&&RE.end==='arrow')s+='<line x1="'+(reX(b[0])-(reX(b[0])-reX(a[0]))*0.02)+'" y1="'+(reY(b[1])-(reY(b[1])-reY(a[1]))*0.02)+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="'+cls+'"'+sw+' marker-end="url(#reArr)"/>'}
-      else s+='<line x1="'+reX(a[0])+'" y1="'+reY(a[1])+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="'+cls+'"'+sw+(lst==='dashed'?' stroke-dasharray="10,7"':'')+(last&&RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
+      if(lst==='zig'){var zp=zigzagD(reLegCurve(p,j)?reLegSamples(p,j,16):[{x:reX(a[0]),y:reY(a[1])},{x:reX(b[0]),y:reY(b[1])}]);s+='<path d="'+zp+'" class="'+cls+'"'+sw+'/>';if(last&&RE.end==='arrow')s+='<line x1="'+(reX(b[0])-(reX(b[0])-reX(a[0]))*0.02)+'" y1="'+(reY(b[1])-(reY(b[1])-reY(a[1]))*0.02)+'" x2="'+reX(b[0])+'" y2="'+reY(b[1])+'" class="'+cls+'"'+sw+' marker-end="url(#reArr)"/>'}
+      else s+='<path d="'+reLegD(p,j)+'" fill="none" class="'+cls+'"'+sw+(lst==='dashed'?' stroke-dasharray="10,7"':'')+(last&&RE.end==='arrow'?' marker-end="url(#reArr)"':'')+'/>';
       if(last)s+=reEndCap(a,b);
     }
   });
@@ -1595,15 +1609,17 @@ function reSvg(ghost){
   paths.forEach(function(p){
     var P=rePath(p);
     for(var j=1;j<P.length;j++){
-      var a=P[j-1],b=P[j],mx=(reX(a[0])+reX(b[0]))/2,my=(reY(a[1])+reY(b[1]))/2,flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]);
-      s+=flat?reTag(mx,my+20,reFmt(reLen(a,b))+' yd','middle','re-tag-len'):reTag(mx+12,my,reFmt(reLen(a,b))+' yd','start','re-tag-len');
+      var a=P[j-1],b=P[j],lm=reLegMid(p,j-1),mx=lm.x,my=lm.y,flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]),ly=reFmt(reLegYds(p,j-1));
+      s+=flat?reTag(mx,my+20,ly+' yd','middle','re-tag-len'):reTag(mx+12,my,ly+' yd','start','re-tag-len');
       var leftLeg=(a[0]<b[0])||(j<P.length-1&&P[j+1][0]<b[0]);
       s+=leftLeg?reTag(reX(b[0])+12,reY(b[1])-14,b[1]+' Yds','start'):reTag(reX(b[0])-12,reY(b[1])-14,b[1]+' Yds','end');
       if(j<P.length-1){var dg=reAngle(a,b,P[j+1]);if(dg!==null&&dg!==180)s+=reTag(reX(b[0])+(leftLeg?12:-12),reY(b[1])+18,dg+'°',leftLeg?'start':'end','re-tag-ang')}
     }
   });
   // leg hit lines on top of tags, then point handles on top of everything
-  paths.forEach(function(p){var P=rePath(p);for(var j=0;j<P.length-1;j++)s+='<line x1="'+reX(P[j][0])+'" y1="'+reY(P[j][1])+'" x2="'+reX(P[j+1][0])+'" y2="'+reY(P[j+1][1])+'" class="re-leghit" data-releg="'+p+'_'+j+'"/>'});
+  paths.forEach(function(p){var P=rePath(p);for(var j=0;j<P.length-1;j++)s+='<path d="'+reLegD(p,j)+'" fill="none" class="re-leghit" data-releg="'+p+'_'+j+'"/>'});
+  if(RE.leg&&RE.leg.p<0&&RE.leg.j<RE.pts.length-1){var bm=reLegMid(-1,RE.leg.j);
+    s+='<rect x="'+(bm.x-9)+'" y="'+(bm.y-9)+'" width="18" height="18" rx="3" transform="rotate(45 '+bm.x+' '+bm.y+')" class="re-bend" data-rebend="'+RE.leg.j+'"><title>Drag to bend this leg</title></rect>'}
   paths.forEach(function(p){var P=rePath(p);for(var k=(p<0?1:1);k<P.length;k++){var sel=RE.sel&&RE.sel.p===p&&RE.sel.k===k;
     s+='<circle cx="'+reX(P[k][0])+'" cy="'+reY(P[k][1])+'" r="'+(sel?10:8)+'" class="re-pt'+(p>=0?' re-opt':'')+(sel?' sel':'')+'" data-rept="'+p+'_'+k+'"/>'}});
   if(RE.ap<0||true){var sp=RE.sel&&RE.sel.p<0&&RE.sel.k===0;s+='<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="transparent" data-rept="-1_0" style="cursor:pointer"/>'+(sp?'<circle cx="'+reX(0)+'" cy="'+reY(0)+'" r="18" fill="none" stroke="#8b5cf6" stroke-width="3"/>':'')}
@@ -1634,7 +1650,8 @@ function reRender(){
     h+='<div class="re-h">'+(lg.p<0?'This leg (leg '+(lg.j+1)+')':'Option '+(lg.p+1))+'</div><div class="re-row">';
     [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){h+='<button class="re-b'+(lst2===o[0]?' on':'')+'" data-re-leg="'+o[0]+'">'+o[1]+'</button>'});
     h+='</div>';
-    h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button></div>';
+    h+='<div class="re-row"><button class="re-b" id="reSplit">Split in half</button>'+(lg.p<0&&RE.curve[lg.j]?'<button class="re-b" id="reStraight">Straighten</button>':'')+'</div>';
+    h+='<p class="re-p">'+(lg.p<0?'Drag the purple diamond on the leg to bend it.':'Options stay straight.')+'</p>';
     h+='<p class="re-p">'+(lg.p<0?'Split a leg, then dash one half for a route that goes solid into dashed.':'Options are one style end to end.')+'</p>';
   }
   if(RE.ap>=0)h+='<div class="re-row"><button class="re-b re-danger" id="reDelOpt">Delete option '+(RE.ap+1)+'</button></div>';
@@ -1694,6 +1711,8 @@ function reBindSvg(){
     if(rp){var a=rp.split('_'),p=+a[0],k=+a[1];
       if(p<0&&k===0){RE.sel={p:-1,k:0};RE.leg=null;reRender();return}
       drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
+    var bd=t.getAttribute('data-rebend');
+    if(bd!=null){drag={bend:+bd,moved:false};svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
     var lg=t.getAttribute('data-releg');
     if(lg){var b=lg.split('_');RE.leg={p:+b[0],j:+b[1]};RE.sel=null;if(+b[0]>=0)RE.ap=+b[0];reRender();return}
     if(RE.sel||RE.leg){RE.sel=null;RE.leg=null;reRender();return} // first tap off a selection just clears it
@@ -1702,6 +1721,10 @@ function reBindSvg(){
     var inh=reWholeSt();rePush();if(RE.ap<0){RE.pts.push(pt);if(inh!=='solid'&&inh!=='mixed'&&RE.pts.length>2)RE.seg[RE.pts.length-2]=inh}else RE.br[RE.ap].pts.push(pt);reRender();
   });
   svg.addEventListener('pointermove',function(e){
+    if(drag&&drag.bend!=null){var sp=svg.createSVGPoint();sp.x=e.clientX;sp.y=e.clientY;var q=sp.matrixTransform(svg.getScreenCTM().inverse());
+      var L=reLegPts(-1,drag.bend),cv=routeSegDecompose(L[0],L[1],q.x,q.y);
+      if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[drag.bend];else RE.curve[drag.bend]=cv;
+      drag.moved=true;reRedraw(null);return}
     if(drag){var p=reSvgPt(svg,e),cur=reGetPt(drag.p,drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(drag.p,drag.k,p);drag.moved=true;reRedraw(null)}return}
     if(e.pointerType==='mouse'&&!RE.sel&&!RE.leg)reRedraw(reSvgPt(svg,e));
   });
@@ -1715,7 +1738,7 @@ function reBind(){
   var nm=$('reName');nm.oninput=function(){RE.name=nm.value;nm.classList.remove('re-need')};
   on('reClose',reClose);
   on('reUndo',function(){rePop();reRender()});
-  on('reClear',function(){rePush();RE.pts=[[0,0]];RE.seg={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;reRender()});
+  on('reClear',function(){rePush();RE.pts=[[0,0]];RE.seg={};RE.curve={};RE.br=[];RE.ap=-1;RE.sel=null;RE.leg=null;reRender()});
   on('reNew',function(){RE.edit=-1;reReset();reRender()});
   on('reBranch',function(){if(!RE.sel||RE.sel.p>=0)return;rePush();RE.br.push({at:RE.sel.k,pts:[],dashed:false});RE.ap=RE.br.length-1;RE.sel=null;reRender()});
   on('reDelPt',function(){var sp=RE.sel;if(!sp)return;rePush();
@@ -1723,14 +1746,17 @@ function reBind(){
       // keep options attached: ones on the deleted point move back one point; leg styles shift with the legs
       RE.br.forEach(function(b){if(b.at>=sp.k)b.at=Math.max(0,b.at-1)});
       var ns={};Object.keys(RE.seg).forEach(function(j){j=+j;if(j<sp.k-1)ns[j]=RE.seg[j];else if(j>sp.k-1)ns[j-1]=RE.seg[j]});RE.seg=ns;
+      reShiftCurves(function(j){return j<sp.k-1?j:(j>sp.k?j-1:null)});
     } else RE.br[sp.p].pts.splice(sp.k-1,1);
     RE.sel=null;reRender()});
   on('reDelOpt',function(){if(RE.ap<0)return;rePush();RE.br.splice(RE.ap,1);RE.ap=-1;RE.sel=null;RE.leg=null;reRender()});
+  on('reStraight',function(){if(!RE.leg)return;rePush();delete RE.curve[RE.leg.j];reRender()});
   on('reSplit',function(){var lg=RE.leg;if(!lg)return;var P=rePath(lg.p),a=P[lg.j],b=P[lg.j+1];
     var m=[Math.round((a[0]+b[0])/2),Math.round((a[1]+b[1])/2)];if((m[0]===a[0]&&m[1]===a[1])||(m[0]===b[0]&&m[1]===b[1]))return;
     rePush();
     if(lg.p<0){RE.pts.splice(lg.j+1,0,m);RE.br.forEach(function(br){if(br.at>lg.j)br.at++});
-      var ns={};Object.keys(RE.seg).forEach(function(j){j=+j;ns[j>lg.j?j+1:j]=RE.seg[j]});if(RE.seg[lg.j])ns[lg.j+1]=RE.seg[lg.j];RE.seg=ns;}
+      var ns={};Object.keys(RE.seg).forEach(function(j){j=+j;ns[j>lg.j?j+1:j]=RE.seg[j]});if(RE.seg[lg.j])ns[lg.j+1]=RE.seg[lg.j];RE.seg=ns;
+      reShiftCurves(function(j){return j<lg.j?j:(j===lg.j?null:j+1)});}
     else RE.br[lg.p].pts.splice(lg.j,0,m);
     RE.leg={p:lg.p,j:lg.j+1};reRender()});
   ov.querySelectorAll('[data-re-ap]').forEach(function(b){b.onclick=function(){RE.ap=+b.getAttribute('data-re-ap');RE.sel=null;RE.leg=null;reRender()}});
@@ -5301,7 +5327,7 @@ function bind(){
           var pSrc=selSide==='def'?getCurDefPlayers(card):getCurOffPlayers(card);var pp2=pSrc[selPlayer];
           var rp=card.routePts&&card.routePts[selPlayer];
           if(pp2&&rp&&rp.length>=2){var mir=pp2.x>CX?1:-1;var losE=((appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off'))?PD_LOS_Y:LOS_Y;o.pts=rp.map(function(p,i){return i?[Math.round((p.x-rp[0].x)*mir/jbXpy()),Math.round((losE-p.y)/YPX)]:[0,0]});
-            var rs=card.routeStyle&&card.routeStyle[selPlayer];if(rs)o.style={style:rs.style,end:rs.end};var rss=card.routeSegStyle&&card.routeSegStyle[selPlayer];if(rss){o.seg={};Object.keys(rss).forEach(function(j){if(rss[j]==='dashed')o.seg[j]='dashed'})}o.name=(card.crSrc&&card.crSrc[selPlayer])||''}
+            var rs=card.routeStyle&&card.routeStyle[selPlayer];if(rs)o.style={style:rs.style,end:rs.end};var rcv0=card.routeCurves&&card.routeCurves[selPlayer];if(rcv0){o.curve={};Object.keys(rcv0).forEach(function(j){if(rcv0[j])o.curve[j]={a:rcv0[j].a,b:rcv0[j].b*mir}})}var rss=card.routeSegStyle&&card.routeSegStyle[selPlayer];if(rss){o.seg={};Object.keys(rss).forEach(function(j){if(rss[j]==='dashed')o.seg[j]='dashed'})}o.name=(card.crSrc&&card.crSrc[selPlayer])||''}
         }
         reOpen(o);
       });
