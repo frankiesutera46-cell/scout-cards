@@ -2204,6 +2204,13 @@ function buildField(card){
   var ft=fieldTypeOf(card);
   var isBlank=(ft==='blank');
 
+  // Optional yard grid (like the route editor): a light line every yard, both ways, centered on the ball.
+  if(card.fieldGrid){
+    var gxp=FIELD_W/53.333;
+    for(var gy=MARGIN_TOP;gy<=FH;gy+=YPX){if(gy<hh)continue;s+='<line class="jb-grid" x1="'+SL+'" y1="'+gy.toFixed(1)+'" x2="'+SR+'" y2="'+gy.toFixed(1)+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
+    for(var gx=CX%gxp;gx<=SR;gx+=gxp){if(gx<SL)continue;s+='<line class="jb-grid" x1="'+gx.toFixed(1)+'" y1="'+hh+'" x2="'+gx.toFixed(1)+'" y2="'+FH+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
+  }
+
   if(!isBlank){
     // Yard lines every 5 yards. The LOS is NOT drawn specially anymore — the regular
     // yard line at that spot marks it (the formation alignment shows the LOS anyway).
@@ -3400,6 +3407,7 @@ function buildSetupPanelHtml(card){
   h+='<div class="sp-pills" style="margin-top:6px">';
   for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
   h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
+  h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
   h+='</div></div>';
   h+='<div class="sp-sec"><div class="sp-label">Hash</div><div class="sp-pills">';
   for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
@@ -4402,6 +4410,8 @@ function bind(){
       render();
     });
   });
+  var spFieldGrid=document.getElementById('spFieldGrid');
+  if(spFieldGrid)spFieldGrid.addEventListener('click',function(){pushUndo();card.fieldGrid=!card.fieldGrid;render()});
   var spRedLine=document.getElementById('spRedLine');
   if(spRedLine)spRedLine.addEventListener('click',function(){
     card.redLine=!card.redLine;
