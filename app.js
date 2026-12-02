@@ -9661,8 +9661,8 @@ function tcDDOf(card){return card.tcDD!=null?card.tcDD:(card.dd||'')}
 function tcCompose(card,opts,cb){
   var W=1440;
   var svgStr=tcDiagramSVG(card,!!opts.labels);
-  Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
-    var diag=res[0],brand=res[1];
+  Promise.all([tcSvgCanvas(svgStr,W,Math.round(W*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
+    var diag=res[0].c,brand=res[1];
     var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
     // Title bar like the play sheet: team color (or charcoal), play name on the left, logo on the right.
     var B=brand&&brand.on?brand:null,barCol=B&&B.color?B.color:'#262626';
@@ -9676,7 +9676,7 @@ function tcCompose(card,opts,cb){
     var diagH=diag?diag.height-cut:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
-    if(film&&film.width){filmH=Math.min(1100,Math.round(W*film.height/film.width));}
+    if(film&&film.width){filmH=Math.max(160,Math.min(3000,Math.round((diag?diag.height-(opts.labels?Math.round(HDR_H*diag.height/FH):0):W*FH/FW)*(1-_tcSplit)/Math.max(.1,_tcSplit))));}
     // notes strip (wrapped)
     var notesLines=[],notesH=0;
     var meas=document.createElement('canvas').getContext('2d');
@@ -9704,18 +9704,15 @@ function tcCompose(card,opts,cb){
       }
       y=headerH;
     }
-    if(diag){x.drawImage(diag,0,cut,diag.width,diagH,0,y,W,diagH);}
+    var sl={W:W,H:H,d:null,f:null};
+    if(diag){
+      var dsrc=diag;if(cut){dsrc=document.createElement('canvas');dsrc.width=diag.width;dsrc.height=diagH;dsrc.getContext('2d').drawImage(diag,0,cut,diag.width,diagH,0,0,diag.width,diagH)}
+      sl.d=tcDrawZoomed(x,dsrc,{x:0,y:y,w:W,h:diagH},_tcZoom.d,false,'#ffffff');
+    }
     y+=diagH;
     if(film&&filmH){
       x.fillStyle=accent;x.fillRect(0,y,W,barH);y+=barH;
-      var natH=Math.round(W*film.height/film.width);
-      if(natH<=filmH){x.drawImage(film,0,y,W,filmH);}
-      else{
-        // portrait/taller source: crop vertically centered
-        var srcH=Math.round(film.width*filmH/W);
-        var sy=Math.max(0,Math.round((film.height-srcH)/2));
-        x.drawImage(film,0,sy,film.width,srcH,0,y,W,filmH);
-      }
+      sl.f=tcDrawZoomed(x,film,{x:0,y:y,w:W,h:filmH},_tcZoom.f,true,'#1a1a19');
       y+=filmH;
     }
     if(notesH){
@@ -9727,7 +9724,7 @@ function tcCompose(card,opts,cb){
     x.fillStyle='#ffffff';x.fillRect(0,y,W,footH);
     x.fillStyle='rgba(58,58,56,.45)';x.font='22px "JetBrains Mono",monospace';x.textAlign='right';x.textBaseline='middle';
     x.fillText((brand&&brand.name)||'Juice Box Football',W-32,y+footH/2);
-    _tcCanvas=c;
+    _tcSlots=sl;_tcCanvas=c;
     cb(c);
   });
 }
@@ -9774,6 +9771,28 @@ function tcTrimCanvas(cv){
   }catch(_){return cv}
 }
 function tcRound(x,X,Y,W,H,R){x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,R);else x.rect(X,Y,W,H)}
+// Zoom + position for the play (d) and the film (f) on the teaching card. z=1 is the normal fit;
+// x/y is the point of the picture kept in the middle of its box.
+var _tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}},_tcSlots=null,_tcSvgC=null,_tcSplit=0.5;
+// _tcSplit: share of the picture area given to the play (the film gets the rest).
+function tcZoomReset(){_tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}};_tcSplit=0.5}
+function tcSvgCanvas(svg,w,h){
+  if(_tcSvgC&&_tcSvgC.k===svg)return Promise.resolve(_tcSvgC);
+  return svgToCanvas(svg,w,h).then(function(c){_tcSvgC={k:svg,c:c,t:null};return _tcSvgC});
+}
+function tcDrawZoomed(x,src,slot,zs,cover,bg){
+  var sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw||!sh||!slot.w||!slot.h)return null;
+  var base=cover?Math.max(slot.w/sw,slot.h/sh):Math.min(slot.w/sw,slot.h/sh),sc=base*zs.z,dw=sw*sc,dh=sh*sc;
+  var dx=slot.x+slot.w/2-zs.x*dw,dy=slot.y+slot.h/2-zs.y*dh;
+  // Never leave a gap at an edge when the picture is bigger than its box; center it when smaller.
+  if(dw>=slot.w)dx=Math.min(slot.x,Math.max(slot.x+slot.w-dw,dx));else dx=slot.x+(slot.w-dw)/2;
+  if(dh>=slot.h)dy=Math.min(slot.y,Math.max(slot.y+slot.h-dh,dy));else dy=slot.y+(slot.h-dh)/2;
+  zs.x=(slot.x+slot.w/2-dx)/dw;zs.y=(slot.y+slot.h/2-dy)/dh;
+  x.save();x.beginPath();x.rect(slot.x,slot.y,slot.w,slot.h);x.clip();
+  if(bg){x.fillStyle=bg;x.fillRect(slot.x,slot.y,slot.w,slot.h)}
+  x.drawImage(src,dx,dy,dw,dh);x.restore();
+  return {x:slot.x,y:slot.y,w:slot.w,h:slot.h,dw:dw,dh:dh};
+}
 function tcDrawCover(x,src,slot){
   var sw=src.videoWidth||src.width, sh=src.videoHeight||src.height;
   if(!sw||!sh)return;
@@ -9812,21 +9831,22 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,ins,lay.head*0.72,maxW)}
   // Size both panels to the diagram's shape so the diagram and film line up edge to edge.
   var ar=diag&&diag.width?diag.height/diag.width:0.66,A=lay.a,Bs=lay.b;
-  if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.min(tw2*0.62,A.h/ar),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
-  else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.min(A.w*ar,(tot-lay.pad)*0.55);
+  if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.round(tw2*_tcSplit),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
+  else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.round((tot-lay.pad)*_tcSplit);
     if(opts.order==='film'){Bs={x:A.x,y:top,w:A.w,h:tot-lay.pad-dh};A={x:A.x,y:top+Bs.h+lay.pad,w:A.w,h:dh}}
     else{A={x:A.x,y:top,w:A.w,h:dh};Bs={x:A.x,y:top+dh+lay.pad,w:A.w,h:tot-lay.pad-dh}}}
   var dSlot=fmt.w>fmt.h&&opts.order==='film'?Bs:A,fSlot=fmt.w>fmt.h&&opts.order==='film'?A:Bs;
   // Diagram: a white card sized to the diagram itself, centered in its slot.
+  var sl={W:fmt.w,H:fmt.h,d:null,f:null};
   if(diag){
-    var sc=Math.min(dSlot.w/diag.width,dSlot.h/diag.height),dw=diag.width*sc,dh=diag.height*sc,dx=dSlot.x+(dSlot.w-dw)/2,dy=dSlot.y+(dSlot.h-dh)/2;
-    x.fillStyle='#ffffff';x.fillRect(dSlot.x,dSlot.y,dSlot.w,dSlot.h);x.drawImage(diag,dx,dy,dw,dh);
+    sl.d=tcDrawZoomed(x,diag,dSlot,_tcZoom.d,false,'#ffffff');
   }
   // Film fills its slot; without one the preview shows where it will go.
   x.save();x.beginPath();x.rect(fSlot.x,fSlot.y,fSlot.w,fSlot.h);x.fillStyle='#1d1d1b';x.fill();x.clip();
-  if(film)tcDrawCover(x,film,fSlot);
+  if(film)sl.f=tcDrawZoomed(x,film,fSlot,_tcZoom.f,true,'#1d1d1b');
   else{x.fillStyle='rgba(242,241,237,.4)';x.font=Math.round(u*0.026)+'px "JetBrains Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('Film clip goes here',fSlot.x+fSlot.w/2,fSlot.y+fSlot.h/2)}
   x.restore();
+  _tcSlots=sl;
   // Who it's from: a small tag in the bottom corner, over the picture.
   var nm=(vb&&vb.name)||'Juice Box Football',fs=Math.round(u*0.022);
   x.font=fs+'px "JetBrains Mono",monospace';var nw=x.measureText(nm).width,ph=fs*1.9,px=fs*0.7;
@@ -9840,7 +9860,7 @@ function tcPickVideoMime(){
   return '';
 }
 // Record the film clip playing inside the composed layout. Uses a separate <video> element
-// so the scrub preview is untouched. Caps at 30s. cb(blob) on success, onErr(message) on failure.
+// so the scrub preview is untouched. Records the whole clip, however long. cb(blob) on success, onErr(message) on failure.
 function tcRecordVideo(card,opts,cb,onErr){
   var mime=tcPickVideoMime();
   if(!mime){onErr('Video recording is not supported in this browser');return;}
@@ -9866,8 +9886,10 @@ function tcRecordVideo(card,opts,cb,onErr){
       rec.onstop=function(){cleanup();cb(chunks.length?new Blob(chunks,{type:mime.split(';')[0]}):null);};
       function stopAll(){try{if(rec.state!=='inactive')rec.stop();}catch(_){cleanup();cb(null);}}
       rv.addEventListener('ended',stopAll);
-      capTimer=setTimeout(stopAll,30000);
-      function draw(){tcDrawVideoFrame(x,fmt,opts,diag,rv);raf=requestAnimationFrame(draw);}
+      var lastP=-1;
+      function draw(){tcDrawVideoFrame(x,fmt,opts,diag,rv);
+        if(opts.onProgress){var p=Math.floor(rv.currentTime);if(p!==lastP){lastP=p;opts.onProgress(rv.currentTime,rv.duration)}}
+        raf=requestAnimationFrame(draw);}
       rv.currentTime=0;
       rv.play().then(function(){started=true;rec.start(250);draw();})
         .catch(function(){fail('Could not play the film clip');});
@@ -9889,7 +9911,7 @@ function shareVideoFileNative(blob,name,title){
 function openTeachingCard(){
   var card=cards[activeIdx];
   var existing=document.getElementById('tcModal');if(existing)existing.remove();
-  _tcFilm=null;_tcCanvas=null;
+  _tcFilm=null;_tcCanvas=null;tcZoomReset();
   var m=document.createElement('div');m.id='tcModal';
   m.className='tc2-shell';
   // CHLK-style export layout: header row, left preview, right control column, one big CTA.
@@ -9912,6 +9934,12 @@ function openTeachingCard(){
   mh+='<button class="tc2-pill" data-tcfmt="v169">16:9</button>';
   mh+='<button class="tc2-pill" data-tcfmt="v11">1:1</button>';
   mh+='</div>';
+  mh+='<div class="tc2-sec">Play / film size</div>';
+  mh+='<div class="tc2-zoom tc2-split"><label for="tcSplit">Play</label><input type="range" id="tcSplit" min="20" max="80" step="1" value="50"/><span id="tcSplitV">50 / 50</span><label class="tc2-r">Film</label></div>';
+  mh+='<div class="tc2-sec">Zoom</div>';
+  mh+='<div class="tc2-zoom"><label for="tcZoomD">Play</label><input type="range" id="tcZoomD" min="50" max="300" step="5" value="100"/><span id="tcZoomDv">100%</span></div>';
+  mh+='<div class="tc2-zoom"><label for="tcZoomF">Film</label><input type="range" id="tcZoomF" min="50" max="300" step="5" value="100"/><span id="tcZoomFv">100%</span></div>';
+  mh+='<div class="tc2-zoomfoot"><span>Drag the preview to move. Scroll or pinch on it to zoom.</span><button type="button" id="tcZoomReset">Reset</button></div>';
   mh+='<div class="tc2-sec">Title bar</div>';
   mh+='<div class="tc2-title-row"><input type="text" id="tcTitle" maxlength="60" placeholder="Play call" aria-label="Title" value="'+esc(tcTitleOf(card))+'"/>';
   mh+='<input type="text" id="tcDD" maxlength="20" placeholder="Down &amp; distance" aria-label="Down and distance" value="'+esc(tcDDOf(card))+'"/></div>';
@@ -9957,10 +9985,10 @@ function openTeachingCard(){
     // Video-format preview: the exact frame the recording will produce, film as still frame.
     var fmt=TC_FORMATS[tcFmt];
     var svgStr=tcDiagramSVG(card,true);
-    Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(r){
-      var diag=r[0];_tcVidBrand=r[1];
+    Promise.all([tcSvgCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(r){
+      var e=r[0];_tcVidBrand=r[1];if(!e.t)e.t=tcTrimCanvas(e.c);
       var c=document.createElement('canvas');c.width=fmt.w;c.height=fmt.h;
-      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},tcTrimCanvas(diag),_tcFilm);
+      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},e.t,_tcFilm);
       _tcCanvas=c; // Share / Save PNG then export this framed layout
       showPrev(c);
     });
@@ -10012,6 +10040,29 @@ function openTeachingCard(){
   labelsEl.addEventListener('change',recompose);
   notesEl.addEventListener('input',recomposeSoon);
   capEl.addEventListener('input',recomposeSoon);
+  // Zoom: sliders, drag the preview to move, wheel / trackpad pinch to zoom the part under the pointer.
+  var zD=document.getElementById('tcZoomD'),zF=document.getElementById('tcZoomF'),zRaf=0;
+  function zLabels(){zD.value=Math.round(_tcZoom.d.z*100);zF.value=Math.round(_tcZoom.f.z*100);
+    document.getElementById('tcZoomDv').textContent=zD.value+'%';document.getElementById('tcZoomFv').textContent=zF.value+'%'}
+  function zDraw(){if(zRaf)return;zRaf=requestAnimationFrame(function(){zRaf=0;recompose()})}
+  var spl=document.getElementById('tcSplit');
+  spl.addEventListener('input',function(){_tcSplit=spl.value/100;document.getElementById('tcSplitV').textContent=spl.value+' / '+(100-spl.value);zDraw()});
+  zD.addEventListener('input',function(){_tcZoom.d.z=zD.value/100;zLabels();zDraw()});
+  zF.addEventListener('input',function(){_tcZoom.f.z=zF.value/100;zLabels();zDraw()});
+  document.getElementById('tcZoomReset').addEventListener('click',function(){tcZoomReset();zLabels();spl.value=50;document.getElementById('tcSplitV').textContent='50 / 50';recompose()});
+  function zHit(e){
+    if(!_tcSlots)return null;var r=prev.getBoundingClientRect();if(!r.width)return null;
+    var px=(e.clientX-r.left)*_tcSlots.W/r.width,py=(e.clientY-r.top)*_tcSlots.H/r.height;
+    var keys=['d','f'];for(var i=0;i<2;i++){var s=_tcSlots[keys[i]];if(s&&px>=s.x&&px<=s.x+s.w&&py>=s.y&&py<=s.y+s.h)return {k:keys[i],s:s,k2:_tcSlots.W/r.width}}
+    return null;
+  }
+  var zDrag=null;
+  prev.addEventListener('pointerdown',function(e){var h=zHit(e);if(!h)return;zDrag={h:h,x:e.clientX,y:e.clientY};prev.setPointerCapture(e.pointerId);e.preventDefault()});
+  prev.addEventListener('pointermove',function(e){if(!zDrag)return;var h=zDrag.h,zs=_tcZoom[h.k],s=_tcSlots[h.k]||h.s;
+    zs.x-=(e.clientX-zDrag.x)*h.k2/s.dw;zs.y-=(e.clientY-zDrag.y)*h.k2/s.dh;zDrag.x=e.clientX;zDrag.y=e.clientY;zDraw()});
+  ['pointerup','pointercancel'].forEach(function(t){prev.addEventListener(t,function(){zDrag=null})});
+  prev.addEventListener('wheel',function(e){var h=zHit(e);if(!h)return;e.preventDefault();
+    var zs=_tcZoom[h.k];zs.z=Math.max(.5,Math.min(3,zs.z*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002))));zLabels();zDraw()},{passive:false});
   ['tcTitle','tcDD'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',function(){
     if(id==='tcTitle')card.tcTitle=el.value;else card.tcDD=el.value;
     if(typeof autoSave==='function')autoSave();recomposeSoon()})});
@@ -10038,7 +10089,8 @@ function openTeachingCard(){
     if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
     var btn=videoBtn;
     btn.disabled=true;btn.textContent='Recording…';
-    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},function(blob){
+    var mmss=function(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)};
+    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card),onProgress:function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')}},function(blob){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
