@@ -9648,9 +9648,19 @@ function tcShrinkLogo(file,cb){
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/png'))};im.onerror=function(){cb(null)};im.src=rd.result};
   rd.onerror=function(){cb(null)};rd.readAsDataURL(file);
 }
+// Diagram for the teaching card. When the title bar carries the play call, leave the card's own
+// header strip off so the name isn't shown twice.
+function tcDiagramSVG(card,noHeader){
+  var had=Object.prototype.hasOwnProperty.call(card,'showHeader'),k=card.showHeader;
+  if(noHeader)card.showHeader=false;
+  try{return buildFullSVG(card,appMode==='playdesign')}
+  finally{if(had)card.showHeader=k;else delete card.showHeader}
+}
+function tcTitleOf(card){return card.tcTitle!=null?card.tcTitle:(card.play||'')}
+function tcDDOf(card){return card.tcDD!=null?card.tcDD:(card.dd||'')}
 function tcCompose(card,opts,cb){
   var W=1440;
-  var svgStr=buildFullSVG(card,appMode==='playdesign');
+  var svgStr=tcDiagramSVG(card,!!opts.labels);
   Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
     var diag=res[0],brand=res[1];
     var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
@@ -9659,9 +9669,11 @@ function tcCompose(card,opts,cb){
     var hx=/^#?([0-9a-f]{6})$/i.exec(barCol),lum=0;if(hx){var nn=parseInt(hx[1],16);lum=(0.299*(nn>>16&255)+0.587*(nn>>8&255)+0.114*(nn&255))/255}
     var barTxt=lum>0.62?'#161614':'#ffffff',barSub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.78)';
     var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
-    var headerH=0,dd=card.dd||'',pn=card.play||'';
+    var headerH=0,dd=opts.labels?tcDDOf(card):'',pn=opts.labels?tcTitleOf(card):'';
     if((opts.labels&&(pn||dd))||logo||juice)headerH=120;
-    var diagH=diag?diag.height:Math.round(W*FH/FW);
+    // With the header strip hidden, skip that blank band at the top of the diagram.
+    var cut=opts.labels&&diag?Math.round(HDR_H*diag.height/FH):0;
+    var diagH=diag?diag.height-cut:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
     if(film&&film.width){filmH=Math.min(1100,Math.round(W*film.height/film.width));}
@@ -9692,7 +9704,7 @@ function tcCompose(card,opts,cb){
       }
       y=headerH;
     }
-    if(diag){x.drawImage(diag,0,y,W,diagH);}
+    if(diag){x.drawImage(diag,0,cut,diag.width,diagH,0,y,W,diagH);}
     y+=diagH;
     if(film&&filmH){
       x.fillStyle=accent;x.fillRect(0,y,W,barH);y+=barH;
@@ -9832,7 +9844,7 @@ function tcRecordVideo(card,opts,cb,onErr){
   var mime=tcPickVideoMime();
   if(!mime){onErr('Video recording is not supported in this browser');return;}
   if(!_tcVideoURL){onErr('Pick a film clip first');return;}
-  var svgStr=buildFullSVG(card,appMode==='playdesign');
+  var svgStr=tcDiagramSVG(card,true);
   Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
     var diag=tcTrimCanvas(res[0]);_tcVidBrand=res[1];
     var fmt=opts.fmt;
@@ -9899,6 +9911,9 @@ function openTeachingCard(){
   mh+='<button class="tc2-pill" data-tcfmt="v169">16:9</button>';
   mh+='<button class="tc2-pill" data-tcfmt="v11">1:1</button>';
   mh+='</div>';
+  mh+='<div class="tc2-sec">Title bar</div>';
+  mh+='<div class="tc2-title-row"><input type="text" id="tcTitle" maxlength="60" placeholder="Play call" aria-label="Title" value="'+esc(tcTitleOf(card))+'"/>';
+  mh+='<input type="text" id="tcDD" maxlength="20" placeholder="Down &amp; distance" aria-label="Down and distance" value="'+esc(tcDDOf(card))+'"/></div>';
   mh+='<div id="tcVidOpts" style="display:none">';
   mh+='<div class="tc2-sec">Layout Order</div>';
   mh+='<div class="tc2-pills">';
@@ -9911,8 +9926,8 @@ function openTeachingCard(){
   // Branding for this graphic: the team brand from Branding, the Juice Box mark, or a custom logo and
   // color picked right here (remembered on this device for next time).
   mh+='<div class="tc2-sec">Branding</div>'+jbBrandPickerHTML('tc');
-  mh+='<div class="tc2-sec">Labels</div>';
-  mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show play name &amp; down/distance</label>';
+  mh+='<div id="tcCardOpts" class="tc2-group"><div class="tc2-sec">Labels</div>';
+  mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show the title in the bar</label></div>';
   mh+='<div class="tc2-sec">Notes</div>';
   mh+='<textarea id="tcNotes" placeholder="Coaching notes for the graphic...">'+esc(card.notes||'')+'</textarea>';
   mh+='<button class="tc2-btn tc2-cta" id="tcVideoBtn" style="display:none">&#127909; Create Video</button>';
@@ -9940,11 +9955,11 @@ function openTeachingCard(){
     }
     // Video-format preview: the exact frame the recording will produce, film as still frame.
     var fmt=TC_FORMATS[tcFmt];
-    var svgStr=buildFullSVG(card,appMode==='playdesign');
+    var svgStr=tcDiagramSVG(card,true);
     Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(r){
       var diag=r[0];_tcVidBrand=r[1];
       var c=document.createElement('canvas');c.width=fmt.w;c.height=fmt.h;
-      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim(),title:card.play||'',dd:card.dd||''},tcTrimCanvas(diag),_tcFilm);
+      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},tcTrimCanvas(diag),_tcFilm);
       _tcCanvas=c; // Share / Save PNG then export this framed layout
       showPrev(c);
     });
@@ -9996,9 +10011,12 @@ function openTeachingCard(){
   labelsEl.addEventListener('change',recompose);
   notesEl.addEventListener('input',recomposeSoon);
   capEl.addEventListener('input',recomposeSoon);
+  ['tcTitle','tcDD'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',function(){
+    if(id==='tcTitle')card.tcTitle=el.value;else card.tcDD=el.value;
+    if(typeof autoSave==='function')autoSave();recomposeSoon()})});
 
   function syncVideoUI(){
-    vidOpts.style.display=tcFmt==='card'?'none':'flex';
+    vidOpts.style.display=tcFmt==='card'?'none':'flex';var co=document.getElementById('tcCardOpts');if(co)co.style.display=tcFmt==='card'?'flex':'none';
     videoBtn.style.display=tcFmt==='card'?'none':'block';
   }
   m.querySelectorAll('[data-tcfmt]').forEach(function(b){
@@ -10019,7 +10037,7 @@ function openTeachingCard(){
     if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
     var btn=videoBtn;
     btn.disabled=true;btn.textContent='Recording…';
-    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:card.play||'',dd:card.dd||''},function(blob){
+    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)},function(blob){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
