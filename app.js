@@ -918,6 +918,9 @@ var undoStack=[];
 var redoStack=[];
 var MAX_UNDO=50;
 function pushUndo(preserveRedo){
+  // Remember which view (offense or defense at the bottom) each card was last edited in, so sheets
+  // and prints of other cards draw them the way they were built.
+  try{if(cards[activeIdx])cards[activeIdx].lastView=viewPerspective}catch(e){}
   undoStack.push(JSON.stringify(cards));
   if(undoStack.length>MAX_UNDO)undoStack.shift();
   if(!preserveRedo)redoStack=[];
@@ -7897,7 +7900,27 @@ function upSB(){
 }
 
 // ===== EXPORT FUNCTIONS =====
+// Which view a card was built in: the side that has its drawings, text and moved players; if both or
+// neither do, the view it was last edited in; otherwise the current view.
+function jbCardView(card){
+  var pd=appMode==='playdesign',n=function(o){return o?(Array.isArray(o)?o.length:Object.keys(o).length):0};
+  var kA=pd?['linesPd','pdTextBoxes','pdOpos','pdDpos']:['lines','textBoxes','opos','dpos'];
+  var kB=pd?['linesOffPd','pdTextBoxesOff','pdOposOff','pdDposOff']:['linesOff','textBoxesOff','oposOff','dposOff'];
+  var a=0,b=0;kA.forEach(function(k){a+=n(card[k])});kB.forEach(function(k){b+=n(card[k])});
+  if(a>0&&b===0)return 'def';
+  if(b>0&&a===0)return 'off';
+  if(card.lastView)return card.lastView;
+  if(a!==b)return a>b?'def':'off';
+  return viewPerspective;
+}
 function buildFullSVG(card,forPlayDesign){
+  // The card on screen draws in the view you are looking at; every other card (print all, install
+  // sheets, grids, shares) draws in the view it was built in.
+  if(card===cards[activeIdx])return buildFullSVGInner(card,forPlayDesign);
+  var keep=viewPerspective;viewPerspective=jbCardView(card);
+  try{return buildFullSVGInner(card,forPlayDesign)}finally{viewPerspective=keep}
+}
+function buildFullSVGInner(card,forPlayDesign){
   var isPD=forPlayDesign||false;
   var prevMode=appMode;
   _bpCardOverride=card; // per-card styles must come from THIS card, not the on-screen one
@@ -7907,18 +7930,23 @@ function buildFullSVG(card,forPlayDesign){
   var totalH=FH;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
   svg += buildField(card);svg += buildZones(getCurLines(card));
-  svg += buildDrawnLines(getCurLines(card));
-  if(isPD){
-    var fOff=getPDOffPlayers(card);
-    var fDef=getPDDefPlayers(card);
-    svg += buildPlayers(fOff,{},null,'o_',false,card.cl,null,false);
-    svg += buildPlayers(fDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
+  // Same four layouts as the on-screen field (render()), so an export matches the card in the view it
+  // is drawn in: players, routes, drawings and text all come from that view.
+  var rOff=getCurOffPlayers(card),rDef=getCurDefPlayers(card);
+  if(isPD&&viewPerspective==='def'){
+    svg += buildPlayers(rOff,{},null,'o_',false,card.cl,null,false);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
+  } else if(isPD){
+    svg += buildPlayers(rDef,{},null,'d_',true,card.cl,null,false);
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts,true,false,card.pn);
+  } else if(viewPerspective==='off'){
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts,true,true);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true);
   } else {
-    var oPlayers = getOffPlayers(card);
-    var dPlayers = getDefPlayers(card);
-    svg += buildPlayers(dPlayers,{},null,'d_',true,card.cl);
-    svg += buildPlayers(oPlayers,card.asgn,null,'o_',false,card.cl,card.routePts);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true);
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts);
   }
+  svg += buildDrawnLines(getCurLines(card));
   svg += buildTextLabels(card);
   svg += buildTextBoxes(card);
   svg += '</svg>';
@@ -8200,6 +8228,74 @@ async function psBrandTeam(){
   if(!psBrandCache){var lg=await psLoadLogo();psBrandCache={img:lg.img,problem:lg.problem}}
   return {on:psBrandOn(),has:true,ink:psInk(teamBranding.primaryColor),name:teamBranding.teamName||'',img:psBrandCache.img,problem:psBrandCache.problem};
 }
+// ===== Brand picker shared by the Play sheet, Install sheet and Teaching card =====
+// Each tool remembers its own choice (Team brand / Juice Box / Custom). The custom logo, color and
+// name are shared, so a logo uploaded once shows up in every tool. Saved on this device.
+var _jbCustomImg=null,_jbCustomSrc='';
+function jbCustomBrand(){
+  var d={color:'#8b5cf6',logo:'',name:''};
+  try{var p=JSON.parse(localStorage.getItem('jbCustomBrand')||'null');
+    if(!p){var o=JSON.parse(localStorage.getItem('jbTcBrand')||'null');if(o)p={color:o.color,logo:o.logo}}
+    if(p){d.color=p.color||d.color;d.logo=p.logo||'';d.name=p.name||''}}catch(_){}
+  return d;
+}
+function jbSaveCustomBrand(p){try{localStorage.setItem('jbCustomBrand',JSON.stringify(p))}catch(_){/* too big for storage: kept for this session only */_jbCustomMem=p}}
+var _jbCustomMem=null;
+function jbBrandMode(tool){
+  var m=null;
+  try{m=localStorage.getItem('jbBrandMode_'+tool);
+    if(!m&&tool==='sheet'&&localStorage.getItem('jbSheetBrand')==='0')m='juice';
+    if(!m&&tool==='tc'){var o=JSON.parse(localStorage.getItem('jbTcBrand')||'null');if(o&&o.mode)m=o.mode}}catch(_){}
+  if(m!=='team'&&m!=='juice'&&m!=='custom')m=psHasBrand()?'team':'juice';
+  return m;
+}
+function jbSetBrandMode(tool,m){try{localStorage.setItem('jbBrandMode_'+tool,m)}catch(_){}}
+function jbLoadImg(src){return new Promise(function(ok){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=src})}
+// Resolved brand for a tool. Same shape as psBrand() plus color (raw hex), src (logo URL for HTML) and mode.
+async function jbBrandFor(tool){
+  var mode=jbBrandMode(tool),juice=await psJuiceLogo();
+  if(mode==='custom'){
+    var p=_jbCustomMem||jbCustomBrand();
+    if(p.logo&&_jbCustomSrc!==p.logo){_jbCustomSrc=p.logo;_jbCustomImg=await jbLoadImg(p.logo)}
+    return {mode:'custom',on:true,has:true,ink:psInk(p.color),color:p.color,img:p.logo?_jbCustomImg:null,src:p.logo||'',name:p.name||'',juice:juice,problem:''};
+  }
+  if(mode==='team'&&psHasBrand()){
+    var b=await psBrandTeam();b.on=true;b.mode='team';b.color=teamBranding.primaryColor||'#8b5cf6';b.src=teamBranding.logoData||teamBranding.logoUrl||'';b.juice=juice;return b;
+  }
+  return {mode:mode,on:false,has:false,juice:juice,color:'#8b5cf6',src:'juice-icon.png',name:'Juice Box Football',problem:''};
+}
+function jbBrandPickerHTML(tool){
+  var m=jbBrandMode(tool),p=_jbCustomMem||jbCustomBrand();
+  var h='<div class="jb-bp" data-bp="'+tool+'"><div class="jb-bp-seg" role="group" aria-label="Branding">';
+  [['team','Team brand'],['juice','Juice Box'],['custom','Custom']].forEach(function(o){
+    h+='<button type="button" data-bpm="'+o[0]+'" class="'+(m===o[0]?'on':'')+'" aria-pressed="'+(m===o[0]?'true':'false')+'">'+o[1]+'</button>'});
+  h+='</div><div class="jb-bp-custom"'+(m==='custom'?'':' hidden')+'>';
+  h+='<input type="file" class="jb-bp-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none"/>';
+  h+='<button type="button" class="jb-bp-pick">'+(p.logo?'Change logo':'Upload logo')+'</button>';
+  h+='<img class="jb-bp-prev" alt="Custom logo" '+(p.logo?'src="'+p.logo+'"':'hidden')+'/>';
+  h+='<label class="jb-bp-color">Color <input type="color" value="'+esc(p.color)+'"/></label>';
+  h+='<input type="text" class="jb-bp-name" maxlength="40" placeholder="Name (optional)" value="'+esc(p.name)+'"/>';
+  h+='</div><p class="jb-bp-note"'+(m==='team'&&!psHasBrand()?'':' hidden')+'>No team brand yet. Set one in Tools &rarr; Branding, or use Custom.</p></div>';
+  return h;
+}
+function jbBindBrandPicker(root,tool,onChange){
+  var el=root.querySelector('.jb-bp[data-bp="'+tool+'"]');if(!el)return;
+  var t=0,soon=function(){clearTimeout(t);t=setTimeout(onChange,120)};
+  var cur=function(){return _jbCustomMem||jbCustomBrand()};
+  var setMode=function(m){jbSetBrandMode(tool,m);
+    el.querySelectorAll('[data-bpm]').forEach(function(x){var on=x.getAttribute('data-bpm')===m;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
+    el.querySelector('.jb-bp-custom').hidden=m!=='custom';el.querySelector('.jb-bp-note').hidden=!(m==='team'&&!psHasBrand())};
+  el.querySelectorAll('[data-bpm]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();
+    var m=b.getAttribute('data-bpm');setMode(m);if(m==='custom'&&!cur().logo)el.querySelector('.jb-bp-file').click();onChange()})});
+  el.querySelector('.jb-bp-pick').addEventListener('click',function(e){e.stopPropagation();el.querySelector('.jb-bp-file').click()});
+  el.querySelector('.jb-bp-file').addEventListener('change',function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    tcShrinkLogo(f,function(url){if(!url)return;var p=cur();p.logo=url;jbSaveCustomBrand(p);setMode('custom');
+      var pv=el.querySelector('.jb-bp-prev');pv.src=url;pv.hidden=false;el.querySelector('.jb-bp-pick').textContent='Change logo';onChange()});
+  });
+  el.querySelector('.jb-bp-color input').addEventListener('input',function(e){e.stopPropagation();var p=cur();p.color=this.value;jbSaveCustomBrand(p);soon()});
+  el.querySelector('.jb-bp-name').addEventListener('input',function(e){e.stopPropagation();var p=cur();p.name=this.value;jbSaveCustomBrand(p);soon()});
+}
 function psDefaultTitles(){
   var d={front:'FRONTS: ADJUSTMENTS/STUNTS',cov:'COVERAGE DETAILS:'};
   try{var s=JSON.parse(localStorage.getItem('jbSheetTitles')||'null');if(s&&s.front)d.front=s.front;if(s&&s.cov)d.cov=s.cov}catch(_){}
@@ -8411,11 +8507,11 @@ async function psExport(kind,msgEl){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   try{
     if(kind==='png'){
-      var card=cards[activeIdx],c=await psRenderPage(card,await psBrand()),name=psFileName(psSheet(card).title||card.play)+'.png';
+      var card=cards[activeIdx],c=await psRenderPage(card,await jbBrandFor('sheet')),name=psFileName(psSheet(card).title||card.play)+'.png';
       if(await sharePngFileNative(c,name,card.play||'Play sheet')){say('');return}
       c.toBlob(function(b){psDownload(b,name)},'image/png');say('');return;
     }
-    var list=kind==='all'?cards.slice():[cards[activeIdx]],pages=[],brand=await psBrand();
+    var list=kind==='all'?cards.slice():[cards[activeIdx]],pages=[],brand=await jbBrandFor('sheet');
     for(var i=0;i<list.length;i++){say('Building page '+(i+1)+' of '+list.length+'…');pages.push(psJpeg(await psRenderPage(list[i],brand)))}
     var nm=kind==='all'?psFileName(gameTitle)+'_play_sheets.pdf':psFileName(psSheet(list[0]).title||list[0].play)+'.pdf';
     psDownload(psPDF(pages),nm);say('');
@@ -8429,7 +8525,7 @@ async function psToPlaybook(card,msgEl,closeEditor){
   try{
     say('Getting the sheet ready…');
     var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
-    var page=await psRenderPage(card,await psBrand());
+    var page=await psRenderPage(card,await jbBrandFor('sheet'));
     var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
     var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
     var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
@@ -8481,8 +8577,9 @@ async function openPlaySheet(){
   }
   function brandRow(){
     var r=ov.querySelector('#psBrandRow');
-    if(!brand.has){r.innerHTML='<span class="ps-hint">Add your logo, team name and color in <button class="ps-link" data-ps="branding">Tools &rarr; Branding</button> to put them on the sheet.</span>';return}
-    r.innerHTML='<div class="ps-f"><span>Team branding</span><div class="ps-seg" id="psBrandSeg"><button data-v="1" class="'+(brand.on?'on':'')+'">On</button><button data-v="0" class="'+(brand.on?'':'on')+'">Off</button></div></div>'+
+    if(!r.querySelector('.jb-bp')){r.innerHTML='<div class="ps-f"><span>Branding</span>'+jbBrandPickerHTML('sheet')+'</div><div id="psBrandWarn"></div>';
+      jbBindBrandPicker(r,'sheet',async function(){brand=await jbBrandFor('sheet');brandRow();paint()})}
+    r.querySelector('#psBrandWarn').innerHTML=brand.mode!=='team'?'':
       (brand.problem==='link'?'<span class="ps-warn">Your logo is a web link, which can\'t be put into downloads. Upload the logo file in <button class="ps-link" data-ps="branding">Tools &rarr; Branding</button>.</span>':
        brand.problem==='file'?'<span class="ps-warn">Your uploaded logo could not be read. Upload it again in Tools &rarr; Branding.</span>':'');
   }
@@ -8499,8 +8596,6 @@ async function openPlaySheet(){
     var tB=e.target.closest('#psTpl button');
     if(tB){var t=PS_TEMPLATES.filter(function(x){return x.k===tB.getAttribute('data-v')})[0];
       if(t){ov.querySelector('#psFT').value=t.front;ov.querySelector('#psCT').value=t.cov;store();tplSync();paint()}return}
-    var bB=e.target.closest('#psBrandSeg button');
-    if(bB){brand.on=bB.getAttribute('data-v')==='1';try{localStorage.setItem('jbSheetBrand',brand.on?'1':'0')}catch(_){}brandRow();paint();return}
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
@@ -8510,7 +8605,7 @@ async function openPlaySheet(){
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();close()}}
   document.addEventListener('keydown',onKey,true);
   tplSync();brandRow();paint();
-  brand=await psBrand();brandRow();paint();
+  brand=await jbBrandFor('sheet');brandRow();paint();
   field=await psFieldImage(card);paint();
 }
 
@@ -8675,8 +8770,6 @@ function jbOpenInstallSheet(){
 function jbRenderSheet(){
   var ov=document.getElementById('jbSheetOv');if(!ov)return;
   if(games[activeGameIdx])games[activeGameIdx].cards=cards;
-  var col=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
-  var logo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
   var h='<div class="jbs-box" role="dialog" aria-label="Install sheet">';
   h+='<div class="jbs-top"><div class="jbs-ttl">Install sheet</div>';
   h+='<div class="jbs-ctl"><span class="jbs-lbl">Boxes</span>';
@@ -8684,7 +8777,8 @@ function jbRenderSheet(){
   h+='<label class="jbs-lbl" for="jbsTitle">Title</label><input id="jbsTitle" class="jbs-in" maxlength="40" value="'+esc(jbSheet.title)+'"/>';
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
-  h+='<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div></div>';
+  h+='<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
+  h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install')+'</div></div>';
   h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
   for(var gi=0;gi<games.length;gi++){
     var gc=games[gi].cards||[];if(!gc.length)continue;
@@ -8700,7 +8794,7 @@ function jbRenderSheet(){
   for(var li=0;li<jbSheet.slots.length;li++)if(jbSheet.slots[li])lst=li;
   var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+2,jbSheet.sel+1))),pages=PB.length;
   for(var p=0;p<pages;p++){
-    h+='<div class="jbs-page" style="--tc:'+col+'"><div class="jbs-ph">'+(logo?'<img src="'+esc(logo)+'" alt="">':'<span></span>')+'<div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'" alt="">':'<span></span>')+'</div>';
+    h+='<div class="jbs-page"><div class="jbs-ph"><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
     h+='<div class="jbs-grid" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){h+='<div class="jbs-cell jbs-none" aria-hidden="true"></div>';continue}
@@ -8709,7 +8803,7 @@ function jbRenderSheet(){
       h+='<div class="jbs-ch">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(c?esc(jbCardName(c)):'&nbsp;')+'</span>'+(c?'<button class="jbs-rm" data-jbs-rm="'+idx+'" aria-label="Remove">&#x2715;</button>':'')+'</div>';
       h+='<div class="jbs-img">'+(c?'<img src="'+jbCardThumb(c)+'" alt="">':'<span>'+(jbSheet.sel===idx?'Pick a play':'Empty')+'</span>')+'</div></div>';
     }
-    h+='</div><div class="jbs-pf"><span>'+esc((teamBranding&&teamBranding.teamName)||'')+'</span><span>Page '+(p+1)+' of '+pages+'</span></div></div>';
+    h+='</div><div class="jbs-pf"><span class="jbs-tn"></span><span>Page '+(p+1)+' of '+pages+'</span></div></div>';
   }
   h+='</div></div></div>';
   ov.innerHTML=h;
@@ -8725,6 +8819,15 @@ function jbRenderSheet(){
   ov.querySelector('#jbsClose').onclick=function(){ov.style.display='none'};
   ov.querySelector('#jbsPrint').onclick=function(){jbPrintSheet()};
   ov.onclick=function(e){if(e.target===ov)ov.style.display='none'};
+  jbBindBrandPicker(ov,'install',function(){jbSheetApplyBrand(ov)});
+  jbSheetApplyBrand(ov);
+}
+// Paint the chosen brand onto the sheet preview without rebuilding it (so the color picker keeps working).
+async function jbSheetApplyBrand(ov){
+  var b=await jbBrandFor('install'),col=b.color||'#8b5cf6',logo=b.src||'';
+  ov.querySelectorAll('.jbs-page').forEach(function(pg){pg.style.setProperty('--tc',col)});
+  ov.querySelectorAll('.jbs-logo').forEach(function(im){if(logo){im.src=logo;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}});
+  ov.querySelectorAll('.jbs-tn').forEach(function(t){t.textContent=b.name||''});
 }
 async function jbPrintSheet(){
   var filled=jbSheet.slots.filter(Boolean);
@@ -8732,8 +8835,8 @@ async function jbPrintSheet(){
   var win=window.open('','_blank','width=900,height=1000');
   if(!win){alert('Please allow popups to print the sheet.');return}
   win.document.write('<p style="font-family:Arial;padding:20px">Building your sheet&hellip;</p>');
-  var col=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
-  var logo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
+  var br=await jbBrandFor('install'),col=br.color||'#8b5cf6',logo=br.src||'',tname=br.name||'';
+  if(logo&&!/^(data:|https?:)/.test(logo))logo=new URL(logo,location.href).href;
   var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],last=0;
   for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
   var PB=jbPageBoxes(jbTotalBoxes(last+1)),pages=PB.length,imgs={};
@@ -8757,7 +8860,7 @@ async function jbPrintSheet(){
       var idx=PB[p][k],cc=jbSheet.slots[idx];
       hh+='<div class="ce"><div class="chd">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(cc?esc(jbCardName(cc)):'&nbsp;')+'</span></div><div class="im">'+(cc&&imgs[idx]?'<img src="'+imgs[idx]+'">':'')+'</div></div>';
     }
-    hh+='</div><div class="pf"><span>'+esc((teamBranding&&teamBranding.teamName)||'')+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
+    hh+='</div><div class="pf"><span>'+esc(tname)+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
   }
   hh+='<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
   win.document.open();win.document.write(hh);win.document.close();
@@ -9539,13 +9642,25 @@ function tcWrapText(ctx,text,maxW){
   return out;
 }
 
+function tcShrinkLogo(file,cb){
+  var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+    var k=Math.min(1,512/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/png'))};im.onerror=function(){cb(null)};im.src=rd.result};
+  rd.onerror=function(){cb(null)};rd.readAsDataURL(file);
+}
 function tcCompose(card,opts,cb){
   var W=1440;
   var svgStr=buildFullSVG(card,appMode==='playdesign');
-  svgToCanvas(svgStr,W,Math.round(W*FH/FW)).then(function(diag){
+  Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
+    var diag=res[0],brand=res[1];
     var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
+    // Title bar like the play sheet: team color (or charcoal), play name on the left, logo on the right.
+    var B=brand&&brand.on?brand:null,barCol=B&&B.color?B.color:'#262626';
+    var hx=/^#?([0-9a-f]{6})$/i.exec(barCol),lum=0;if(hx){var nn=parseInt(hx[1],16);lum=(0.299*(nn>>16&255)+0.587*(nn>>8&255)+0.114*(nn&255))/255}
+    var barTxt=lum>0.62?'#161614':'#ffffff',barSub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.78)';
+    var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
     var headerH=0,dd=card.dd||'',pn=card.play||'';
-    if(opts.labels&&(pn||dd))headerH=120;
+    if((opts.labels&&(pn||dd))||logo||juice)headerH=120;
     var diagH=diag?diag.height:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
@@ -9565,11 +9680,16 @@ function tcCompose(card,opts,cb){
     x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
     var y=0;
     if(headerH){
-      x.fillStyle=accent;x.fillRect(0,0,W,headerH);
-      x.fillStyle='#F7F7F5';x.textBaseline='middle';
-      x.font='700 46px "Space Grotesk",Arial,sans-serif';x.textAlign='left';
-      x.fillText(pn||'',56,headerH/2+2);
-      if(dd){x.font='30px "JetBrains Mono",monospace';x.textAlign='right';x.fillText(dd,W-56,headerH/2+2);}
+      x.fillStyle=barCol;x.fillRect(0,0,W,headerH);
+      var lh=headerH-34,lw=0;
+      if(logo){lw=Math.min(300,logo.width*lh/Math.max(1,logo.height));x.drawImage(logo,W-44-lw,(headerH-lh)/2,lw,lh)}
+      else if(juice){var ih=headerH-28;lw=ih*.5/.84;x.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,W-44-lw,(headerH-ih)/2,lw,ih)}
+      if(opts.labels){
+        var room=W-56-(lw?lw+90:56),tsz=50;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif';
+        while(x.measureText(pn).width>room*(dd?0.7:1)&&tsz>26){tsz--;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif'}
+        x.fillStyle=barTxt;x.textBaseline='middle';x.textAlign='left';x.fillText(pn||'',56,headerH/2+2);
+        if(dd){var pw=x.measureText(pn||'').width;x.font='30px "JetBrains Mono",monospace';x.fillStyle=barSub;x.fillText(dd,56+pw+(pn?28:0),headerH/2+3)}
+      }
       y=headerH;
     }
     if(diag){x.drawImage(diag,0,y,W,diagH);}
@@ -9594,7 +9714,7 @@ function tcCompose(card,opts,cb){
     }
     x.fillStyle='#ffffff';x.fillRect(0,y,W,footH);
     x.fillStyle='rgba(58,58,56,.45)';x.font='22px "JetBrains Mono",monospace';x.textAlign='right';x.textBaseline='middle';
-    x.fillText(((teamBranding&&teamBranding.teamName)||'Juice Box Football'),W-32,y+footH/2);
+    x.fillText((brand&&brand.name)||'Juice Box Football',W-32,y+footH/2);
     _tcCanvas=c;
     cb(c);
   });
@@ -9644,9 +9764,10 @@ function tcDrawContain(x,src,slot){
 // One composed frame: diagram aspect-fit on white, film cover-cropped, caption + brand strip.
 // Used for BOTH the live preview (film = still frame canvas) and the recording loop (film =
 // playing <video>), so what you preview is exactly what records.
+var _tcVidBrand=null;
 function tcDrawVideoFrame(x,fmt,opts,diag,film){
   var lay=tcVideoLayout(fmt,!!opts.caption);
-  var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
+  var vb=_tcVidBrand,accent=(vb&&vb.on&&vb.color)||'#8b5cf6';
   x.fillStyle='#0f0f0e';x.fillRect(0,0,fmt.w,fmt.h);
   var dSlot=opts.order==='film'?lay.b:lay.a;
   var fSlot=opts.order==='film'?lay.a:lay.b;
@@ -9663,7 +9784,9 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   x.fillStyle='#0f0f0e';x.fillRect(0,fmt.h-lay.foot,fmt.w,lay.foot);
   x.fillStyle='rgba(242,241,237,.55)';x.font=Math.round(lay.foot*0.5)+'px "JetBrains Mono",monospace';
   x.textAlign='right';x.textBaseline='middle';
-  x.fillText(((teamBranding&&teamBranding.teamName)||'Juice Box Football'),fmt.w-16,fmt.h-lay.foot/2);
+  var vlogo=vb&&vb.on&&vb.img?vb.img:null,lx=fmt.w-16;
+  if(vlogo){var lh=lay.foot*0.7,lw=Math.min(lh*3,vlogo.width*lh/Math.max(1,vlogo.height));x.drawImage(vlogo,fmt.w-12-lw,fmt.h-lay.foot+(lay.foot-lh)/2,lw,lh);lx=fmt.w-20-lw}
+  x.fillText((vb&&vb.name)||'Juice Box Football',lx,fmt.h-lay.foot/2);
 }
 function tcPickVideoMime(){
   if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';
@@ -9752,6 +9875,9 @@ function openTeachingCard(){
   mh+='<div class="tc2-sec">Caption</div>';
   mh+='<input type="text" id="tcCaption" maxlength="80" placeholder="Optional caption (80 chars)..." style="width:100%;box-sizing:border-box;background:#262624;border:1px solid rgba(242,241,237,.18);border-radius:4px;color:#f2f1ed;font-family:\'Space Grotesk\',sans-serif;font-size:13px;padding:8px 10px"/>';
   mh+='</div>';
+  // Branding for this graphic: the team brand from Branding, the Juice Box mark, or a custom logo and
+  // color picked right here (remembered on this device for next time).
+  mh+='<div class="tc2-sec">Branding</div>'+jbBrandPickerHTML('tc');
   mh+='<div class="tc2-sec">Labels</div>';
   mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show play name &amp; down/distance</label>';
   mh+='<div class="tc2-sec">Notes</div>';
@@ -9776,13 +9902,14 @@ function openTeachingCard(){
   }
   function recompose(){
     if(tcFmt==='card'){
-      tcCompose(card,{labels:labelsEl.checked,notes:notesEl.value.trim()},showPrev);
+      tcCompose(card,{labels:labelsEl.checked,notes:notesEl.value.trim(),brand:'tc'},showPrev);
       return;
     }
     // Video-format preview: the exact frame the recording will produce, film as still frame.
     var fmt=TC_FORMATS[tcFmt];
     var svgStr=buildFullSVG(card,appMode==='playdesign');
-    svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)).then(function(diag){
+    Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(r){
+      var diag=r[0];_tcVidBrand=r[1];
       var c=document.createElement('canvas');c.width=fmt.w;c.height=fmt.h;
       tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim()},diag,_tcFilm);
       _tcCanvas=c; // Share / Save PNG then export this framed layout
@@ -9802,6 +9929,7 @@ function openTeachingCard(){
   }
 
   document.getElementById('tcClose').addEventListener('click',tcCleanup);
+  jbBindBrandPicker(m,'tc',function(){recomposeSoon()});
   document.getElementById('tcPick').addEventListener('click',function(){document.getElementById('tcFile').click();});
   document.getElementById('tcFile').addEventListener('change',function(){
     var f=this.files&&this.files[0];if(!f)return;
