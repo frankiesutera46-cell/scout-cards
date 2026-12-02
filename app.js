@@ -7930,18 +7930,23 @@ function buildFullSVGInner(card,forPlayDesign){
   var totalH=FH;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
   svg += buildField(card);svg += buildZones(getCurLines(card));
-  svg += buildDrawnLines(getCurLines(card));
-  if(isPD){
-    var fOff=getPDOffPlayers(card);
-    var fDef=getPDDefPlayers(card);
-    svg += buildPlayers(fOff,{},null,'o_',false,card.cl,null,false);
-    svg += buildPlayers(fDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
+  // Same four layouts as the on-screen field (render()), so an export matches the card in the view it
+  // is drawn in: players, routes, drawings and text all come from that view.
+  var rOff=getCurOffPlayers(card),rDef=getCurDefPlayers(card);
+  if(isPD&&viewPerspective==='def'){
+    svg += buildPlayers(rOff,{},null,'o_',false,card.cl,null,false);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
+  } else if(isPD){
+    svg += buildPlayers(rDef,{},null,'d_',true,card.cl,null,false);
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts,true,false,card.pn);
+  } else if(viewPerspective==='off'){
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts,true,true);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true);
   } else {
-    var oPlayers = getOffPlayers(card);
-    var dPlayers = getDefPlayers(card);
-    svg += buildPlayers(dPlayers,{},null,'d_',true,card.cl);
-    svg += buildPlayers(oPlayers,card.asgn,null,'o_',false,card.cl,card.routePts);
+    svg += buildPlayers(rDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true);
+    svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts);
   }
+  svg += buildDrawnLines(getCurLines(card));
   svg += buildTextLabels(card);
   svg += buildTextBoxes(card);
   svg += '</svg>';
@@ -9565,10 +9570,14 @@ function tcWrapText(ctx,text,maxW){
 function tcCompose(card,opts,cb){
   var W=1440;
   var svgStr=buildFullSVG(card,appMode==='playdesign');
-  svgToCanvas(svgStr,W,Math.round(W*FH/FW)).then(function(diag){
+  Promise.all([svgToCanvas(svgStr,W,Math.round(W*FH/FW)),psBrand().catch(function(){return null})]).then(function(res){
+    var diag=res[0],brand=res[1];
     var accent=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
+    // Title bar like the play sheet: team color (or charcoal), play name on the left, logo on the right.
+    var B=brand&&brand.on?brand:null,barCol=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626';
+    var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
     var headerH=0,dd=card.dd||'',pn=card.play||'';
-    if(opts.labels&&(pn||dd))headerH=120;
+    if((opts.labels&&(pn||dd))||logo||juice)headerH=120;
     var diagH=diag?diag.height:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
@@ -9588,11 +9597,16 @@ function tcCompose(card,opts,cb){
     x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
     var y=0;
     if(headerH){
-      x.fillStyle=accent;x.fillRect(0,0,W,headerH);
-      x.fillStyle='#F7F7F5';x.textBaseline='middle';
-      x.font='700 46px "Space Grotesk",Arial,sans-serif';x.textAlign='left';
-      x.fillText(pn||'',56,headerH/2+2);
-      if(dd){x.font='30px "JetBrains Mono",monospace';x.textAlign='right';x.fillText(dd,W-56,headerH/2+2);}
+      x.fillStyle=barCol;x.fillRect(0,0,W,headerH);
+      var lh=headerH-34,lw=0;
+      if(logo){lw=Math.min(300,logo.width*lh/Math.max(1,logo.height));x.drawImage(logo,W-44-lw,(headerH-lh)/2,lw,lh)}
+      else if(juice){var ih=headerH-28;lw=ih*.5/.84;x.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,W-44-lw,(headerH-ih)/2,lw,ih)}
+      if(opts.labels){
+        var room=W-56-(lw?lw+90:56),tsz=50;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif';
+        while(x.measureText(pn).width>room*(dd?0.7:1)&&tsz>26){tsz--;x.font='700 '+tsz+'px "Inter Tight","Space Grotesk",Arial,sans-serif'}
+        x.fillStyle='#ffffff';x.textBaseline='middle';x.textAlign='left';x.fillText(pn||'',56,headerH/2+2);
+        if(dd){var pw=x.measureText(pn||'').width;x.font='30px "JetBrains Mono",monospace';x.fillStyle='rgba(255,255,255,.78)';x.fillText(dd,56+pw+(pn?28:0),headerH/2+3)}
+      }
       y=headerH;
     }
     if(diag){x.drawImage(diag,0,y,W,diagH);}
