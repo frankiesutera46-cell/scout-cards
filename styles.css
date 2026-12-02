@@ -2024,13 +2024,21 @@ body:not(.jb-dark-field) .re-pt{stroke:#161614}
 .wn-foot a{color:#7c3aed}
 @media (max-width:640px){.wn-item{grid-template-columns:1fr;gap:2px}}
 
-/* Teaching card: branding picker */
-.tc2-custom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
-.tc2-custom[hidden]{display:none}
-.tc2-custom img{height:36px;max-width:120px;object-fit:contain;background:#262624;border-radius:4px;padding:2px}
-.tc2-custom img[hidden]{display:none}
-.tc2-small{padding:8px 12px !important;min-height:40px;width:auto !important}
-.tc2-color{display:flex;align-items:center;gap:6px;font-size:13px;color:#d6d4cd}
-.tc2-color input{width:44px;height:36px;border:none;background:none;padding:0;cursor:pointer}
-.tc2-note{font-size:12px;color:#a9a8a2;margin:6px 0 0;line-height:1.4}
-.tc2-note[hidden]{display:none}
+/* Brand picker (Play sheet, Install sheet, Teaching card) */
+.jb-bp{display:flex;flex-direction:column;gap:8px}
+.jb-bp-seg{display:inline-flex;align-self:flex-start;border:1px solid var(--c-line-strong,#555);border-radius:8px;overflow:hidden}
+.jb-bp-seg button{background:transparent;border:0;color:inherit;opacity:.75;padding:9px 12px;min-height:38px;font:700 11px 'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap}
+.jb-bp-seg button+button{border-left:1px solid var(--c-line-strong,#555)}
+.jb-bp-seg button.on{background:var(--c-accent-soft,rgba(139,92,246,.22));color:var(--c-accent-ink,#c4b5fd);opacity:1}
+.jb-bp-custom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jb-bp-custom[hidden],.jb-bp-note[hidden],.jb-bp-prev[hidden]{display:none}
+.jb-bp-pick{background:transparent;color:inherit;border:1px solid var(--c-line-strong,#555);border-radius:8px;padding:8px 12px;min-height:38px;font:600 12px 'Space Grotesk',sans-serif;cursor:pointer}
+.jb-bp-prev{height:36px;max-width:120px;object-fit:contain;background:#262624;border-radius:4px;padding:2px}
+.jb-bp-color{display:flex;align-items:center;gap:6px;font-size:13px}
+.jb-bp-color input{width:44px;height:36px;border:none;background:none;padding:0;cursor:pointer}
+.jb-bp-name{background:transparent;color:inherit;border:1px solid var(--c-line-strong,#555);border-radius:8px;padding:8px 10px;min-height:38px;font:13px 'Space Grotesk',sans-serif;width:170px}
+.jb-bp-note{font-size:12px;opacity:.75;margin:0;line-height:1.4}
+.jbs-brand{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;width:100%;padding-top:8px}
+.jbs-brand>.jbs-lbl{padding-top:11px}
+.jbs-logo[hidden]{display:none !important}
+.jbs-ph .jbs-logo[hidden]+.jbs-pt{margin-left:0}
