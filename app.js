@@ -918,6 +918,9 @@ var undoStack=[];
 var redoStack=[];
 var MAX_UNDO=50;
 function pushUndo(preserveRedo){
+  // Remember which view (offense or defense at the bottom) each card was last edited in, so sheets
+  // and prints of other cards draw them the way they were built.
+  try{if(cards[activeIdx])cards[activeIdx].lastView=viewPerspective}catch(e){}
   undoStack.push(JSON.stringify(cards));
   if(undoStack.length>MAX_UNDO)undoStack.shift();
   if(!preserveRedo)redoStack=[];
@@ -7897,7 +7900,27 @@ function upSB(){
 }
 
 // ===== EXPORT FUNCTIONS =====
+// Which view a card was built in: the side that has its drawings, text and moved players; if both or
+// neither do, the view it was last edited in; otherwise the current view.
+function jbCardView(card){
+  var pd=appMode==='playdesign',n=function(o){return o?(Array.isArray(o)?o.length:Object.keys(o).length):0};
+  var kA=pd?['linesPd','pdTextBoxes','pdOpos','pdDpos']:['lines','textBoxes','opos','dpos'];
+  var kB=pd?['linesOffPd','pdTextBoxesOff','pdOposOff','pdDposOff']:['linesOff','textBoxesOff','oposOff','dposOff'];
+  var a=0,b=0;kA.forEach(function(k){a+=n(card[k])});kB.forEach(function(k){b+=n(card[k])});
+  if(a>0&&b===0)return 'def';
+  if(b>0&&a===0)return 'off';
+  if(card.lastView)return card.lastView;
+  if(a!==b)return a>b?'def':'off';
+  return viewPerspective;
+}
 function buildFullSVG(card,forPlayDesign){
+  // The card on screen draws in the view you are looking at; every other card (print all, install
+  // sheets, grids, shares) draws in the view it was built in.
+  if(card===cards[activeIdx])return buildFullSVGInner(card,forPlayDesign);
+  var keep=viewPerspective;viewPerspective=jbCardView(card);
+  try{return buildFullSVGInner(card,forPlayDesign)}finally{viewPerspective=keep}
+}
+function buildFullSVGInner(card,forPlayDesign){
   var isPD=forPlayDesign||false;
   var prevMode=appMode;
   _bpCardOverride=card; // per-card styles must come from THIS card, not the on-screen one
