@@ -4226,14 +4226,6 @@ function render(){
           h+='<button class="pp-btn act" data-pp-reditor="new">+ New route</button>';
           var ppRp=card.routePts&&card.routePts[selPlayer];
           if(ppRp&&ppRp.length>=2)h+='<button class="pp-btn" data-pp-reditor="cur">Edit this route in the editor</button>';
-          h+='<div style="flex-basis:100%;height:0"></div><div class="pp-sub">Presets</div>';
-          var quickRoutes=[['go','Go'],['post','Post'],['corner','Corner'],['seam','Seam'],['dig','Dig'],['out','Out'],['slant','Slant'],['hitch','Hitch'],['flat','Flat'],['drag','Drag']];
-          var curR=card.asgn[selPlayer];
-          for(var qri=0;qri<quickRoutes.length;qri++){
-            var rk=quickRoutes[qri][0],rn=quickRoutes[qri][1];
-            h+='<button class="pp-btn'+(curR===rk?' act':'')+'" data-pp-route="'+rk+'">'+rn+'</button>';
-          }
-          if(curR){h+='<button class="pp-btn" data-pp-route="">&#x2715;</button>';}
         } else if(popupCat==='block'){
           // Picker intentionally trimmed to Drive only — more will be re-added later.
           // The other block ROUTES/renderers stay defined so existing cards still display them.
