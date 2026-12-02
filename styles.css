@@ -1989,3 +1989,4 @@ body.jb-dark-field #fSvg .jb-grid{stroke:#2e2e2b}
 .re-item .re-chk+.re-load{border-radius:0}
 .re-mv{background:#242421;border:none;border-left:1px solid #1b1b19;color:#d6d4cd;width:36px;cursor:pointer;font-size:14px}
 .re-mv:last-child{border-radius:0 8px 8px 0}.re-mv:disabled{opacity:.3;cursor:default}
+.re-bend{fill:#8b5cf6;stroke:#fff;stroke-width:2;cursor:grab}
