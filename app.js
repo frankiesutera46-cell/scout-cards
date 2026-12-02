@@ -9732,22 +9732,36 @@ var TC_FORMATS={v916:{w:1080,h:1920},v169:{w:1920,h:1080},v11:{w:1080,h:1080}};
 
 // Slot geometry: optional caption bar on top, footer brand strip, and two content slots —
 // stacked for vertical/square formats, side-by-side for 16:9.
+// Video frame layout: brand header on top, then the diagram and film side by side (16:9) or
+// stacked (9:16, 1:1) with even padding, then a thin footer.
 function tcVideoLayout(fmt,hasCap){
-  var capH=hasCap?Math.round(fmt.h*0.055):0;
-  var footH=Math.round(fmt.h*0.03);
-  var body={y:capH,h:fmt.h-capH-footH};
+  var u=Math.min(fmt.w,fmt.h),pad=Math.round(u*0.028);
+  var head=Math.round(u*(hasCap?0.15:0.105)),foot=Math.round(u*0.045);
+  var body={x:pad,y:head+pad,w:fmt.w-pad*2,h:fmt.h-head-foot-pad*2};
   var a,b;
   if(fmt.w>fmt.h){
-    var half=Math.round(fmt.w/2);
-    a={x:0,y:body.y,w:half,h:body.h};
-    b={x:half,y:body.y,w:fmt.w-half,h:body.h};
+    var hw=Math.round((body.w-pad)/2);
+    a={x:body.x,y:body.y,w:hw,h:body.h};
+    b={x:body.x+hw+pad,y:body.y,w:body.w-hw-pad,h:body.h};
   } else {
-    var split=Math.round(body.h*0.46); // diagram slot a touch smaller than the film slot
-    a={x:0,y:body.y,w:fmt.w,h:split};
-    b={x:0,y:body.y+split,w:fmt.w,h:body.h-split};
+    var split=Math.round((body.h-pad)*(fmt.w===fmt.h?0.5:0.44));
+    a={x:body.x,y:body.y,w:body.w,h:split};
+    b={x:body.x,y:body.y+split+pad,w:body.w,h:body.h-split-pad};
   }
-  return {cap:capH,foot:footH,a:a,b:b};
+  return {head:head,foot:foot,pad:pad,a:a,b:b};
 }
+// Crop the white margin off a rendered diagram so it fills its slot instead of floating in white.
+function tcTrimCanvas(cv){
+  if(!cv||!cv.width)return cv;
+  try{
+    var w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,t=h,bt=-1,l=w,r=-1;
+    for(var y=0;y<h;y+=2)for(var x=0;x<w;x+=2){var k=(y*w+x)*4;if(d[k+3]>10&&(d[k]<235||d[k+1]<235||d[k+2]<235)){if(y<t)t=y;if(y>bt)bt=y;if(x<l)l=x;if(x>r)r=x}}
+    if(bt<0)return cv;
+    var m=Math.round(Math.min(w,h)*0.025);t=Math.max(0,t-m);l=Math.max(0,l-m);bt=Math.min(h,bt+m);r=Math.min(w,r+m);
+    var o=document.createElement('canvas');o.width=r-l;o.height=bt-t;o.getContext('2d').drawImage(cv,l,t,r-l,bt-t,0,0,r-l,bt-t);return o;
+  }catch(_){return cv}
+}
+function tcRound(x,X,Y,W,H,R){x.beginPath();if(x.roundRect)x.roundRect(X,Y,W,H,R);else x.rect(X,Y,W,H)}
 function tcDrawCover(x,src,slot){
   var sw=src.videoWidth||src.width, sh=src.videoHeight||src.height;
   if(!sw||!sh)return;
@@ -9766,27 +9780,45 @@ function tcDrawContain(x,src,slot){
 // playing <video>), so what you preview is exactly what records.
 var _tcVidBrand=null;
 function tcDrawVideoFrame(x,fmt,opts,diag,film){
-  var lay=tcVideoLayout(fmt,!!opts.caption);
-  var vb=_tcVidBrand,accent=(vb&&vb.on&&vb.color)||'#8b5cf6';
+  var lay=tcVideoLayout(fmt,!!opts.caption),vb=_tcVidBrand;
+  var B=vb&&vb.on?vb:null,bar=B&&B.color?B.color:'#1d1d1b';
+  var hx=/^#?([0-9a-f]{6})$/i.exec(bar),lum=0;if(hx){var n=parseInt(hx[1],16);lum=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255}
+  var ink=lum>0.62?'#161614':'#ffffff',sub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.75)';
+  var u=Math.min(fmt.w,fmt.h),R=Math.round(u*0.014);
   x.fillStyle='#0f0f0e';x.fillRect(0,0,fmt.w,fmt.h);
-  var dSlot=opts.order==='film'?lay.b:lay.a;
-  var fSlot=opts.order==='film'?lay.a:lay.b;
-  x.fillStyle='#ffffff';x.fillRect(dSlot.x,dSlot.y,dSlot.w,dSlot.h);
-  if(diag)tcDrawContain(x,diag,dSlot);
-  x.fillStyle='#1a1a19';x.fillRect(fSlot.x,fSlot.y,fSlot.w,fSlot.h);
-  if(film)tcDrawCover(x,film,fSlot);
-  if(opts.caption){
-    x.fillStyle=accent;x.fillRect(0,0,fmt.w,lay.cap);
-    x.fillStyle='#F7F7F5';x.font='600 '+Math.round(lay.cap*0.4)+'px "Space Grotesk",Arial,sans-serif';
-    x.textAlign='center';x.textBaseline='middle';
-    x.fillText(opts.caption,fmt.w/2,lay.cap/2+1,fmt.w-40);
+  // Header: play name (+ down & distance), caption underneath, logo on the right.
+  x.fillStyle=bar;x.fillRect(0,0,fmt.w,lay.head);
+  var logo=B&&B.img?B.img:null,juice=vb&&vb.juice?vb.juice:null,lw=0,lh=Math.round(lay.head*(opts.caption?0.5:0.62));
+  if(logo){lw=Math.min(u*0.3,logo.width*lh/Math.max(1,logo.height));x.drawImage(logo,fmt.w-lay.pad-lw,(lay.head-lh)/2,lw,lh)}
+  else if(juice){lw=lh*.5/.84;x.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,fmt.w-lay.pad-lw,(lay.head-lh)/2,lw,lh)}
+  var maxW=fmt.w-lay.pad*3-lw,ty=opts.caption?lay.head*0.36:lay.head/2;
+  var tf=Math.round(u*0.042);
+  x.textAlign='left';x.textBaseline='middle';
+  x.font='700 '+tf+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=ink;
+  var title=opts.title||'Teaching card';x.fillText(title,lay.pad,ty,maxW);
+  if(opts.dd){var tw=Math.min(maxW,x.measureText(title).width);if(tw+tf*6<maxW){x.font=Math.round(tf*0.62)+'px "JetBrains Mono",monospace';x.fillStyle=sub;x.fillText(opts.dd,lay.pad+tw+tf*0.6,ty+1)}}
+  if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,lay.pad,lay.head*0.72,maxW)}
+  // Size both panels to the diagram's shape so the diagram and film line up edge to edge.
+  var ar=diag&&diag.width?diag.height/diag.width:0.66,A=lay.a,Bs=lay.b;
+  if(fmt.w>fmt.h){var H=Math.min(A.h,A.w*ar),oy=A.y+(A.h-H)/2;A={x:A.x,y:oy,w:A.w,h:H};Bs={x:Bs.x,y:oy,w:Bs.w,h:H}}
+  else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.min(A.w*ar,(tot-lay.pad)*0.55);
+    if(opts.order==='film'){Bs={x:A.x,y:top,w:A.w,h:tot-lay.pad-dh};A={x:A.x,y:top+Bs.h+lay.pad,w:A.w,h:dh}}
+    else{A={x:A.x,y:top,w:A.w,h:dh};Bs={x:A.x,y:top+dh+lay.pad,w:A.w,h:tot-lay.pad-dh}}}
+  var dSlot=fmt.w>fmt.h&&opts.order==='film'?Bs:A,fSlot=fmt.w>fmt.h&&opts.order==='film'?A:Bs;
+  // Diagram: a white card sized to the diagram itself, centered in its slot.
+  if(diag){
+    var sc=Math.min(dSlot.w/diag.width,dSlot.h/diag.height),dw=diag.width*sc,dh=diag.height*sc,dx=dSlot.x+(dSlot.w-dw)/2,dy=dSlot.y+(dSlot.h-dh)/2;
+    x.save();tcRound(x,dx,dy,dw,dh,R);x.fillStyle='#ffffff';x.fill();x.clip();x.drawImage(diag,dx,dy,dw,dh);x.restore();
   }
-  x.fillStyle='#0f0f0e';x.fillRect(0,fmt.h-lay.foot,fmt.w,lay.foot);
-  x.fillStyle='rgba(242,241,237,.55)';x.font=Math.round(lay.foot*0.5)+'px "JetBrains Mono",monospace';
+  // Film fills its slot; without one the preview shows where it will go.
+  x.save();tcRound(x,fSlot.x,fSlot.y,fSlot.w,fSlot.h,R);x.fillStyle='#1d1d1b';x.fill();x.clip();
+  if(film)tcDrawCover(x,film,fSlot);
+  else{x.fillStyle='rgba(242,241,237,.4)';x.font=Math.round(u*0.026)+'px "JetBrains Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('Film clip goes here',fSlot.x+fSlot.w/2,fSlot.y+fSlot.h/2)}
+  x.restore();
+  // Footer: who it's from.
+  x.fillStyle='rgba(242,241,237,.5)';x.font=Math.round(lay.foot*0.42)+'px "JetBrains Mono",monospace';
   x.textAlign='right';x.textBaseline='middle';
-  var vlogo=vb&&vb.on&&vb.img?vb.img:null,lx=fmt.w-16;
-  if(vlogo){var lh=lay.foot*0.7,lw=Math.min(lh*3,vlogo.width*lh/Math.max(1,vlogo.height));x.drawImage(vlogo,fmt.w-12-lw,fmt.h-lay.foot+(lay.foot-lh)/2,lw,lh);lx=fmt.w-20-lw}
-  x.fillText((vb&&vb.name)||'Juice Box Football',lx,fmt.h-lay.foot/2);
+  x.fillText((vb&&vb.name)||'Juice Box Football',fmt.w-lay.pad,fmt.h-lay.foot/2-lay.pad*0.2);
 }
 function tcPickVideoMime(){
   if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';
@@ -9801,7 +9833,8 @@ function tcRecordVideo(card,opts,cb,onErr){
   if(!mime){onErr('Video recording is not supported in this browser');return;}
   if(!_tcVideoURL){onErr('Pick a film clip first');return;}
   var svgStr=buildFullSVG(card,appMode==='playdesign');
-  svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)).then(function(diag){
+  Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
+    var diag=tcTrimCanvas(res[0]);_tcVidBrand=res[1];
     var fmt=opts.fmt;
     var rv=document.createElement('video');
     rv.muted=true;rv.playsInline=true;rv.setAttribute('playsinline','');
@@ -9911,7 +9944,7 @@ function openTeachingCard(){
     Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(r){
       var diag=r[0];_tcVidBrand=r[1];
       var c=document.createElement('canvas');c.width=fmt.w;c.height=fmt.h;
-      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim()},diag,_tcFilm);
+      tcDrawVideoFrame(c.getContext('2d'),fmt,{order:tcOrder,caption:capEl.value.trim(),title:card.play||'',dd:card.dd||''},tcTrimCanvas(diag),_tcFilm);
       _tcCanvas=c; // Share / Save PNG then export this framed layout
       showPrev(c);
     });
@@ -9965,7 +9998,7 @@ function openTeachingCard(){
   capEl.addEventListener('input',recomposeSoon);
 
   function syncVideoUI(){
-    vidOpts.style.display=tcFmt==='card'?'none':'block';
+    vidOpts.style.display=tcFmt==='card'?'none':'flex';
     videoBtn.style.display=tcFmt==='card'?'none':'block';
   }
   m.querySelectorAll('[data-tcfmt]').forEach(function(b){
@@ -9986,7 +10019,7 @@ function openTeachingCard(){
     if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
     var btn=videoBtn;
     btn.disabled=true;btn.textContent='Recording…';
-    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim()},function(blob){
+    tcRecordVideo(card,{fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:card.play||'',dd:card.dd||''},function(blob){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
