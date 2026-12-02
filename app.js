@@ -6976,7 +6976,8 @@ function bindDrag(){
       dragInfo.moved=true;
       if(jbSnapOn()&&!e.altKey){var rsn=jbSnapPt({x:dragInfo.startX,y:dragInfo.startY},nx,ny);nx=rsn.x;ny=rsn.y}
       var rbBase=(card.routePts&&card.routePts[dragInfo.player])||[{x:dragInfo.startX,y:dragInfo.startY}];
-      jbShowMeasure(svg,rbBase.concat([{x:nx,y:ny}]),rbBase.length);
+      // Yard tags only show while Snap to yards is on.
+      jbSnapOn()&&jbShowMeasure(svg,rbBase.concat([{x:nx,y:ny}]),rbBase.length);
       // Stash the latest position so pointerup can commit it (the preview element is torn down on release).
       dragInfo.lastX=nx;
       dragInfo.lastY=ny;
@@ -7023,7 +7024,7 @@ function bindDrag(){
           var hitEl=svg.querySelector('[data-routehit="'+(selSide==='def'?'d_':'o_')+dragInfo.player+'"]');
           if(hitEl)hitEl.setAttribute('d',d);
         }
-        jbShowMeasure(svg,wpPts,dragInfo.wpIdx);
+        jbSnapOn()&&jbShowMeasure(svg,wpPts,dragInfo.wpIdx);
       }
       return;
     }
@@ -7085,7 +7086,7 @@ function bindDrag(){
           for(var li3=1;li3<ln.pts.length;li3++){d2+=' L '+ln.pts[li3].x.toFixed(1)+' '+ln.pts[li3].y.toFixed(1)}
           hitEl.setAttribute('d',d2);
         }
-        if(ln.pts.length<=12)jbShowMeasure(svg,ln.pts,dragInfo.ptIdx);
+        if(jbSnapOn()&&ln.pts.length<=12)jbShowMeasure(svg,ln.pts,dragInfo.ptIdx);
       }
       return;
     }
