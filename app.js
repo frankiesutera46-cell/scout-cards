@@ -1499,6 +1499,36 @@ function showRadialTools(anchor,mode){
   menu.style.left=center+'px';
   radialToolState.menu=menu;
 }
+// Save the selected player's drawn route (shape, leg styles, curves and line style) under a name.
+// Saving with an existing name replaces it. Offsets are relative, so the route fits any player.
+function jbSaveRoute(card,key,name){
+  var pts=card.routePts&&card.routePts[key];if(!pts||pts.length<2)return false;
+  var offsets=[];for(var i=1;i<pts.length;i++)offsets.push([pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y]);
+  var cp=function(o){return o?JSON.parse(JSON.stringify(o)):undefined};
+  var ra=card.asgn[key];
+  var entry={name:name,offsets:offsets,wasRight:pts[0].x>CX,type:(ra&&ROUTES[ra]&&ra.indexOf('cr_')!==0)?ROUTES[ra].t:'pass',
+    style:cp(card.routeStyle&&card.routeStyle[key]),seg:cp(card.routeSegStyle&&card.routeSegStyle[key]),curves:cp(card.routeCurves&&card.routeCurves[key])};
+  var at=-1;for(var j=0;j<customRoutes.length;j++){if(customRoutes[j].name.toLowerCase()===name.toLowerCase()){at=j;break}}
+  if(at>=0)customRoutes[at]=entry;else customRoutes.push(entry);
+  rebuildCustomRoutes();savePresets();
+  if(typeof jbTrack==='function')jbTrack('route_saved',{replaced:at>=0});
+  return true;
+}
+// Put a saved route on a player as an editable hand-drawn route (mirrored to the player's side).
+function jbApplySavedRoute(card,key,pp,cr,dirDown){
+  var mir=(pp.x>CX)!==cr.wasRight?-1:1,yd=dirDown?-1:1;
+  var pts=[{x:pp.x,y:pp.y}],cx=pp.x,cy=pp.y;
+  for(var i=0;i<cr.offsets.length;i++){cx+=cr.offsets[i][0]*mir;cy+=cr.offsets[i][1]*yd;pts.push({x:cx,y:cy})}
+  if(!card.routePts)card.routePts={};card.routePts[key]=pts;
+  card.asgn[key]='custom';
+  var cp=function(o){return JSON.parse(JSON.stringify(o))};
+  if(!card.routeStyle)card.routeStyle={};if(cr.style)card.routeStyle[key]=cp(cr.style);else delete card.routeStyle[key];
+  if(!card.routeSegStyle)card.routeSegStyle={};if(cr.seg)card.routeSegStyle[key]=cp(cr.seg);else delete card.routeSegStyle[key];
+  if(!card.routeCurves)card.routeCurves={};
+  if(cr.curves){var cv=cp(cr.curves),flip=mir*yd;Object.keys(cv).forEach(function(k){if(cv[k])cv[k].b*=flip});card.routeCurves[key]=cv}else delete card.routeCurves[key];
+  if(!card.crSrc)card.crSrc={};card.crSrc[key]=cr.name;
+  if(typeof jbTrack==='function')jbTrack('route_applied',{});
+}
 function rebuildCustomRoutes(){
   // Remove old custom entries
   var crKeys=Object.keys(ROUTES).filter(function(k){return k.indexOf('cr_')===0});
@@ -3837,6 +3867,8 @@ function render(){
       // style/width/end the same way the freehand draw tool does.
       var ppHasCustom=card.asgn[selPlayer]==='custom';
       if(ppHasCustom)cats.push(['line','Line']);
+      // 'Routes' tab: save the drawn route once, then put it on any skill player with one tap.
+      if(ppIsSkill&&!ppIsDef)cats.push(['route','Routes']);
       // Player context popup — one floating context card at the object (tabs + option rows,
       // all driven by the shared data-pp-* button handlers below).
       // Capture the active category's option buttons into a string for the card shell.
@@ -3869,7 +3901,25 @@ function render(){
             h+='<button class="pp-btn'+(curShade===sv?' act':'')+'" data-pp-shade="'+sv+'">'+sn+'</button>';
           }
         } else if(popupCat==='route'){
-          // Quick route picker — most common routes from passing groups
+          // My routes: routes the coach drew once and saved. Tap to put one on this player
+          // (mirrored automatically when the player is on the other side).
+          var curSrc=(card.crSrc&&card.crSrc[selPlayer])||'';
+          h+='<div class="pp-sub">My routes</div>';
+          if(customRoutes.length){
+            for(var cri=0;cri<customRoutes.length;cri++){
+              var crn=customRoutes[cri].name;
+              h+='<span class="pp-saved"><button class="pp-btn'+(curSrc===crn?' act':'')+'" data-pp-saved="'+cri+'">'+esc(crn)+'</button><button class="pp-x" data-pp-delsaved="'+cri+'" title="Delete '+esc(crn)+'" aria-label="Delete '+esc(crn)+'">&#x2715;</button></span>';
+            }
+          } else {
+            h+='<span class="pp-hint">Draw a route on this player, then name and save it here.</span>';
+          }
+          var ppRp=card.routePts&&card.routePts[selPlayer];
+          if(ppRp&&ppRp.length>=2){
+            h+='<div style="flex-basis:100%;height:0"></div>';
+            h+='<input class="pp-input" id="ppRouteName" type="text" placeholder="Name this route" maxlength="24" style="width:150px"/>';
+            h+='<button class="pp-btn act" id="ppSaveRoute">Save</button>';
+          }
+          h+='<div style="flex-basis:100%;height:0"></div><div class="pp-sub">Presets</div>';
           var quickRoutes=[['go','Go'],['post','Post'],['corner','Corner'],['seam','Seam'],['dig','Dig'],['out','Out'],['slant','Slant'],['hitch','Hitch'],['flat','Flat'],['drag','Drag']];
           var curR=card.asgn[selPlayer];
           for(var qri=0;qri<quickRoutes.length;qri++){
@@ -4877,6 +4927,35 @@ function bind(){
         render();
       });
     });
+    // Saved routes: apply / delete / save
+    pPop.querySelectorAll('[data-pp-saved]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!selPlayer)return;
+        var cr=customRoutes[parseInt(this.getAttribute('data-pp-saved'))];if(!cr)return;
+        var pSrc=selSide==='def'?getCurDefPlayers(card):getCurOffPlayers(card);var pp2=pSrc[selPlayer];if(!pp2)return;
+        pushUndo();
+        jbApplySavedRoute(card,selPlayer,pp2,cr,selSide==='def'&&appMode==='playdesign'&&viewPerspective==='def');
+        render();
+      });
+    });
+    pPop.querySelectorAll('[data-pp-delsaved]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var i=parseInt(this.getAttribute('data-pp-delsaved'));var cr=customRoutes[i];if(!cr)return;
+        if(!confirm('Delete the saved route "'+cr.name+'"? Plays that already use it keep their route.'))return;
+        customRoutes.splice(i,1);rebuildCustomRoutes();savePresets();render();
+      });
+    });
+    var ppSaveRoute=pPop.querySelector('#ppSaveRoute');
+    if(ppSaveRoute){
+      var ppRN=pPop.querySelector('#ppRouteName');
+      var doSave=function(){
+        var nm=ppRN?ppRN.value.trim():'';
+        if(!nm){if(ppRN)ppRN.focus();return}
+        if(jbSaveRoute(card,selPlayer,nm)){if(!card.crSrc)card.crSrc={};card.crSrc[selPlayer]=nm;render()}
+      };
+      ppSaveRoute.addEventListener('click',doSave);
+      if(ppRN)ppRN.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSave()}});
+    }
     // Route/Block buttons (data-pp-route applies a route key, '' clears)
     pPop.querySelectorAll('[data-pp-route]').forEach(function(b){
       b.addEventListener('click',function(){
