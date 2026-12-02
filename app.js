@@ -9747,8 +9747,8 @@ var TC_FORMATS={v916:{w:1080,h:1920},v169:{w:1920,h:1080},v11:{w:1080,h:1080}};
 // Video frame layout: brand header on top, then the diagram and film side by side (16:9) or
 // stacked (9:16, 1:1) with even padding, then a thin footer.
 function tcVideoLayout(fmt,hasCap){
-  var u=Math.min(fmt.w,fmt.h),pad=Math.round(u*0.028);
-  var head=Math.round(u*(hasCap?0.15:0.105)),foot=Math.round(u*0.045);
+  var u=Math.min(fmt.w,fmt.h),pad=0;
+  var head=Math.round(u*(hasCap?0.15:0.105)),foot=0;
   var body={x:pad,y:head+pad,w:fmt.w-pad*2,h:fmt.h-head-foot-pad*2};
   var a,b;
   if(fmt.w>fmt.h){
@@ -9792,7 +9792,7 @@ function tcDrawContain(x,src,slot){
 // playing <video>), so what you preview is exactly what records.
 var _tcVidBrand=null;
 function tcDrawVideoFrame(x,fmt,opts,diag,film){
-  var lay=tcVideoLayout(fmt,!!opts.caption),vb=_tcVidBrand;
+  var lay=tcVideoLayout(fmt,!!opts.caption),vb=_tcVidBrand,ins=Math.round(Math.min(fmt.w,fmt.h)*0.035);
   var B=vb&&vb.on?vb:null,bar=B&&B.color?B.color:'#1d1d1b';
   var hx=/^#?([0-9a-f]{6})$/i.exec(bar),lum=0;if(hx){var n=parseInt(hx[1],16);lum=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255}
   var ink=lum>0.62?'#161614':'#ffffff',sub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.75)';
@@ -9801,18 +9801,18 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   // Header: play name (+ down & distance), caption underneath, logo on the right.
   x.fillStyle=bar;x.fillRect(0,0,fmt.w,lay.head);
   var logo=B&&B.img?B.img:null,juice=vb&&vb.juice?vb.juice:null,lw=0,lh=Math.round(lay.head*(opts.caption?0.5:0.62));
-  if(logo){lw=Math.min(u*0.3,logo.width*lh/Math.max(1,logo.height));x.drawImage(logo,fmt.w-lay.pad-lw,(lay.head-lh)/2,lw,lh)}
-  else if(juice){lw=lh*.5/.84;x.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,fmt.w-lay.pad-lw,(lay.head-lh)/2,lw,lh)}
-  var maxW=fmt.w-lay.pad*3-lw,ty=opts.caption?lay.head*0.36:lay.head/2;
+  if(logo){lw=Math.min(u*0.3,logo.width*lh/Math.max(1,logo.height));x.drawImage(logo,fmt.w-ins-lw,(lay.head-lh)/2,lw,lh)}
+  else if(juice){lw=lh*.5/.84;x.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,fmt.w-ins-lw,(lay.head-lh)/2,lw,lh)}
+  var maxW=fmt.w-ins*3-lw,ty=opts.caption?lay.head*0.36:lay.head/2;
   var tf=Math.round(u*0.042);
   x.textAlign='left';x.textBaseline='middle';
   x.font='700 '+tf+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=ink;
-  var title=opts.title||'Teaching card';x.fillText(title,lay.pad,ty,maxW);
-  if(opts.dd){var tw=Math.min(maxW,x.measureText(title).width);if(tw+tf*6<maxW){x.font=Math.round(tf*0.62)+'px "JetBrains Mono",monospace';x.fillStyle=sub;x.fillText(opts.dd,lay.pad+tw+tf*0.6,ty+1)}}
-  if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,lay.pad,lay.head*0.72,maxW)}
+  var title=opts.title||'Teaching card';x.fillText(title,ins,ty,maxW);
+  if(opts.dd){var tw=Math.min(maxW,x.measureText(title).width);if(tw+tf*6<maxW){x.font=Math.round(tf*0.62)+'px "JetBrains Mono",monospace';x.fillStyle=sub;x.fillText(opts.dd,ins+tw+tf*0.6,ty+1)}}
+  if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,ins,lay.head*0.72,maxW)}
   // Size both panels to the diagram's shape so the diagram and film line up edge to edge.
   var ar=diag&&diag.width?diag.height/diag.width:0.66,A=lay.a,Bs=lay.b;
-  if(fmt.w>fmt.h){var H=Math.min(A.h,A.w*ar),oy=A.y+(A.h-H)/2;A={x:A.x,y:oy,w:A.w,h:H};Bs={x:Bs.x,y:oy,w:Bs.w,h:H}}
+  if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.min(tw2*0.62,A.h/ar),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
   else{var top=A.y,tot=Bs.y+Bs.h-top,dh=Math.min(A.w*ar,(tot-lay.pad)*0.55);
     if(opts.order==='film'){Bs={x:A.x,y:top,w:A.w,h:tot-lay.pad-dh};A={x:A.x,y:top+Bs.h+lay.pad,w:A.w,h:dh}}
     else{A={x:A.x,y:top,w:A.w,h:dh};Bs={x:A.x,y:top+dh+lay.pad,w:A.w,h:tot-lay.pad-dh}}}
@@ -9820,17 +9820,18 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   // Diagram: a white card sized to the diagram itself, centered in its slot.
   if(diag){
     var sc=Math.min(dSlot.w/diag.width,dSlot.h/diag.height),dw=diag.width*sc,dh=diag.height*sc,dx=dSlot.x+(dSlot.w-dw)/2,dy=dSlot.y+(dSlot.h-dh)/2;
-    x.save();tcRound(x,dx,dy,dw,dh,R);x.fillStyle='#ffffff';x.fill();x.clip();x.drawImage(diag,dx,dy,dw,dh);x.restore();
+    x.fillStyle='#ffffff';x.fillRect(dSlot.x,dSlot.y,dSlot.w,dSlot.h);x.drawImage(diag,dx,dy,dw,dh);
   }
   // Film fills its slot; without one the preview shows where it will go.
-  x.save();tcRound(x,fSlot.x,fSlot.y,fSlot.w,fSlot.h,R);x.fillStyle='#1d1d1b';x.fill();x.clip();
+  x.save();x.beginPath();x.rect(fSlot.x,fSlot.y,fSlot.w,fSlot.h);x.fillStyle='#1d1d1b';x.fill();x.clip();
   if(film)tcDrawCover(x,film,fSlot);
   else{x.fillStyle='rgba(242,241,237,.4)';x.font=Math.round(u*0.026)+'px "JetBrains Mono",monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('Film clip goes here',fSlot.x+fSlot.w/2,fSlot.y+fSlot.h/2)}
   x.restore();
-  // Footer: who it's from.
-  x.fillStyle='rgba(242,241,237,.5)';x.font=Math.round(lay.foot*0.42)+'px "JetBrains Mono",monospace';
-  x.textAlign='right';x.textBaseline='middle';
-  x.fillText((vb&&vb.name)||'Juice Box Football',fmt.w-lay.pad,fmt.h-lay.foot/2-lay.pad*0.2);
+  // Who it's from: a small tag in the bottom corner, over the picture.
+  var nm=(vb&&vb.name)||'Juice Box Football',fs=Math.round(u*0.022);
+  x.font=fs+'px "JetBrains Mono",monospace';var nw=x.measureText(nm).width,ph=fs*1.9,px=fs*0.7;
+  x.fillStyle='rgba(15,15,14,.72)';tcRound(x,fmt.w-nw-px*2-fs*0.6,fmt.h-ph-fs*0.6,nw+px*2,ph,ph/2);x.fill();
+  x.fillStyle='rgba(242,241,237,.85)';x.textAlign='right';x.textBaseline='middle';x.fillText(nm,fmt.w-px-fs*0.6,fmt.h-fs*0.6-ph/2);
 }
 function tcPickVideoMime(){
   if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';
