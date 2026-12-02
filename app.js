@@ -8313,13 +8313,18 @@ async function exportPlayGrid(perPage){
 // with the team's logo in both top corners, then print or save as PDF. The sheet lives for
 // the session: cards are referenced directly, so edits to a play show up on the sheet.
 var jbSheet={per:6,title:'',num:true,slots:[],sel:-1};
-var JB_SHEET_LAYOUT={2:[1,2],4:[2,2],6:[2,3],8:[2,4],10:[2,5],12:[3,4]};
+var JB_SHEET_LAYOUT={2:[1,2],4:[2,2],6:[2,3]};
+// 8, 10 and 12 keep the 6-box page and run onto a second page (8 = 6 + 2, 10 = 6 + 4, 12 = 6 + 6).
+function jbCap(){return Math.min(jbSheet.per,6)}
+function jbTotalBoxes(need){return Math.max(1,Math.ceil(Math.max(need,1)/jbSheet.per))*jbSheet.per}
+// Boxes per printed page: each set of N boxes starts on a fresh page, 6 to a page.
+function jbPageBoxes(T){var per=jbSheet.per,cap=jbCap(),out=[];for(var s0=0;s0<T;s0+=per){for(var p0=0;p0<per;p0+=cap){var pg=[];for(var k=p0;k<Math.min(per,p0+cap);k++)pg.push(s0+k);out.push(pg)}}return out}
 function jbCardName(c){return (c.play||'').trim()||'Untitled play'}
 function jbCardThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildFullSVG(c))}catch(e){return ''}}
 function jbSheetPages(){
   var last=-1;for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
   var need=Math.max(last+2,1);if(jbSheet.sel>=0)need=Math.max(need,jbSheet.sel+1);
-  return Math.max(1,Math.ceil(need/jbSheet.per));
+  return jbPageBoxes(jbTotalBoxes(need)).length;
 }
 function jbSheetAdd(card){
   var at=jbSheet.sel>=0?jbSheet.sel:-1;
@@ -8359,12 +8364,15 @@ function jbRenderSheet(){
     h+='</div>';
   }
   h+='</div><div class="jbs-pages">';
-  var rc=JB_SHEET_LAYOUT[jbSheet.per],pages=jbSheetPages();
+  var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],lst=-1;
+  for(var li=0;li<jbSheet.slots.length;li++)if(jbSheet.slots[li])lst=li;
+  var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+2,jbSheet.sel+1))),pages=PB.length;
   for(var p=0;p<pages;p++){
     h+='<div class="jbs-page" style="--tc:'+col+'"><div class="jbs-ph">'+(logo?'<img src="'+esc(logo)+'" alt="">':'<span></span>')+'<div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'" alt="">':'<span></span>')+'</div>';
     h+='<div class="jbs-grid" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
-    for(var k=0;k<jbSheet.per;k++){
-      var idx=p*jbSheet.per+k,c=jbSheet.slots[idx];
+    for(var k=0;k<cap;k++){
+      if(k>=PB[p].length){h+='<div class="jbs-cell jbs-none" aria-hidden="true"></div>';continue}
+      var idx=PB[p][k],c=jbSheet.slots[idx];
       h+='<div class="jbs-cell'+(jbSheet.sel===idx?' sel':'')+(c?'':' empty')+'" data-jbs-slot="'+idx+'" tabindex="0">';
       h+='<div class="jbs-ch">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(c?esc(jbCardName(c)):'&nbsp;')+'</span>'+(c?'<button class="jbs-rm" data-jbs-rm="'+idx+'" aria-label="Remove">&#x2715;</button>':'')+'</div>';
       h+='<div class="jbs-img">'+(c?'<img src="'+jbCardThumb(c)+'" alt="">':'<span>'+(jbSheet.sel===idx?'Pick a play':'Empty')+'</span>')+'</div></div>';
@@ -8394,13 +8402,13 @@ async function jbPrintSheet(){
   win.document.write('<p style="font-family:Arial;padding:20px">Building your sheet&hellip;</p>');
   var col=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6';
   var logo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
-  var rc=JB_SHEET_LAYOUT[jbSheet.per],last=0;
+  var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],last=0;
   for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
-  var pages=Math.ceil((last+1)/jbSheet.per),imgs={};
+  var PB=jbPageBoxes(jbTotalBoxes(last+1)),pages=PB.length,imgs={};
   for(var j=0;j<=last;j++){var c=jbSheet.slots[j];if(c){var cv=await svgToCanvas(buildFullSVG(c),FW*2,FH*2);imgs[j]=cv?cv.toDataURL('image/png'):''}}
   var d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
   var hh='<!DOCTYPE html><html><head><title>'+esc(jbSheet.title||'Install sheet')+'</title><style>@page{size:letter portrait;margin:0.35in}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#161614}';
-  // Fixed inch sizes (not flex guesses) so a page of 8, 10 or 12 plays never spills onto a second sheet.
+  // Fixed inch sizes (not flex guesses) so each page prints on exactly one sheet.
   var GAP=0.08,HDR=0.62,FTR=0.22,CH=0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
   hh+='.pg{height:'+PG+'in;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}';
   hh+='.ph{height:'+HDR+'in;flex:none;display:flex;align-items:center;gap:10px;margin-bottom:0}.ph img{width:0.46in;height:0.46in;object-fit:contain}.ph span{width:0.46in}';
@@ -8412,8 +8420,9 @@ async function jbPrintSheet(){
   hh+='.pf{height:'+FTR+'in;flex:none;display:flex;align-items:flex-end;justify-content:space-between;font-size:9px;color:#555}</style></head><body>';
   for(var p=0;p<pages;p++){
     hh+='<div class="pg"><div class="ph">'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'<div class="pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'</div><div class="gr">';
-    for(var k=0;k<jbSheet.per;k++){
-      var idx=p*jbSheet.per+k,cc=jbSheet.slots[idx];
+    for(var k=0;k<cap;k++){
+      if(k>=PB[p].length){hh+='<div></div>';continue}
+      var idx=PB[p][k],cc=jbSheet.slots[idx];
       hh+='<div class="ce"><div class="chd">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(cc?esc(jbCardName(cc)):'&nbsp;')+'</span></div><div class="im">'+(cc&&imgs[idx]?'<img src="'+imgs[idx]+'">':'')+'</div></div>';
     }
     hh+='</div><div class="pf"><span>'+esc((teamBranding&&teamBranding.teamName)||'')+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
