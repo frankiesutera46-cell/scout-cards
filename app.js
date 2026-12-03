@@ -989,6 +989,7 @@ function deleteSelected(){
 var drawMode=false;
 var eraserMode=false;
 var textMode=false;
+var readMode=false; // Read numbers tool: tap the field to drop the next numbered QB read circle
 var shapeMode=false; // 'circle' or 'rect' or false
 var lineMode=false; // straight line click-to-place mode
 var selectMode=false; // box-select tool active
@@ -1520,6 +1521,8 @@ var JB_HELP_QA=[
   {q:'How do I draw a motion line?',k:'motion squiggle zigzag jet orbit shift line',a:'Pick the Pen and choose <b>Motion</b> in the style strip. It draws a squiggle that turns into a solid line. In the route editor, the Line row has a squiggle style too.'},
   {q:'How do I delete a line or drawing?',k:'delete remove erase eraser clear line drawing route',a:'Pick the <b>Eraser</b> and tap the line. Or use <b>Select</b>, box the items and press <b>Delete Selected</b> (or the Delete key). <b>Clear All</b> wipes every drawing, route and text box on the card.'},
   {q:'How do I undo?',k:'undo redo mistake back',a:'Tap the arrows at the top left of the field, or press <kbd>Ctrl/Cmd + Z</kbd> (redo: <kbd>Ctrl/Cmd + Shift + Z</kbd>).'},
+  {q:'How do I add QB read numbers (progression)?',k:'read reads progression number numbers 1 2 3 circle qb quarterback order first second third',a:'Tap the <b>circled 1</b> in the toolbar over the field, then tap where each read goes: the first tap drops 1, then 2, then 3. Drag them to move them, double-tap one to change its number, and select one for size and color.'},
+  {q:'How do I mark the option read man with a triangle or square?',k:'option read key triangle square circle give keep pitch dive read defender mark',a:'Tap the defender, open <b>Read</b> in his menu and pick <b>Triangle</b>, <b>Square</b> or <b>Circle</b>. It draws around him in red. Tap it again, or &#x2715;, to remove it.'},
   {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
@@ -1605,6 +1608,9 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-03',date:'December 3, 2026',items:[
+    ['QB read numbers','A new tool drops circled 1, 2, 3 read numbers on the field: tap, tap, tap.'],
+    ['Option read keys','Tap a defender &rarr; Read to put a triangle, square or circle around the read man.'],
+    ['Circles or ovals','Draw the offense as circles instead of ovals: View &rarr; Oval / Circle.'],
     ['Combo blocks','In the scheme builder, branch a second block off any point, like a double team that climbs to a linebacker. Combo draws it in one tap.'],
     ['Blocking schemes','Draw all five linemen&rsquo;s blocks at once on a yard grid, start from Zone, Power, Counter or Pass pro, save the scheme and put it on any card with one tap. Tools &rarr; Blocking schemes, or tap a lineman &rarr; Scheme.']
   ]},
@@ -3607,6 +3613,12 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     var R=11; // circle radius
     var lbl=cl[pk]||pp.l; // custom label or default
     var fs=lbl.length>2?8:lbl.length>1?9:10; // auto font size
+    // Option read keys: a triangle, square or circle drawn around the player.
+    var rmk=bpCard()&&bpCard().readMk&&bpCard().readMk[(isDef?'d_':'o_')+pk];
+    if(rmk){var rcx=pp.x,rcy=pp.y,rst='fill="none" stroke="#cc0000" stroke-width="2" stroke-linejoin="round" pointer-events="none"';
+      if(rmk==='tri')s+='<polygon points="'+rcx+','+(rcy-24)+' '+(rcx-22)+','+(rcy+14)+' '+(rcx+22)+','+(rcy+14)+'" '+rst+'/>';
+      else if(rmk==='sq')s+='<rect x="'+(rcx-18)+'" y="'+(rcy-17)+'" width="36" height="34" '+rst+'/>';
+      else if(rmk==='circ')s+='<circle cx="'+rcx+'" cy="'+rcy+'" r="19" '+rst+'/>'}
 
     if(isDef){
       // Defense: text only - just the letter, no shapes
@@ -3818,6 +3830,21 @@ function buildTextBoxes(card){
     var tb=tbs[i];
     if(!tb.text)continue;
     var isSel=(selTextBox===i)||(typeof multiSel!=='undefined'&&multiSel.indexOf('B_'+i)>=0);
+    if(tb.badge){
+      // QB read number: a small circle with the number inside. Drags, edits and styles like a text box.
+      var bcol=tb.color||'#cc0000',bsz=tb.size||10,br=Math.max(8,bsz*0.55+String(tb.text).length*bsz*0.18+3),bcy=tb.y;
+      s+='<circle cx="'+tb.x+'" cy="'+bcy+'" r="'+br.toFixed(1)+'" fill="#fff" stroke="'+bcol+'" stroke-width="1.6" data-tb="'+i+'" style="cursor:move"/>';
+      s+='<text x="'+tb.x+'" y="'+(bcy+bsz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+bcol+'" font-size="'+bsz+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+esc(String(tb.text))+'</text>';
+      if(isSel){s+='<circle cx="'+tb.x+'" cy="'+bcy+'" r="'+(br+4).toFixed(1)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>';
+        var bhx=tb.x+br+6,bhy=bcy+br+6;
+        s+='<rect x="'+(bhx-12)+'" y="'+(bhy-12)+'" width="24" height="24" fill="transparent" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize"/>';
+        s+='<rect x="'+(bhx-6)+'" y="'+(bhy-6)+'" width="12" height="12" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" rx="2" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize;pointer-events:none"/>';
+        var bdx=tb.x+br+6,bdy=bcy-br-6;
+        s+='<rect x="'+(bdx-15)+'" y="'+(bdy-15)+'" width="30" height="30" fill="transparent" data-tbdup="'+i+'" style="cursor:copy"/>';
+        s+='<circle cx="'+bdx+'" cy="'+bdy+'" r="9.5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-tbdup="'+i+'" style="cursor:copy;pointer-events:none"/>';
+        s+='<text x="'+bdx+'" y="'+(bdy+4)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold" pointer-events="none">+</text>'}
+      continue;
+    }
     var col=tb.color||'#222';
     var sz=tb.size||12;
     var lines=tb.text.split('\n');
@@ -4592,7 +4619,7 @@ function render(){
   h+=hI('Move','Drag any player. Positions are saved per card.');
   h+=hI('Draw a route','Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again to add the next leg.');
   h+=hI('Shape a route','Drag any point on the route to move it. Drag the small grey handle in the middle of a leg to bend it into a curve. Double-tap a point to remove it.');
-  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Scheme</b> (linemen) puts a saved blocking scheme on the whole line. <b>Block</b> (backs and tight ends) adds a block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
+  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Read</b> (defenders) puts a triangle, square or circle around an option read key. <b>Shade</b> shades a lineman left, right or full. <b>Scheme</b> (linemen) puts a saved blocking scheme on the whole line. <b>Block</b> (backs and tight ends) adds a block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
   h+=hI('Snap to yards','Off by default. Turn it on in a receiver&rsquo;s <b>Routes</b> tab (or under Tools) and routes you draw or drag on the field snap to whole yards and clean straight, flat or 45&deg; breaks, with live depth, length and angle tags while you drag.');
   h+=hI('Option branches','With the Pen, start a line on a route or on another line and it branches off it: it stays attached when you move the route or the player.');
   h+=hI('Pop-up menus','Drag a menu by the grip bar at its top to move it out of the way.');
@@ -4603,6 +4630,7 @@ function render(){
   h+=hI('Eraser','Tap a drawn line to remove it.');
   h+=hI('Circle and Rectangle','Mark a spot on the field.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
+  h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
   h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate.');
   h+=hI('Undo and Redo','The two arrows at the top left of the field.');
   h+=hI('Delete Selected','Removes whatever is selected. <b>Clear All</b> next to it wipes every drawing, route and text box on the card.');
@@ -4728,6 +4756,7 @@ function render(){
     h+='<button class="fc-btn'+(shapeMode==='circle'?' on':'')+'" id="tbCircle" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>';
     h+='<button class="fc-btn'+(shapeMode==='rect'?' on':'')+'" id="tbRect" title="Rectangle"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>';
     h+='<button class="fc-btn'+(isZoneMode(shapeMode)?' on':'')+'" id="tbZone" title="Zone (coverage)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6.5" fill="currentColor" fill-opacity=".35"/></svg></button>';
+    h+='<button class="fc-btn'+(readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode?' on':'')+'" id="tbRead" title="QB read numbers: tap the field for 1, 2, 3&hellip;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9.5 12.5 8v8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h+='<button class="fc-btn'+(textMode?' on':'')+'" id="tbText" title="Text"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></button>';
     h+='</div>';
     // inline style strip drops below the cluster when a draw tool is active
@@ -4856,6 +4885,7 @@ function render(){
       if(ppIsOl)cats.push(['shade','Shade']);
       if(ppIsSkill)cats.push(['block','Block']);
       if(ppIsOl&&!ppIsDef)cats.push(['scheme','Scheme']);
+      if(ppIsDef)cats.push(['read','Read']);
       // 'Line' tab shows when the player has a hand-drawn (custom) route — lets you pick
       // style/width/end the same way the freehand draw tool does.
       var ppHasCustom=card.asgn[selPlayer]==='custom';
@@ -4912,6 +4942,11 @@ function render(){
           if(customRoutes.length)h+='<button class="pp-btn" data-pp-reditor="manage">Manage routes</button>';
           var ppRp=card.routePts&&card.routePts[selPlayer];
           if(ppRp&&ppRp.length>=2)h+='<button class="pp-btn" data-pp-reditor="cur">Edit this route in the editor</button>';
+        } else if(popupCat==='read'){
+          // Option read keys around the defender: triangle (usually the give/keep read), square (pitch key), circle.
+          var curRm=(card.readMk&&card.readMk['d_'+selPlayer])||'';
+          [['tri','&#9651; Triangle'],['sq','&#9633; Square'],['circ','&#9675; Circle']].forEach(function(o){h+='<button class="pp-btn'+(curRm===o[0]?' act':'')+'" data-pp-read="'+o[0]+'">'+o[1]+'</button>'});
+          if(curRm)h+='<button class="pp-btn" data-pp-read="">&#x2715;</button>';
         } else if(popupCat==='scheme'){
           // Blocking schemes: the whole line at once. Tap a saved scheme to put it on the line; the
           // arrows button puts it on mirrored for the other side.
@@ -4992,6 +5027,7 @@ function render(){
         route:'<path d="M5 19L14 10"/><polyline points="9,9 15,9 15,15"/>',
         block:'<line x1="5" y1="19" x2="15" y2="9"/><line x1="11" y1="5" x2="19" y2="13"/>',
         line:'<line x1="5" y1="19" x2="19" y2="5"/>',
+        read:'<polygon points="12,3 21,19 3,19"/>',
         scheme:'<line x1="4" y1="17" x2="4" y2="9"/><line x1="2" y1="9" x2="6" y2="9"/><line x1="12" y1="17" x2="12" y2="7"/><line x1="10" y1="7" x2="14" y2="7"/><line x1="20" y1="17" x2="20" y2="9"/><line x1="18" y1="9" x2="22" y2="9"/>'
       };
       var tabsRow='';
@@ -5360,8 +5396,18 @@ function bind(){
       // If an inline editor is open, close it on any click on the field
       var activeEditor=document.querySelector('.inline-edit-multi')||document.querySelector('.inline-edit');
       if(activeEditor){activeEditor.blur();e.preventDefault();return}
+      // Read numbers: tap empty field for the next numbered read circle; tap one to select or drag it.
+      if(readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode){
+        var rtg=e.target,rtb=rtg.getAttribute&&rtg.getAttribute('data-tb');
+        if(rtb===null||rtb===undefined){
+          var rpt=svgPoint(svg,e),rtbs=getCurTB(card),rn=0;
+          rtbs.forEach(function(t){if(t.badge){var v=parseInt(t.text,10);if(v>rn)rn=v}});
+          pushUndo();rtbs.push({id:tbNid++,x:rpt.x,y:rpt.y,text:String(rn+1),color:'#cc0000',size:10,badge:'circle'});
+          selTextBox=null;selPlayer=null;render();bindDrag();e.preventDefault();return;
+        }
+      }
       // Text mode: click to create text box
-      if(textMode){
+      if(textMode||(readMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode)){
         var pt=svgPoint(svg,e);
         // Check if clicking existing text box
         var tgt=e.target;
@@ -5878,6 +5924,15 @@ function bind(){
       });
     });
     // Shade buttons
+    pPop.querySelectorAll('[data-pp-read]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!selPlayer)return;pushUndo();
+        if(!card.readMk)card.readMk={};
+        var v=this.getAttribute('data-pp-read'),rk='d_'+selPlayer;
+        if(v&&card.readMk[rk]!==v)card.readMk[rk]=v;else delete card.readMk[rk];
+        render();
+      });
+    });
     pPop.querySelectorAll('[data-pp-shade]').forEach(function(b){
       b.addEventListener('click',function(){
         if(!selPlayer)return;
@@ -7091,10 +7146,17 @@ function bind(){
     }})(parseInt(delCRs[dcri].getAttribute('data-delcr'))));
   }
 
+  // === READ NUMBERS TOOL ===
+  var tbRead=document.getElementById('tbRead');
+  if(tbRead)tbRead.addEventListener('click',function(){
+    var on=readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode;
+    if(on){readMode=false}else{readMode=true;textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;commitStraightLine()}
+    selPlayer=null;render();
+  });
   // === TEXT TOOL BUTTON ===
   var tbText=document.getElementById('tbText');
   if(tbText)tbText.addEventListener('click',function(){
-    if(textMode){textMode=false}else{textMode=true;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;commitStraightLine()}
+    if(textMode){textMode=false}else{textMode=true;readMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;commitStraightLine()}
     selPlayer=null;render();
   });
 
@@ -10740,8 +10802,8 @@ document.addEventListener('keydown',function(e){
     if(lineMode&&currentStraightLine&&currentStraightLine.pts.length>=2){
       commitStraightLine();lineMode=false;render();e.preventDefault();return;
     }
-    if(drawMode||eraserMode||textMode||shapeMode||lineMode){
-      drawMode=false;eraserMode=false;textMode=false;shapeMode=false;lineMode=false;currentLine=null;currentShape=null;currentStraightLine=null;
+    if(drawMode||eraserMode||textMode||shapeMode||lineMode||readMode){
+      drawMode=false;eraserMode=false;textMode=false;readMode=false;shapeMode=false;lineMode=false;currentLine=null;currentShape=null;currentStraightLine=null;
       render();e.preventDefault();return;
     }
     if(selLine!==null||selTextBox!==null||selPlayer||selLabel){
