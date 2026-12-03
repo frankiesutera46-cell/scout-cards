@@ -1527,6 +1527,7 @@ var JB_HELP_QA=[
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>View</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
+  {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Add player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Remove</b> (the trash can at the end of his menu).<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
   {q:'How do I flip a play?',k:'flip mirror reverse other side left right',a:'<b>Flip</b> in the left panel mirrors the card. To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
@@ -1608,6 +1609,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-03',date:'December 3, 2026',items:[
+    ['Add and remove players','Put as many or as few players on the card as you want: + Add player in the left panel, or tap a player &rarr; Remove.'],
     ['QB read numbers','A new tool drops circled 1, 2, 3 read numbers on the field: tap, tap, tap.'],
     ['Option read keys','Tap a defender &rarr; Read to put a triangle, square or circle around the read man.'],
     ['Circles or ovals','Draw the offense as circles instead of ovals: View &rarr; Oval / Circle.'],
@@ -2462,9 +2464,22 @@ function getHashOffset(card){
   return offsets[card.hash] || 0;
 }
 
+// ===== ADD / REMOVE PLAYERS =====
+// card.xOff / card.xDef: players added to the card, {key:{x,y,l,side}} in normal (offense-at-bottom)
+// field coordinates. card.hideP: {'o_X':1,'d_N':1} built-in players taken off the card. Both are
+// applied inside the player getters, so every view, export and print agrees.
+function jbXAdd(p,x){if(!x)return;Object.keys(x).forEach(function(k){if(!p[k]){var e=x[k];p[k]={x:e.x,y:e.y,l:e.l,side:e.side}}})}
+function jbXHide(p,card,pfx){var h=card&&card.hideP;if(!h)return p;Object.keys(p).forEach(function(k){if(h[pfx+k])delete p[k]});return p}
+// A saved formation or front brings its added and removed players with it.
+function jbPresetPlayers(card,data,isDef){
+  var store=isDef?'xDef':'xOff',pfx=isDef?'d_':'o_',x=data&&data[store];
+  if(x)card[store]=JSON.parse(JSON.stringify(x));else delete card[store];
+  if(card.hideP)Object.keys(card.hideP).forEach(function(k){if(k.indexOf(pfx)===0)delete card.hideP[k]});
+  ((data&&data.hide)||[]).forEach(function(k){if(!card.hideP)card.hideP={};card.hideP[k]=1});
+}
 function getOffPlayers(card){
   var fm=FORMATIONS[card.fk];if(!fm)return{};
-  var p=fm.p();
+  var p=fm.p();jbXAdd(p,card.xOff);
   if(card.mir)p=mirrorPlayers(p);
   // Apply hash offset to base formation positions
   var ho=getHashOffset(card);
@@ -2478,7 +2493,7 @@ function getOffPlayers(card){
   }
   // Override with any custom-dragged positions (stored as absolute coords)
   if(card.opos){var ks2=Object.keys(card.opos);for(var i=0;i<ks2.length;i++){if(p[ks2[i]]){p[ks2[i]].x=card.opos[ks2[i]].x;p[ks2[i]].y=card.opos[ks2[i]].y}}}
-  return p;
+  return jbXHide(p,card,'o_');
 }
 // Align defense to offensive formation (match-quarters rules)
 // Receiver numbering: #1=outermost, #2=slot (middle in trips), #3=innermost in trips
@@ -2544,7 +2559,7 @@ function alignDefenseToOffense(defP, card){
 
 function getDefPlayers(card){
   var df=DEF_FRONTS[card.dfk];if(!df)return{};
-  var p=df.p();
+  var p=df.p();jbXAdd(p,card.xDef);
   // Apply hash offset to base
   var ho=getHashOffset(card);
   if(ho!==0){
@@ -2559,7 +2574,36 @@ function getDefPlayers(card){
   alignDefenseToOffense(p, card);
   // Override with custom positions
   if(card.dpos){var ks2=Object.keys(card.dpos);for(var i=0;i<ks2.length;i++){if(p[ks2[i]]){p[ks2[i]].x=card.dpos[ks2[i]].x;p[ks2[i]].y=card.dpos[ks2[i]].y}}}
-  return p;
+  return jbXHide(p,card,'d_');
+}
+// Left panel: player count, + Add player, and any removed players with a way to bring them back.
+function jbPlayersRow(card,isDef){
+  var n=Object.keys(isDef?getCurDefPlayers(card):getCurOffPlayers(card)).length,pfx=isDef?'d_':'o_';
+  var gone=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf(pfx)===0}).map(function(k){return k.slice(2)});
+  var h='<div class="sp-row"><button class="sp-btn" data-addp="'+(isDef?'d':'o')+'" style="flex:1">+ Add player</button><span class="sp-count">'+n+' on the field</span></div>';
+  if(gone.length){
+    var base=isDef?(DEF_FRONTS[card.dfk]&&DEF_FRONTS[card.dfk].p()):(FORMATIONS[card.fk]&&FORMATIONS[card.fk].p());
+    var names=gone.map(function(k){return (card.cl&&card.cl[k])||(base&&base[k]&&base[k].l)||k});
+    h+='<div class="sp-row"><span class="sp-gone">Removed: '+esc(names.join(', '))+'</span><button class="sp-btn" data-restorep="'+(isDef?'d':'o')+'">Bring back</button></div>';
+  }
+  return h;
+}
+function jbAddPlayer(card,isDef){
+  var store=isDef?'xDef':'xOff',pre=isDef?'D':'P';if(!card[store])card[store]={};
+  var used=Object.assign({},isDef?getDefPlayers(card):getOffPlayers(card),card[store]),n=1;while(used[pre+n])n++;
+  var key=pre+n,cnt=Object.keys(card[store]).length;
+  var LETTERS=isDef?['D']:['A','B','J','K','U','V'];
+  var off=(cnt%2?-1:1)*(3+Math.floor(cnt/2)*2)*YPX;
+  card[store][key]=isDef?{x:Math.round(CX+off),y:Math.round(LOS_Y-8*YPX),l:LETTERS[cnt%LETTERS.length],side:'lb'}:{x:Math.round(CX+off),y:Math.round(LOS_Y+3*YPX),l:LETTERS[cnt%LETTERS.length],side:'wr'};
+  return key;
+}
+function jbRemovePlayer(card,key,isDef){
+  var pfx=isDef?'d_':'o_',store=isDef?'xDef':'xOff';
+  if(card[store]&&card[store][key]){delete card[store][key];
+    (isDef?['dpos','dposOff','pdDpos','pdDposOff']:['opos','oposOff','pdOpos','pdOposOff']).forEach(function(f){if(card[f])delete card[f][key]})}
+  else{if(!card.hideP)card.hideP={};card.hideP[pfx+key]=1}
+  ['asgn','routePts','routeStyle','routeSegStyle','routeCurves','crSrc','pn'].forEach(function(f){if(card[f])delete card[f][key]});
+  if(card.readMk)delete card.readMk[pfx+key];
 }
 
 // Play Designer: LOS at 15 yards from top instead of 25
@@ -2606,24 +2650,24 @@ function getPDDefPlayers(card){
 // Offensive perspective: flip scout players around PD_LOS_Y (LOS at 15 yards from top)
 function getScoutFlippedOff(card){
   var fm=FORMATIONS[card.fk];if(!fm)return{};
-  var p=fm.p();if(card.mir)p=mirrorPlayers(p);
+  var p=fm.p();jbXAdd(p,card.xOff);if(card.mir)p=mirrorPlayers(p);
   var ho=getHashOffset(card);
   if(ho!==0){var ks=Object.keys(p);for(var i=0;i<ks.length;i++){p[ks[i]].x+=ho;if(p[ks[i]].x<SL+15)p[ks[i]].x=SL+15;if(p[ks[i]].x>SR-15)p[ks[i]].x=SR-15}}
   var out={};var ks=Object.keys(p);
   for(var i=0;i<ks.length;i++){var k=ks[i],b=p[k];out[k]={x:b.x,y:PD_LOS_Y-(b.y-LOS_Y),l:b.l,side:b.side}}
   if(card.oposOff){var cks=Object.keys(card.oposOff);for(var j=0;j<cks.length;j++){if(out[cks[j]]){out[cks[j]].x=card.oposOff[cks[j]].x;out[cks[j]].y=card.oposOff[cks[j]].y}}}
-  return out;
+  return jbXHide(out,card,'o_');
 }
 function getScoutFlippedDef(card){
   var df=DEF_FRONTS[card.dfk];if(!df)return{};
-  var p=df.p();
+  var p=df.p();jbXAdd(p,card.xDef);
   var ho=getHashOffset(card);
   if(ho!==0){var ks=Object.keys(p);for(var i=0;i<ks.length;i++){p[ks[i]].x+=ho;if(p[ks[i]].x<SL+15)p[ks[i]].x=SL+15;if(p[ks[i]].x>SR-15)p[ks[i]].x=SR-15}}
   alignDefenseToOffense(p, card);
   var out={};var ks=Object.keys(p);
   for(var i=0;i<ks.length;i++){var k=ks[i],b=p[k];out[k]={x:b.x,y:PD_LOS_Y+(LOS_Y-b.y),l:b.l,side:b.side}}
   if(card.dposOff){var cks=Object.keys(card.dposOff);for(var j=0;j<cks.length;j++){if(out[cks[j]]){out[cks[j]].x=card.dposOff[cks[j]].x;out[cks[j]].y=card.dposOff[cks[j]].y}}}
-  return out;
+  return jbXHide(out,card,'d_');
 }
 // PD offensive perspective: offense at bottom (normal positions), defense at top (normal)
 function getPDOffPlayersOffView(card){
@@ -4173,6 +4217,7 @@ function buildSetupPanelHtml(card){
     h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1;min-width:0">'+esc(offPresets[opi].name)+'</button>'+presetMoveBtns('off',opi,offPresets.length)+'<button class="sp-del" data-deloff="'+opi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
   }
   h+='<div class="sp-row"><input class="sp-input" type="text" id="offPName" placeholder="Save formation as..."/><button class="sp-btn" id="btnSaveOff">Save</button></div>';
+  h+=jbPlayersRow(card,false);
   h+='</div>';
   h+='<div class="sp-sec"><div class="sp-label">Defense</div><div class="sp-pills">';
   for(var di=0;di<SP_DEFS.length;di++){
@@ -4184,6 +4229,7 @@ function buildSetupPanelHtml(card){
     h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1;min-width:0">'+esc(defPresets[dpi].name)+'</button>'+presetMoveBtns('def',dpi,defPresets.length)+'<button class="sp-del" data-deldef="'+dpi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
   }
   h+='<div class="sp-row"><input class="sp-input" type="text" id="defPName" placeholder="Save front as..."/><button class="sp-btn" id="btnSaveDef">Save</button></div>';
+  h+=jbPlayersRow(card,true);
   h+='</div>';
   h+='<div class="sp-sec"><div class="sp-label">Saved Combos</div>';
   for(var rpi=0;rpi<routePresets.length;rpi++){
@@ -4606,6 +4652,7 @@ function render(){
   h+=hI('Reset','Puts every player back where the formation starts them.');
   h+=hI('Header','Shows or hides the title band on the card.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
+  h+=hI('Add and remove players','<b>+ Add player</b> under Offense or Defense puts another player on the card (the count shows how many are on the field). Tap a player &rarr; <b>Remove</b> to take him off. Removed players are listed under the section with <b>Bring back</b>. Saved formations and fronts keep the players you added or removed.');
   h+=hI('Details','Play name, down &amp; distance, tags and tendency notes. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
 
   h+=hSec('Your own formations and fronts');
@@ -5035,6 +5082,7 @@ function render(){
         var cat=cats[ci][0],cn=cats[ci][1];
         tabsRow+='<button class="ctx-tab'+(popupCat===cat?' on':'')+'" data-pp-cat="'+cat+'" title="'+cn+'"><svg viewBox="0 0 24 24">'+(ctxIcons[cat]||ctxIcons.label)+'</svg><span>'+cn+'</span></button>';
       }
+      tabsRow+='<button class="ctx-tab ctx-del" data-pp-remove="1" title="Remove this player from the card"><svg viewBox="0 0 24 24"><polyline points="4,7 20,7"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span>Remove</span></button>';
       var ppData='id="playerPopup" data-pp-key="p:'+selSide+':'+selPlayer+'" data-pp-x="'+ppP.x+'" data-pp-y="'+ppP.y+'"';
       h+='<div class="player-popup" '+ppData+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-tabs">'+tabsRow+'</div>'+(popupCat?'<div class="ctx-opts">'+subInner+'</div>':'')+'</div></div>';
     }
@@ -5924,6 +5972,15 @@ function bind(){
       });
     });
     // Shade buttons
+    pPop.querySelectorAll('[data-pp-remove]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!selPlayer)return;pushUndo();
+        jbRemovePlayer(card,selPlayer,selSide==='def');
+        if(typeof multiSel!=='undefined')multiSel=multiSel.filter(function(m){return m!==(selSide==='def'?'d_':'o_')+selPlayer});
+        selPlayer=null;popupCat=null;render();
+        showToast('Player removed. Bring removed players back in the left panel.');
+      });
+    });
     pPop.querySelectorAll('[data-pp-read]').forEach(function(b){
       b.addEventListener('click',function(){
         if(!selPlayer)return;pushUndo();
@@ -6278,7 +6335,7 @@ function bind(){
       var idx=parseInt(v.substring(5));
       var p=offPresets[idx];if(!p)return;
       card.fk=p.data.fk;
-      card._offPreset=idx;
+      card._offPreset=idx;jbPresetPlayers(card,p.data,false);
       if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.opos)),true)}
       else{card.opos=JSON.parse(JSON.stringify(p.data.opos))}
       applyPresetCl(card,p.data.cl);
@@ -6299,7 +6356,7 @@ function bind(){
       var idx=parseInt(v.substring(5));
       var p=defPresets[idx];if(!p)return;
       card.dfk=p.data.dfk;
-      card._defPreset=idx;
+      card._defPreset=idx;jbPresetPlayers(card,p.data,true);
       if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
       else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
       applyPresetCl(card,p.data.cl);
@@ -6318,7 +6375,7 @@ function bind(){
       var idx=parseInt(v.substring(5));
       var p=defPresets[idx];if(!p)return;
       card.dfk=p.data.dfk;
-      card._defPreset=idx;
+      card._defPreset=idx;jbPresetPlayers(card,p.data,true);
       if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
       else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
       applyPresetCl(card,p.data.cl);
@@ -6990,6 +7047,14 @@ function bind(){
 
   // ===== PRESET BINDINGS =====
   // Save Offensive Formation
+  document.querySelectorAll('[data-addp]').forEach(function(b){b.addEventListener('click',function(){
+    var card=cards[activeIdx],isDef=b.getAttribute('data-addp')==='d';pushUndo();
+    var k=jbAddPlayer(card,isDef);selPlayer=k;selSide=isDef?'def':'off';popupCat='label';render();
+  })});
+  document.querySelectorAll('[data-restorep]').forEach(function(b){b.addEventListener('click',function(){
+    var card=cards[activeIdx],pfx=b.getAttribute('data-restorep')==='d'?'d_':'o_';pushUndo();
+    Object.keys(card.hideP||{}).forEach(function(k){if(k.indexOf(pfx)===0)delete card.hideP[k]});render();
+  })});
   var btnSaveOff=document.getElementById('btnSaveOff');
   if(btnSaveOff)btnSaveOff.addEventListener('click',function(){
     var nameEl=document.getElementById('offPName');
@@ -7005,7 +7070,8 @@ function bind(){
     var clData={};
     for(var i=0;i<ks.length;i++){if(card.cl[ks[i]])clData[ks[i]]=card.cl[ks[i]]}
     if(card.cl._pc){var pcData={};for(var i=0;i<ks.length;i++){if(card.cl._pc[ks[i]])pcData[ks[i]]=card.cl._pc[ks[i]]}if(Object.keys(pcData).length)clData._pc=pcData}
-    offPresets.push({name:name,data:{fk:card.fk,opos:posData,cl:clData}});
+    var hideO=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf('o_')===0});
+    offPresets.push({name:name,data:{fk:card.fk,opos:posData,cl:clData,xOff:card.xOff&&Object.keys(card.xOff).length?JSON.parse(JSON.stringify(card.xOff)):undefined,hide:hideO.length?hideO:undefined}});
     savePresets();render();
   });
 
@@ -7016,7 +7082,7 @@ function bind(){
       var p=offPresets[idx];if(!p)return;
       var card=cards[activeIdx];
       card.fk=p.data.fk;
-      card._offPreset=idx;
+      card._offPreset=idx;jbPresetPlayers(card,p.data,false);
       if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.opos)),true)}
       else{card.opos=JSON.parse(JSON.stringify(p.data.opos))}
       applyPresetCl(card,p.data.cl);
@@ -7056,7 +7122,8 @@ function bind(){
     var clData={};
     for(var i=0;i<ks.length;i++){if(card.cl[ks[i]])clData[ks[i]]=card.cl[ks[i]]}
     if(card.cl._dc){var dcData={};for(var i=0;i<ks.length;i++){if(card.cl._dc[ks[i]])dcData[ks[i]]=card.cl._dc[ks[i]]}if(Object.keys(dcData).length)clData._dc=dcData}
-    defPresets.push({name:name,data:{dfk:card.dfk,dpos:posData,cl:clData}});
+    var hideD=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf('d_')===0});
+    defPresets.push({name:name,data:{dfk:card.dfk,dpos:posData,cl:clData,xDef:card.xDef&&Object.keys(card.xDef).length?JSON.parse(JSON.stringify(card.xDef)):undefined,hide:hideD.length?hideD:undefined}});
     savePresets();render();
   });
 
@@ -7067,7 +7134,7 @@ function bind(){
       var p=defPresets[idx];if(!p)return;
       var card=cards[activeIdx];
       card.dfk=p.data.dfk;
-      card._defPreset=idx;
+      card._defPreset=idx;jbPresetPlayers(card,p.data,true);
       if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
       else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
       applyPresetCl(card,p.data.cl);
