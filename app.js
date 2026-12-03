@@ -1147,13 +1147,13 @@ var savedPlays=[];
 function loadPresets(){
   try{
     var raw=localStorage.getItem(lsKey('scoutPresets'));
-    if(raw){var d=JSON.parse(raw);offPresets=d.off||[];defPresets=d.def||[];routePresets=d.route||[];customRoutes=d.croutes||[];savedPlays=d.savedPlays||[]}
+    if(raw){var d=JSON.parse(raw);offPresets=d.off||[];defPresets=d.def||[];routePresets=d.route||[];customRoutes=d.croutes||[];customSchemes=d.schemes||[];savedPlays=d.savedPlays||[]}
     // Register custom routes into ROUTES and RGROUPS
     rebuildCustomRoutes();
   }catch(e){}
 }
 function savePresets(){
-  try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays}))}catch(e){}
+  try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays}))}catch(e){}
   syncSettingsSoon();
 }
 
@@ -1164,7 +1164,7 @@ function savePresets(){
 // in to the same account has them. Saving is whole-document, last write wins; refreshFromCloudIfNewer
 // keeps an already-open device from writing an older copy over a newer one.
 function buildSettings(){
-  return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays},
+  return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays},
     branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript};
 }
 function syncSettingsSoon(){
@@ -1179,7 +1179,7 @@ function syncSettingsSoon(){
 }
 function writeSettingsLocal(){ // the same keys the load*/save* functions use
   try{
-    localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,savedPlays:savedPlays}));
+    localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays}));
     localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding));
     localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks));
     localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));
@@ -1210,6 +1210,7 @@ function applyCloudSettings(st){
   defPresets=take(p.def,defPresets,byName);
   routePresets=take(p.route,routePresets,byName);
   customRoutes=take(p.croutes,customRoutes,byName);
+  customSchemes=take(p.schemes,customSchemes,byName);
   savedPlays=take(p.savedPlays,savedPlays,byName);
   userPlaybooks=take(st.playbooks,userPlaybooks,function(x){return String((x&&(x.path||x.name))||'')});
   // Quick texts start from a built-in list on every device, so merging would bring back ones the
@@ -1527,6 +1528,7 @@ var JB_HELP_QA=[
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
   {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Tools &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
+  {q:'How do I draw blocking for the offensive line?',k:'block blocking scheme line ol linemen o-line power counter zone pull down reach pass pro protection',a:'<ol><li>Open <b>Tools &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together), tap the grid to add steps, and drag points to adjust.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s <b>Scheme</b> tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Tools &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
@@ -1601,6 +1603,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-03',date:'December 3, 2026',items:[
+    ['Blocking schemes','Draw all five linemen&rsquo;s blocks at once on a yard grid, start from Zone, Power, Counter or Pass pro, save the scheme and put it on any card with one tap. Tools &rarr; Blocking schemes, or tap a lineman &rarr; Scheme.']
+  ]},
   {id:'2026-12-02b',date:'December 2, 2026',items:[
     ['Search help','Type a question at the top of Help, like &ldquo;export a video&rdquo; or &ldquo;curved line&rdquo;, and get the answer right there.'],
     ['Teaching card videos','Full-length videos that export fast, the play call in a branded title bar you can edit, zoom and drag the play and film, and choose how much room each gets.'],
@@ -2000,6 +2005,258 @@ function reBind(){
     }
     reRender();
   });
+}
+// ===== BLOCKING SCHEME BUILDER =====
+// Build the whole offensive line's blocks at once on a yard grid, save the scheme, and put it on any
+// card with one tap. Paths are stored per lineman as yard offsets from his own spot (x = toward the
+// offense's right, y = upfield), drawn as if the offense is going up the screen; applying a scheme
+// turns them into each lineman's hand-drawn route (block bar at the end by default).
+var customSchemes=[];
+var SB_OL=['LT','LG','C','RG','RT'];
+var SB={open:false,paths:{},st:{},sel:['C'],pt:null,side:'R',name:'',edit:-1,hist:[],slots:{},defs:[],showDef:true,card:false};
+var SB_S=40,SB_X0=-9,SB_X1=9,SB_Y0=-4,SB_Y1=8;
+function sbX(x){return (x-SB_X0)*SB_S}
+function sbY(y){return (SB_Y1-y)*SB_S}
+function sbSnap(v){return Math.round(v*2)/2}
+// Quick blocks for one lineman, drawn for a play going right (s = -1 mirrors them for a play going left).
+function sbQuick(kind,s){
+  var Q={
+    drive:[[0,1.5]],
+    reach:[[0.9*s,0.4],[1.6*s,1.4]],
+    zone:[[0.7*s,0.5],[1.1*s,1.8]],
+    down:[[-0.9*s,0.5],[-1.5*s,1.1]],
+    combo:[[0.6*s,0.8],[0.6*s,3]],
+    pull:[[0,-1],[3.5*s,-1.3],[5*s,-0.4],[5.5*s,1.1]],
+    kick:[[0,-0.9],[4*s,-1],[5.5*s,0.2]],
+    hinge:[[-0.7*s,-0.8]],
+    pass:[[0,-1.5]]
+  };
+  return (Q[kind]||[]).map(function(p){return p.slice()});
+}
+// Whole-line starters (play going right; mirrored for left).
+function sbStarter(kind,s){
+  var r={};
+  var all=function(q){SB_OL.forEach(function(k){r[k]=sbQuick(q,s)})};
+  var ps=s>0?['RT','RG','C']:['LT','LG','C'],bsG=s>0?'LG':'RG',bsT=s>0?'LT':'RT';
+  if(kind==='iz')all('zone');
+  else if(kind==='oz')all('reach');
+  else if(kind==='drive')all('drive');
+  else if(kind==='pass')all('pass');
+  else if(kind==='power'){ps.forEach(function(k){r[k]=sbQuick('down',s)});r[bsG]=[[0,-1],[4.5*s,-1.3],[6*s,-0.4],[6.5*s,1.2]];r[bsT]=sbQuick('hinge',s)}
+  else if(kind==='counter'){ps.forEach(function(k){r[k]=sbQuick('down',s)});r[bsG]=[[0,-0.9],[5*s,-1],[6.6*s,0.2]];r[bsT]=[[0,-1.3],[5*s,-1.6],[6.2*s,-0.3],[6.2*s,1.8]]}
+  return r;
+}
+function sbReset(){SB.paths={};SB.st={};SB.sel=['C'];SB.pt=null;SB.side='R';SB.name='';SB.edit=-1;SB.hist=[]}
+function sbStOf(k){return SB.st[k]||{style:'solid',end:'block'}}
+function sbPush(){SB.hist.push(JSON.stringify({p:SB.paths,s:SB.st,side:SB.side}));if(SB.hist.length>80)SB.hist.shift()}
+function sbPop(){if(!SB.hist.length)return;var h=JSON.parse(SB.hist.pop());SB.paths=h.p;SB.st=h.s;SB.side=h.side;SB.pt=null}
+// Read the line (and the defense, for reference) off a card, in yards from the center.
+function sbOffUp(card){
+  var off=getCurOffPlayers(card),def=getCurDefPlayers(card),c=off.C;if(!c)return true;
+  var ys=Object.keys(def||{}).map(function(k){return def[k].y});
+  if(ys.length){var avg=ys.reduce(function(a,b){return a+b},0)/ys.length;return avg<c.y}
+  return c.y>FH/2;
+}
+function sbFromCard(card){
+  var off=getCurOffPlayers(card),c=off&&off.C,up=sbOffUp(card),sx=1,xp=jbXpy(); // left/right stay as on screen in both views, like formation names
+  SB.slots={};SB.defs=[];
+  SB_OL.forEach(function(k,i){SB.slots[k]=c&&off[k]?sbSnap((off[k].x-c.x)/xp*sx):(i-2)*1.5});
+  if(!c)return;
+  var def=getCurDefPlayers(card)||{};
+  Object.keys(def).forEach(function(k){var d=def[k],dx=(d.x-c.x)/xp*sx,dy=(c.y-d.y)/YPX*(up?1:-1);
+    if(dx>=SB_X0+0.5&&dx<=SB_X1-0.5&&dy>=0&&dy<=SB_Y1-0.5)SB.defs.push({l:(card.cl&&card.cl[k])||d.l||k,x:dx,y:dy})});
+  // Blocks already drawn for the line come in so they can be edited.
+  SB_OL.forEach(function(k){
+    var rp=card.routePts&&card.routePts[k];if(!(card.asgn&&card.asgn[k]==='custom'&&rp&&rp.length>=2&&off[k]))return;
+    SB.paths[k]=rp.slice(1).map(function(p){return [sbSnap((p.x-rp[0].x)/xp*sx),sbSnap((rp[0].y-p.y)/YPX*(up?1:-1))]});
+    var rs=card.routeStyle&&card.routeStyle[k];SB.st[k]={style:(rs&&rs.style)||'solid',end:(rs&&rs.end)||'block'};
+  });
+}
+function sbOpen(o){
+  o=o||{};SB.open=true;sbReset();SB.card=!!o.card;SB.slots={};SB.defs=[];
+  SB_OL.forEach(function(k,i){SB.slots[k]=(i-2)*1.5});
+  if(o.card){try{sbFromCard(cards[activeIdx])}catch(e){}}
+  if(o.edit!=null&&customSchemes[o.edit])sbLoad(o.edit);
+  var ov=document.getElementById('sbOv');
+  if(!ov){ov=document.createElement('div');ov.id='sbOv';ov.className='re-ov';document.body.appendChild(ov)}
+  ov.style.display='flex';sbRender();
+  if(typeof jbTrack==='function')jbTrack('scheme_builder_opened',{card:SB.card});
+}
+function sbClose(){SB.open=false;var ov=document.getElementById('sbOv');if(ov)ov.style.display='none'}
+function sbLoad(i){var e=customSchemes[i];if(!e)return;SB.edit=i;SB.name=e.name;SB.side=e.side||'R';SB.paths={};SB.st={};
+  SB_OL.forEach(function(k){var o=e.ol&&e.ol[k];if(o&&o.pts&&o.pts.length){SB.paths[k]=o.pts.map(function(p){return p.slice()});SB.st[k]={style:o.style||'solid',end:o.end||'block'}}});SB.pt=null;SB.hist=[]}
+function sbEntry(name){var e={name:name,side:SB.side,ol:{}};SB_OL.forEach(function(k){var P=SB.paths[k];if(P&&P.length){var st=sbStOf(k);e.ol[k]={pts:P.map(function(p){return p.slice()}),style:st.style,end:st.end}}});return e}
+// Mirror the whole scheme: paths flip left/right and swap between LT/RT and LG/RG.
+function sbMirrorPaths(paths,st){
+  var sw={LT:'RT',RT:'LT',LG:'RG',RG:'LG',C:'C'},np={},ns={};
+  Object.keys(paths).forEach(function(k){np[sw[k]]=paths[k].map(function(p){return [-p[0],p[1]]})});
+  Object.keys(st||{}).forEach(function(k){ns[sw[k]]=st[k]});
+  return {paths:np,st:ns};
+}
+// Put a scheme on a card's offensive line (flip = mirror it for the other side).
+function jbApplyScheme(card,e,flip){
+  var off=getCurOffPlayers(card);if(!off||!off.C)return false;
+  var ol=e.ol||{};
+  if(flip){var m=sbMirrorPaths(Object.keys(ol).reduce(function(a,k){a[k]=ol[k].pts;return a},{}),Object.keys(ol).reduce(function(a,k){a[k]=ol[k];return a},{}));
+    var nol={};Object.keys(m.paths).forEach(function(k){nol[k]={pts:m.paths[k],style:m.st[k].style,end:m.st[k].end}});ol=nol}
+  var up=sbOffUp(card),sx=1,sy=up?1:-1,xp=jbXpy();
+  ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(!card[f])card[f]={}});
+  SB_OL.forEach(function(k){
+    var p=off[k];if(!p)return;
+    delete card.routeSegStyle[k];delete card.routeCurves[k];delete card.crSrc[k];
+    var o=ol[k];
+    if(!o||!o.pts||!o.pts.length){if(card.asgn[k]&&(card.asgn[k]==='custom'||(ROUTES[card.asgn[k]]&&ROUTES[card.asgn[k]].t==='block'))){delete card.asgn[k];delete card.routePts[k];delete card.routeStyle[k]}return}
+    var pts=[{x:p.x,y:p.y}];o.pts.forEach(function(q){pts.push({x:p.x+q[0]*xp*sx,y:p.y-q[1]*YPX*sy})});
+    card.routePts[k]=pts;card.asgn[k]='custom';card.routeStyle[k]={style:o.style||'solid',end:o.end||'block'};
+  });
+  card.schemeSrc=e.name||'';
+  if(typeof jbTrack==='function')jbTrack('scheme_applied',{flip:!!flip});
+  return true;
+}
+function sbClearCard(card){
+  var off=getCurOffPlayers(card)||{};
+  SB_OL.forEach(function(k){if(!off[k])return;var a=card.asgn[k];if(a&&(a==='custom'||(ROUTES[a]&&ROUTES[a].t==='block'))){delete card.asgn[k];if(card.routePts)delete card.routePts[k];if(card.routeStyle)delete card.routeStyle[k];if(card.routeSegStyle)delete card.routeSegStyle[k];if(card.routeCurves)delete card.routeCurves[k]}});
+  delete card.schemeSrc;
+}
+function sbPathPts(k){var x0=SB.slots[k]||0,out=[[x0,0]];(SB.paths[k]||[]).forEach(function(p){out.push([x0+p[0],p[1]])});return out}
+function sbSvg(){
+  var W=(SB_X1-SB_X0)*SB_S,H=(SB_Y1-SB_Y0)*SB_S,s='<svg id="sbSvg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-label="Blocking scheme grid">';
+  s+='<defs><marker id="sbArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="re-arrhd" d="M0,0 L10,5 L0,10 z" fill="#f2f1ed"/></marker>';
+  s+='<marker id="sbArrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/></marker></defs>';
+  s+='<rect class="re-bgr" width="'+W+'" height="'+H+'" fill="#1f1f1d"/>';
+  for(var x=SB_X0;x<=SB_X1;x++)s+='<line x1="'+sbX(x)+'" y1="0" x2="'+sbX(x)+'" y2="'+H+'" class="re-g1"/>';
+  for(var y=SB_Y0;y<=SB_Y1;y++){s+='<line x1="0" y1="'+sbY(y)+'" x2="'+W+'" y2="'+sbY(y)+'" class="'+(y===0?'re-los':(y%5===0?'re-g5':'re-g1'))+'"/>';if(y!==0)s+='<text x="6" y="'+(sbY(y)-4)+'" class="re-ylab">'+(y>0?y:y)+'</text>'}
+  s+='<text x="'+(W-8)+'" y="'+(sbY(SB_Y1)+16)+'" text-anchor="end" class="re-side">PLAY SIDE: '+(SB.side==='R'?'RIGHT &rarr;':'&larr; LEFT')+'</text>';
+  if(SB.showDef)SB.defs.forEach(function(d){s+='<text x="'+sbX(d.x)+'" y="'+(sbY(d.y)+6)+'" text-anchor="middle" class="sb-def">'+esc(String(d.l)).slice(0,3)+'</text>'});
+  // block paths
+  SB_OL.forEach(function(k){
+    var P=sbPathPts(k);if(P.length<2)return;var st=sbStOf(k),on=SB.sel.indexOf(k)>=0,d='';
+    P.forEach(function(p,i){d+=(i?' L ':'M ')+sbX(p[0])+' '+sbY(p[1])});
+    s+='<path d="'+d+'" fill="none" class="re-route'+(on?' sb-on':'')+'" style="stroke-width:4"'+(st.style==='dashed'?' stroke-dasharray="10,7"':'')+(st.end==='arrow'?' marker-end="url(#'+(on?'sbArrS':'sbArr')+')"':'')+'/>';
+    if(st.end==='block'){var a=P[P.length-2],b=P[P.length-1],ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),nx=-Math.sin(ang)*12,ny=Math.cos(ang)*12;
+      s+='<line x1="'+(sbX(b[0])+nx)+'" y1="'+(sbY(b[1])+ny)+'" x2="'+(sbX(b[0])-nx)+'" y2="'+(sbY(b[1])-ny)+'" class="re-route'+(on?' sb-on':'')+'" style="stroke-width:4"/>'}
+  });
+  // linemen
+  SB_OL.forEach(function(k){
+    var cx=sbX(SB.slots[k]||0),cy=sbY(0)+4,on=SB.sel.indexOf(k)>=0;
+    s+=k==='C'?'<rect x="'+(cx-15)+'" y="'+(cy-15)+'" width="30" height="30" rx="3" class="sb-ol'+(on?' on':'')+'" data-sbol="'+k+'"/>':'<ellipse cx="'+cx+'" cy="'+cy+'" rx="18" ry="14" class="sb-ol'+(on?' on':'')+'" data-sbol="'+k+'"/>';
+    s+='<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" class="sb-oll">'+k+'</text>';
+  });
+  // point handles for the selected linemen
+  SB.sel.forEach(function(k){var P=sbPathPts(k);for(var i=1;i<P.length;i++){var sel=SB.pt&&SB.pt.k===k&&SB.pt.i===i-1;
+    s+='<circle cx="'+sbX(P[i][0])+'" cy="'+sbY(P[i][1])+'" r="'+(sel?10:8)+'" class="re-pt'+(sel?' sel':'')+'" data-sbpt="'+k+'_'+(i-1)+'"/>'}});
+  return s+'</svg>';
+}
+function sbThumb(e){
+  var paths=[];SB_OL.forEach(function(k,i){var o=e.ol&&e.ol[k],x0=(i-2)*1.5,P=[[x0,0]];if(o&&o.pts)o.pts.forEach(function(p){P.push([x0+p[0],p[1]])});paths.push(P)});
+  var out='<svg class="re-th" viewBox="0 0 30 30" aria-hidden="true">';
+  paths.forEach(function(P){var d='';P.forEach(function(p,i){d+=(i?'L':'M')+(15+p[0]*1.6).toFixed(1)+' '+(19-p[1]*1.6).toFixed(1)});out+='<circle cx="'+(15+P[0][0]*1.6).toFixed(1)+'" cy="19" r="1.3" fill="#a9a8a2"/>';if(P.length>1)out+='<path d="'+d+'" fill="none" stroke="#f2f1ed" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'});
+  return out+'</svg>';
+}
+function sbRender(){
+  var ov=document.getElementById('sbOv');if(!ov)return;
+  var h='<div class="re-box" role="dialog" aria-label="Blocking scheme builder"><div class="re-top"><div class="re-ttl">Blocking schemes</div>';
+  h+='<input id="sbName" class="re-in" maxlength="30" placeholder="Scheme name (e.g. Power Rt)" value="'+esc(SB.name)+'"/>';
+  h+='<button class="re-b" id="sbSave">'+(SB.edit>=0?'Save changes':'Save scheme')+'</button>';
+  if(SB.card)h+='<button class="re-save" id="sbUse">Put on this card</button>';
+  h+='<button class="re-x" id="sbClose" aria-label="Close">&#x2715;</button></div>';
+  h+='<div class="re-body"><div class="re-side-panel">';
+  h+='<div class="re-h">Play side</div><div class="re-row"><button class="re-b'+(SB.side==='L'?' on':'')+'" data-sbside="L">&larr; Left</button><button class="re-b'+(SB.side==='R'?' on':'')+'" data-sbside="R">Right &rarr;</button></div>';
+  h+='<p class="re-p">Switching sides mirrors the whole scheme.</p>';
+  h+='<div class="re-h">Linemen</div><div class="re-row">';
+  SB_OL.forEach(function(k){h+='<button class="re-b sb-k'+(SB.sel.indexOf(k)>=0?' on':'')+'" data-sbsel="'+k+'">'+k+'</button>'});
+  h+='<button class="re-b'+(SB.sel.length===5?' on':'')+'" data-sbsel="all">All</button></div>';
+  h+='<p class="re-p">Tap linemen to pick who you&rsquo;re editing (tap more than one to edit them together). Tap the grid to add the next step for '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>':'<b>all '+SB.sel.length+' picked</b>, the same move for each')+'. Drag a point to move it. Points snap to half yards.</p>';
+  h+='<div class="re-row">'+reIB('','id="sbUndo"'+(SB.hist.length?'':' disabled'),'undo','Undo')+'<button class="re-b" id="sbClrSel"'+(SB.sel.length?'':' disabled')+'>Clear '+(SB.sel.length===5?'all':SB.sel.join(', '))+'</button></div>';
+  if(SB.pt)h+='<div class="re-row"><button class="re-b re-danger" id="sbDelPt">Delete point</button></div>';
+  h+='<div class="re-h">Quick blocks'+(SB.sel.length?' ('+(SB.sel.length===5?'all':SB.sel.join(', '))+')':'')+'</div><div class="re-row">';
+  [['drive','Drive'],['reach','Reach'],['zone','Zone'],['down','Down'],['combo','Combo'],['pull','Pull'],['kick','Kick out'],['hinge','Hinge'],['pass','Pass set']].forEach(function(o){h+='<button class="re-b" data-sbq="'+o[0]+'"'+(SB.sel.length?'':' disabled')+'>'+o[1]+'</button>'});
+  h+='</div><p class="re-p">Quick blocks go toward the play side. Then drag the points to fit your rules.</p>';
+  h+='<div class="re-h">Starter schemes (whole line)</div><div class="re-row">';
+  [['iz','Inside zone'],['oz','Outside zone'],['power','Power'],['counter','Counter'],['pass','Pass pro'],['drive','Drive']].forEach(function(o){h+='<button class="re-b" data-sbstart="'+o[0]+'">'+o[1]+'</button>'});
+  h+='</div>';
+  var st0=SB.sel.length?sbStOf(SB.sel[0]):{style:'solid',end:'block'};
+  h+='<div class="re-h">Line'+(SB.sel.length?' ('+(SB.sel.length===5?'all':SB.sel.join(', '))+')':'')+'</div><div class="re-row">';
+  [['solid','Solid'],['dashed','Dashed']].forEach(function(o){h+=reIB(st0.style===o[0]?' on':'','data-sbst="'+o[0]+'"'+(SB.sel.length?'':' disabled'),o[0],o[1])});
+  h+='</div><div class="re-row">';
+  [['block','Bar'],['arrow','Arrow'],['none','No end']].forEach(function(o){h+=reIB(st0.end===o[0]?' on':'','data-sbend="'+o[0]+'"'+(SB.sel.length?'':' disabled'),o[0],o[1])});
+  h+='</div>';
+  if(SB.defs.length)h+='<div class="re-h">Defense</div><div class="re-row"><button class="re-b'+(SB.showDef?' on':'')+'" id="sbDef" aria-pressed="'+(SB.showDef?'true':'false')+'">Show the card&rsquo;s defense</button></div>';
+  h+='<div class="re-h">My schemes</div>';
+  if(!customSchemes.length)h+='<p class="re-p">Nothing saved yet.</p>';
+  customSchemes.forEach(function(e,i){
+    h+='<div class="re-item'+(SB.edit===i?' on':'')+'"><button class="re-load" data-sbload="'+i+'">'+sbThumb(e)+'<span class="re-nm">'+esc(e.name)+'</span></button>';
+    h+='<button class="re-mv" data-sbmv="'+i+'_-1"'+(i?'':' disabled')+' aria-label="Move '+esc(e.name)+' up">&#x2191;</button><button class="re-mv" data-sbmv="'+i+'_1"'+(i<customSchemes.length-1?'':' disabled')+' aria-label="Move '+esc(e.name)+' down">&#x2193;</button>';
+    h+='<button class="re-del" data-sbdel="'+i+'" aria-label="Delete '+esc(e.name)+'">&#x2715;</button></div>';
+  });
+  h+='<button class="re-b re-new" id="sbNew">+ New scheme</button>';
+  h+='</div><div class="re-canvas" id="sbCanvas">'+sbSvg()+'</div></div></div>';
+  ov.innerHTML=h;sbBind();
+}
+function sbRedraw(){var svg=document.getElementById('sbSvg');if(!svg)return;svg.innerHTML=sbSvg().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}
+function sbSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
+  return [Math.max(SB_X0,Math.min(SB_X1,sbSnap(q.x/SB_S+SB_X0))),Math.max(SB_Y0,Math.min(SB_Y1,sbSnap(SB_Y1-q.y/SB_S)))]}
+function sbBind(){
+  var ov=document.getElementById('sbOv'),$=function(id){return document.getElementById(id)},on=function(id,f){var el=$(id);if(el)el.onclick=f};
+  var nm=$('sbName');nm.oninput=function(){SB.name=nm.value;nm.classList.remove('re-need')};
+  on('sbClose',sbClose);
+  on('sbUndo',function(){sbPop();sbRender()});
+  on('sbClrSel',function(){sbPush();SB.sel.forEach(function(k){delete SB.paths[k]});SB.pt=null;sbRender()});
+  on('sbDelPt',function(){if(!SB.pt)return;sbPush();var P=SB.paths[SB.pt.k];if(P){P.splice(SB.pt.i,1);if(!P.length)delete SB.paths[SB.pt.k]}SB.pt=null;sbRender()});
+  on('sbDef',function(){SB.showDef=!SB.showDef;sbRender()});
+  on('sbNew',function(){var keep={slots:SB.slots,defs:SB.defs,card:SB.card};sbReset();SB.slots=keep.slots;SB.defs=keep.defs;SB.card=keep.card;sbRender()});
+  ov.querySelectorAll('[data-sbside]').forEach(function(b){b.onclick=function(){var v=b.getAttribute('data-sbside');if(v===SB.side)return;sbPush();
+    var m=sbMirrorPaths(SB.paths,SB.st);SB.paths=m.paths;SB.st=m.st;SB.side=v;
+    var sw={LT:'RT',RT:'LT',LG:'RG',RG:'LG',C:'C'};SB.sel=SB.sel.map(function(k){return sw[k]});SB.pt=null;sbRender()}});
+  ov.querySelectorAll('[data-sbsel]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-sbsel');
+    if(k==='all')SB.sel=SB.sel.length===5?['C']:SB_OL.slice();
+    else{var i=SB.sel.indexOf(k);if(i>=0){if(SB.sel.length>1)SB.sel.splice(i,1)}else SB.sel.push(k);SB.sel=SB_OL.filter(function(x){return SB.sel.indexOf(x)>=0})}
+    SB.pt=null;sbRender()}});
+  var s=SB.side==='R'?1:-1;
+  ov.querySelectorAll('[data-sbq]').forEach(function(b){b.onclick=function(){if(!SB.sel.length)return;sbPush();var q=b.getAttribute('data-sbq');SB.sel.forEach(function(k){SB.paths[k]=sbQuick(q,s)});SB.pt=null;sbRender()}});
+  ov.querySelectorAll('[data-sbstart]').forEach(function(b){b.onclick=function(){sbPush();SB.paths=sbStarter(b.getAttribute('data-sbstart'),s);SB.st={};SB.sel=SB_OL.slice();SB.pt=null;
+    if(!SB.name.trim()){var lab=b.textContent;SB.name=lab+' '+(SB.side==='R'?'Rt':'Lt')}sbRender()}});
+  ov.querySelectorAll('[data-sbst]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbst');SB.sel.forEach(function(k){var st=sbStOf(k);SB.st[k]={style:v,end:st.end}});sbRender()}});
+  ov.querySelectorAll('[data-sbend]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbend');SB.sel.forEach(function(k){var st=sbStOf(k);SB.st[k]={style:st.style,end:v}});sbRender()}});
+  ov.querySelectorAll('[data-sbload]').forEach(function(b){b.onclick=function(){sbLoad(+b.getAttribute('data-sbload'));SB.sel=SB_OL.slice();sbRender()}});
+  ov.querySelectorAll('[data-sbmv]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-sbmv').split('_'),i=+a[0],j=i+(+a[1]);if(j<0||j>=customSchemes.length)return;
+    var t=customSchemes[i];customSchemes[i]=customSchemes[j];customSchemes[j]=t;if(SB.edit===i)SB.edit=j;else if(SB.edit===j)SB.edit=i;savePresets();sbRender()}});
+  ov.querySelectorAll('[data-sbdel]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-sbdel'),e=customSchemes[i];if(!e)return;
+    if(!confirm('Delete the saved scheme "'+e.name+'"? Cards that already use it keep their blocks.'))return;
+    customSchemes.splice(i,1);if(SB.edit===i)SB.edit=-1;else if(SB.edit>i)SB.edit--;savePresets();sbRender()}});
+  var save=function(){
+    var name=(SB.name||'').trim();
+    if(!name){nm.focus();nm.classList.add('re-need');return null}
+    if(!Object.keys(SB.paths).length){alert('Draw at least one block first.');return null}
+    var e=sbEntry(name.slice(0,40)),at=SB.edit;
+    for(var j=0;j<customSchemes.length;j++){if(j!==at&&customSchemes[j].name.toLowerCase()===name.toLowerCase()){if(at>=0){alert('You already have a scheme named "'+customSchemes[j].name+'". Pick another name.');nm.focus();return null}if(!confirm('Replace your saved scheme "'+customSchemes[j].name+'"?'))return null;at=j;break}}
+    if(at>=0)customSchemes[at]=e;else{customSchemes.push(e);at=customSchemes.length-1}
+    SB.edit=at;savePresets();if(typeof jbTrack==='function')jbTrack('scheme_saved',{});return e;
+  };
+  on('sbSave',function(){if(save()){showToast('Scheme saved');sbRender()}});
+  on('sbUse',function(){
+    if(!Object.keys(SB.paths).length){alert('Draw at least one block first.');return}
+    var e=(SB.name||'').trim()?save():sbEntry('');if(!e)return;
+    var card=cards[activeIdx];pushUndo();jbApplyScheme(card,e,false);sbClose();render();
+  });
+  // canvas: tap to add a step, drag points, tap a lineman to pick him
+  var svg=$('sbSvg'),drag=null,moved=false;
+  svg.addEventListener('pointerdown',function(e){
+    var t=e.target,pk=t.getAttribute&&t.getAttribute('data-sbpt'),ol=t.getAttribute&&t.getAttribute('data-sbol');
+    if(pk){var a=pk.split('_');SB.pt={k:a[0],i:+a[1]};sbPush();drag={k:a[0],i:+a[1]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();return}
+    if(ol){if(e.shiftKey||e.metaKey||e.ctrlKey){var ix=SB.sel.indexOf(ol);if(ix>=0){if(SB.sel.length>1)SB.sel.splice(ix,1)}else SB.sel.push(ol)}else SB.sel=[ol];
+      SB.sel=SB_OL.filter(function(x){return SB.sel.indexOf(x)>=0});SB.pt=null;sbRender();return}
+    if(!SB.sel.length)return;
+    var p=sbSvgPt(svg,e),k0=SB.sel[0],P0=sbPathPts(k0),last=P0[P0.length-1],dx=p[0]-last[0],dy=p[1]-last[1];
+    if(!dx&&!dy)return;
+    sbPush();
+    SB.sel.forEach(function(k){var P=sbPathPts(k),L=P[P.length-1],x0=SB.slots[k]||0;if(!SB.paths[k])SB.paths[k]=[];SB.paths[k].push([sbSnap(L[0]+dx-x0),sbSnap(L[1]+dy)])});
+    SB.pt=null;sbRender();
+  });
+  svg.addEventListener('pointermove',function(e){if(!drag)return;var p=sbSvgPt(svg,e),x0=SB.slots[drag.k]||0,P=SB.paths[drag.k];if(!P||!P[drag.i])return;
+    var nx=sbSnap(p[0]-x0),ny=p[1];if(P[drag.i][0]!==nx||P[drag.i][1]!==ny){P[drag.i]=[nx,ny];moved=true;sbRedraw()}});
+  var end=function(){if(!drag)return;if(!moved)SB.hist.pop();drag=null;sbRender()};
+  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 }
 // Put a saved route on a player as an editable hand-drawn route (mirrored to the player's side).
 function jbApplySavedRoute(card,key,pp,cr,dirDown){
@@ -4087,6 +4344,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2&ndash;8 plays a page)</button>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnRouteEditor">Route editor</button>';
+  h+='<button class="v2-menu-item" id="btnSchemeBuilder">Blocking schemes</button>';
   h+='<button class="v2-menu-item" id="btnSnapRoutes">Snap routes to yards: <b id="snapState">'+(jbSnapOn()?'On':'Off')+'</b></button>';
   h+='<button class="v2-menu-item" id="btnBranding">Branding</button>';
   h+='</div></div>';
@@ -4257,7 +4515,7 @@ function render(){
   h+=hI('Move','Drag any player. Positions are saved per card.');
   h+=hI('Draw a route','Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again to add the next leg.');
   h+=hI('Shape a route','Drag any point on the route to move it. Drag the small grey handle in the middle of a leg to bend it into a curve. Double-tap a point to remove it.');
-  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Block</b> adds a drive block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
+  h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Shade</b> shades a lineman left, right or full. <b>Scheme</b> (linemen) puts a saved blocking scheme on the whole line. <b>Block</b> (backs and tight ends) adds a block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
   h+=hI('Snap to yards','Off by default. Turn it on in a receiver&rsquo;s <b>Routes</b> tab (or under Tools) and routes you draw or drag on the field snap to whole yards and clean straight, flat or 45&deg; breaks, with live depth, length and angle tags while you drag.');
   h+=hI('Option branches','With the Pen, start a line on a route or on another line and it branches off it: it stays attached when you move the route or the player.');
   h+=hI('Pop-up menus','Drag a menu by the grip bar at its top to move it out of the way.');
@@ -4283,6 +4541,14 @@ function render(){
   h+=hI('Save and use','Name it and Save. If you opened it from a player, the route goes on that player too. Saved routes show on every receiver&rsquo;s Routes tab and sync to your account.');
   h+=hI('Manage','<b>Manage</b> under My routes: check routes to delete several at once, use the arrows to set their order, or duplicate one to make a variation. To rename, open it, change the name and save.');
 
+  h+=hSec('Blocking schemes');
+  h+=hP('Draw the whole offensive line&rsquo;s blocks at once, save the scheme, and put it on any card with one tap. Open it from <b>Tools &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b>.');
+  h+=hI('Linemen','Tap LT, LG, C, RG or RT (on the grid or in the panel) to pick who you&rsquo;re editing. Pick several, or All, to edit them together: a tap on the grid adds the same step for each.');
+  h+=hI('Draw','Tap the grid to add the next step. Drag a point to move it, or tap it and Delete point. Points snap to half yards. The card&rsquo;s defense shows in grey so you can block onto it.');
+  h+=hI('Quick blocks and starters','Quick blocks (Drive, Reach, Zone, Down, Combo, Pull, Kick out, Hinge, Pass set) go on the linemen you pick, toward the play side. Starters fill the whole line: Inside zone, Outside zone, Power, Counter, Pass pro, Drive.');
+  h+=hI('Play side and line','Left / Right mirrors the whole scheme. Set each lineman solid or dashed, with a bar, arrow or no end.');
+  h+=hI('Use it','Save it by name, or Put on this card. On the field, tap any lineman &rarr; <b>Scheme</b>: tap a saved scheme for the whole line, &#x21C4; to put it on mirrored, Edit this line in the builder, or Clear the line.');
+
   h+=hSec('Library: files and plays');
   h+=hI('Search','The box at the top of the library searches every file at once: play names, notes, D&amp;D, tags, routes, formation, front and text on the card. Tap a result to open it. Press / to jump to search.');
   h+=hI('Files','A file is a set of cards: a game week, a play type, a situation, however you sort. Tap <b>+</b> to add a file and <b>&#8635;</b> to sort them. Rename or delete the open file at the bottom of the panel.');
@@ -4307,6 +4573,7 @@ function render(){
   h+=hI('Teaching Card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
   h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Pick Team brand, Juice Box or Custom for the logo in both top corners and the color.');
   h+=hI('Route editor','Opens the route editor (see above).');
+  h+=hI('Blocking schemes','Opens the blocking scheme builder (see above).');
   h+=hI('Snap routes to yards','Turns snapping on the field on or off.');
   h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet or Teaching Card to use them. Only an uploaded logo can go into downloads.');
 
@@ -4509,7 +4776,8 @@ function render(){
       cats.push(['label','Label']);
       if(ppIsSkill||ppIsDef)cats.push(['color','Color']);
       if(ppIsOl)cats.push(['shade','Shade']);
-      if(ppIsOl||ppIsSkill)cats.push(['block','Block']);
+      if(ppIsSkill)cats.push(['block','Block']);
+      if(ppIsOl&&!ppIsDef)cats.push(['scheme','Scheme']);
       // 'Line' tab shows when the player has a hand-drawn (custom) route — lets you pick
       // style/width/end the same way the freehand draw tool does.
       var ppHasCustom=card.asgn[selPlayer]==='custom';
@@ -4566,6 +4834,22 @@ function render(){
           if(customRoutes.length)h+='<button class="pp-btn" data-pp-reditor="manage">Manage routes</button>';
           var ppRp=card.routePts&&card.routePts[selPlayer];
           if(ppRp&&ppRp.length>=2)h+='<button class="pp-btn" data-pp-reditor="cur">Edit this route in the editor</button>';
+        } else if(popupCat==='scheme'){
+          // Blocking schemes: the whole line at once. Tap a saved scheme to put it on the line; the
+          // arrows button puts it on mirrored for the other side.
+          var curSch=card.schemeSrc||'';
+          h+='<div class="pp-sub">My schemes</div>';
+          if(customSchemes.length){
+            for(var sci=0;sci<customSchemes.length;sci++){
+              var scn=customSchemes[sci].name;
+              h+='<span class="pp-saved"><button class="pp-btn'+(curSch===scn?' act':'')+'" data-pp-scheme="'+sci+'">'+esc(scn)+'</button><button class="pp-x" data-pp-schflip="'+sci+'" title="Put '+esc(scn)+' on mirrored, for the other side" aria-label="Put '+esc(scn)+' on mirrored">&#x21C4;</button></span>';
+            }
+          } else {
+            h+='<span class="pp-hint">Build a scheme for all five linemen once, then put it on any card with one tap.</span>';
+          }
+          h+='<div style="flex-basis:100%;height:0"></div>';
+          h+='<button class="pp-btn act" data-pp-sbuild="1">'+(SB_OL.some(function(k){return card.asgn[k]==='custom'})?'Edit this line in the builder':'Open scheme builder')+'</button>';
+          if(SB_OL.some(function(k){return card.asgn[k]}))h+='<button class="pp-btn" data-pp-sclear="1">Clear the line</button>';
         } else if(popupCat==='block'){
           // Picker intentionally trimmed to Drive only — more will be re-added later.
           // The other block ROUTES/renderers stay defined so existing cards still display them.
@@ -4629,7 +4913,8 @@ function render(){
         shade:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none"/>',
         route:'<path d="M5 19L14 10"/><polyline points="9,9 15,9 15,15"/>',
         block:'<line x1="5" y1="19" x2="15" y2="9"/><line x1="11" y1="5" x2="19" y2="13"/>',
-        line:'<line x1="5" y1="19" x2="19" y2="5"/>'
+        line:'<line x1="5" y1="19" x2="19" y2="5"/>',
+        scheme:'<line x1="4" y1="17" x2="4" y2="9"/><line x1="2" y1="9" x2="6" y2="9"/><line x1="12" y1="17" x2="12" y2="7"/><line x1="10" y1="7" x2="14" y2="7"/><line x1="20" y1="17" x2="20" y2="9"/><line x1="18" y1="9" x2="22" y2="9"/>'
       };
       var tabsRow='';
       for(var ci=0;ci<cats.length;ci++){
@@ -5584,6 +5869,14 @@ function bind(){
         var st=document.getElementById('snapState');if(st)st.textContent=on?'On':'Off';
         if(typeof jbTrack==='function')jbTrack('snap_toggled',{on:on});render()});
     });
+    pPop.querySelectorAll('[data-pp-scheme],[data-pp-schflip]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var fl=this.hasAttribute('data-pp-schflip'),e=customSchemes[parseInt(this.getAttribute(fl?'data-pp-schflip':'data-pp-scheme'))];if(!e)return;
+        pushUndo();jbApplyScheme(card,e,fl);render();
+      });
+    });
+    pPop.querySelectorAll('[data-pp-sbuild]').forEach(function(b){b.addEventListener('click',function(){sbOpen({card:true})})});
+    pPop.querySelectorAll('[data-pp-sclear]').forEach(function(b){b.addEventListener('click',function(){pushUndo();sbClearCard(card);render()})});
     pPop.querySelectorAll('[data-pp-redit]').forEach(function(b){
       b.addEventListener('click',function(){reOpen({edit:parseInt(this.getAttribute('data-pp-redit')),player:selPlayer,side:selSide})});
     });
@@ -6279,6 +6572,8 @@ function bind(){
   })}
   var btnRouteEditor=document.getElementById('btnRouteEditor');
   if(btnRouteEditor)btnRouteEditor.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';reOpen({})});
+  var btnSchemeBuilder=document.getElementById('btnSchemeBuilder');
+  if(btnSchemeBuilder)btnSchemeBuilder.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';sbOpen({card:true})});
   var btnSnapRoutes=document.getElementById('btnSnapRoutes');
   if(btnSnapRoutes){btnSnapRoutes.addEventListener('click',function(e){
     e.stopPropagation();var on=!jbSnapOn();try{localStorage.setItem('jbSnap',on?'1':'0')}catch(er){}

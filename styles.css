@@ -2089,3 +2089,17 @@ body:not(.jb-dark-field) .re-pt{stroke:#161614}
 #helpModal .hs-more{font:13px/1.55 var(--font-body),system-ui,sans-serif;color:#3A3A38;margin:0 0 8px;padding-left:10px;border-left:2px solid #e2dff0}
 #helpModal .hs-none{font-size:13px;color:#666}
 #helpModal [hidden]{display:none !important}
+
+/* Blocking scheme builder */
+.sb-ol{fill:#1f1f1d;stroke:#f2f1ed;stroke-width:2.5;cursor:pointer}
+.sb-ol.on{fill:#8b5cf6;stroke:#8b5cf6}
+.sb-oll{fill:#f2f1ed;font:700 11px Arial,sans-serif;pointer-events:none}
+.sb-def{fill:#8a8984;font:700 15px Arial,sans-serif;pointer-events:none}
+.re-route.sb-on{stroke:#8b5cf6}
+.sb-k{min-width:48px}
+body:not(.jb-dark-field) .sb-ol{fill:#ffffff;stroke:#161614}
+body:not(.jb-dark-field) .sb-ol.on{fill:#8b5cf6;stroke:#8b5cf6}
+body:not(.jb-dark-field) .sb-oll{fill:#161614}
+body:not(.jb-dark-field) .sb-ol.on+.sb-oll{fill:#fff}
+body:not(.jb-dark-field) .sb-def{fill:#9a9993}
+body:not(.jb-dark-field) .re-route.sb-on{stroke:#7c3aed}
