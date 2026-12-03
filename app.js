@@ -1523,6 +1523,7 @@ var JB_HELP_QA=[
   {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
+  {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>View</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
   {q:'How do I flip a play?',k:'flip mirror reverse other side left right',a:'<b>Flip</b> in the left panel mirrors the card. To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
@@ -3564,7 +3565,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(showSelBox){s+='<rect x="'+(pp.x-sz-3)+'" y="'+(pp.y-sz-3)+'" width="'+(sz*2+6)+'" height="'+(sz*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='ol'){
       // OL: small black-outline oval — horizontal (wider than tall)
-      var orx=11,ory=8;
+      var orx=11,ory=8;if(bpCard()&&bpCard().oShape==='circle'){orx=10;ory=10}
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+orx+'" ry="'+ory+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       // Defensive shade overlay — left/right half or full
       var oShade=(bpCard()&&bpCard().olShade&&bpCard().olShade[pk])||null;
@@ -3585,7 +3586,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       // QB: same oval size + black border as the OL
       var qlbl=cl[pk]||'Q';
       var qfs=qlbl.length>2?8:qlbl.length>1?9:10;
-      var qrx=11,qry=8;
+      var qrx=11,qry=8;if(bpCard()&&bpCard().oShape==='circle'){qrx=10;qry=10}
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+qrx+'" ry="'+qry+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':'#222')+'" font-size="'+qfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+qlbl+'</text>';
       if(showSelBox){s+='<rect x="'+(pp.x-qrx-3)+'" y="'+(pp.y-qry-3)+'" width="'+(qrx*2+6)+'" height="'+(qry*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
@@ -3601,7 +3602,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var pFill=isSel?'#8b5cf6':effFill;
       var pStroke=isSel?'#8b5cf6':'#222';
       var pTxt=isSel?'#fff':(whiteFill?'#222':'#fff');
-      var srx=11,sry=8;
+      var srx=11,sry=8;if(bpCard()&&bpCard().oShape==='circle'){srx=10;sry=10}
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+srx+'" ry="'+sry+'" fill="'+pFill+'" stroke="'+pStroke+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+pTxt+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
       if(showSelBox){s+='<rect x="'+(pp.x-srx-3)+'" y="'+(pp.y-sry-3)+'" width="'+(srx*2+6)+'" height="'+(sry*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
@@ -4055,6 +4056,11 @@ function buildSetupPanelHtml(card){
   var SP_OSTYLES=[['color','Color'],['white','White']];
   h+='<div class="sp-pills" style="margin-top:6px">';
   for(var osi=0;osi<SP_OSTYLES.length;osi++){h+='<button class="sp-pill'+(curOsty===SP_OSTYLES[osi][0]?' on':'')+'" data-spostyle="'+SP_OSTYLES[osi][0]+'" title="Offense marker style">'+SP_OSTYLES[osi][1]+'</button>';}
+  h+='</div>';
+  // Marker shape for the offense: ovals (default) or circles. The center stays a square.
+  var curOshape=card.oShape==='circle'?'circle':'oval';
+  h+='<div class="sp-pills" style="margin-top:6px">';
+  [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
   h+='</div><div class="sp-row">';
   h+='<button class="sp-btn" id="bFlip" style="flex:1">Flip</button>';
   h+='<button class="sp-btn" id="bResetPos" style="flex:1">Reset</button>';
@@ -4498,6 +4504,7 @@ function render(){
   h+=hI('Hash','Ball on the left hash, middle or right hash.');
   h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
   h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
+  h+=hI('Oval / Circle','Draw the offense as ovals or circles. The center stays a square.');
   h+=hI('Flip','Mirrors the whole play left to right.');
   h+=hI('Reset','Puts every player back where the formation starts them.');
   h+=hI('Header','Shows or hides the title band on the card.');
@@ -5091,6 +5098,14 @@ function bind(){
   document.querySelectorAll('[data-spzone]').forEach(function(b){
     b.addEventListener('click',function(){
       card.fieldZone=this.getAttribute('data-spzone');
+      render();
+    });
+  });
+  document.querySelectorAll('[data-sposhape]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var v=this.getAttribute('data-sposhape');if((card.oShape||'oval')===v)return;
+      pushUndo();if(v==='circle')card.oShape='circle';else delete card.oShape;
+      try{localStorage.setItem('jbOShape',v)}catch(_){}
       render();
     });
   });
@@ -6410,7 +6425,7 @@ function bind(){
   });
 
   var btnA=document.getElementById('btnA');
-  if(btnA)btnA.addEventListener('click',function(){cards.push(appMode==='playdesign'?mkPlayCard():mkCard());activeIdx=cards.length-1;selPlayer=null;render()});
+  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
   var btnSelMode=document.getElementById('btnSelMode');
   if(btnSelMode)btnSelMode.addEventListener('click',function(){cardSelectMode=!cardSelectMode;cardSel=[];render()});
   var selDone=document.getElementById('selDone');
