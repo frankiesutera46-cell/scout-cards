@@ -3616,9 +3616,9 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     // Option read keys: a triangle, square or circle drawn around the player.
     var rmk=bpCard()&&bpCard().readMk&&bpCard().readMk[(isDef?'d_':'o_')+pk];
     if(rmk){var rcx=pp.x,rcy=pp.y,rst='fill="none" stroke="#cc0000" stroke-width="2" stroke-linejoin="round" pointer-events="none"';
-      if(rmk==='tri')s+='<polygon points="'+rcx+','+(rcy-24)+' '+(rcx-22)+','+(rcy+14)+' '+(rcx+22)+','+(rcy+14)+'" '+rst+'/>';
-      else if(rmk==='sq')s+='<rect x="'+(rcx-18)+'" y="'+(rcy-17)+'" width="36" height="34" '+rst+'/>';
-      else if(rmk==='circ')s+='<circle cx="'+rcx+'" cy="'+rcy+'" r="19" '+rst+'/>'}
+      if(rmk==='tri')s+='<polygon points="'+rcx+','+(rcy-20)+' '+(rcx-18)+','+(rcy+12)+' '+(rcx+18)+','+(rcy+12)+'" '+rst+'/>';
+      else if(rmk==='sq')s+='<rect x="'+(rcx-15)+'" y="'+(rcy-14)+'" width="30" height="28" '+rst+'/>';
+      else if(rmk==='circ')s+='<circle cx="'+rcx+'" cy="'+rcy+'" r="16" '+rst+'/>'}
 
     if(isDef){
       // Defense: text only - just the letter, no shapes
@@ -3822,6 +3822,8 @@ function buildWaypointHandles(card,players){
 }
 
 // ===== TEXT BOXES =====
+// Read-number circle radius: grows with the number's size (drag the corner handle to resize).
+function jbBadgeR(sz,txt){return Math.max(5,sz*0.5+txt.length*sz*0.15+2.5)}
 function buildTextBoxes(card){
   var s='';
   var tbs=getCurTB(card);
@@ -3832,8 +3834,8 @@ function buildTextBoxes(card){
     var isSel=(selTextBox===i)||(typeof multiSel!=='undefined'&&multiSel.indexOf('B_'+i)>=0);
     if(tb.badge){
       // QB read number: a small circle with the number inside. Drags, edits and styles like a text box.
-      var bcol=tb.color||'#cc0000',bsz=tb.size||10,br=Math.max(8,bsz*0.55+String(tb.text).length*bsz*0.18+3),bcy=tb.y;
-      s+='<circle cx="'+tb.x+'" cy="'+bcy+'" r="'+br.toFixed(1)+'" fill="#fff" stroke="'+bcol+'" stroke-width="1.6" data-tb="'+i+'" style="cursor:move"/>';
+      var bcol=tb.color||'#cc0000',bsz=tb.size||9,br=jbBadgeR(bsz,String(tb.text)),bcy=tb.y;
+      s+='<circle cx="'+tb.x+'" cy="'+bcy+'" r="'+br.toFixed(1)+'" fill="#fff" stroke="'+bcol+'" stroke-width="1.5" data-tb="'+i+'" data-badge="1" style="cursor:move"/>';
       s+='<text x="'+tb.x+'" y="'+(bcy+bsz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+bcol+'" font-size="'+bsz+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+esc(String(tb.text))+'</text>';
       if(isSel){s+='<circle cx="'+tb.x+'" cy="'+bcy+'" r="'+(br+4).toFixed(1)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>';
         var bhx=tb.x+br+6,bhy=bcy+br+6;
@@ -5402,7 +5404,7 @@ function bind(){
         if(rtb===null||rtb===undefined){
           var rpt=svgPoint(svg,e),rtbs=getCurTB(card),rn=0;
           rtbs.forEach(function(t){if(t.badge){var v=parseInt(t.text,10);if(v>rn)rn=v}});
-          pushUndo();rtbs.push({id:tbNid++,x:rpt.x,y:rpt.y,text:String(rn+1),color:'#cc0000',size:10,badge:'circle'});
+          pushUndo();rtbs.push({id:tbNid++,x:rpt.x,y:rpt.y,text:String(rn+1),color:'#cc0000',size:9,badge:'circle'});
           selTextBox=null;selPlayer=null;render();bindDrag();e.preventDefault();return;
         }
       }
@@ -5721,7 +5723,7 @@ function bind(){
           pushUndo();
           if(rszKey.indexOf('tb_')===0){
             var tbIdx=parseInt(rszKey.substring(3));
-            var tbSz=curCard3.textBoxes[tbIdx]?curCard3.textBoxes[tbIdx].size||12:12;
+            var rTB=getCurTB(curCard3)[tbIdx],tbSz=rTB?rTB.size||(rTB.badge?9:12):12;
             dragInfo={isResize:true,isTbResize:true,idx:tbIdx,startY:pt4.y,startSize:tbSz};
           }else{
             var curSz=labelSz(curCard3,rszKey);
@@ -7709,7 +7711,7 @@ function bindDrag(){
     // Resize drag
     if(dragInfo.isResize){
       var dy=pt.y-dragInfo.startY;
-      var newSz=Math.round(Math.max(6,Math.min(40,dragInfo.startSize+dy*0.15)));
+      var newSz=Math.round(Math.max(5,Math.min(40,dragInfo.startSize+dy*0.15)));
       if(dragInfo.isTbResize){
         var rzTBs=getCurTB(card);
         if(rzTBs[dragInfo.idx]){
@@ -7718,6 +7720,7 @@ function bindDrag(){
           var rzEls=svg.querySelectorAll('[data-tb="'+dragInfo.idx+'"]');
           for(var rzi=0;rzi<rzEls.length;rzi++){
             var nxt=rzEls[rzi].nextElementSibling;
+            if(rzEls[rzi].getAttribute('data-badge')){rzEls[rzi].setAttribute('r',jbBadgeR(newSz,String(rzTBs[dragInfo.idx].text)).toFixed(1));if(nxt&&nxt.tagName==='text'){nxt.setAttribute('font-size',newSz);nxt.setAttribute('y',(rzTBs[dragInfo.idx].y+newSz*0.36).toFixed(1))}continue}
             if(nxt&&nxt.tagName==='text'){nxt.setAttribute('font-size',newSz)}
           }
         }
