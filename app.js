@@ -1502,8 +1502,110 @@ function showRadialTools(anchor,mode){
   menu.style.left=center+'px';
   radialToolState.menu=menu;
 }
+// ===== HELP SEARCH =====
+// Answers for the search box at the top of Help. q = the question, k = extra words coaches might
+// type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
+var JB_HELP_QA=[
+  {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Tools &rarr; Teaching Card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
+  {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},
+  {q:'How do I show more of the play or more of the film in a teaching card?',k:'size split half bigger smaller video play card film layout',a:'In the Teaching Card, drag the <b>Play / film size</b> slider. Left gives the film more room, right gives the play more. It works in every format. <b>Reset</b> puts it back to 50 / 50.'},
+  {q:'How do I zoom in on the play or the film?',k:'zoom in out bigger crop move pan pinch teaching card video',a:'In the Teaching Card, use the <b>Zoom</b> sliders for Play and Film (50% to 300%). Drag on the preview to move whichever one you are on, and scroll or pinch on it to zoom. The export uses exactly what you see.'},
+  {q:'How do I change the title on a teaching card?',k:'title bar name text heading play call down distance rename teaching card',a:'In the Teaching Card, type in the <b>Title bar</b> boxes: the play call on the left, down &amp; distance on the right. They start from the card and your changes are saved with it.'},
+  {q:'How do I save a teaching card as a picture?',k:'png image photo jpg graphic share send teaching card',a:'In the Teaching Card, tap <b>Save PNG</b> to download it, or <b>Share</b> to send it with your phone or iPad share sheet.'},
+  {q:'How do I draw a curved line?',k:'curve curved bend bent arc round line pen route',a:'<b>Pen:</b> pick the Pen, then drag in the shape you want. The line follows your finger and smooths into a curve.<br><b>Route:</b> drag the small grey handle in the middle of a leg to bend it.<br><b>Route editor:</b> drag the &#9670; in the middle of a leg. Tap the leg, then <b>Straighten</b>, to undo it.'},
+  {q:'How do I draw a straight line?',k:'straight line pen shift ruler snap',a:'With the Pen, hold <kbd>Shift</kbd> while you draw for a straight line. For routes, turn on <b>Tools &rarr; Snap routes to yards</b> for clean straight, flat or 45&deg; breaks.'},
+  {q:'How do I draw a route?',k:'route receiver pattern path player line run',a:'Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again for the next leg. Drag any point to move it, or double-tap a point to remove it.'},
+  {q:'How do I make a line dashed?',k:'dash dashed dotted line style route leg',a:'<b>Pen:</b> turn on <b>Dashed</b> in the strip under the toolbar before you draw.<br><b>Route:</b> tap the player, open <b>Line</b>, and set the style for the whole route or one leg.<br><b>Route editor:</b> tap a leg and pick Dashed, or use <b>Start of route</b> to dash just the first part.'},
+  {q:'How do I draw a motion line?',k:'motion squiggle zigzag jet orbit shift line',a:'Pick the Pen and choose <b>Motion</b> in the style strip. It draws a squiggle that turns into a solid line. In the route editor, the Line row has a squiggle style too.'},
+  {q:'How do I delete a line or drawing?',k:'delete remove erase eraser clear line drawing route',a:'Pick the <b>Eraser</b> and tap the line. Or use <b>Select</b>, box the items and press <b>Delete Selected</b> (or the Delete key). <b>Clear All</b> wipes every drawing, route and text box on the card.'},
+  {q:'How do I undo?',k:'undo redo mistake back',a:'Tap the arrows at the top left of the field, or press <kbd>Ctrl/Cmd + Z</kbd> (redo: <kbd>Ctrl/Cmd + Shift + Z</kbd>).'},
+  {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it.'},
+  {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
+  {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
+  {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
+  {q:'How do I flip a play?',k:'flip mirror reverse other side left right',a:'<b>Flip</b> in the left panel mirrors the card. To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
+  {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
+  {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
+  {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Tools &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
+  {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
+  {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
+  {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Tools &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
+  {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Tools &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
+  {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Tools &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
+  {q:'How do I make an install sheet?',k:'install sheet multiple plays page grid 4 6 8 print',a:'<b>Tools &rarr; Install sheet</b>. Pick 2, 4, 6, 8, 10 or 12 boxes, tap plays to fill the boxes (or tap a box first), choose the branding, then <b>Print / PDF</b>.'},
+  {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Tools &rarr; Branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
+  {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
+  {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Share</b>. They go out as images through your share sheet.'},
+  {q:'How do I import my playbook?',k:'import csv pdf upload playbook calls slides existing',a:'Open <b>Playbook &rarr; Import</b>. Upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.'},
+  {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Or search by name.'},
+  {q:'How do I search my plays?',k:'search find play card library filter',a:'Use the search box at the top of the library (press <kbd>/</kbd> to jump to it). It searches every file: play names, notes, D&amp;D, tags, routes, formation, front and text on the card.'},
+  {q:'How do I copy or move a card to another file?',k:'copy move duplicate card file week',a:'<b>Dup</b> copies the card you are on. To move or copy several to another file, tap <b>Select</b> in the library, pick them, then <b>Copy</b> or <b>Move</b>.'},
+  {q:'How do I show a card full screen?',k:'coach view full screen present tv projector meeting film session',a:'Tap <b>Coach View</b> in the toolbar over the field. Use the arrows to step through cards. Escape or the exit button leaves it.'},
+  {q:'How do I turn on dark mode?',k:'dark mode night theme black field',a:'Tap <b>Dark</b> in the top bar. Prints and exports stay white.'},
+  {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel under <b>Field</b>: <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
+  {q:'How do I use it on my iPad like an app?',k:'ipad iphone home screen app install add',a:'Open juiceboxfootball.cc in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen like an app.'},
+  {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
+  {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
+];
+var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
+function jbHelpNorm(w){
+  w=w.toLowerCase();
+  for(var i=0;i<JB_HELP_SYN.length;i++)if(JB_HELP_SYN[i].indexOf(w)>=0)return JB_HELP_SYN[i][0];
+  if(w.length>4&&/ing$/.test(w))w=w.slice(0,-3);else if(w.length>4&&/ed$/.test(w))w=w.slice(0,-2);else if(w.length>3&&/s$/.test(w))w=w.slice(0,-1);
+  for(var j=0;j<JB_HELP_SYN.length;j++)if(JB_HELP_SYN[j].indexOf(w)>=0)return JB_HELP_SYN[j][0];
+  return w;
+}
+var JB_HELP_STOP={how:1,do:1,i:1,to:1,a:1,an:1,the:1,with:1,my:1,can:1,you:1,is:1,in:1,on:1,of:1,for:1,and:1,it:1,what:1,where:1,does:1,make:1,get:1,me:1,way:1,there:1,want:1,use:1,using:1,that:1,this:1,or:1,be:1,at:1,from:1,into:1,will:1,would:1,should:1,which:1,are:1,am:1,some:1,any:1};
+function jbHelpTokens(s){
+  return String(s||'').replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ').toLowerCase().split(/[^a-z0-9:]+/).filter(function(w){return w&&!JB_HELP_STOP[w]}).map(jbHelpNorm);
+}
+var _jbHelpIdx=null;
+function jbHelpWire(){
+  var inp=document.getElementById('helpSearch'),res=document.getElementById('helpResults'),pop=document.getElementById('helpPopular'),guide=document.getElementById('helpGuide');
+  if(!inp||inp._wired)return;inp._wired=1;
+  function show(q){
+    q=q.trim();
+    if(!q){res.hidden=true;res.innerHTML='';pop.hidden=false;guide.hidden=false;return}
+    pop.hidden=true;guide.hidden=true;res.hidden=false;
+    var hits=jbHelpSearch(q),h='';
+    hits.forEach(function(e,i){h+='<details class="hs-ans"'+(i===0?' open':'')+'><summary>'+e.q+'</summary><div class="hs-a">'+e.a+'</div></details>'});
+    // Matching lines from the full guide below the answers.
+    var qt=jbHelpTokens(q),more=[];
+    guide.querySelectorAll('.hg-item').forEach(function(el){var t=jbHelpTokens(el.textContent),n=0;qt.forEach(function(w){if(t.indexOf(w)>=0)n++});if(n&&n>=Math.ceil(qt.length/2))more.push({el:el,n:n})});
+    more.sort(function(a,b){return b.n-a.n});
+    if(more.length){h+='<div class="hs-moreh">From the guide</div>';more.slice(0,5).forEach(function(m){h+='<div class="hs-more">'+m.el.innerHTML+'</div>'})}
+    if(!h)h='<p class="hs-none">No answer for that yet. Try other words, like &ldquo;video&rdquo;, &ldquo;curve&rdquo; or &ldquo;print&rdquo;, or email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.</p>';
+    res.innerHTML=h;
+  }
+  var t=0;inp.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){show(inp.value)},80)});
+  inp.addEventListener('keydown',function(e){if(e.key==='Escape'&&inp.value){e.stopPropagation();inp.value='';show('')}});
+  pop.addEventListener('click',function(e){var b=e.target.closest('[data-hq]');if(!b)return;var en=JB_HELP_QA[+b.getAttribute('data-hq')];inp.value=en.q;show(en.q)});
+}
+try{window.jbHelpSearch=function(q){return jbHelpSearch(q)}}catch(_){}
+function jbHelpSearch(query){
+  var qt=jbHelpTokens(query);if(!qt.length)return [];
+  if(!_jbHelpIdx)_jbHelpIdx=JB_HELP_QA.map(function(e){return {e:e,q:jbHelpTokens(e.q),k:jbHelpTokens(e.k),a:jbHelpTokens(e.a)}});
+  var out=[];
+  _jbHelpIdx.forEach(function(x){
+    var sc=0,hit=0;
+    qt.forEach(function(t){
+      var pre=function(arr){return arr.some(function(w){return w===t||(t.length>=4&&w.indexOf(t)===0)})};
+      var s=(x.q.indexOf(t)>=0?3:pre(x.q)?2:0)+(x.k.indexOf(t)>=0?2:pre(x.k)?1:0)+(x.a.indexOf(t)>=0?1:0);
+      if(s)hit++;sc+=s;
+    });
+    if(sc)out.push({e:x.e,s:sc*(hit/qt.length)});
+  });
+  out.sort(function(a,b){return b.s-a.s});
+  var top=out.length?out[0].s:0;
+  return out.filter(function(r){return r.s>=top*0.45}).slice(0,5).map(function(r){return r.e});
+}
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-02b',date:'December 2, 2026',items:[
+    ['Search help','Type a question at the top of Help, like &ldquo;export a video&rdquo; or &ldquo;curved line&rdquo;, and get the answer right there.'],
+    ['Teaching card videos','Full-length videos that export fast, the play call in a branded title bar you can edit, zoom and drag the play and film, and choose how much room each gets.'],
+    ['Branding everywhere','Play sheet, Install sheet and Teaching Card each let you pick Team brand, Juice Box, or a Custom logo and color right there.']
+  ]},
   {id:'2026-12-02',date:'December 2, 2026',items:[
     ['Route editor','Build a route once on a yard grid, exactly: every break snaps to whole yards and shows its depth, length and angle. Tools &rarr; Route editor, or a receiver&rsquo;s Routes tab.'],
     ['Saved routes','Your routes live on every receiver&rsquo;s Routes tab. One tap puts one on a player, flipped to his side automatically.'],
@@ -4107,11 +4209,16 @@ function render(){
   var ps='font-family:\'Space Grotesk\',sans-serif;font-size:13px;color:#3A3A38;line-height:1.6;margin-bottom:6px';
   var ts='font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.5);letter-spacing:.04em;margin-bottom:10px';
   var kb='background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc';
-  function hSec(t){return '<div style="'+hs+'">'+t+'</div>'}
+  function hSec(t){return '<div class="hg-sec" style="'+hs+'">'+t+'</div>'}
   function hP(t){return '<div style="'+ps+'">'+t+'</div>'}
-  function hI(name,t){return '<div style="'+ps+'"><b>'+name+'</b> &mdash; '+t+'</div>'}
+  function hI(name,t){return '<div class="hg-item" style="'+ps+'"><b>'+name+'</b> &mdash; '+t+'</div>'}
   function hK(keys,t){return '<div style="'+ts+'"><kbd style="'+kb+'">'+keys+'</kbd> &nbsp; '+t+'</div>'}
 
+  h+='<div class="hs-box"><input type="search" id="helpSearch" placeholder="Search help: &ldquo;export a video&rdquo;, &ldquo;curved line&rdquo;&hellip;" aria-label="Search help" autocomplete="off"/></div>';
+  h+='<div id="helpResults" class="hs-results" hidden></div>';
+  h+='<div id="helpPopular" class="hs-pop"><div class="hs-poph">Popular questions</div>';
+  [0,6,23,27,1,20].forEach(function(i){var e=JB_HELP_QA[i];if(e)h+='<button type="button" class="hs-chip" data-hq="'+i+'">'+e.q+'</button>'});
+  h+='</div><div id="helpGuide">';
   h+=hP('Juice Box Football is a scout card tool for football coaches. Draw the plays you expect to see, organize them by week, print or share them with your players, and keep your own call playbook one tap away.');
 
   h+=hSec('The screen');
@@ -4196,12 +4303,12 @@ function render(){
   h+=hSec('Tools menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. With Branding set up, your logo replaces the Juice Box logo in the title bar, your team color fills the bar and frames the page and your team name runs along the bottom; switch it off in the editor.');
-  h+=hI('Teaching Card','Combines the current card with a film still from your photos or a video clip into one graphic, with a caption and coaching notes, ready to send.');
-  h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Numbers, your logo in both top corners and your team color come from Branding.');
+  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. Pick <b>Team brand</b> (from Branding), <b>Juice Box</b>, or <b>Custom</b> (upload a logo and pick a color right there) for the title bar, frame and name along the bottom.');
+  h+=hI('Teaching Card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
+  h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Pick Team brand, Juice Box or Custom for the logo in both top corners and the color.');
   h+=hI('Route editor','Opens the route editor (see above).');
   h+=hI('Snap routes to yards','Turns snapping on the field on or off.');
-  h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. They show on your Play sheets. Only an uploaded logo can be printed on a Play sheet.');
+  h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet or Teaching Card to use them. Only an uploaded logo can go into downloads.');
 
   h+=hSec('Keyboard shortcuts');
   h+=hK('Ctrl/Cmd + Z','Undo');
@@ -4211,6 +4318,7 @@ function render(){
   h+=hK('Delete / Backspace','Delete the selected item');
   h+=hK('Escape','Leave a drawing tool, deselect, or exit Coach View');
 
+  h+='</div>';
   h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &mdash; juiceboxfootball.cc</div>';
   h+='</div></div>';
 
@@ -6367,7 +6475,8 @@ function bind(){
   var btnHelp=document.getElementById('btnHelp');
   var helpModal=document.getElementById('helpModal');
   if(btnHelp&&helpModal){
-    btnHelp.addEventListener('click',function(){helpModal.style.display='flex'});
+    btnHelp.addEventListener('click',function(){helpModal.style.display='flex';var hsI=document.getElementById('helpSearch');if(hsI&&!('ontouchstart' in window))setTimeout(function(){hsI.focus()},30)});
+    jbHelpWire();
     document.getElementById('helpClose').addEventListener('click',function(){helpModal.style.display='none'});
     helpModal.addEventListener('click',function(e){if(e.target===helpModal)helpModal.style.display='none'});
   }
