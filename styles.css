@@ -2103,3 +2103,5 @@ body:not(.jb-dark-field) .sb-oll{fill:#161614}
 body:not(.jb-dark-field) .sb-ol.on+.sb-oll{fill:#fff}
 body:not(.jb-dark-field) .sb-def{fill:#9a9993}
 body:not(.jb-dark-field) .re-route.sb-on{stroke:#7c3aed}
+.re-route.sb-act{stroke:#22c55e}
+body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}

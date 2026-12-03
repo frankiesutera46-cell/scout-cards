@@ -1529,7 +1529,7 @@ var JB_HELP_QA=[
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
   {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Tools &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
-  {q:'How do I draw blocking for the offensive line?',k:'block blocking scheme line ol linemen o-line power counter zone pull down reach pass pro protection',a:'<ol><li>Open <b>Tools &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together), tap the grid to add steps, and drag points to adjust.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s <b>Scheme</b> tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
+  {q:'How do I draw blocking for the offensive line?',k:'block blocking scheme line ol linemen o-line power counter zone pull down reach pass pro protection combo double team climb branch second level',a:'<ol><li>Open <b>Tools &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together), tap the grid to add steps, and drag points to adjust.</li><li>For a second block off the first (a double team that climbs), tap a point &rarr; <b>+ Branch from here</b> and tap the grid. <b>Combo</b> does it in one tap.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s <b>Scheme</b> tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Tools &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
@@ -1605,6 +1605,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-03',date:'December 3, 2026',items:[
+    ['Combo blocks','In the scheme builder, branch a second block off any point, like a double team that climbs to a linebacker. Combo draws it in one tap.'],
     ['Blocking schemes','Draw all five linemen&rsquo;s blocks at once on a yard grid, start from Zone, Power, Counter or Pass pro, save the scheme and put it on any card with one tap. Tools &rarr; Blocking schemes, or tap a lineman &rarr; Scheme.']
   ]},
   {id:'2026-12-02b',date:'December 2, 2026',items:[
@@ -2014,7 +2015,7 @@ function reBind(){
 // turns them into each lineman's hand-drawn route (block bar at the end by default).
 var customSchemes=[];
 var SB_OL=['LT','LG','C','RG','RT'];
-var SB={open:false,paths:{},st:{},sel:['C'],pt:null,side:'R',name:'',edit:-1,hist:[],slots:{},defs:[],showDef:true,card:false};
+var SB={open:false,paths:{},st:{},br:{},abr:-1,sel:['C'],pt:null,side:'R',name:'',edit:-1,hist:[],slots:{},defs:[],showDef:true,card:false};
 var SB_S=40,SB_X0=-9,SB_X1=9,SB_Y0=-4,SB_Y1=8;
 function sbX(x){return (x-SB_X0)*SB_S}
 function sbY(y){return (SB_Y1-y)*SB_S}
@@ -2026,7 +2027,7 @@ function sbQuick(kind,s){
     reach:[[0.9*s,0.4],[1.6*s,1.4]],
     zone:[[0.7*s,0.5],[1.1*s,1.8]],
     down:[[-0.9*s,0.5],[-1.5*s,1.1]],
-    combo:[[0.6*s,0.8],[0.6*s,3]],
+    combo:[[0.6*s,0.8]], // the climb to the linebacker is a branch off this point
     pull:[[0,-1],[3.5*s,-1.3],[5*s,-0.4],[5.5*s,1.1]],
     kick:[[0,-0.9],[4*s,-1],[5.5*s,0.2]],
     hinge:[[-0.7*s,-0.8]],
@@ -2047,10 +2048,10 @@ function sbStarter(kind,s){
   else if(kind==='counter'){ps.forEach(function(k){r[k]=sbQuick('down',s)});r[bsG]=[[0,-0.9],[5*s,-1],[6.6*s,0.2]];r[bsT]=[[0,-1.3],[5*s,-1.6],[6.2*s,-0.3],[6.2*s,1.8]]}
   return r;
 }
-function sbReset(){SB.paths={};SB.st={};SB.sel=['C'];SB.pt=null;SB.side='R';SB.name='';SB.edit=-1;SB.hist=[]}
+function sbReset(){SB.paths={};SB.st={};SB.br={};SB.abr=-1;SB.sel=['C'];SB.pt=null;SB.side='R';SB.name='';SB.edit=-1;SB.hist=[]}
 function sbStOf(k){return SB.st[k]||{style:'solid',end:'block'}}
-function sbPush(){SB.hist.push(JSON.stringify({p:SB.paths,s:SB.st,side:SB.side}));if(SB.hist.length>80)SB.hist.shift()}
-function sbPop(){if(!SB.hist.length)return;var h=JSON.parse(SB.hist.pop());SB.paths=h.p;SB.st=h.s;SB.side=h.side;SB.pt=null}
+function sbPush(){SB.hist.push(JSON.stringify({p:SB.paths,s:SB.st,b:SB.br,a:SB.abr,side:SB.side}));if(SB.hist.length>80)SB.hist.shift()}
+function sbPop(){if(!SB.hist.length)return;var h=JSON.parse(SB.hist.pop());SB.paths=h.p;SB.st=h.s;SB.br=h.b||{};SB.abr=h.a==null?-1:h.a;SB.side=h.side;SB.pt=null}
 // Read the line (and the defense, for reference) off a card, in yards from the center.
 function sbOffUp(card){
   var off=getCurOffPlayers(card),def=getCurDefPlayers(card),c=off.C;if(!c)return true;
@@ -2071,6 +2072,13 @@ function sbFromCard(card){
     var rp=card.routePts&&card.routePts[k];if(!(card.asgn&&card.asgn[k]==='custom'&&rp&&rp.length>=2&&off[k]))return;
     SB.paths[k]=rp.slice(1).map(function(p){return [sbSnap((p.x-rp[0].x)/xp*sx),sbSnap((rp[0].y-p.y)/YPX*(up?1:-1))]});
     var rs=card.routeStyle&&card.routeStyle[k];SB.st[k]={style:(rs&&rs.style)||'solid',end:(rs&&rs.end)||'block'};
+    // Branch blocks that come off this lineman's block.
+    (card[getCurLinesKey()]||[]).forEach(function(ln){
+      if(ln.crFor!=='o_'+k||!ln.branchOf||!ln.pts||ln.pts.length<2)return;
+      var at=1,bd=1e9;for(var q=1;q<rp.length;q++){var d=Math.hypot(rp[q].x-ln.pts[0].x,rp[q].y-ln.pts[0].y);if(d<bd){bd=d;at=q}}
+      if(!SB.br[k])SB.br[k]=[];
+      SB.br[k].push({at:at,pts:ln.pts.slice(1).map(function(p){return [sbSnap((p.x-rp[0].x)/xp*sx),sbSnap((rp[0].y-p.y)/YPX*(up?1:-1))]}),style:ln.dashed?'dashed':'solid',end:ln.style==='arrow'?'arrow':ln.style==='block'?'block':'none'});
+    });
   });
 }
 function sbOpen(o){
@@ -2084,24 +2092,28 @@ function sbOpen(o){
   if(typeof jbTrack==='function')jbTrack('scheme_builder_opened',{card:SB.card});
 }
 function sbClose(){SB.open=false;var ov=document.getElementById('sbOv');if(ov)ov.style.display='none'}
-function sbLoad(i){var e=customSchemes[i];if(!e)return;SB.edit=i;SB.name=e.name;SB.side=e.side||'R';SB.paths={};SB.st={};
-  SB_OL.forEach(function(k){var o=e.ol&&e.ol[k];if(o&&o.pts&&o.pts.length){SB.paths[k]=o.pts.map(function(p){return p.slice()});SB.st[k]={style:o.style||'solid',end:o.end||'block'}}});SB.pt=null;SB.hist=[]}
-function sbEntry(name){var e={name:name,side:SB.side,ol:{}};SB_OL.forEach(function(k){var P=SB.paths[k];if(P&&P.length){var st=sbStOf(k);e.ol[k]={pts:P.map(function(p){return p.slice()}),style:st.style,end:st.end}}});return e}
+function sbLoad(i){var e=customSchemes[i];if(!e)return;SB.edit=i;SB.name=e.name;SB.side=e.side||'R';SB.paths={};SB.st={};SB.br={};
+  SB_OL.forEach(function(k){var o=e.ol&&e.ol[k];if(o&&o.pts&&o.pts.length){SB.paths[k]=o.pts.map(function(p){return p.slice()});SB.st[k]={style:o.style||'solid',end:o.end||'block'};if(o.br&&o.br.length)SB.br[k]=JSON.parse(JSON.stringify(o.br))}});SB.br=SB.br||{};SB.abr=-1;SB.pt=null;SB.hist=[]}
+function sbEntry(name){var e={name:name,side:SB.side,ol:{}};SB_OL.forEach(function(k){var P=SB.paths[k];if(P&&P.length){var st=sbStOf(k);e.ol[k]={pts:P.map(function(p){return p.slice()}),style:st.style,end:st.end};
+  var B=(SB.br[k]||[]).filter(function(b){return b.pts&&b.pts.length&&b.at>=1&&b.at<=P.length});if(B.length)e.ol[k].br=JSON.parse(JSON.stringify(B))}});return e}
 // Mirror the whole scheme: paths flip left/right and swap between LT/RT and LG/RG.
-function sbMirrorPaths(paths,st){
-  var sw={LT:'RT',RT:'LT',LG:'RG',RG:'LG',C:'C'},np={},ns={};
+function sbMirrorPaths(paths,st,br){
+  var sw={LT:'RT',RT:'LT',LG:'RG',RG:'LG',C:'C'},np={},ns={},nb={};
   Object.keys(paths).forEach(function(k){np[sw[k]]=paths[k].map(function(p){return [-p[0],p[1]]})});
   Object.keys(st||{}).forEach(function(k){ns[sw[k]]=st[k]});
-  return {paths:np,st:ns};
+  Object.keys(br||{}).forEach(function(k){nb[sw[k]]=br[k].map(function(b){return {at:b.at,style:b.style,end:b.end,pts:b.pts.map(function(p){return [-p[0],p[1]]})}})});
+  return {paths:np,st:ns,br:nb};
 }
 // Put a scheme on a card's offensive line (flip = mirror it for the other side).
 function jbApplyScheme(card,e,flip){
   var off=getCurOffPlayers(card);if(!off||!off.C)return false;
   var ol=e.ol||{};
-  if(flip){var m=sbMirrorPaths(Object.keys(ol).reduce(function(a,k){a[k]=ol[k].pts;return a},{}),Object.keys(ol).reduce(function(a,k){a[k]=ol[k];return a},{}));
-    var nol={};Object.keys(m.paths).forEach(function(k){nol[k]={pts:m.paths[k],style:m.st[k].style,end:m.st[k].end}});ol=nol}
+  if(flip){var m=sbMirrorPaths(Object.keys(ol).reduce(function(a,k){a[k]=ol[k].pts;return a},{}),Object.keys(ol).reduce(function(a,k){a[k]=ol[k];return a},{}),Object.keys(ol).reduce(function(a,k){if(ol[k].br)a[k]=ol[k].br;return a},{}));
+    var nol={};Object.keys(m.paths).forEach(function(k){nol[k]={pts:m.paths[k],style:m.st[k].style,end:m.st[k].end};if(m.br[k])nol[k].br=m.br[k]});ol=nol}
   var up=sbOffUp(card),sx=1,sy=up?1:-1,xp=jbXpy();
   ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(!card[f])card[f]={}});
+  var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
+  card[lk]=card[lk].filter(function(ln){return !(ln.crFor&&SB_OL.some(function(k){return ln.crFor==='o_'+k}))});
   SB_OL.forEach(function(k){
     var p=off[k];if(!p)return;
     delete card.routeSegStyle[k];delete card.routeCurves[k];delete card.crSrc[k];
@@ -2109,6 +2121,16 @@ function jbApplyScheme(card,e,flip){
     if(!o||!o.pts||!o.pts.length){if(card.asgn[k]&&(card.asgn[k]==='custom'||(ROUTES[card.asgn[k]]&&ROUTES[card.asgn[k]].t==='block'))){delete card.asgn[k];delete card.routePts[k];delete card.routeStyle[k]}return}
     var pts=[{x:p.x,y:p.y}];o.pts.forEach(function(q){pts.push({x:p.x+q[0]*xp*sx,y:p.y-q[1]*YPX*sy})});
     card.routePts[k]=pts;card.asgn[k]='custom';card.routeStyle[k]={style:o.style||'solid',end:o.end||'block'};
+    // Branches: their own lines, attached to this lineman's block at the point they come off of.
+    if(o.br&&o.br.length){
+      var tot=polylineLength(pts),cum=[0];for(var q=1;q<pts.length;q++)cum.push(cum[q-1]+Math.hypot(pts[q].x-pts[q-1].x,pts[q].y-pts[q-1].y));
+      o.br.forEach(function(b){
+        if(!b.pts||!b.pts.length||b.at<1||b.at>=pts.length)return;
+        var lp=[{x:pts[b.at].x,y:pts[b.at].y}];b.pts.forEach(function(q2){lp.push({x:p.x+q2[0]*xp*sx,y:p.y-q2[1]*YPX*sy})});
+        var en=b.end||'block';
+        card[lk].push({pts:lp,color:'#000000',width:2.5,style:en==='arrow'?'arrow':en==='block'?'block':'line',dashed:b.style==='dashed',crFor:'o_'+k,branchOf:'A:o_'+k,bf:tot?cum[b.at]/tot:0});
+      });
+    }
   });
   card.schemeSrc=e.name||'';
   if(typeof jbTrack==='function')jbTrack('scheme_applied',{flip:!!flip});
@@ -2117,8 +2139,16 @@ function jbApplyScheme(card,e,flip){
 function sbClearCard(card){
   var off=getCurOffPlayers(card)||{};
   SB_OL.forEach(function(k){if(!off[k])return;var a=card.asgn[k];if(a&&(a==='custom'||(ROUTES[a]&&ROUTES[a].t==='block'))){delete card.asgn[k];if(card.routePts)delete card.routePts[k];if(card.routeStyle)delete card.routeStyle[k];if(card.routeSegStyle)delete card.routeSegStyle[k];if(card.routeCurves)delete card.routeCurves[k]}});
+  var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(ln){return !(ln.crFor&&SB_OL.some(function(k){return ln.crFor==='o_'+k}))});
   delete card.schemeSrc;
 }
+function sbBrPts(k,b){var P=sbPathPts(k),x0=SB.slots[k]||0,A=P[b.at]||P[P.length-1],out=[A];b.pts.forEach(function(p){out.push([x0+p[0],p[1]])});return out}
+function sbEndBar(a,b,cls){var ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),nx=-Math.sin(ang)*12,ny=Math.cos(ang)*12;return '<line x1="'+(sbX(b[0])+nx)+'" y1="'+(sbY(b[1])+ny)+'" x2="'+(sbX(b[0])-nx)+'" y2="'+(sbY(b[1])-ny)+'" class="'+cls+'" style="stroke-width:4"/>'}
+function sbPolyEl(P,st,on,act){var d='';P.forEach(function(p,i){d+=(i?' L ':'M ')+sbX(p[0])+' '+sbY(p[1])});var cls='re-route'+(on?' sb-on':'')+(act?' sb-act':'');
+  var s='<path d="'+d+'" fill="none" class="'+cls+'" style="stroke-width:4"'+(st.style==='dashed'?' stroke-dasharray="10,7"':'')+(st.end==='arrow'?' marker-end="url(#'+(on?'sbArrS':'sbArr')+')"':'')+'/>';
+  if(st.end==='block'&&P.length>1)s+=sbEndBar(P[P.length-2],P[P.length-1],cls);return s}
+// The branch a grid tap adds to for lineman k (the one coming off point SB.abr), or null.
+function sbActBr(k){if(SB.abr<0)return null;var L=SB.br[k]||[];for(var i=L.length-1;i>=0;i--)if(L[i].at===SB.abr)return L[i];return null}
 function sbPathPts(k){var x0=SB.slots[k]||0,out=[[x0,0]];(SB.paths[k]||[]).forEach(function(p){out.push([x0+p[0],p[1]])});return out}
 function sbSvg(){
   var W=(SB_X1-SB_X0)*SB_S,H=(SB_Y1-SB_Y0)*SB_S,s='<svg id="sbSvg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-label="Blocking scheme grid">';
@@ -2131,11 +2161,9 @@ function sbSvg(){
   if(SB.showDef)SB.defs.forEach(function(d){s+='<text x="'+sbX(d.x)+'" y="'+(sbY(d.y)+6)+'" text-anchor="middle" class="sb-def">'+esc(String(d.l)).slice(0,3)+'</text>'});
   // block paths
   SB_OL.forEach(function(k){
-    var P=sbPathPts(k);if(P.length<2)return;var st=sbStOf(k),on=SB.sel.indexOf(k)>=0,d='';
-    P.forEach(function(p,i){d+=(i?' L ':'M ')+sbX(p[0])+' '+sbY(p[1])});
-    s+='<path d="'+d+'" fill="none" class="re-route'+(on?' sb-on':'')+'" style="stroke-width:4"'+(st.style==='dashed'?' stroke-dasharray="10,7"':'')+(st.end==='arrow'?' marker-end="url(#'+(on?'sbArrS':'sbArr')+')"':'')+'/>';
-    if(st.end==='block'){var a=P[P.length-2],b=P[P.length-1],ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),nx=-Math.sin(ang)*12,ny=Math.cos(ang)*12;
-      s+='<line x1="'+(sbX(b[0])+nx)+'" y1="'+(sbY(b[1])+ny)+'" x2="'+(sbX(b[0])-nx)+'" y2="'+(sbY(b[1])-ny)+'" class="re-route'+(on?' sb-on':'')+'" style="stroke-width:4"/>'}
+    var P=sbPathPts(k),on=SB.sel.indexOf(k)>=0;
+    if(P.length>=2)s+=sbPolyEl(P,sbStOf(k),on,false);
+    (SB.br[k]||[]).forEach(function(b){if(b.pts&&b.pts.length)s+=sbPolyEl(sbBrPts(k,b),{style:b.style||'solid',end:b.end||'block'},on,on&&b.at===SB.abr)});
   });
   // linemen
   SB_OL.forEach(function(k){
@@ -2144,14 +2172,19 @@ function sbSvg(){
     s+='<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" class="sb-oll">'+k+'</text>';
   });
   // point handles for the selected linemen
-  SB.sel.forEach(function(k){var P=sbPathPts(k);for(var i=1;i<P.length;i++){var sel=SB.pt&&SB.pt.k===k&&SB.pt.i===i-1;
+  SB.sel.forEach(function(k){var P=sbPathPts(k);
+    (SB.br[k]||[]).forEach(function(b,bi){var BP=sbBrPts(k,b);for(var j=1;j<BP.length;j++){var sel=SB.pt&&SB.pt.k===k&&SB.pt.b===bi&&SB.pt.j===j-1;
+      s+='<circle cx="'+sbX(BP[j][0])+'" cy="'+sbY(BP[j][1])+'" r="'+(sel?9:7)+'" class="re-pt re-opt'+(sel?' sel':'')+'" data-sbbp="'+k+'_'+bi+'_'+(j-1)+'"/>'}});
+    for(var i=1;i<P.length;i++){var sel=SB.pt&&SB.pt.k===k&&SB.pt.b==null&&SB.pt.i===i-1,isA=SB.abr===i;
+    if(isA)s+='<circle cx="'+sbX(P[i][0])+'" cy="'+sbY(P[i][1])+'" r="14" fill="none" stroke="#22c55e" stroke-width="3"/>';
     s+='<circle cx="'+sbX(P[i][0])+'" cy="'+sbY(P[i][1])+'" r="'+(sel?10:8)+'" class="re-pt'+(sel?' sel':'')+'" data-sbpt="'+k+'_'+(i-1)+'"/>'}});
   return s+'</svg>';
 }
 function sbThumb(e){
   var paths=[];SB_OL.forEach(function(k,i){var o=e.ol&&e.ol[k],x0=(i-2)*1.5,P=[[x0,0]];if(o&&o.pts)o.pts.forEach(function(p){P.push([x0+p[0],p[1]])});paths.push(P)});
   var out='<svg class="re-th" viewBox="0 0 30 30" aria-hidden="true">';
-  paths.forEach(function(P){var d='';P.forEach(function(p,i){d+=(i?'L':'M')+(15+p[0]*1.6).toFixed(1)+' '+(19-p[1]*1.6).toFixed(1)});out+='<circle cx="'+(15+P[0][0]*1.6).toFixed(1)+'" cy="19" r="1.3" fill="#a9a8a2"/>';if(P.length>1)out+='<path d="'+d+'" fill="none" stroke="#f2f1ed" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'});
+  SB_OL.forEach(function(k,i){var o=e.ol&&e.ol[k];if(!o||!o.br)return;var x0=(i-2)*1.5,P=paths[i];o.br.forEach(function(b){if(!b.pts||!P[b.at])return;var Q=[P[b.at]];b.pts.forEach(function(p){Q.push([x0+p[0],p[1]])});paths.push(Q)})});
+  paths.forEach(function(P,pi){var d='';P.forEach(function(p,i){d+=(i?'L':'M')+(15+p[0]*1.6).toFixed(1)+' '+(19-p[1]*1.6).toFixed(1)});if(pi<5)out+='<circle cx="'+(15+P[0][0]*1.6).toFixed(1)+'" cy="19" r="1.3" fill="#a9a8a2"/>';if(P.length>1)out+='<path d="'+d+'" fill="none" stroke="'+(pi<5?'#f2f1ed':'#c9b6ff')+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'});
   return out+'</svg>';
 }
 function sbRender(){
@@ -2169,7 +2202,16 @@ function sbRender(){
   h+='<button class="re-b'+(SB.sel.length===5?' on':'')+'" data-sbsel="all">All</button></div>';
   h+='<p class="re-p">Tap linemen to pick who you&rsquo;re editing (tap more than one to edit them together). Tap the grid to add the next step for '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>':'<b>all '+SB.sel.length+' picked</b>, the same move for each')+'. Drag a point to move it. Points snap to half yards.</p>';
   h+='<div class="re-row">'+reIB('','id="sbUndo"'+(SB.hist.length?'':' disabled'),'undo','Undo')+'<button class="re-b" id="sbClrSel"'+(SB.sel.length?'':' disabled')+'>Clear '+(SB.sel.length===5?'all':SB.sel.join(', '))+'</button></div>';
-  if(SB.pt)h+='<div class="re-row"><button class="re-b re-danger" id="sbDelPt">Delete point</button></div>';
+  if(SB.abr>=0){
+    h+='<div class="re-h">Drawing a branch</div><p class="re-p">Taps add to the branch coming off point '+SB.abr+' of '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>&rsquo;s block':'each picked lineman&rsquo;s block')+'.</p>';
+    h+='<div class="re-row"><button class="re-b on" id="sbMain">Done with branch</button><button class="re-b re-danger" id="sbDelBr">Delete branch</button></div>';
+  }
+  if(SB.pt){
+    h+='<div class="re-row">';
+    if(SB.pt.b==null&&SB.abr<0)h+='<button class="re-b on" id="sbBranch">+ Branch from here</button>';
+    h+='<button class="re-b re-danger" id="sbDelPt">Delete point</button></div>';
+    if(SB.pt.b==null&&SB.abr<0)h+='<p class="re-p">A branch is a second block off this point, like a double team that climbs to a linebacker.</p>';
+  }
   h+='<div class="re-h">Quick blocks'+(SB.sel.length?' ('+(SB.sel.length===5?'all':SB.sel.join(', '))+')':'')+'</div><div class="re-row">';
   [['drive','Drive'],['reach','Reach'],['zone','Zone'],['down','Down'],['combo','Combo'],['pull','Pull'],['kick','Kick out'],['hinge','Hinge'],['pass','Pass set']].forEach(function(o){h+='<button class="re-b" data-sbq="'+o[0]+'"'+(SB.sel.length?'':' disabled')+'>'+o[1]+'</button>'});
   h+='</div><p class="re-p">Quick blocks go toward the play side. Then drag the points to fit your rules.</p>';
@@ -2177,7 +2219,8 @@ function sbRender(){
   [['iz','Inside zone'],['oz','Outside zone'],['power','Power'],['counter','Counter'],['pass','Pass pro'],['drive','Drive']].forEach(function(o){h+='<button class="re-b" data-sbstart="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div>';
   var st0=SB.sel.length?sbStOf(SB.sel[0]):{style:'solid',end:'block'};
-  h+='<div class="re-h">Line'+(SB.sel.length?' ('+(SB.sel.length===5?'all':SB.sel.join(', '))+')':'')+'</div><div class="re-row">';
+  if(SB.abr>=0){var ab0=null;SB.sel.some(function(k){ab0=sbActBr(k);return !!ab0});if(ab0)st0={style:ab0.style||'solid',end:ab0.end||'block'}}
+  h+='<div class="re-h">Line'+(SB.abr>=0?' (branch)':SB.sel.length?' ('+(SB.sel.length===5?'all':SB.sel.join(', '))+')':'')+'</div><div class="re-row">';
   [['solid','Solid'],['dashed','Dashed']].forEach(function(o){h+=reIB(st0.style===o[0]?' on':'','data-sbst="'+o[0]+'"'+(SB.sel.length?'':' disabled'),o[0],o[1])});
   h+='</div><div class="re-row">';
   [['block','Bar'],['arrow','Arrow'],['none','No end']].forEach(function(o){h+=reIB(st0.end===o[0]?' on':'','data-sbend="'+o[0]+'"'+(SB.sel.length?'':' disabled'),o[0],o[1])});
@@ -2202,23 +2245,35 @@ function sbBind(){
   var nm=$('sbName');nm.oninput=function(){SB.name=nm.value;nm.classList.remove('re-need')};
   on('sbClose',sbClose);
   on('sbUndo',function(){sbPop();sbRender()});
-  on('sbClrSel',function(){sbPush();SB.sel.forEach(function(k){delete SB.paths[k]});SB.pt=null;sbRender()});
-  on('sbDelPt',function(){if(!SB.pt)return;sbPush();var P=SB.paths[SB.pt.k];if(P){P.splice(SB.pt.i,1);if(!P.length)delete SB.paths[SB.pt.k]}SB.pt=null;sbRender()});
+  on('sbClrSel',function(){sbPush();SB.sel.forEach(function(k){delete SB.paths[k];delete SB.br[k]});SB.pt=null;SB.abr=-1;sbRender()});
+  on('sbDelPt',function(){if(!SB.pt)return;sbPush();var k=SB.pt.k;
+    if(SB.pt.b!=null){var B=SB.br[k]&&SB.br[k][SB.pt.b];if(B){B.pts.splice(SB.pt.j,1);if(!B.pts.length)SB.br[k].splice(SB.pt.b,1);if(SB.br[k]&&!SB.br[k].length)delete SB.br[k]}}
+    else{var P=SB.paths[k],at=SB.pt.i+1;if(P){P.splice(SB.pt.i,1);if(!P.length)delete SB.paths[k]}
+      if(SB.br[k]){SB.br[k]=SB.br[k].filter(function(b){return b.at!==at}).map(function(b){if(b.at>at)b.at--;return b});if(!SB.br[k].length)delete SB.br[k]}
+      if(SB.abr===at)SB.abr=-1}
+    SB.pt=null;sbRender()});
   on('sbDef',function(){SB.showDef=!SB.showDef;sbRender()});
-  on('sbNew',function(){var keep={slots:SB.slots,defs:SB.defs,card:SB.card};sbReset();SB.slots=keep.slots;SB.defs=keep.defs;SB.card=keep.card;sbRender()});
+  on('sbNew',function(){var keep={slots:SB.slots,defs:SB.defs,card:SB.card};sbReset();SB.abr=-1;SB.slots=keep.slots;SB.defs=keep.defs;SB.card=keep.card;sbRender()});
   ov.querySelectorAll('[data-sbside]').forEach(function(b){b.onclick=function(){var v=b.getAttribute('data-sbside');if(v===SB.side)return;sbPush();
-    var m=sbMirrorPaths(SB.paths,SB.st);SB.paths=m.paths;SB.st=m.st;SB.side=v;
+    var m=sbMirrorPaths(SB.paths,SB.st,SB.br);SB.paths=m.paths;SB.st=m.st;SB.br=m.br;SB.side=v;
     var sw={LT:'RT',RT:'LT',LG:'RG',RG:'LG',C:'C'};SB.sel=SB.sel.map(function(k){return sw[k]});SB.pt=null;sbRender()}});
   ov.querySelectorAll('[data-sbsel]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-sbsel');
     if(k==='all')SB.sel=SB.sel.length===5?['C']:SB_OL.slice();
     else{var i=SB.sel.indexOf(k);if(i>=0){if(SB.sel.length>1)SB.sel.splice(i,1)}else SB.sel.push(k);SB.sel=SB_OL.filter(function(x){return SB.sel.indexOf(x)>=0})}
-    SB.pt=null;sbRender()}});
+    SB.pt=null;SB.abr=-1;sbRender()}});
   var s=SB.side==='R'?1:-1;
-  ov.querySelectorAll('[data-sbq]').forEach(function(b){b.onclick=function(){if(!SB.sel.length)return;sbPush();var q=b.getAttribute('data-sbq');SB.sel.forEach(function(k){SB.paths[k]=sbQuick(q,s)});SB.pt=null;sbRender()}});
-  ov.querySelectorAll('[data-sbstart]').forEach(function(b){b.onclick=function(){sbPush();SB.paths=sbStarter(b.getAttribute('data-sbstart'),s);SB.st={};SB.sel=SB_OL.slice();SB.pt=null;
+  ov.querySelectorAll('[data-sbq]').forEach(function(b){b.onclick=function(){if(!SB.sel.length)return;sbPush();var q=b.getAttribute('data-sbq');
+    SB.sel.forEach(function(k){SB.paths[k]=sbQuick(q,s);delete SB.br[k];
+      // Combo: double-team the down lineman, then a branch that climbs to the linebacker.
+      if(q==='combo')SB.br[k]=[{at:1,pts:[[1.2*s,3.4]],style:'solid',end:'block'}]});
+    SB.pt=null;SB.abr=-1;sbRender()}});
+  ov.querySelectorAll('[data-sbstart]').forEach(function(b){b.onclick=function(){sbPush();SB.paths=sbStarter(b.getAttribute('data-sbstart'),s);SB.st={};SB.br={};SB.abr=-1;SB.sel=SB_OL.slice();SB.pt=null;
     if(!SB.name.trim()){var lab=b.textContent;SB.name=lab+' '+(SB.side==='R'?'Rt':'Lt')}sbRender()}});
-  ov.querySelectorAll('[data-sbst]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbst');SB.sel.forEach(function(k){var st=sbStOf(k);SB.st[k]={style:v,end:st.end}});sbRender()}});
-  ov.querySelectorAll('[data-sbend]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbend');SB.sel.forEach(function(k){var st=sbStOf(k);SB.st[k]={style:st.style,end:v}});sbRender()}});
+  ov.querySelectorAll('[data-sbst]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbst');SB.sel.forEach(function(k){if(SB.abr>=0){var ab=sbActBr(k);if(ab)ab.style=v;return}var st=sbStOf(k);SB.st[k]={style:v,end:st.end}});sbRender()}});
+  ov.querySelectorAll('[data-sbend]').forEach(function(b){b.onclick=function(){sbPush();var v=b.getAttribute('data-sbend');SB.sel.forEach(function(k){if(SB.abr>=0){var ab=sbActBr(k);if(ab)ab.end=v;return}var st=sbStOf(k);SB.st[k]={style:st.style,end:v}});sbRender()}});
+  on('sbBranch',function(){if(!SB.pt||SB.pt.b!=null)return;SB.abr=SB.pt.i+1;SB.pt=null;sbRender()});
+  on('sbMain',function(){SB.abr=-1;SB.pt=null;sbRender()});
+  on('sbDelBr',function(){sbPush();var at=SB.abr;SB.sel.forEach(function(k){if(SB.br[k]){SB.br[k]=SB.br[k].filter(function(b){return b.at!==at});if(!SB.br[k].length)delete SB.br[k]}});SB.abr=-1;SB.pt=null;sbRender()});
   ov.querySelectorAll('[data-sbload]').forEach(function(b){b.onclick=function(){sbLoad(+b.getAttribute('data-sbload'));SB.sel=SB_OL.slice();sbRender()}});
   ov.querySelectorAll('[data-sbmv]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-sbmv').split('_'),i=+a[0],j=i+(+a[1]);if(j<0||j>=customSchemes.length)return;
     var t=customSchemes[i];customSchemes[i]=customSchemes[j];customSchemes[j]=t;if(SB.edit===i)SB.edit=j;else if(SB.edit===j)SB.edit=i;savePresets();sbRender()}});
@@ -2243,18 +2298,33 @@ function sbBind(){
   // canvas: tap to add a step, drag points, tap a lineman to pick him
   var svg=$('sbSvg'),drag=null,moved=false;
   svg.addEventListener('pointerdown',function(e){
-    var t=e.target,pk=t.getAttribute&&t.getAttribute('data-sbpt'),ol=t.getAttribute&&t.getAttribute('data-sbol');
+    var t=e.target,pk=t.getAttribute&&t.getAttribute('data-sbpt'),bp=t.getAttribute&&t.getAttribute('data-sbbp'),ol=t.getAttribute&&t.getAttribute('data-sbol');
+    if(bp){var c=bp.split('_');SB.pt={k:c[0],b:+c[1],j:+c[2]};sbPush();drag={k:c[0],b:+c[1],j:+c[2]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();return}
     if(pk){var a=pk.split('_');SB.pt={k:a[0],i:+a[1]};sbPush();drag={k:a[0],i:+a[1]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();return}
     if(ol){if(e.shiftKey||e.metaKey||e.ctrlKey){var ix=SB.sel.indexOf(ol);if(ix>=0){if(SB.sel.length>1)SB.sel.splice(ix,1)}else SB.sel.push(ol)}else SB.sel=[ol];
       SB.sel=SB_OL.filter(function(x){return SB.sel.indexOf(x)>=0});SB.pt=null;sbRender();return}
     if(!SB.sel.length)return;
-    var p=sbSvgPt(svg,e),k0=SB.sel[0],P0=sbPathPts(k0),last=P0[P0.length-1],dx=p[0]-last[0],dy=p[1]-last[1];
+    var p=sbSvgPt(svg,e);
+    if(SB.abr>=0){
+      // Drawing a branch: each picked lineman with a point there gets the same step on his branch.
+      var lastOf=function(k){var P=sbPathPts(k);if(!P[SB.abr])return null;var B=sbActBr(k);if(!B)return P[SB.abr];var BP=sbBrPts(k,B);return BP[BP.length-1]};
+      var ref=null;for(var r0=0;r0<SB.sel.length&&!ref;r0++)ref=lastOf(SB.sel[r0]);if(!ref)return;
+      var bdx=p[0]-ref[0],bdy=p[1]-ref[1];if(!bdx&&!bdy)return;
+      sbPush();
+      SB.sel.forEach(function(k){var L=lastOf(k);if(!L)return;var x0=SB.slots[k]||0,B=sbActBr(k);
+        if(!B){B={at:SB.abr,pts:[],style:'solid',end:'block'};if(!SB.br[k])SB.br[k]=[];SB.br[k].push(B)}
+        B.pts.push([sbSnap(L[0]+bdx-x0),sbSnap(L[1]+bdy)])});
+      SB.pt=null;sbRender();return;
+    }
+    var k0=SB.sel[0],P0=sbPathPts(k0),last=P0[P0.length-1],dx=p[0]-last[0],dy=p[1]-last[1];
     if(!dx&&!dy)return;
     sbPush();
     SB.sel.forEach(function(k){var P=sbPathPts(k),L=P[P.length-1],x0=SB.slots[k]||0;if(!SB.paths[k])SB.paths[k]=[];SB.paths[k].push([sbSnap(L[0]+dx-x0),sbSnap(L[1]+dy)])});
     SB.pt=null;sbRender();
   });
-  svg.addEventListener('pointermove',function(e){if(!drag)return;var p=sbSvgPt(svg,e),x0=SB.slots[drag.k]||0,P=SB.paths[drag.k];if(!P||!P[drag.i])return;
+  svg.addEventListener('pointermove',function(e){if(!drag)return;var p=sbSvgPt(svg,e),x0=SB.slots[drag.k]||0;
+    if(drag.b!=null){var B=SB.br[drag.k]&&SB.br[drag.k][drag.b];if(!B||!B.pts[drag.j])return;var bx=sbSnap(p[0]-x0);if(B.pts[drag.j][0]!==bx||B.pts[drag.j][1]!==p[1]){B.pts[drag.j]=[bx,p[1]];moved=true;sbRedraw()}return}
+    var P=SB.paths[drag.k];if(!P||!P[drag.i])return;
     var nx=sbSnap(p[0]-x0),ny=p[1];if(P[drag.i][0]!==nx||P[drag.i][1]!==ny){P[drag.i]=[nx,ny];moved=true;sbRedraw()}});
   var end=function(){if(!drag)return;if(!moved)SB.hist.pop();drag=null;sbRender()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
@@ -4553,6 +4623,7 @@ function render(){
   h+=hI('Linemen','Tap LT, LG, C, RG or RT (on the grid or in the panel) to pick who you&rsquo;re editing. Pick several, or All, to edit them together: a tap on the grid adds the same step for each.');
   h+=hI('Draw','Tap the grid to add the next step. Drag a point to move it, or tap it and Delete point. Points snap to half yards. The card&rsquo;s defense shows in grey so you can block onto it.');
   h+=hI('Quick blocks and starters','Quick blocks (Drive, Reach, Zone, Down, Combo, Pull, Kick out, Hinge, Pass set) go on the linemen you pick, toward the play side. Starters fill the whole line: Inside zone, Outside zone, Power, Counter, Pass pro, Drive.');
+  h+=hI('Branches','Tap a point on a block, then <b>+ Branch from here</b>, and tap the grid to draw a second block off it, like a double team that climbs to a linebacker. It gets its own end and solid or dashed style; <b>Done with branch</b> goes back to the main block. <b>Combo</b> draws the double team and the climb for you.');
   h+=hI('Play side and line','Left / Right mirrors the whole scheme. Set each lineman solid or dashed, with a bar, arrow or no end.');
   h+=hI('Use it','Save it by name, or Put on this card. On the field, tap any lineman &rarr; <b>Scheme</b>: tap a saved scheme for the whole line, &#x21C4; to put it on mirrored, Edit this line in the builder, or Clear the line.');
 
