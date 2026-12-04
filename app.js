@@ -1540,6 +1540,7 @@ var JB_HELP_QA=[
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Tools &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Tools &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
   {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Tools &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a side box such as WR RULES). Pick the plays, start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. <b>+ Add row</b> and &#x2715; change the rows.'},
+  {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Tools &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
   {q:'How do I make an install sheet?',k:'install sheet multiple plays page grid 4 6 8 print',a:'<b>Tools &rarr; Install sheet</b>. Pick 2, 4, 6, 8, 10 or 12 boxes, tap plays to fill the boxes (or tap a box first), choose the branding, then <b>Print / PDF</b>.'},
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Tools &rarr; Branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
@@ -1610,6 +1611,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-04',date:'December 4, 2026',items:[
+    ['Zoom and edit on play sheets','Zoom and drag each play on a play sheet, rename the table&rsquo;s column titles, and tap any words on the preview to edit them.'],
     ['New play sheet layouts','Play sheets can now show up to 4 plays across the top with a rules-by-position table below (PST, PSG, C&hellip;), or 2 stacked plays with a side box like WR RULES. Tools &rarr; Play sheet &rarr; Layout.']
   ]},
   {id:'2026-12-03',date:'December 3, 2026',items:[
@@ -8936,7 +8938,9 @@ function psSheet(card){
     frontTitle:card.frontTitle||t.front,frontNotes:card.frontNotes||'',
     covTitle:card.covTitle||t.cov,coverageNotes:card.coverageNotes||'',
     layout:card.sheetLayout||'notes',
-    plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){return {id:p.id,cap:p.cap||''}}):[{id:card.id,cap:''}],
+    plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){return {id:p.id,cap:p.cap||'',z:p.z||1,x:p.x==null?.5:p.x,y:p.y==null?.5:p.y}}):[{id:card.id,cap:'',z:1,x:.5,y:.5}],
+    zoom:card.sheetZoom?{z:card.sheetZoom.z||1,x:card.sheetZoom.x==null?.5:card.sheetZoom.x,y:card.sheetZoom.y==null?.5:card.sheetZoom.y}:{z:1,x:.5,y:.5},
+    heads:{pos:(card.sheetHeads&&card.sheetHeads.pos!=null)?card.sheetHeads.pos:'POS',a:(card.sheetHeads&&card.sheetHeads.a!=null)?card.sheetHeads.a:'RULES AND ASSIGNMENT',n:(card.sheetHeads&&card.sheetHeads.n!=null)?card.sheetHeads.n:'NOTES'},
     rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||''}}):psRowPreset(psDefaultRowKind(card)),
     side:card.sheetSide?{title:card.sheetSide.title||'',text:card.sheetSide.text||''}:{title:'WR RULES',text:''}
   };
@@ -8961,6 +8965,19 @@ async function psFieldsFor(sh,cache){
   }
   return out;
 }
+// Draw a play picture into a box, fit to the box at zoom 1; zs.z zooms, zs.x/zs.y is the point kept
+// in the middle. Returns where it landed so the editor can drag it.
+var _psHits=null;
+function psDrawZoomed(ctx,img,x,y,w,h,zs,pad){
+  pad=pad||0;var cw=img.width,ch=img.height,base=Math.min((w-2*pad)/cw,(h-2*pad)/ch),z=(zs&&zs.z)||1,k=base*z,dw=cw*k,dh=ch*k;
+  var fx=zs&&zs.x!=null?zs.x:.5,fy=zs&&zs.y!=null?zs.y:.5,dx=x+w/2-fx*dw,dy=y+h/2-fy*dh;
+  if(dw>=w)dx=Math.min(x,Math.max(x+w-dw,dx));else dx=x+(w-dw)/2;
+  if(dh>=h)dy=Math.min(y,Math.max(y+h-dh,dy));else dy=y+(h-dh)/2;
+  if(zs){zs.x=(x+w/2-dx)/dw;zs.y=(y+h/2-dy)/dh}
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,dx,dy,dw,dh);ctx.restore();
+  return {dw:dw,dh:dh};
+}
+function psHit(kind,i,x,y,w,h,extra){if(!_psHits)return;var r={kind:kind,i:i,x:x,y:y+PS_BAR,w:w,h:h};if(extra)Object.assign(r,extra);_psHits.push(r)}
 function psFitCell(ctx,text,w,h,max,min,bold){
   for(var sz=max;sz>=min;sz--){var lay=psLayout(ctx,text,w,sz,1.15);if(lay.height<=h)return {lay:lay,size:sz}}
   return {lay:psLayout(ctx,text,w,min,1.15),size:min,over:true};
@@ -8969,13 +8986,13 @@ function psFitCell(ctx,text,w,h,max,min,bold){
 function psDrawAssign(ctx,fields,sh,B,ink,footH){
   var H0=PS_H-PS_BAR-footH,m=12,W=PS_W-2*m,frame=B?ink:'#111';
   // Only the slots with a play are drawn, so 3 plays make a 2x2 with one open corner and 1 play fills the space.
-  var items=[];sh.plays.slice(0,psLayoutSlots(sh.layout)).forEach(function(p,i){var c=p&&p.id!=null?psCardById(p.id):null;if(c)items.push({p:p,c:c,f:fields[i]})});
+  var items=[];sh.plays.slice(0,psLayoutSlots(sh.layout)).forEach(function(p,i){var c=p&&p.id!=null?psCardById(p.id):null;if(c)items.push({p:p,c:c,f:fields[i],slot:i})});
   if(!items.length)items=[{p:null,c:null,f:null}];
   var n=items.length,daH=Math.round(H0*0.5),y=m;
   ctx.lineWidth=3;ctx.strokeStyle=frame;
-  function drawField(f,x,yy,w,h){
+  function drawField(f,x,yy,w,h,it){
     ctx.fillStyle='#fff';ctx.fillRect(x,yy,w,h);
-    if(f&&f.canvas){var cw=f.canvas.width,ch=f.canvas.height,k=Math.min((w-8)/cw,(h-8)/ch),dw=cw*k,dh=ch*k;ctx.drawImage(f.canvas,x+(w-dw)/2,yy+(h-dh)/2,dw,dh)}
+    if(f&&f.canvas){var r=psDrawZoomed(ctx,f.canvas,x+2,yy+2,w-4,h-4,it&&it.p,4);if(it&&it.p)psHit('play',it.slot,x,yy,w,h,{dw:r.dw,dh:r.dh})}
     else{ctx.fillStyle='#9a9a96';ctx.font=psFont(16,false);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Pick a play',x+w/2,yy+h/2);ctx.textAlign='left'}
     ctx.strokeRect(x,yy,w,h);
   }
@@ -8985,16 +9002,18 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     for(var i=0;i<cols*rows;i++){
       var cx=m+(i%cols)*cw,cy=y+Math.floor(i/cols)*chH;
       if(i>=n){continue}
-      drawField(items[i].f,cx,cy,cw,chH-capH);
+      drawField(items[i].f,cx,cy,cw,chH-capH,items[i]);
       ctx.fillStyle='#d9d9d6';ctx.fillRect(cx,cy+chH-capH,cw,capH);ctx.strokeRect(cx,cy+chH-capH,cw,capH);
+      if(items[i].c)psHit('cap',items[i].slot,cx,cy+chH-capH,cw,capH);
       var cap=capOf(i);if(cap){var fs=20;ctx.font=psFont(fs,false);while(ctx.measureText(cap).width>cw-20&&fs>11){fs--;ctx.font=psFont(fs,false)}
         ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(cap,cx+cw/2,cy+chH-capH/2+1);ctx.textAlign='left'}
     }
   }else{
     var rh=(daH-m)/n;
     for(var j=0;j<n;j++){
-      var sy=y+j*rh;drawField(items[j].f,m,sy,W,rh);
-      var tag=capOf(j);if(tag){ctx.font=psFont(18,false);var tw=Math.max(90,ctx.measureText(tag).width+28);
+      var sy=y+j*rh;drawField(items[j].f,m,sy,W,rh,items[j]);
+      var tag=capOf(j);if(items[j].c)psHit('cap',items[j].slot,m,sy,Math.max(90,(tag?ctx.measureText(tag).width:0)+60),34);
+      if(tag){ctx.font=psFont(18,false);var tw=Math.max(90,ctx.measureText(tag).width+28);
         ctx.fillStyle=B&&B.color?B.color:'#8b5cf6';ctx.globalAlpha=.35;ctx.fillRect(m+2,sy+2,tw,32);ctx.globalAlpha=1;
         ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.fillText(tag,m+14,sy+19)}
     }
@@ -9004,14 +9023,18 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
   var rows=sh.rows.length?sh.rows:[{pos:'',a:'',n:''}],rH=Math.min(54,(th-headH)/rows.length);
   ctx.fillStyle=frame;ctx.fillRect(m,ty,W,headH);
   ctx.fillStyle='#fff';ctx.font=psFont(21,true);ctx.textBaseline='middle';ctx.textAlign='center';
-  ctx.fillText('POS',m+posW/2,ty+headH/2+1);ctx.fillText('RULES AND ASSIGNMENT',m+posW+asgW/2,ty+headH/2+1);
-  var sideTitle=side?(sh.side.title||''):'NOTES';
+  var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES'},fitHead=function(t,w){var f=21;ctx.font=psFont(f,true);while(ctx.measureText(t).width>w-14&&f>10){f--;ctx.font=psFont(f,true)}};
+  if(hd.pos){fitHead(hd.pos,posW);ctx.fillText(hd.pos,m+posW/2,ty+headH/2+1)}
+  if(hd.a){fitHead(hd.a,asgW);ctx.fillText(hd.a,m+posW+asgW/2,ty+headH/2+1)}
+  psHit('head',0,m,ty,posW,headH);psHit('head',1,m+posW,ty,asgW,headH);psHit('head',2,m+posW+asgW,ty,noteW,headH);
+  var sideTitle=side?(sh.side.title||''):hd.n;
   if(sideTitle){var stf=21;ctx.font=psFont(stf,true);while(ctx.measureText(sideTitle).width>noteW-16&&stf>11){stf--;ctx.font=psFont(stf,true)}ctx.fillText(sideTitle,m+posW+asgW+noteW/2,ty+headH/2+1)}
   ctx.textAlign='left';
   ctx.fillStyle='#fff';ctx.fillRect(m+posW-1,ty,2,headH);ctx.fillRect(m+posW+asgW-1,ty,2,headH);
   var ry=ty+headH;
   rows.forEach(function(r,i){
     var yy=ry+i*rH,shade=i%2?'#e3e4e6':'#cfd1d5';
+    psHit('pos',i,m,yy,posW,rH);psHit('a',i,m+posW,yy,asgW,rH);if(!side)psHit('n',i,m+posW+asgW,yy,noteW,rH);
     ctx.fillStyle=shade;ctx.fillRect(m,yy,posW+asgW+(side?0:noteW),rH);
     ctx.fillStyle='#fff';ctx.fillRect(m,yy+rH-2,posW+asgW+(side?0:noteW),2);ctx.fillRect(m+posW-1,yy,2,rH);if(!side)ctx.fillRect(m+posW+asgW-1,yy,2,rH);
     if(r.pos){var ps=21;ctx.font=psFont(ps,true);while(ctx.measureText(r.pos).width>posW-12&&ps>10){ps--;ctx.font=psFont(ps,true)}
@@ -9020,7 +9043,7 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     if(!side&&r.n){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
   });
   if(side){
-    var sx=m+posW+asgW+6,sw=noteW-6,sh2=rows.length*rH;
+    var sx=m+posW+asgW+6,sw=noteW-6,sh2=rows.length*rH;psHit('side',0,sx,ry,sw,sh2);
     ctx.fillStyle='#cfd1d5';ctx.fillRect(sx,ry,sw,sh2);ctx.lineWidth=2;ctx.strokeStyle=frame;ctx.strokeRect(sx,ry,sw,sh2);
     if(sh.side.text){var steps=[18,17,16,15,14,13,12,11,10],lay=null,sz=10;for(var q=0;q<steps.length;q++){lay=psLayout(ctx,sh.side.text,sw-24,steps[q],1.3);sz=steps[q];if(lay.height<=sh2-20)break}
       psDrawLines(ctx,lay,sx+12,ry+8,sz,1.3)}
@@ -9155,6 +9178,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(sh.title,40,PS_BAR/2+1);
   }
   ctx.textAlign='left';
+  if(_psHits)_psHits.push({kind:'title',i:0,x:0,y:0,w:PS_W,h:PS_BAR});
   ctx.translate(0,PS_BAR); // everything below sits under the bar
   if(sh.layout&&sh.layout!=='notes'){
     var aFoot=B&&B.name?30:0;
@@ -9164,12 +9188,16 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     return {size:14,over:false};
   }
   if(Array.isArray(field))field=field[0];
-  if(field&&field.canvas)ctx.drawImage(field.canvas,0,0,PS_W,topH);
+  if(field&&field.canvas){var nz=sh.zoom||{z:1,x:.5,y:.5};
+    if(nz.z===1&&nz.x===.5&&nz.y===.5)ctx.drawImage(field.canvas,0,0,PS_W,topH);
+    else{ctx.fillStyle='#fff';ctx.fillRect(0,0,PS_W,topH);var nr=psDrawZoomed(ctx,field.canvas,0,0,PS_W,topH,nz,0);psHit('play',-1,0,0,PS_W,topH,{dw:nr.dw,dh:nr.dh})}
+    if(nz.z===1)psHit('play',-1,0,0,PS_W,topH,{dw:PS_W,dh:topH})}
   // Two note boxes
   var footH=B&&B.name?30:0;
   var gy=topH+4,gx=3,gw=(PS_W-6-3)/2,gh=PS_H-PS_BAR-gy-3-footH,pad=14,headH=58;
   ctx.lineWidth=5;ctx.strokeStyle=ink;
   ctx.strokeRect(gx,gy,gw,gh);ctx.strokeRect(gx+gw+3,gy,gw,gh);
+  psHit('ft',0,gx,gy,gw,headH);psHit('fn',0,gx,gy+headH,gw,gh-headH);psHit('ct',0,gx+gw+3,gy,gw,headH);psHit('cn',0,gx+gw+3,gy+headH,gw,gh-headH);
   [[sh.frontTitle,gx],[sh.covTitle,gx+gw+3]].forEach(function(p){
     if(!p[0])return;
     var size=28;ctx.font=psFont(size,true);
@@ -9273,6 +9301,7 @@ async function openPlaySheet(){
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '</div>'+
       '<div id="psAsgF"></div><div id="psNotesF">'+
+      '<div class="ps-f"><span>Play</span><div class="ps-zoom"><span>Zoom</span><input type="range" id="psNZ" min="50" max="300" step="5" value="'+Math.round(sh.zoom.z*100)+'" aria-label="Zoom the play"/><b id="psNZv">'+Math.round(sh.zoom.z*100)+'%</b><button class="ps-mini" id="psNZr">Reset</button></div><p class="ps-hint" style="margin:4px 0 0">Drag the play in the preview to move it; scroll or pinch to zoom.</p></div>'+
       '<label class="ps-f"><span>Left box title</span><input id="psFT" value="'+esc(sh.frontTitle)+'"/></label>'+
       '<label class="ps-f"><span>Left box</span><textarea id="psFN" rows="7" placeholder="-Safeties - Will make all of the coverage calls&#10;-Rip/Liz - to set the front over to the strength">'+esc(sh.frontNotes)+'</textarea></label>'+
       '<label class="ps-f"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
@@ -9290,16 +9319,21 @@ async function openPlaySheet(){
   document.body.appendChild(ov);
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
-  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side};
+  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads},hitsLast=[];
   function asgHTML(){
     var on=asg.layout!=='notes',slots=psLayoutSlots(asg.layout);
     ov.querySelector('#psNotesF').hidden=on;var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
-    while(asg.plays.length<slots)asg.plays.push({id:null,cap:''});
+    while(asg.plays.length<slots)asg.plays.push({id:null,cap:'',z:1,x:.5,y:.5});
     var opts=function(sel){return '<option value="">&mdash; none &mdash;</option>'+cards.map(function(c,i){return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc((c.play||'Card '+(i+1))+(c.dd?' · '+c.dd:''))+'</option>'}).join('')};
     var h='<div class="ps-f"><span>Plays ('+(asg.layout==='grid'?'up to 4':'up to 2')+')</span>';
     for(var i=0;i<slots;i++){var p=asg.plays[i];
-      h+='<div class="ps-slot"><span class="ps-sn">'+(i+1)+'</span><select data-psplay="'+i+'" aria-label="Play '+(i+1)+'">'+opts(p.id)+'</select><input data-pscap="'+i+'" value="'+esc(p.cap)+'" placeholder="'+(asg.layout==='grid'?'Caption (blank = play name)':'Tag, e.g. Even')+'" aria-label="'+(asg.layout==='grid'?'Caption':'Tag')+' for play '+(i+1)+'"/></div>'}
-    h+='</div><div class="ps-f"><span>Rules by position</span><div class="ps-rowsets">Start from: <button class="ps-mini" data-psrows="run">Run</button><button class="ps-mini" data-psrows="pass">Pass</button><button class="ps-mini" data-psrows="def">Defense</button></div>';
+      var pc=p.id!=null?psCardById(p.id):null,capV=p.cap||(asg.layout==='grid'&&pc?[pc.play,pc.dd].filter(Boolean).join(' · '):'');
+      h+='<div class="ps-slotw"><div class="ps-slot"><span class="ps-sn">'+(i+1)+'</span><select data-psplay="'+i+'" aria-label="Play '+(i+1)+'">'+opts(p.id)+'</select><input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="'+(asg.layout==='grid'?'Caption':'Tag, e.g. Even')+'" aria-label="'+(asg.layout==='grid'?'Caption':'Tag')+' for play '+(i+1)+'"/></div>'+
+        (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
+    h+='<p class="ps-hint">Drag a play in the preview to move it; scroll or pinch on it to zoom. Tap any words on the preview to edit them.</p>';
+    h+='</div><div class="ps-f"><span>Column titles</span><div class="ps-heads"><input id="psHead0" value="'+esc(asg.heads.pos)+'" aria-label="Position column title"/><input id="psHead1" value="'+esc(asg.heads.a)+'" aria-label="Rules column title"/>'+
+      (asg.layout==='grid'?'<input id="psHead2" value="'+esc(asg.heads.n)+'" aria-label="Notes column title"/>':'')+'</div></div>';
+    h+='<div class="ps-f"><span>Rules by position</span><div class="ps-rowsets">Start from: <button class="ps-mini" data-psrows="run">Run</button><button class="ps-mini" data-psrows="pass">Pass</button><button class="ps-mini" data-psrows="def">Defense</button></div>';
     asg.rows.forEach(function(r,i){
       h+='<div class="ps-arow"><input class="ps-pos" data-psr="'+i+'" data-k="pos" value="'+esc(r.pos)+'" maxlength="6" aria-label="Position '+(i+1)+'"/><input class="ps-asg" data-psr="'+i+'" data-k="a" value="'+esc(r.a)+'" placeholder="Rule / assignment" aria-label="Assignment for row '+(i+1)+'"/>'+
         (asg.layout==='grid'?'<input class="ps-note" data-psr="'+i+'" data-k="n" value="'+esc(r.n)+'" placeholder="Notes" aria-label="Notes for row '+(i+1)+'"/>':'')+
@@ -9310,7 +9344,8 @@ async function openPlaySheet(){
   }
   function asgRead(){
     if(asg.layout==='notes')return;
-    ov.querySelectorAll('[data-pscap]').forEach(function(el){asg.plays[+el.getAttribute('data-pscap')].cap=el.value});
+    ov.querySelectorAll('[data-pscap]').forEach(function(el){var p=asg.plays[+el.getAttribute('data-pscap')],pc=p.id!=null?psCardById(p.id):null,auto=asg.layout==='grid'&&pc?[pc.play,pc.dd].filter(Boolean).join(' · '):'';p.cap=el.value===auto?'':el.value});
+    var h0=ov.querySelector('#psHead0'),h1=ov.querySelector('#psHead1'),h2=ov.querySelector('#psHead2');if(h0)asg.heads.pos=h0.value;if(h1)asg.heads.a=h1.value;if(h2)asg.heads.n=h2.value;
     ov.querySelectorAll('[data-psr]').forEach(function(el){var r=asg.rows[+el.getAttribute('data-psr')];if(r)r[el.getAttribute('data-k')]=el.value});
     var st=ov.querySelector('#psSideT'),sx=ov.querySelector('#psSideX');if(st)asg.side.title=st.value;if(sx)asg.side.text=sx.value;
   }
@@ -9318,12 +9353,13 @@ async function openPlaySheet(){
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function cur(){return {title:ov.querySelector('#psTitle').value,field:(ov.querySelector('#psField .on')||{}).getAttribute?ov.querySelector('#psField .on').getAttribute('data-v'):'N',
     frontTitle:ov.querySelector('#psFT').value,frontNotes:ov.querySelector('#psFN').value,covTitle:ov.querySelector('#psCT').value,coverageNotes:ov.querySelector('#psCN').value,
-    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side}}
+    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side,zoom:asg.zoom,heads:asg.heads}}
   function store(){
     asgRead();
     var s=cur();card.sheetTitle=s.title;card.sheetField=s.field;card.frontTitle=s.frontTitle;card.frontNotes=s.frontNotes;card.covTitle=s.covTitle;card.coverageNotes=s.coverageNotes;
     if(asg.layout==='notes')delete card.sheetLayout;else card.sheetLayout=asg.layout;
-    card.sheetPlays=asg.plays.filter(function(p){return p.id!=null||p.cap}).map(function(p){return {id:p.id,cap:p.cap}});
+    card.sheetPlays=asg.plays.filter(function(p){return p.id!=null||p.cap}).map(function(p){return {id:p.id,cap:p.cap,z:p.z||1,x:p.x,y:p.y}});
+    card.sheetZoom={z:asg.zoom.z,x:asg.zoom.x,y:asg.zoom.y};card.sheetHeads={pos:asg.heads.pos,a:asg.heads.a,n:asg.heads.n};
     card.sheetRows=asg.rows.map(function(r){return {pos:r.pos,a:r.a,n:r.n}});card.sheetSide={title:asg.side.title,text:asg.side.text};
     try{localStorage.setItem('jbSheetTitles',JSON.stringify({front:s.frontTitle,cov:s.covTitle}))}catch(_){}
     autoSave();
@@ -9344,12 +9380,39 @@ async function openPlaySheet(){
   }
   var raf=0;
   function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
-    var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,cur(),0.6,brand);
+    _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,cur(),0.6,brand);hitsLast=_psHits;_psHits=null;
+    var nzv=ov.querySelector('#psNZ');if(nzv){nzv.value=Math.round(asg.zoom.z*100);ov.querySelector('#psNZv').textContent=nzv.value+'%'}
+    asg.plays.forEach(function(p,i){var zi=ov.querySelector('[data-pszoom="'+i+'"]');if(zi){zi.value=Math.round((p.z||1)*100);ov.querySelector('[data-pszv="'+i+'"]').textContent=zi.value+'%'}});
     ov.querySelector('#psFit').textContent=fit.over?'Too much text to fit. Trim it a little or it will run past the boxes.':(fit.size<14?'Text shrunk to fit.':'');
   })}
-  ov.addEventListener('input',function(){store();tplSync();paint()});
+  ov.addEventListener('input',function(e){
+    var zi=e.target.closest&&e.target.closest('[data-pszoom]');if(zi){var p=asg.plays[+zi.getAttribute('data-pszoom')];if(p)p.z=zi.value/100}
+    if(e.target.id==='psNZ')asg.zoom.z=e.target.value/100;
+    store();tplSync();paint()});
+  // Preview: drag a play to move it, scroll / pinch to zoom it, tap words to jump to their box.
+  function hitAt(e){var r=cv.getBoundingClientRect();if(!r.width)return null;var px=(e.clientX-r.left)*PS_W/r.width,py=(e.clientY-r.top)*PS_H/r.height;
+    for(var i=hitsLast.length-1;i>=0;i--){var h=hitsLast[i];if(px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h)return {h:h,k:PS_W/r.width}}return null}
+  function zsOf(h){return h.i<0?asg.zoom:asg.plays[h.i]}
+  var pdrag=null;
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',function(e){var t=hitAt(e);if(!t)return;
+    if(t.h.kind==='play'){pdrag={t:t,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+    var sel=null,h=t.h;
+    var simple={title:'#psTitle',ft:'#psFT',fn:'#psFN',ct:'#psCT',cn:'#psCN'};
+    if(simple[h.kind])sel=simple[h.kind];
+    else if(h.kind==='cap')sel='[data-pscap="'+h.i+'"]';else if(h.kind==='head')sel=h.i===2&&asg.layout==='stack'?'#psSideT':'#psHead'+h.i;
+    else if(h.kind==='side')sel='#psSideX';else if(h.kind==='pos'||h.kind==='a'||h.kind==='n')sel='[data-psr="'+h.i+'"][data-k="'+h.kind+'"]';
+    var el=sel&&ov.querySelector(sel);if(el){e.preventDefault();el.scrollIntoView({block:'nearest'});setTimeout(function(){el.focus({preventScroll:true});if(el.select)el.select()},0)}
+  });
+  cv.addEventListener('pointermove',function(e){if(!pdrag)return;var zs=zsOf(pdrag.t.h),cur2=null;
+    for(var i=0;i<hitsLast.length;i++){var hh=hitsLast[i];if(hh.kind==='play'&&hh.i===pdrag.t.h.i){cur2=hh;break}}
+    if(!zs||!cur2)return;var dx=(e.clientX-pdrag.x)*pdrag.t.k,dy=(e.clientY-pdrag.y)*pdrag.t.k;if(Math.abs(dx)+Math.abs(dy)>1)pdrag.moved=true;
+    zs.x-=dx/cur2.dw;zs.y-=dy/cur2.dh;pdrag.x=e.clientX;pdrag.y=e.clientY;paint()});
+  var pend=function(){if(!pdrag)return;pdrag=null;store();paint()};cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
+  cv.addEventListener('wheel',function(e){var t=hitAt(e);if(!t||t.h.kind!=='play')return;e.preventDefault();var zs=zsOf(t.h);if(!zs)return;
+    zs.z=Math.max(.5,Math.min(3,(zs.z||1)*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002))));store();paint()},{passive:false});
   ov.addEventListener('change',function(e){var sel=e.target.closest('[data-psplay]');if(!sel)return;
-    var i=+sel.getAttribute('data-psplay'),v=sel.value;asg.plays[i].id=v===''?null:(isNaN(+v)?v:+v);store();loadFields()});
+    var i=+sel.getAttribute('data-psplay'),v=sel.value;asg.plays[i].id=v===''?null:(isNaN(+v)?v:+v);asg.plays[i].z=1;asg.plays[i].x=.5;asg.plays[i].y=.5;asg.plays[i].cap='';store();asgHTML();loadFields()});
   ov.addEventListener('click',function(e){
     if(e.target===ov){close();return}
     var lB=e.target.closest('#psLay button');
@@ -9357,6 +9420,8 @@ async function openPlaySheet(){
     var rs=e.target.closest('[data-psrows]');
     if(rs){store();var hasText=asg.rows.some(function(r){return r.a||r.n});if(hasText&&!confirm('Replace the rows? The rules you typed will be cleared.'))return;
       asg.rows=psRowPreset(rs.getAttribute('data-psrows'));asgHTML();store();paint();return}
+    var zr=e.target.closest('[data-pszr]');if(zr){var zp=asg.plays[+zr.getAttribute('data-pszr')];if(zp){zp.z=1;zp.x=.5;zp.y=.5}store();paint();return}
+    if(e.target.closest('#psNZr')){asg.zoom={z:1,x:.5,y:.5};store();paint();return}
     var rmB=e.target.closest('[data-psrm]');
     if(rmB){store();asg.rows.splice(+rmB.getAttribute('data-psrm'),1);asgHTML();store();paint();return}
     if(e.target.closest('[data-psadd]')){store();asg.rows.push({pos:'',a:'',n:''});asgHTML();store();paint();var ins=ov.querySelectorAll('.ps-pos');if(ins.length)ins[ins.length-1].focus();return}
