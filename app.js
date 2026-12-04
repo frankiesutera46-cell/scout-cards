@@ -1539,7 +1539,7 @@ var JB_HELP_QA=[
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Tools &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Tools &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Tools &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
-  {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Tools &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a side box such as WR RULES). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
+  {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Tools &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a notes box). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
   {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Tools &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
   {q:'How do I make an install sheet?',k:'install sheet multiple plays page grid 4 6 8 print',a:'<b>Tools &rarr; Install sheet</b>. Pick 2, 4, 6, 8, 10 or 12 boxes, tap plays to fill the boxes (or tap a box first), choose the branding, then <b>Print / PDF</b>.'},
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Tools &rarr; Branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
@@ -1613,7 +1613,7 @@ var JB_WHATS_NEW=[
   {id:'2026-12-04',date:'December 4, 2026',items:[
     ['Tags and captions on every sheet','Both assignment layouts now take a corner tag (Even / Odd) and a caption bar for each play, plays can be reordered, and you can drag a play anywhere in its box.'],
     ['Zoom and edit on play sheets','Zoom and drag each play on a play sheet, rename the table&rsquo;s column titles, and tap any words on the preview to edit them.'],
-    ['New play sheet layouts','Play sheets can now show up to 4 plays across the top with a rules-by-position table below (PST, PSG, C&hellip;), or 2 stacked plays with a side box like WR RULES. Tools &rarr; Play sheet &rarr; Layout.']
+    ['New play sheet layouts','Play sheets can now show up to 4 plays across the top with a rules-by-position table below (PST, PSG, C&hellip;), or 2 stacked plays with a notes box. Tools &rarr; Play sheet &rarr; Layout.']
   ]},
   {id:'2026-12-03',date:'December 3, 2026',items:[
     ['Add and remove players','Put as many or as few players on the card as you want: + Add player in the left panel, or tap a player &rarr; Remove.'],
@@ -8944,7 +8944,7 @@ function psSheet(card){
     zoom:card.sheetZoom?{z:card.sheetZoom.z||1,x:card.sheetZoom.x==null?.5:card.sheetZoom.x,y:card.sheetZoom.y==null?.5:card.sheetZoom.y}:{z:1,x:.5,y:.5},
     heads:{pos:(card.sheetHeads&&card.sheetHeads.pos!=null)?card.sheetHeads.pos:'POS',a:(card.sheetHeads&&card.sheetHeads.a!=null)?card.sheetHeads.a:'RULES AND ASSIGNMENT',n:(card.sheetHeads&&card.sheetHeads.n!=null)?card.sheetHeads.n:'NOTES'},
     rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||''}}):psRowPreset(psDefaultRowKind(card)),
-    side:card.sheetSide?{title:card.sheetSide.title||'',text:card.sheetSide.text||''}:{title:'WR RULES',text:''}
+    side:card.sheetSide?{title:card.sheetSide.title==='WR RULES'?'NOTES':(card.sheetSide.title||''),text:card.sheetSide.text||''}:{title:'NOTES',text:''}
   };
 }
 // ----- Assignment layouts: plays across the top, a position-by-position rules table below.
@@ -9344,7 +9344,7 @@ async function openPlaySheet(){
         (asg.layout==='grid'?'<input class="ps-note" data-psr="'+i+'" data-k="n" value="'+esc(r.n)+'" placeholder="Notes" aria-label="Notes for row '+(i+1)+'"/>':'')+
         '<button class="ps-mini ps-rm" data-psrm="'+i+'" aria-label="Remove row '+(i+1)+'">&#x2715;</button></div>'});
     h+='<button class="ps-mini" data-psadd="1">+ Add row</button></div>';
-    if(asg.layout==='stack')h+='<label class="ps-f"><span>Side box title</span><input id="psSideT" value="'+esc(asg.side.title)+'" placeholder="WR RULES"/></label><label class="ps-f"><span>Side box</span><textarea id="psSideX" rows="5" placeholder="-X/Z- Stalk the corner&#10;-H- Crack the force player">'+esc(asg.side.text)+'</textarea></label>';
+    if(asg.layout==='stack')h+='<label class="ps-f"><span>Side box title</span><input id="psSideT" value="'+esc(asg.side.title)+'" placeholder="NOTES"/></label><label class="ps-f"><span>Side box</span><textarea id="psSideX" rows="5" placeholder="-X/Z- Stalk the corner&#10;-H- Crack the force player">'+esc(asg.side.text)+'</textarea></label>';
     box.innerHTML=h;
   }
   function asgRead(){
