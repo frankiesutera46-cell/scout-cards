@@ -1541,6 +1541,7 @@ var JB_HELP_QA=[
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Tools &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
   {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Tools &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a notes box). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
   {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Tools &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
+  {q:'How do I build a packet of every 3rd & long (or any group of cards)?',k:'packet cutup cutups filter every 3rd long sorted by front group title page bundle collection find all print set',a:'<b>Tools &rarr; Packet builder</b>. Pick This file or All files, tap filters (down, distance, formation, front, field zone, tags) or type words, and choose <b>Group by</b> (front, formation, D&amp;D&hellip;). Each group gets a title page. Then <b>Print / PDF</b>, fill an <b>Install sheet</b>, or <b>Copy to a new file</b> in that order. Cards are found by their D&amp;D, formation, front and tags, so fill those in.'},
   {q:'How do I make an install sheet?',k:'install sheet multiple plays page grid 4 6 8 print',a:'<b>Tools &rarr; Install sheet</b>. Pick 2, 4, 6, 8, 10 or 12 boxes, tap plays to fill the boxes (or tap a box first), choose the branding, then <b>Print / PDF</b>.'},
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Tools &rarr; Branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
@@ -1610,6 +1611,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-07',date:'December 7, 2026',items:[
+    ['Packet builder','Tools &rarr; Packet builder: every 3rd &amp; long, sorted by front, in one tap. Filter by down, distance, formation, front, field zone or tags across one file or all of them; each group gets a title page; print it, make an install sheet, or copy it to a new file.']
+  ]},
   {id:'2026-12-04',date:'December 4, 2026',items:[
     ['Tags and captions on every sheet','Both assignment layouts now take a corner tag (Even / Odd) and a caption bar for each play, plays can be reordered, and you can drag a play anywhere in its box.'],
     ['Zoom and edit on play sheets','Zoom and drag each play on a play sheet, rename the table&rsquo;s column titles, and tap any words on the preview to edit them.'],
@@ -4500,6 +4504,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
   h+='<button class="v2-menu-item" id="btnTeachingCard">Teaching Card</button>';
   h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2&ndash;8 plays a page)</button>';
+  h+='<button class="v2-menu-item" id="btnPacket">Packet builder</button>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnRouteEditor">Route editor</button>';
   h+='<button class="v2-menu-item" id="btnSchemeBuilder">Blocking schemes</button>';
@@ -4735,6 +4740,7 @@ function render(){
   h+=hI('Teaching Card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
   h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Pick Team brand, Juice Box or Custom for the logo in both top corners and the color.');
   h+=hI('Route editor','Opens the route editor (see above).');
+  h+=hI('Packet builder','Pulls cards from this file or every file by down, distance, formation, front, field zone, tags or words, groups them (each group gets a title page), then prints them, fills an install sheet, or copies them into a new file in order.');
   h+=hI('Blocking schemes','Opens the blocking scheme builder (see above).');
   h+=hI('Snap routes to yards','Turns snapping on the field on or off.');
   h+=hI('Branding','Your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet or Teaching Card to use them. Only an uploaded logo can go into downloads.');
@@ -7524,6 +7530,8 @@ function bind(){
   if(btnPrintScript)btnPrintScript.addEventListener('click',function(){exportScript()});
 
   // === INSTALL SHEET BUILDER ===
+  var btnPacket=document.getElementById('btnPacket');
+  if(btnPacket)btnPacket.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';pkOpen()});
   var btnInstallSheet=document.getElementById('btnInstallSheet');
   if(btnInstallSheet)btnInstallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';jbOpenInstallSheet()});
   // === GRID EXPORT ===
@@ -9455,13 +9463,164 @@ async function openPlaySheet(){
 }
 
 // Simpler, more reliable export: open print-friendly window
-async function exportPrintView(subsetCards){
+// ===== PACKET BUILDER =====
+// Filter cards (this file or every file) by down & distance, formation, front, field zone, tags or
+// words; group them (each group gets a title page); then print / PDF, fill an install sheet, or
+// copy them into a new file in that order.
+var PK={scope:'file',f:{down:[],dist:[],form:[],front:[],zone:[],tag:[]},q:'',group:'none',name:''};
+var PK_DIST=[['short','Short (1-3)'],['med','Medium (4-6)'],['long','Long (7+)'],['goal','Goal']];
+function pkDD(dd){
+  var m=/^\s*(\d)\s*(?:st|nd|rd|th)?\s*(?:&|and|-|\/|\s)\s*(goal|g|\d+)/i.exec(String(dd||''));if(!m)return null;
+  var d=+m[1],t=m[2].toLowerCase(),dist=(t==='goal'||t==='g')?'goal':(+t<=3?'short':+t<=6?'med':'long');
+  return {down:d,dist:dist};
+}
+function pkOrd(n){return n+(n===1?'st':n===2?'nd':n===3?'rd':'th')}
+function pkFacets(c){
+  var dd=pkDD(c.dd),form=(c._offPreset!=null&&offPresets[c._offPreset])?offPresets[c._offPreset].name:(FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'');
+  var front=c.dfk&&c.dfk!=='none'?((c._defPreset!=null&&defPresets[c._defPreset])?defPresets[c._defPreset].name:(DEF_FRONTS[c.dfk]?DEF_FRONTS[c.dfk].name:'')):'';
+  var zn='';SP_ZONES.forEach(function(z){if(z[0]===(c.fieldZone||'mid'))zn=z[1]});
+  return {down:dd?String(dd.down):'',dist:dd?dd.dist:'',form:form,front:front,zone:zn,tags:(c.tags||[]).slice()};
+}
+// Every card in scope, with the file it lives in.
+function pkPool(){
+  syncActiveFile();
+  var pd=appMode==='playdesign',out=[];
+  games.forEach(function(g,gi){
+    if(PK.scope==='file'&&gi!==activeGameIdx)return;
+    var list=gi===activeGameIdx?cards:(pd?(g.playDesigns||[]):(g.cards||[]));
+    list.forEach(function(c,ci){out.push({c:c,gi:gi,ci:ci,fx:pkFacets(c)})});
+  });
+  return out;
+}
+function pkMatch(it){
+  var f=PK.f,x=it.fx;
+  if(f.down.length&&f.down.indexOf(x.down)<0)return false;
+  if(f.dist.length&&f.dist.indexOf(x.dist)<0)return false;
+  if(f.form.length&&f.form.indexOf(x.form)<0)return false;
+  if(f.front.length&&f.front.indexOf(x.front)<0)return false;
+  if(f.zone.length&&f.zone.indexOf(x.zone)<0)return false;
+  if(f.tag.length&&!x.tags.some(function(t){return f.tag.indexOf(t)>=0}))return false;
+  if(PK.q.trim()){
+    var hay=[it.c.play,it.c.dd,it.c.notes,x.form,x.front,x.tags.join(' ')].join(' ').toLowerCase();
+    if(!PK.q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return hay.indexOf(w)>=0}))return false;
+  }
+  return true;
+}
+function pkGroupKey(it){
+  var x=it.fx,g=PK.group;
+  if(g==='front')return x.front||'No front';
+  if(g==='form')return x.form||'No formation';
+  if(g==='zone')return x.zone||'Open';
+  if(g==='tag')return x.tags[0]||'No tag';
+  if(g==='dd'){if(!x.down)return 'No down & distance';var dl={short:'Short',med:'Medium',long:'Long',goal:'Goal'}[x.dist];return pkOrd(+x.down)+' & '+dl}
+  if(g==='down')return x.down?pkOrd(+x.down)+' down':'No down';
+  return '';
+}
+function pkGroups(){
+  var hits=pkPool().filter(pkMatch);
+  if(PK.group==='none')return [{label:'',items:hits}];
+  var map={},order=[];
+  hits.forEach(function(it){var k=pkGroupKey(it);if(!map[k]){map[k]=[];order.push(k)}map[k].push(it)});
+  if(PK.group==='dd'||PK.group==='down'){var rank=function(k){var m=/^(\d)/.exec(k);var dr=m?+m[1]:9;var dist=/Short/.test(k)?0:/Medium/.test(k)?1:/Long/.test(k)?2:/Goal/.test(k)?3:0;return dr*10+dist};order.sort(function(a,b){return rank(a)-rank(b)})}
+  return order.map(function(k){return {label:k,items:map[k]}});
+}
+function pkAutoName(){
+  var f=PK.f,bits=[];
+  if(f.down.length)bits.push(f.down.map(function(d){return pkOrd(+d)}).join('/'));
+  if(f.dist.length)bits.push(f.dist.map(function(d){return {short:'Short',med:'Medium',long:'Long',goal:'Goal'}[d]}).join('/'));
+  var s=bits.join(' & ');
+  [f.form,f.front,f.zone,f.tag].forEach(function(a){if(a.length)s+=(s?' · ':'')+a.join('/')});
+  if(PK.q.trim())s+=(s?' · ':'')+'"'+PK.q.trim()+'"';
+  return s||(PK.scope==='all'?'All cards':((games[activeGameIdx]&&games[activeGameIdx].name)||'Packet'));
+}
+function pkOpen(){
+  var ov=document.getElementById('pkOv');
+  if(!ov){ov=document.createElement('div');ov.id='pkOv';ov.className='jbs-ov';document.body.appendChild(ov)}
+  ov.style.display='flex';pkRender();
+  if(typeof jbTrack==='function')jbTrack('packet_builder_opened',{});
+}
+function pkClose(){var ov=document.getElementById('pkOv');if(ov)ov.style.display='none'}
+function pkRender(){
+  var ov=document.getElementById('pkOv');if(!ov)return;
+  var pool=pkPool(),groups=pkGroups(),total=groups.reduce(function(a,g){return a+g.items.length},0);
+  var opts=function(key){var seen={},o=[];pool.forEach(function(it){var vs=key==='tag'?it.fx.tags:[it.fx[key]];vs.forEach(function(v){if(v&&!seen[v]){seen[v]=1;o.push(v)}})});return o.sort()};
+  var chips=function(key,list){
+    if(!list.length)return '<span class="pk-none">None on these cards yet</span>';
+    return list.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o,on=PK.f[key].indexOf(v)>=0;
+      return '<button class="pk-chip'+(on?' on':'')+'" data-pkf="'+key+'" data-v="'+esc(v)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(l)+'</button>'}).join('');
+  };
+  var h='<div class="jbs-box pk-box" role="dialog" aria-label="Packet builder"><div class="jbs-top"><div class="jbs-ttl">Packet builder</div>';
+  h+='<div class="pk-seg" role="group" aria-label="Which cards"><button data-pkscope="file" class="'+(PK.scope==='file'?'on':'')+'">This file</button><button data-pkscope="all" class="'+(PK.scope==='all'?'on':'')+'">All files</button></div>';
+  h+='<div style="flex:1"></div><button class="jbs-x" id="pkClose" aria-label="Close">&#x2715;</button></div>';
+  h+='<div class="pk-body"><div class="pk-filters">';
+  h+='<input class="pk-q" id="pkQ" type="search" placeholder="Words in the name, notes or tags&hellip;" value="'+esc(PK.q)+'" aria-label="Search words"/>';
+  h+='<div class="pk-h">Down</div><div class="pk-chips">'+chips('down',[['1','1st'],['2','2nd'],['3','3rd'],['4','4th']])+'</div>';
+  h+='<div class="pk-h">Distance</div><div class="pk-chips">'+chips('dist',PK_DIST)+'</div>';
+  h+='<div class="pk-h">Formation</div><div class="pk-chips">'+chips('form',opts('form'))+'</div>';
+  h+='<div class="pk-h">Front</div><div class="pk-chips">'+chips('front',opts('front'))+'</div>';
+  h+='<div class="pk-h">Field zone</div><div class="pk-chips">'+chips('zone',opts('zone'))+'</div>';
+  h+='<div class="pk-h">Tags</div><div class="pk-chips">'+chips('tag',opts('tag'))+'</div>';
+  h+='<button class="pk-clear" id="pkClear">Clear filters</button>';
+  h+='</div><div class="pk-right">';
+  h+='<div class="pk-row"><span class="pk-h" style="margin:0">Group by</span><div class="pk-seg pk-seg-w" role="group" aria-label="Group by">';
+  [['none','No groups'],['front','Front'],['form','Formation'],['dd','Down &amp; distance'],['down','Down'],['zone','Field zone'],['tag','Tag']].forEach(function(o){h+='<button data-pkg="'+o[0]+'" class="'+(PK.group===o[0]?'on':'')+'">'+o[1]+'</button>'});
+  h+='</div></div>';
+  h+='<div class="pk-row"><input class="pk-q" id="pkName" placeholder="'+esc(pkAutoName())+'" value="'+esc(PK.name)+'" aria-label="Packet name"/></div>';
+  h+='<div class="pk-count"><b>'+total+'</b> card'+(total===1?'':'s')+(PK.group!=='none'?' in <b>'+groups.length+'</b> group'+(groups.length===1?'':'s')+', each with a title page':'')+'</div>';
+  h+='<div class="pk-list">';
+  if(!total)h+='<p class="pk-empty">No cards match. Loosen a filter, or tag your cards (D&amp;D, front, formation) so they can be found.</p>';
+  groups.forEach(function(g){
+    if(!g.items.length)return;
+    if(g.label)h+='<div class="pk-gh">'+esc(g.label)+' <span>'+g.items.length+'</span></div>';
+    g.items.forEach(function(it){var c=it.c;h+='<div class="pk-it"><span class="pk-nm">'+esc(c.play||'Untitled')+'</span><span class="pk-meta">'+esc([c.dd,it.fx.form,it.fx.front].filter(Boolean).join(' · '))+(PK.scope==='all'?' <i>'+esc(games[it.gi]&&games[it.gi].name||'')+'</i>':'')+'</span></div>'});
+  });
+  h+='</div><div class="pk-out">';
+  h+='<button class="pk-go" data-pkout="print"'+(total?'':' disabled')+'>Print / PDF</button>';
+  h+='<button class="pk-go" data-pkout="sheet"'+(total?'':' disabled')+'>Install sheet</button>';
+  h+='<button class="pk-go" data-pkout="file"'+(total?'':' disabled')+'>Copy to a new file</button>';
+  h+='</div></div></div></div>';
+  ov.innerHTML=h;
+  var q=ov.querySelector('#pkQ'),t=0;
+  q.oninput=function(){clearTimeout(t);t=setTimeout(function(){var pos=q.selectionStart;PK.q=q.value;pkRender();var q2=document.getElementById('pkQ');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(_){}},200)};
+  ov.querySelector('#pkName').oninput=function(){PK.name=this.value};
+  ov.querySelector('#pkClose').onclick=pkClose;
+  ov.querySelector('#pkClear').onclick=function(){PK.f={down:[],dist:[],form:[],front:[],zone:[],tag:[]};PK.q='';pkRender()};
+  ov.onclick=function(e){
+    if(e.target===ov){pkClose();return}
+    var b=e.target.closest('[data-pkf]');if(b){var k=b.getAttribute('data-pkf'),v=b.getAttribute('data-v'),a=PK.f[k],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);pkRender();return}
+    var sc=e.target.closest('[data-pkscope]');if(sc){PK.scope=sc.getAttribute('data-pkscope');pkRender();return}
+    var gb=e.target.closest('[data-pkg]');if(gb){PK.group=gb.getAttribute('data-pkg');pkRender();return}
+    var o=e.target.closest('[data-pkout]');if(o&&!o.disabled)pkOutput(o.getAttribute('data-pkout'));
+  };
+}
+function pkOutput(kind){
+  var groups=pkGroups().filter(function(g){return g.items.length}),name=(PK.name||'').trim()||pkAutoName();
+  var flat=[];groups.forEach(function(g){g.items.forEach(function(it){flat.push(it.c)})});
+  if(kind==='print'){
+    var list=[];
+    if(PK.group!=='none')groups.forEach(function(g){list.push({__title:g.label,__sub:name,__n:g.items.length});g.items.forEach(function(it){list.push(it.c)})});
+    else list=flat;
+    exportPrintView(list,{title:name});
+  }else if(kind==='sheet'){
+    pkClose();jbSheet.title=name;jbSheet.slots=flat.slice();jbSheet.sel=-1;
+    if(flat.length>6&&jbSheet.per<6)jbSheet.per=6;
+    jbOpenInstallSheet();
+  }else if(kind==='file'){
+    syncActiveFile();
+    var g=mkGame(name.slice(0,60)),pd=appMode==='playdesign',arr=flat.map(function(c){var cl=JSON.parse(JSON.stringify(c));cl.id=nid++;return cl});
+    if(pd){g.playDesigns=arr;g.cards=[mkCard()]}else g.cards=arr;
+    games.push(g);pkClose();switchGame(games.length-1);autoSave();
+    showToast(arr.length+' card'+(arr.length===1?'':'s')+' copied to “'+g.name+'”');
+  }
+  if(typeof jbTrack==='function')jbTrack('packet_built',{out:kind,n:flat.length,groups:groups.length});
+}
+async function exportPrintView(subsetCards,pvOpts){
   // Optional subsetCards: print just those (multi-select "Print"); default = every card in the file.
   var win = window.open('','_blank','width=900,height=700');
   if(!win){alert('Please allow popups for export');return}
   var isPD=appMode==='playdesign';
   var printList=(subsetCards&&subsetCards.length)?subsetCards:cards;
-  var html = '<!DOCTYPE html><html><head><title>'+esc(gameTitle)+' - '+(isPD?'Play Designs':'Scout Cards')+'</title>';
+  var html = '<!DOCTYPE html><html><head><title>'+esc((pvOpts&&pvOpts.title)||gameTitle)+' - '+(isPD?'Play Designs':'Scout Cards')+'</title>';
   if(isPD){
     html += '<style>@page{size:portrait;margin:0.25in}body{margin:0;font-family:Arial,sans-serif}';
     html += '.card{page-break-after:always;padding:0;margin:0;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}';
@@ -9484,11 +9643,22 @@ async function exportPrintView(subsetCards){
   html += '.save-btn{background:#8b5cf6;color:#fff;border:none;padding:10px 28px;font-size:14px;font-weight:700;border-radius:4px;cursor:pointer;font-family:Arial,sans-serif;letter-spacing:.05em}';
   html += '.save-btn:hover{background:#2a5c43}';
   html += '@media print{.instructions{display:none!important}}';
+  // Packet title pages
+  html += '.tp{flex-direction:column!important;align-items:center;justify-content:center;text-align:center}';
+  html += '.tp-bar{width:120px;height:10px;border-radius:5px;margin:0 auto 28px}';
+  html += '.tp-t{font:900 56px Arial,sans-serif;letter-spacing:.02em;color:#161614;padding:0 40px}';
+  html += '.tp-s{font:600 22px Arial,sans-serif;color:#6b6b66;margin-top:14px}';
+  html += '.tp img{max-height:110px;max-width:260px;margin-bottom:26px}';
   html += '</style></head><body>';
   html += '<div class="instructions"><button class="save-btn" onclick="window.print()">SAVE PDF</button><span>Opens print dialog — choose &ldquo;Save as PDF&rdquo; as the destination.</span></div>';
 
+  var tpCol=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6',tpLogo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
   for(var ci=0;ci<printList.length;ci++){
     var card = printList[ci];
+    if(card&&card.__title!=null){
+      html+='<div class="card tp">'+(tpLogo?'<img src="'+esc(tpLogo)+'" alt=""/>':'<div class="tp-bar" style="background:'+esc(tpCol)+'"></div>')+'<div class="tp-t">'+esc(card.__title)+'</div><div class="tp-s">'+esc(card.__sub||'')+(card.__sub?' &middot; ':'')+card.__n+' card'+(card.__n===1?'':'s')+'</div></div>';
+      continue;
+    }
     var svgStr = buildFullSVG(card,isPD?false:false);
     if(isPD){
       // For PD: render field-only SVG (no notes baked in)
