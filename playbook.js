@@ -445,7 +445,7 @@ function find(id){for(var i=0;i<S.calls.length;i++)if(S.calls[i].id===id)return 
 
 function openCard(id){
   var c=find(id);if(!c)return;var src=imgSrc(c);
-  var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'—'],['Snaps',c.snaps||0]];
+  var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None'],['Snaps',c.snaps||0]];
   if(c.tag)rows.push(['Tag',c.tag]);
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
     (src?imgSrcs(c).map(function(u,i,a){return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
