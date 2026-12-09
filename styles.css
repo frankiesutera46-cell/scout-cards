@@ -2209,3 +2209,9 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .lp-founder-photo picture{display:block;width:100%;height:100%}
 .lp-founder-fig figcaption{white-space:nowrap;font-size:10px}
 .lp-btn-sub{display:block;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:none;opacity:.85;margin-top:4px}
+.auth-card .auth-head{text-align:center;margin:-4px 0 14px}
+.auth-card .auth-head b{display:block;font-size:19px;letter-spacing:-.02em;color:#161614}
+.auth-card .auth-head span{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(58,58,56,.6);margin-top:4px}
+.lp-nav-right{display:flex;align-items:center;gap:16px}
+.lp-nav-signin{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:inherit;opacity:.75;text-decoration:none}
+.lp-nav-signin:hover{opacity:1}

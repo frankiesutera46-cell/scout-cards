@@ -58,6 +58,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
     <a href="#lp-faq">FAQ</a>
   </div>
   <div class="lp-nav-right">
+    <a class="lp-nav-signin" id="lpNavSignin" href="#">Sign In</a>
     <a class="lp-btn lp-btn-pri" id="lpNavSignup" href="#" style="padding:7px 16px;font-size:10px">Start Free Trial</a>
   </div>
 </div></nav>
@@ -322,6 +323,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
   <div class="auth-card">
     <button class="auth-close" id="authClose">&times;</button>
     <div class="auth-logo"><span class="jb-lockup jb-lockup-light"><img src="jb-icon.svg" alt="" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span></div>
+    <div class="auth-head" id="authHead"></div>
     <div class="auth-err" id="authErr"></div>
     <div class="auth-msg" id="authMsg"></div>
     <form id="authForm">

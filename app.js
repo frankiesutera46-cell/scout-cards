@@ -25,8 +25,10 @@ function hideLanding(){
   document.getElementById('landing-page').classList.add('hidden');
   try{window.dispatchEvent(new Event('resize'))}catch(e){}
 }
-function showSignIn(){
+// mode 'up' = start a trial (every trial button), 'in' = sign in (returning coaches)
+function showSignIn(mode){
   document.getElementById('auth-screen').classList.remove('hidden');
+  if(window.JBAuthMode)window.JBAuthMode(mode||'in');
 }
 
 function initAuth(){
@@ -49,7 +51,9 @@ function initAuth(){
     var show=function(el,on){if(el)el.style.display=on?'':'none'};
     show(authEmailEl,m!=='newpass');show(authPassEl,m!=='forgot');
     authEmailEl.required=m!=='newpass';authPassEl.required=m!=='forgot';
-    authPassEl.placeholder=m==='newpass'?'New password (6+ characters)':'Password';
+    authPassEl.placeholder=m==='newpass'?'New password (6+ characters)':m==='up'?'Create a password (6+ characters)':'Password';
+    var hd=document.getElementById('authHead');
+    if(hd)hd.innerHTML=m==='up'?'<b>Start your 7-day free trial</b><span>No card needed. Every feature.</span>':m==='in'?'<b>Welcome back, Coach</b><span>Sign in to your cards and playbook.</span>':'';
     authPassEl.autocomplete=m==='in'?'current-password':'new-password';
     authSubmit.textContent={in:'Sign In',up:'Start Free Trial',forgot:'Send reset link',newpass:'Save new password'}[m];
     show(authForgot,m==='in');
@@ -121,7 +125,7 @@ function initAuth(){
     if(!currentUser){window.jbDemoSample=true;enterDemoMode()}
   })});
   document.querySelectorAll('.lp-trial').forEach(function(b){b.addEventListener('click',function(e){
-    e.preventDefault();try{jbTrack('trial_cta_clicked',{button:'product-link'})}catch(_){}showSignIn();
+    e.preventDefault();try{jbTrack('trial_cta_clicked',{button:'product-link'})}catch(_){}showSignIn('up');
   })});
   // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup
   (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q);if(!t&&!su)return;
@@ -129,14 +133,16 @@ function initAuth(){
     var from=(document.referrer||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,60)||'direct';
     supabase.auth.getSession().catch(function(){return{}}).then(function(r){if(currentUser||(r&&r.data&&r.data.session))return;
       if(t){try{window.jbTrack('demo_start',{from:'link '+from})}catch(x){}window.jbDemoSample=true;enterDemoMode()}
-      else{try{window.jbTrack('trial_cta_clicked',{button:'link '+from})}catch(x){}showSignIn()}});
+      else{try{window.jbTrack('trial_cta_clicked',{button:'link '+from})}catch(x){}showSignIn('up')}});
   })();
   // Landing page buttons — Sign Up
   var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
   signupButtons.forEach(function(id){
     var el=document.getElementById(id);
-    if(el)el.addEventListener('click',function(e){e.preventDefault();try{jbTrack('trial_cta_clicked',{button:id})}catch(_){}showSignIn()});
+    if(el)el.addEventListener('click',function(e){e.preventDefault();try{jbTrack('trial_cta_clicked',{button:id})}catch(_){}showSignIn('up')});
   });
+  var navIn=document.getElementById('lpNavSignin');
+  if(navIn)navIn.addEventListener('click',function(e){e.preventDefault();showSignIn('in')});
 
   // Pricing calculator on the landing page
   (function(){
@@ -419,7 +425,7 @@ function exitDemoToAuth(){
   demoMode=false;window.jbDemoSample=false;
   games=[mkGame('Week 1')];activeGameIdx=0;
   cards=games[0].cards;activeIdx=0;gameTitle='Week 1';
-  showSignIn();
+  showSignIn('up');
   showLanding();
 }
 
@@ -658,6 +664,14 @@ var FORMATIONS={
 // _dp(xPct, yardsOffLOS, label, side) — xPct is 0-100 field width, yards is depth above LOS
 function _dp(px,yds,l,s){return{x:_rx(px),y:Math.round(LOS_Y-yds*YPX-6),l:l,side:s}}
 // Standard depths: DL=1yd, LB=5yd, CB=3yd, Safety=12yd
+// A flipped card should name the formation it now shows: Trips Rt flipped is Trips Lt. When the
+// mirrored formation exists, switch to it and drop the mirror flag (the Lt set is already mirrored);
+// the flipped player positions stay as stored overrides, so the picture does not move.
+function jbMirrorKey(dict,k){var f=dict&&dict[k];if(!f||!f.name)return null;
+  var sw={Rt:'Lt',Lt:'Rt',Right:'Left',Left:'Right',RT:'LT',LT:'RT'};
+  var m=f.name.replace(/\b(Rt|Lt|Right|Left|RT|LT)\b/g,function(w){return sw[w]});if(m===f.name)return null;
+  for(var kk in dict)if(dict[kk]&&dict[kk].name===m)return kk;return null}
+function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.fk=k;card.mir=!card.mir}}
 var DEF_FRONTS={
 'none':{name:'No Defense',p:function(){return{}}},
 '43over':{name:'4-3 Over',p:function(){return{
@@ -677,7 +691,7 @@ var DEF_FRONTS={
 }}},
 'odd':{name:'3-4 / Odd',p:function(){return{
   E1:_dp(37,0.5,'E','dl'),N:_dp(50,0.5,'N','dl'),E2:_dp(63,0.5,'E','dl'),
-  OLB1:_dp(32,3,'W','lb'),OLB2:_dp(68,3,'$','lb'),M1:_dp(50,5,'M','lb'),M2:_dp(55,5,'M','lb'),
+  OLB1:_dp(32,3,'S','lb'),OLB2:_dp(68,3,'J','lb'),M1:_dp(45,5,'M','lb'),M2:_dp(55,5,'W','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'bear':{name:'Bear',p:function(){return{
@@ -4519,7 +4533,7 @@ function render(){
   h+='<button class="v2-menu-item" id="btnPlaySheet">Play sheet</button>';
   h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
   h+='<button class="v2-menu-item" id="btnTeachingCard">Teaching Card</button>';
-  h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2&ndash;8 plays a page)</button>';
+  h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2 to 12 plays a page)</button>';
   h+='<button class="v2-menu-item" id="btnPacket">Packet builder</button>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnRouteEditor">Route editor</button>';
@@ -5014,6 +5028,14 @@ function render(){
             }
           } else {
             h+='<span class="pp-hint">Build a route once in the route editor, then put it on any player with one tap.</span>';
+          }
+          // Route tree: the built-in routes, so a brand-new account can put a route on in one tap
+          if(selSide==='off'){var ppPl=getCurOffPlayers(card)[selPlayer]||{};
+            routeGroupsForPlayer('off',ppPl).filter(function(g){return g!=='Block'}).forEach(function(g){
+              var rks=RGROUPS[g]||[];if(!rks.length)return;
+              h+='<div style="flex-basis:100%;height:0"></div><div class="pp-sub">'+esc(g)+'</div>';
+              rks.forEach(function(rk){var rr=ROUTES[rk];if(!rr)return;h+='<button class="pp-btn'+(card.asgn[selPlayer]===rk?' act':'')+'" data-pp-rk="'+rk+'">'+esc(rr.n)+'</button>'});
+            });
           }
           h+='<div style="flex-basis:100%;height:0"></div>';
           h+='<button class="pp-btn act" data-pp-reditor="new">+ New route</button>';
@@ -6082,6 +6104,14 @@ function bind(){
         render();
       });
     });
+    pPop.querySelectorAll('[data-pp-rk]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!selPlayer||selSide!=='off')return;var rk=this.getAttribute('data-pp-rk');
+        var pp3=getOffPlayers(card)[selPlayer];if(!pp3)return;
+        pushUndo();card.asgn[selPlayer]=rk;['crSrc','routeCurves','routeSegStyle'].forEach(function(k){if(card[k])delete card[k][selPlayer]});
+        card.routePts[selPlayer]=routePath(rk,pp3.x,pp3.y,pp3.x>CX);render();
+      });
+    });
     // Saved routes: apply / delete / save
     pPop.querySelectorAll('[data-pp-saved]').forEach(function(b){
       b.addEventListener('click',function(){
@@ -6443,6 +6473,7 @@ function bind(){
     for(var ti=0;ti<flipTBs.length;ti++){flipTBs[ti].x=CX+(CX-flipTBs[ti].x)}
     // Mirror label positions
     if(card.lpos){var lks=Object.keys(card.lpos);for(var lki=0;lki<lks.length;lki++){card.lpos[lks[lki]].x=CX+(CX-card.lpos[lks[lki]].x)}}
+    jbFlipFormation(card);
     selPlayer=null;render();
   });
 
@@ -6705,6 +6736,7 @@ function bind(){
     if(src.tags&&src.tags.length)d.tags=src.tags.slice();
     // Mirror label positions
     if(src.lpos){d.lpos=JSON.parse(JSON.stringify(src.lpos));var lks=Object.keys(d.lpos);for(var lki=0;lki<lks.length;lki++){d.lpos[lks[lki]].x=CX+(CX-d.lpos[lks[lki]].x)}}
+    jbFlipFormation(d);
     cards.splice(activeIdx+1,0,d);activeIdx++;render();
   });
 
@@ -8642,9 +8674,23 @@ function shareLinkNative(url,title,text){
 }
 // Share a canvas as a PNG file via the OS share sheet (so a coach can AirDrop/Message/Mail the actual
 // card image). Resolves false when file-sharing isn't supported (e.g. desktop) so the caller downloads.
+// The phone/iPad share sheet is only used on touch devices. Desktop Chrome on Windows, ChromeOS and
+// macOS also has navigator.share, but there a coach clicking "PNG" expects a file in Downloads.
+function jbUseShareSheet(){try{return !!navigator.share&&!!navigator.canShare&&window.matchMedia('(pointer:coarse)').matches}catch(_){return false}}
+// Download a canvas as a PNG with a visible result either way.
+function jbDownloadCanvas(canvas,name){
+  return new Promise(function(done){
+    var fail=function(e){showToast('Couldn\'t save the PNG'+(e&&e.name==='SecurityError'?' (the film frame blocks it; try another clip)':'. Try again or use PDF.'));done(false)};
+    try{canvas.toBlob(function(blob){
+      if(!blob){fail();return}
+      var u=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=u;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u)},4000);showToast('Saved '+name+' to your Downloads');done(true);
+    },'image/png')}catch(e){fail(e)}
+  });
+}
 function sharePngFileNative(canvas,name,title){
   return new Promise(function(resolve){
-    if(!navigator.share||!navigator.canShare||!canvas.toBlob){resolve(false);return}
+    if(!jbUseShareSheet()||!canvas.toBlob){resolve(false);return}
     try{
       canvas.toBlob(function(blob){
         if(!blob){resolve(false);return}
@@ -8666,7 +8712,14 @@ async function cardToPlaybook(){
   var w=1400,h=Math.round(canvas.height*w/canvas.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
   var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(canvas,0,0,w,h);
   var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.88)});
-  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card'});
+  // Prefill what the card already knows, for each side. A run/pass tag means it's an offensive play;
+  // otherwise the form opens on the last side used and the coach can switch (fields follow the side).
+  var offT={'Run':'Run','Pass':'Pass','Screen':'Screen','RPO':'RPO','Play Action':'Play action','Boot':'Play action','Gadget':'Trick'};
+  var tg=(card.tags||[]).filter(function(t){return offT[t]})[0];
+  var fN=card.fk&&card.fk!=='none'?((FORMATIONS[card.fk]||{}).name||''):'';
+  var dN=card.dfk&&card.dfk!=='none'?((DEF_FRONTS[card.dfk]||{}).name||''):'';
+  var alt={off:{front:fN,coverage:(card.play||'').trim(),type:tg?offT[tg]:''},def:{front:dN,coverage:'',type:''}};
+  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt});
 }
 async function exportPNG(){
   // Export current card as PNG
@@ -8679,10 +8732,7 @@ async function exportPNG(){
   // On iPad/iOS, hand the image straight to the native share sheet (AirDrop / Messages / Mail /
   // Save to Files all live there). Everywhere else this returns false and we download as before.
   if(await sharePngFileNative(canvas,name,card.play||'Scout card'))return;
-  var link = document.createElement('a');
-  link.download = name;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  await jbDownloadCanvas(canvas,name);
 }
 
 async function exportPDF(){
@@ -8711,6 +8761,7 @@ async function exportPDF(){
   link.href = URL.createObjectURL(blob);
   link.click();
   setTimeout(function(){URL.revokeObjectURL(link.href)},5000);
+  showToast('Saved '+link.download+' to your Downloads');
 }
 
 // Minimal PDF builder (JPEG images, one per page, landscape)
@@ -8978,7 +9029,11 @@ var PS_ROW_PRESETS={
   def:['DE','DT','NT','DE','SAM','MIKE','WILL','CB','CB','SS','FS']
 };
 function psRowPreset(kind){return (PS_ROW_PRESETS[kind]||PS_ROW_PRESETS.run).map(function(p){return {pos:p,a:'',n:''}})}
-function psDefaultRowKind(card){var t=psTemplateFor(card.frontTitle||psDefaultTitles().front,card.covTitle||psDefaultTitles().cov);return t?t.k:(viewPerspective==='off'?'run':'def')}
+function psDefaultRowKind(card){
+  if(card.frontTitle||card.covTitle){var t0=psTemplateFor(card.frontTitle||'',card.covTitle||'');if(t0)return t0.k}
+  var tg=card.tags||[];
+  if(viewPerspective==='off'||tg.length){if(tg.some(function(x){return /^(Pass|Play Action|Boot|Screen)$/.test(x)}))return 'pass';if(tg.some(function(x){return /^(Run|RPO)$/.test(x)}))return 'run'}
+  var t=psTemplateFor(psDefaultTitles().front,psDefaultTitles().cov);return t?t.k:(viewPerspective==='off'?'run':'def')}
 function psLayoutSlots(layout){return layout==='grid'?4:layout==='stack'?2:1}
 function psCardById(id){for(var i=0;i<cards.length;i++)if(cards[i].id===id)return cards[i];return null}
 // Field pictures for the plays on an assignment sheet (same crop as the normal sheet).
@@ -9279,6 +9334,7 @@ function psFileName(s){return (String(s||'play_sheet').replace(/[^a-zA-Z0-9]+/g,
 function psDownload(blob,name){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+  try{showToast('Saved '+name+' to your Downloads')}catch(_){}
 }
 async function psExport(kind,msgEl){
   var say=function(t){if(msgEl)msgEl.textContent=t};
@@ -9463,7 +9519,10 @@ async function openPlaySheet(){
     if(segB){ov.querySelectorAll('#psField button').forEach(function(b){b.classList.toggle('on',b===segB)});store();paint();return}
     var tB=e.target.closest('#psTpl button');
     if(tB){var t=PS_TEMPLATES.filter(function(x){return x.k===tB.getAttribute('data-v')})[0];
-      if(t){ov.querySelector('#psFT').value=t.front;ov.querySelector('#psCT').value=t.cov;store();tplSync();paint()}return}
+      if(t){ov.querySelector('#psFT').value=t.front;ov.querySelector('#psCT').value=t.cov;store();tplSync();
+        // Untouched rules table follows the template (pass rows for Offense pass, and so on)
+        if(PS_ROW_PRESETS[t.k]&&!asg.rows.some(function(r){return r.a||r.n})){asg.rows=psRowPreset(t.k);asgHTML();store()}
+        paint()}return}
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
@@ -10640,7 +10699,7 @@ async function shareSelectedCards(){
   }
   if(!files.length){showToast('Export failed');return;}
   var shared=false;
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:files})){
+  if(jbUseShareSheet()&&navigator.canShare({files:files})){
     try{await navigator.share({files:files,title:gameTitle||'Scout cards'});shared=true;}catch(_){shared=false;}
   }
   if(!shared){
@@ -11012,7 +11071,7 @@ async function tcFastExport(card,opts,onProgress){
 }
 function shareVideoFileNative(blob,name,title){
   return new Promise(function(resolve){
-    if(!navigator.share||!navigator.canShare){resolve(false);return}
+    if(!jbUseShareSheet()){resolve(false);return}
     try{
       var file=new File([blob],name,{type:blob.type||'video/mp4'});
       if(!navigator.canShare({files:[file]})){resolve(false);return}
@@ -11232,15 +11291,13 @@ function openTeachingCard(){
   document.getElementById('tcShare').addEventListener('click',function(){
     if(!_tcCanvas){showToast('Preview still building, one sec');return;}
     sharePngFileNative(_tcCanvas,tcName(),(card.play||'Teaching card')).then(function(ok){
-      if(!ok){
-        var a=document.createElement('a');a.download=tcName();a.href=_tcCanvas.toDataURL('image/png');a.click();
-        showToast('Saved PNG (sharing not available here)');
-      } else {tcCleanup();}
+      if(!ok)jbDownloadCanvas(_tcCanvas,tcName());
+      else tcCleanup();
     });
   });
   document.getElementById('tcSave').addEventListener('click',function(){
-    if(!_tcCanvas)return;
-    var a=document.createElement('a');a.download=tcName();a.href=_tcCanvas.toDataURL('image/png');a.click();
+    if(!_tcCanvas){showToast('Preview still building, one sec');return;}
+    jbDownloadCanvas(_tcCanvas,tcName());
   });
 
   recompose(); // initial preview: diagram + labels/notes (film added when picked)
