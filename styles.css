@@ -2204,3 +2204,7 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .lp-founder-facts li{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 14px;font-size:14px}
 .lp-founder-facts b{display:block;font-family:var(--font-display),sans-serif;font-size:22px;color:inherit}
 @media(max-width:760px){.lp-founder{grid-template-columns:1fr;gap:28px}.lp-founder-photo{width:160px;height:190px}}
+.lp-founder-fig{margin:0}
+.lp-founder-fig figcaption{font-family:var(--font-body),monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:10px;text-align:center}
+.lp-founder-photo picture{display:block;width:100%;height:100%}
+.lp-founder-fig figcaption{white-space:nowrap;font-size:10px}
