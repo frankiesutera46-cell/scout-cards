@@ -53,8 +53,8 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
     <span class="jb-lockup"><img src="jb-icon.svg" alt="Juice Box Football" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span>
   </a>
   <div class="lp-nav-links">
-    <a href="#lp-features">Features</a>
-    <a href="#lp-how">How It Works</a>
+    <a href="#lp-products">Features</a>
+    <a href="#" class="lp-try">Try It Free</a>
     <a href="#lp-pricing">Pricing</a>
     <a href="#lp-faq">FAQ</a>
   </div>
@@ -66,13 +66,13 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 <!-- Hero -->
 <section class="lp-hero">
   <div class="lp-hero-pill">Built by Corner Canyon&rsquo;s DC &middot; 2026 Utah 6A state champions</div>
-  <h1>Play sheets, scout cards and your playbook. One app.</h1>
-  <p>Draw a card in minutes, find any call in 3 taps, print it for practice. iPad, Chromebook, Mac or PC. Nothing to install.</p>
+  <h1>Less Drawing. More&nbsp;Coaching.</h1>
+  <p>Scout cards, game-day play sheets and your call playbook in one app built for high school coordinators. Get your Tuesday nights back.</p>
   <div class="lp-hero-buttons">
     <a class="lp-btn lp-btn-pri lp-btn-lg" id="lpHeroSignup" href="#">Start 7-Day Free Trial</a>
-    <a class="lp-btn lp-btn-sec lp-btn-lg" href="#lp-pricing">See Pricing</a>
+    <a class="lp-btn lp-btn-sec lp-btn-lg lp-try" href="#">Try It Now &mdash; No Signup</a>
   </div>
-  <p class="lp-hero-byline">7 days free &middot; No card needed &middot; Any device with a browser</p>
+  <p class="lp-hero-byline">7 days free &middot; No card needed &middot; iPad, Chromebook, Mac or PC</p>
   <div class="lp-hero-img">
     <video id="lpHeroVideo" autoplay muted loop playsinline preload="auto" width="1920" height="1200" poster="hero-build-poster.jpg" aria-label="Building a 3rd and 7 Trips Right Dagger card against a 4-3 Over front in Juice Box Football: pick the formation and front, drag each route, name the play">
       <source src="hero-build.mp4" type="video/mp4"/>
@@ -82,6 +82,54 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
   </div>
   <script>(function(){var v=document.getElementById('lpHeroVideo');if(!v)return;try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}}catch(e){}})();</script>
 </section>
+
+<!-- Three products -->
+<section class="lp-prod" id="lp-products"><div class="lp-prod-inner">
+  <h2>Three Tools. One Login.</h2>
+  <p class="lp-prod-sub">Everything you build in one feeds the others. Draw a card once and it goes on the play sheet, into the playbook and onto the scout team&rsquo;s binder.</p>
+
+  <div class="lp-prod-row">
+    <div class="lp-prod-txt">
+      <div class="lp-prod-num">01 &mdash; Scout Cards</div>
+      <h3>Build the whole week&rsquo;s scout cards in one sitting.</h3>
+      <ul>
+        <li>Pick a formation, drop a front, click a route. No freehand unless you want it.</li>
+        <li>Blocking schemes for all five linemen at once, QB reads, option keys.</li>
+        <li>Print the deck for the scout team or export a teaching video with film.</li>
+      </ul>
+      <a class="lp-prod-link lp-try" href="#">Draw a card now &rarr;</a>
+    </div>
+    <div class="lp-prod-img"><picture><source srcset="lp-scout.webp" type="image/webp"/><img src="lp-scout.jpg" width="1600" height="950" loading="lazy" alt="Scout card editor: Trips Right Dagger drawn against a Nickel front"/></picture></div>
+  </div>
+
+  <div class="lp-prod-row lp-prod-flip">
+    <div class="lp-prod-txt">
+      <div class="lp-prod-num">02 &mdash; Game-Day Play Sheets</div>
+      <h3>Your call sheet and install sheets, ready for Friday.</h3>
+      <ul>
+        <li>Put 1, 2 or 4 plays on a page with rules by position underneath.</li>
+        <li>Zoom and move each play, tag it, caption it, edit every word.</li>
+        <li>Your logo and colors. Print, PDF or PowerPoint.</li>
+      </ul>
+      <a class="lp-prod-link lp-try" href="#">Build a play sheet &rarr;</a>
+    </div>
+    <div class="lp-prod-img lp-prod-paper"><picture><source srcset="lp-sheet.webp" type="image/webp"/><img src="lp-sheet.jpg" width="600" height="700" loading="lazy" alt="Play sheet with three plays and pass-protection rules by position"/></picture></div>
+  </div>
+
+  <div class="lp-prod-row">
+    <div class="lp-prod-txt">
+      <div class="lp-prod-num">03 &mdash; Digital Playbook</div>
+      <h3>Your whole system, and any call in three taps.</h3>
+      <ul>
+        <li>Defense: pressure, front, coverage. Offense: play type, formation, concept.</li>
+        <li>Import your call list from a spreadsheet in one step.</li>
+        <li>Send your staff a view-only link so everyone works off the same book.</li>
+      </ul>
+      <a class="lp-prod-link lp-try" href="#">Open a sample playbook &rarr;</a>
+    </div>
+    <div class="lp-prod-img"><picture><source srcset="lp-playbook.webp" type="image/webp"/><img src="lp-playbook.jpg" width="1600" height="847" loading="lazy" alt="Playbook call finder filtered to Trips Right, showing Dagger, Flood and Smash cards"/></picture></div>
+  </div>
+</div></section>
 
 <!-- iPad emphasis -->
 <section class="lp-ipad" id="lp-ipad"><div class="lp-ipad-inner">
@@ -110,7 +158,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Features -->
 <section class="lp-features" id="lp-features"><div class="lp-features-inner">
-  <h2>Everything You Need to Build Cards</h2>
+  <h2>The Details Coordinators Care About</h2>
   <div class="lp-fgrid">
     <div class="lp-fcard">
       <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
@@ -210,9 +258,19 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 </div></section>
 
 <!-- Credibility -->
-<section class="lp-cred" id="lp-about"><div class="lp-cred-inner">
-  <h2>Built by a Coach, for Coaches</h2>
-  <p>Juice Box Football was built by the defensive coordinator at Corner Canyon High School, the 2026 Utah 6A state champions. He spent years hand-drawing 40+ scout cards every Tuesday night. Every feature exists because a real coach needed it. No bloat. No corporate sales pitch. Just the tool you wish you had last season.</p>
+<section class="lp-cred" id="lp-about"><div class="lp-founder">
+  <div class="lp-founder-photo" aria-hidden="true"><span>FS</span></div>
+  <div class="lp-founder-txt">
+    <div class="lp-prod-num">Built by Coaches. For Coaches.</div>
+    <h2>Made by a coordinator who still draws the cards.</h2>
+    <p>I&rsquo;m Frankie Sutera, defensive coordinator at Corner Canyon High School, the 2026 Utah 6A state champions. I played safety at Utah State and have coached defense for more than eight years.</p>
+    <p>Every week I build the game plan, install the defense and make the scout cards. For years that meant 40+ cards drawn by hand every Tuesday night. I built Juice Box to get those nights back, and every feature in it is something our staff needed during a real season.</p>
+    <ul class="lp-founder-facts">
+      <li><b>8+</b> years as a DC</li>
+      <li><b>2026</b> Utah 6A state champs</li>
+      <li><b>Utah State</b> safety</li>
+    </ul>
+  </div>
 </div></section>
 
 <!-- FAQ -->
@@ -234,9 +292,12 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Final CTA -->
 <section class="lp-cta"><div>
-  <h2>Stop Drawing Scout Cards by Hand</h2>
+  <h2>Less Drawing. More Coaching.</h2>
   <p>Every feature free for 7 days. No card needed.</p>
-  <a class="lp-btn lp-btn-pri lp-btn-lg" id="lpCtaSignup" href="#">Start 7-Day Free Trial</a>
+  <div class="lp-hero-buttons" style="margin-bottom:0">
+    <a class="lp-btn lp-btn-pri lp-btn-lg" id="lpCtaSignup" href="#">Start 7-Day Free Trial</a>
+    <a class="lp-btn lp-btn-sec lp-btn-lg lp-try" href="#">Try It Now &mdash; No Signup</a>
+  </div>
 </div></section>
 
 <!-- Footer -->
@@ -245,7 +306,10 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
     <span class="jb-lockup"><img src="jb-icon.svg" alt="Juice Box Football" width="40" height="40"/><span class="jb-lockup-t"><b>Juice Box</b><small>Football</small></span></span>
   </div>
   <div class="lp-footer-links">
-    <a href="#lp-features">Features</a>
+    <a href="/scout-cards/">Scout Cards</a>
+    <a href="/play-sheets/">Play Sheets</a>
+    <a href="/playbook/">Playbook</a>
+    <a href="/templates/">Free Templates</a>
     <a href="#lp-pricing">Pricing</a>
     <a id="lpFootSignup" href="#">Start Free Trial</a>
     <a href="privacy.html">Privacy</a>

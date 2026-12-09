@@ -84,6 +84,37 @@ function normalize(list,side){
       snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||''};
   });
 }
+// Sample book for demo mode, so a coach trying the app without an account sees the finder working.
+var DEMO_BOOK={side:'off',calls:[
+  {name:'Tite 4',front:'Tite',coverage:'C4',type:'Base',tag:'Base down'},
+  {name:'Tite 3 Buzz',front:'Tite',coverage:'C3',type:'Base',tag:'Run down'},
+  {name:'Tite 6',front:'Tite',coverage:'Cover 6',type:'Base',tag:'Into the boundary'},
+  {name:'Over 3 Sky',front:'Over',coverage:'C3',type:'Base'},
+  {name:'Over 1 Robber',front:'Over',coverage:'C1',type:'Base',tag:'3rd down'},
+  {name:'Under 2',front:'Under',coverage:'C2',type:'Base',tag:'2-minute'},
+  {name:'Odd Mug 0',front:'Odd',coverage:'C0',type:'Blitz',who:'Both ILBs',tag:'3rd and long'},
+  {name:'Tite Creeper 3',front:'Tite',coverage:'C3',type:'Sim',who:'Nickel, drop the end',tag:'3rd down'},
+  {name:'Over Fire Zone 3',front:'Over',coverage:'C3',type:'Blitz',who:'Will + Sam',tag:'Red zone'},
+  {name:'Tite Twist 4',front:'Tite',coverage:'C4',type:'Twist game',who:'E-T stunt',tag:'Long yardage'}],
+ocalls:[
+  {name:'Trips Rt Dagger',front:'Trips Rt',coverage:'Dagger',type:'Pass',who:'11',tag:'3rd down',pic:'Dagger'},
+  {name:'Trips Rt Flood',front:'Trips Rt',coverage:'Flood',type:'Pass',who:'11',pic:'Flood Rt'},
+  {name:'Trips Rt Smash',front:'Trips Rt',coverage:'Smash',type:'Pass',who:'11',tag:'Red zone',pic:'Smash'},
+  {name:'Doubles Inside Zone',front:'Doubles',coverage:'Inside Zone',type:'Run',who:'11',pic:'Inside Zone'},
+  {name:'Trey Rt Power',front:'Trey Rt',coverage:'Power',type:'Run',who:'12',tag:'Short yardage',pic:'Power'},
+  {name:'Deuce Rt Counter',front:'Deuce Rt',coverage:'Counter',type:'Run',who:'12',pic:'Counter'},
+  {name:'Doubles Bubble Read',front:'Doubles',coverage:'IZ / Bubble',type:'RPO',who:'11'},
+  {name:'Empty Mesh',front:'Empty',coverage:'Mesh',type:'Pass',who:'10',tag:'2-minute'}]};
+// Only the public "Try it" demo gets the sample book; ?demo stays a blank sandbox.
+function isDemo(){return !user()&&!!(jb().demo&&jb().demo())&&!!window.jbDemoSample}
+function takeDemo(){
+  takeData(DEMO_BOOK);
+  S.store.off.forEach(function(c){
+    var d=DEMO_BOOK.ocalls.filter(function(x){return x.name===c.name})[0];
+    var u=d&&d.pic&&jb().demoPic?jb().demoPic(d.pic):'';
+    if(u){var k='demo:'+d.pic;S.mem[k]=u;c.imgs=[k];c.img=k}
+  });
+}
 var loadP=null;
 function load(){ // one load per signed-in user; callers can await the one in flight
   var key=user()?user().id:null;
@@ -92,7 +123,8 @@ function load(){ // one load per signed-in user; callers can await the one in fl
 }
 async function load1(){
   var u=user();takeData(null);S.urls={};S.shareId=null;
-  try{var r=localStorage.getItem(lsKey());if(r)takeData(JSON.parse(r))}catch(e){}
+  if(isDemo())takeDemo(); // fresh sample book every visit; demo edits are never stored
+  else try{var r=localStorage.getItem(lsKey());if(r)takeData(JSON.parse(r))}catch(e){}
   if(u&&sb()){
     S.busy='Loading your playbook…';draw();
     try{
@@ -106,7 +138,7 @@ async function load1(){
   draw();
 }
 function save(){
-  if(S.view)return;
+  if(S.view||isDemo())return;
   try{localStorage.setItem(lsKey(),JSON.stringify(packData()))}catch(e){}
   var u=user();if(!u||!sb())return;
   if(window.JBAccess&&!window.JBAccess.canEdit()){toast('View only: choose a plan to save changes');return}

@@ -15,7 +15,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -115,6 +115,19 @@ function initAuth(){
   // the sample-card editor without an account, for screenshots and showing the app in person.
   if(/[?&]demo\b/.test(location.search))setTimeout(function(){if(!currentUser)enterDemoMode()},0);
 
+  // Landing page "Try it" buttons open the sample editor without an account
+  document.querySelectorAll('.lp-try').forEach(function(b){b.addEventListener('click',function(e){
+    e.preventDefault();try{window.jbTrack('demo_start',{from:b.textContent.trim().slice(0,40)})}catch(x){}
+    if(!currentUser){window.jbDemoSample=true;enterDemoMode()}
+  })});
+  // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup
+  (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q);if(!t&&!su)return;
+    try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}
+    var from=(document.referrer||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,60)||'direct';
+    supabase.auth.getSession().catch(function(){return{}}).then(function(r){if(currentUser||(r&&r.data&&r.data.session))return;
+      if(t){try{window.jbTrack('demo_start',{from:'link '+from})}catch(x){}window.jbDemoSample=true;enterDemoMode()}
+      else{try{window.jbTrack('trial_cta_clicked',{button:'link '+from})}catch(x){}showSignIn()}});
+  })();
   // Landing page buttons — Sign Up
   var signupButtons=['lpNavSignup','lpHeroSignup','lpCtaSignup','lpFootSignup','lpPriceSignup'];
   signupButtons.forEach(function(id){
@@ -400,7 +413,7 @@ function enterDemoMode(){
 }
 
 function exitDemoToAuth(){
-  demoMode=false;
+  demoMode=false;window.jbDemoSample=false;
   games=[mkGame('Week 1')];activeGameIdx=0;
   cards=games[0].cards;activeIdx=0;gameTitle='Week 1';
   showSignIn();
