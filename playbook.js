@@ -716,7 +716,7 @@ function onClick(e){
   if(act==='b'){S.b=v||null;return draw()}
   if(act==='open')return openCard(v);
   if(S.view)return;
-  if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
+  if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(keep.alt){var f=keep.alt[v]||{};keep.front=f.front||'';keep.coverage=f.coverage||'';keep.type=f.type||''}if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
   if(act==='selmode'){S.selecting=!S.selecting;draw();return}
   if(act==='seldone'){S.selecting=false;S.sel={};draw();return}
   if(act==='tick'){if(S.sel[v])delete S.sel[v];else S.sel[v]=1;return draw()}
@@ -757,6 +757,7 @@ var api={
     api.open();await load();
     if(o.side&&o.side!==S.side)setSide(o.side);
     S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||'',label:o.label||'play sheet'};
+    if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
