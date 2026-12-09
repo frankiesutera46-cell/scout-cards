@@ -2213,5 +2213,67 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .auth-card .auth-head b{display:block;font-size:19px;letter-spacing:-.02em;color:#161614}
 .auth-card .auth-head span{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(58,58,56,.6);margin-top:4px}
 .lp-nav-right{display:flex;align-items:center;gap:16px}
-.lp-nav-signin{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:inherit;opacity:.75;text-decoration:none}
+.lp-nav-signin{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#e9e7e2;opacity:.8;text-decoration:none}
 .lp-nav-signin:hover{opacity:1}
+
+/* In-app prompt (replaces window.prompt) */
+.jbask-bg{position:fixed;inset:0;z-index:10050;background:rgba(10,10,10,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.jbask{background:#fff;color:#161614;border-radius:14px;padding:22px 22px 18px;width:min(420px,100%);box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:'Inter Tight',system-ui,sans-serif}
+.jbask h3{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+.jbask p{font-size:13px;line-height:1.45;color:#5a5a56;margin:0 0 12px}
+.jbask label span{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6a6a66;margin-bottom:6px}
+.jbask input{width:100%;box-sizing:border-box;font:15px 'Inter Tight',system-ui,sans-serif;padding:10px 12px;border:1px solid #cfcfca;border-radius:8px;outline:none}
+.jbask input:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.jbask-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.jbask-btns button{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border-radius:8px;border:1px solid #d6d6d0;background:#fff;color:#161614;cursor:pointer}
+.jbask-btns .jbask-ok{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+/* Labeled edge toggles for Setup and Library */
+.panel-tab{height:auto !important;min-height:52px;padding:10px 0;flex-direction:column;gap:8px}
+.panel-tab .pt-lbl{writing-mode:vertical-rl;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.panel-tab.pt-left .pt-lbl{transform:rotate(180deg)}
+.panel-tab{width:22px}
+.pt-add{width:auto !important;padding:0 12px !important;font-family:'JetBrains Mono',monospace;font-size:11px !important;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.lib-ibtn.lib-ibtn-txt{width:auto;padding:0 8px;font-size:10px;font-weight:700;letter-spacing:.06em}
+.share-explain{font-size:12.5px;line-height:1.5;color:#55554f;background:#f4f2fb;border:1px solid #e4defa;border-radius:10px;padding:10px 12px;margin:-6px 0 16px}
+.share-explain b{color:#161614}
+.pbk-staffnote{font-size:12.5px;line-height:1.5;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.22);border-radius:10px;padding:10px 12px;margin-top:12px}
+
+/* First-run goal picker + checklist */
+.jbob-pick{background:#fff;color:#161614;border-radius:16px;padding:28px;width:min(560px,100%);box-shadow:0 30px 70px rgba(0,0,0,.4);font-family:'Inter Tight',system-ui,sans-serif}
+.jbob-kick{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8b5cf6;margin-bottom:8px}
+.jbob-pick h2{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
+.jbob-pick>p{font-size:14px;color:#5a5a56;margin:0 0 18px;line-height:1.5}
+.jbob-goals{display:grid;gap:10px}
+.jbob-goals button{text-align:left;background:#faf9f7;border:1px solid #e2e0da;border-radius:12px;padding:14px 16px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s}
+.jbob-goals button:hover,.jbob-goals button:focus-visible{border-color:#8b5cf6;background:#f6f2ff;outline:none}
+.jbob-goals b{display:block;font-size:16px;margin-bottom:3px;color:#161614}
+.jbob-goals span{font-size:13px;color:#5a5a56}
+.jbob-skip{margin-top:14px;background:none;border:none;font:600 12px 'JetBrains Mono',monospace;color:#6a6a66;text-decoration:underline;cursor:pointer;padding:4px 0}
+.jbob-list{position:fixed;left:16px;bottom:64px;z-index:900;width:300px;background:#fff;color:#161614;border:1px solid #e2e0da;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.25);font-family:'Inter Tight',system-ui,sans-serif;padding:14px 14px 12px}
+.jbob-list.min{width:220px;padding-bottom:10px}
+.jbob-h{display:flex;align-items:center;gap:8px}
+.jbob-h b{font-size:14px;flex:1}
+.jbob-h span{font:600 10px 'JetBrains Mono',monospace;color:#6a6a66}
+.jbob-h button{background:none;border:none;cursor:pointer;font-size:14px;color:#6a6a66;width:22px;height:22px;border-radius:6px}
+.jbob-h button:hover{background:#f0eee9;color:#161614}
+.jbob-bar{height:4px;background:#eeece7;border-radius:4px;margin:8px 0 10px;overflow:hidden}
+.jbob-bar i{display:block;height:100%;background:#8b5cf6;transition:width .3s}
+.jbob-list ol{list-style:none;margin:0;padding:0}
+.jbob-list li{display:flex;gap:10px;padding:6px 0;font-size:13px;color:#8a8a85}
+.jbob-list li b{font-weight:600}
+.jbob-list li.cur{color:#161614}
+.jbob-list li.done{color:#8a8a85}
+.jbob-list li.done b{text-decoration:line-through}
+.jbob-list li small{display:block;font-size:12px;line-height:1.45;color:#5a5a56;margin-top:3px}
+.jbob-ck{flex:0 0 18px;height:18px;border-radius:50%;border:1.5px solid #cfcdc7;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;margin-top:1px}
+.jbob-list li.done .jbob-ck{background:#22862a;border-color:#22862a}
+.jbob-list li.cur .jbob-ck{border-color:#8b5cf6}
+.jbob-go,.jbob-next button{margin-top:8px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 10px;border-radius:8px;border:1px solid #8b5cf6;background:#8b5cf6;color:#fff;cursor:pointer}
+.jbob-next{display:flex;flex-wrap:wrap;gap:6px}
+.jbob-next button+button{background:#fff;color:#161614;border-color:#d6d6d0}
+.jbob-tip,.jbob-done{font-size:12px;line-height:1.5;color:#5a5a56;margin:8px 0 0}
+.jbob-tip button{background:none;border:none;padding:0;font:inherit;color:#8b5cf6;font-weight:700;text-decoration:underline;cursor:pointer}
+.jbob-pick h2{font-family:'Inter Tight',system-ui,sans-serif;font-weight:800}
+.jbob-list{left:auto;right:40px}
+.ps-prev{position:sticky;top:0;align-self:flex-start}
+.ps-fitbtn{margin-top:6px}

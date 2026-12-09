@@ -253,6 +253,7 @@ function openShare(){
        :'<p>Create a view-only link to your playbook. Anyone with the link can look through your calls and play cards. They cannot change anything, and they do not need an account.</p>'+
         '<p>Treat the link like the playbook itself: anyone it gets forwarded to can open it. You can turn it off here at any time.</p>'+
         '<div class="pbk-form-btns"><span></span><button class="pbk-btn pbk-primary" data-act="shareon">Create view-only link</button></div>')+
+    '<p class="pbk-staffnote"><b>Link or staff seat?</b> This link lets anyone <i>look</i> at your book. A coach you add under <b>Account &rarr; Your staff</b> gets their own login with their own cards and playbook, so they still need this link to see yours.</p>'+
     '<div class="pbk-msg" id="pbkShareMsg"></div></div>');
   var i=root.querySelector('#pbkShareUrl');if(i)i.addEventListener('focus',function(){i.select()});
 }
