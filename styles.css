@@ -2307,3 +2307,7 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .cs-sec textarea{width:100%;box-sizing:border-box;font:13px/1.4 'Inter Tight',sans-serif;border:1px solid #ecebe7;border-radius:6px;padding:6px 8px;resize:vertical}
 .cs-msg{font-size:12px;color:#5a5a56}
 @media(max-width:900px){.cs-body{flex-direction:column}.cs-right{flex:none}}
+.cs-side{display:inline-flex;border:1px solid #d6d6d0;border-radius:8px;overflow:hidden;align-self:center}
+.cs-side button{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border:none;background:#fff;color:#161614;cursor:pointer}
+.cs-side button.on{background:#161614;color:#fff}
+.sp-empty{font-size:11.5px;line-height:1.45;opacity:.7;margin:2px 0 8px}

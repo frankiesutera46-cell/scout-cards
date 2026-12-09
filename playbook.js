@@ -761,6 +761,8 @@ var api={
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
+  // For the call sheet: the coach's calls on one side, without opening the Playbook.
+  callsFor:async function(side){await load();return (S.store[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
 };
 window.JBPlaybook=api;
