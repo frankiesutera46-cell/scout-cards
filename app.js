@@ -115,10 +115,13 @@ function initAuth(){
   // the sample-card editor without an account, for screenshots and showing the app in person.
   if(/[?&]demo\b/.test(location.search))setTimeout(function(){if(!currentUser)enterDemoMode()},0);
 
-  // Landing page "Try it" buttons open the sample editor without an account
+  // "Try it" links (none on the page right now) open the sample editor without an account
   document.querySelectorAll('.lp-try').forEach(function(b){b.addEventListener('click',function(e){
     e.preventDefault();try{window.jbTrack('demo_start',{from:b.textContent.trim().slice(0,40)})}catch(x){}
     if(!currentUser){window.jbDemoSample=true;enterDemoMode()}
+  })});
+  document.querySelectorAll('.lp-trial').forEach(function(b){b.addEventListener('click',function(e){
+    e.preventDefault();try{jbTrack('trial_cta_clicked',{button:'product-link'})}catch(_){}showSignIn();
   })});
   // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup
   (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q);if(!t&&!su)return;
@@ -376,12 +379,12 @@ function getDemoData(){
 
   var c2=mkCard();c2.fk='3x1R';c2.play='Flood Rt';c2.dd='2nd & 6';c2.hash='R';c2.dfk='43over';
   c2.asgn={X:'comeback',Z:'corner',H:'flat',Y:'bpass',RB:'swing'};
-  c2.notes='3-level flood — corner/flat/swing. Read Cover 3 corner.';
+  c2.notes='3-level flood: corner/flat/swing. Read Cover 3 corner.';
   c2.tags=['Pass'];
 
   var c3=mkCard();c3.fk='doubR';c3.play='Inside Zone';c3.dd='1st & 10';c3.hash='L';c3.dfk='43over';
   c3.asgn={X:'bpass',Z:'bpass',H:'bpass',Y:'bdrive',RB:'riz'};
-  c3.notes='Zone right — RB reads the 3-tech. Backside DE is the give/pull key.';
+  c3.notes='Zone right. RB reads the 3-tech. Backside DE is the give/pull key.';
   c3.tags=['Run'];
 
   var c4=mkCard();c4.fk='treyR';c4.play='Power';c4.dd='2nd & 3';c4.hash='M';c4.dfk='43over';
@@ -391,7 +394,7 @@ function getDemoData(){
 
   var c5=mkCard();c5.fk='3x1R';c5.play='Smash';c5.dd='3rd & 7';c5.hash='R';c5.dfk='43over';
   c5.asgn={X:'hitch',Z:'corner',H:'slant',Y:'bpass',RB:'flat'};
-  c5.notes='Smash concept — hitch/corner to the boundary. QB reads CB.';
+  c5.notes='Smash concept: hitch/corner to the boundary. QB reads CB.';
   c5.tags=['Pass'];
 
   var c6=mkCard();c6.fk='deuceR';c6.play='Counter';c6.dd='1st & 10';c6.hash='M';c6.dfk='43over';
@@ -399,8 +402,8 @@ function getDemoData(){
   c6.notes='Guard and tackle pull. RB takes counter step then follows pullers.';
   c6.tags=['Run'];
 
-  var g1=mkGame('Demo — Week 1 vs Central');g1.cards=[c1,c2,c3];
-  var g2=mkGame('Demo — Week 2 vs Eastside');g2.cards=[c4,c5,c6];
+  var g1=mkGame('Demo: Week 1 vs Central');g1.cards=[c1,c2,c3];
+  var g2=mkGame('Demo: Week 2 vs Eastside');g2.cards=[c4,c5,c6];
   return{games:[g1,g2],activeGame:0};
 }
 
@@ -3211,7 +3214,7 @@ function buildTextLabels(card){
       headerName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||card.fk);
     }
     var hashName=HASH_LABELS[card.hash]||card.hash;
-    var autoHeader=headerName+' — '+hashName;
+    var autoHeader=headerName+' · '+hashName;
     var fmhashText=card.headerText||autoHeader;
     var fsz=labelSz(card,'fmhash');
     var playText=card.play||'';
@@ -4498,7 +4501,7 @@ function render(){
 
   // Demo banner
   h+=jbBanner();
-  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode \u2014 Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
+  if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode. Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
   // Topbar
   h+='<div class="v2-top">';
   h+='<div class="v2-brand"><img src="jb-icon.svg" alt="Juice Box" width="28" height="28"/></div>';
@@ -5088,7 +5091,7 @@ function render(){
             var segSt=(card.routeSegStyle&&card.routeSegStyle[selPlayer])||{};
             for(var sgi=0;sgi<rppSeg.length-1;sgi++){
               var sglyph=segSt[sgi]==='zig'?'&#8767;':segSt[sgi]==='dashed'?'--':'&#8212;';
-              h+='<button class="pp-btn'+(segSt[sgi]?' act':'')+'" data-pp-seg="'+sgi+'" title="Leg '+(sgi+1)+' — tap to cycle solid / squiggle / dashed">'+(sgi+1)+' '+sglyph+'</button>';
+              h+='<button class="pp-btn'+(segSt[sgi]?' act':'')+'" data-pp-seg="'+sgi+'" title="Leg '+(sgi+1)+': tap to cycle solid / squiggle / dashed">'+(sgi+1)+' '+sglyph+'</button>';
             }
           }
         }
@@ -5219,7 +5222,7 @@ function render(){
     if(app){
       app.innerHTML='<div style="max-width:560px;margin:80px auto;padding:32px;background:#fff;border:2px solid #2d2d2d;font-family:\'Patrick Hand\',sans-serif;color:#2d2d2d">'+
         '<h2 style="font-family:\'Kalam\',cursive;font-size:28px;margin:0 0 12px">Something Tripped Us Up</h2>'+
-        '<p style="font-size:16px;line-height:1.55;margin:0 0 8px">The editor hit an error trying to load your data — usually one bad card in the deck. Reload the page first; if that doesn\'t help, hit the Reset button below to clear your local cache (your cloud-saved cards are safe).</p>'+
+        '<p style="font-size:16px;line-height:1.55;margin:0 0 8px">The editor hit an error trying to load your data. It\'s usually one bad card in the deck. Reload the page first; if that doesn\'t help, hit the Reset button below to clear your local cache (your cloud-saved cards are safe).</p>'+
         '<details style="font-size:13px;color:#666;margin:12px 0"><summary style="cursor:pointer">Error details</summary><pre style="margin:8px 0 0;white-space:pre-wrap;font-family:\'JetBrains Mono\',monospace;font-size:11px">'+(err&&(err.stack||err.message||String(err)))+'</pre></details>'+
         '<div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">'+
           '<button onclick="location.reload()" style="padding:10px 18px;background:#ef4444;color:#fff;border:2px solid #2d2d2d;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Reload Page</button>'+
@@ -5814,7 +5817,7 @@ function bind(){
           if(labelKey==='header'){
             selLabel=null;e.preventDefault();
             var c=cards[activeIdx];
-            var autoH=((FORMATIONS[c.fk]||{}).name||c.fk)+' \u2014 '+(HASH_LABELS[c.hash]||c.hash);
+            var autoH=((FORMATIONS[c.fk]||{}).name||c.fk)+' · '+(HASH_LABELS[c.hash]||c.hash);
             startInlineEdit('header',c.headerText||autoH,function(nv){
               c.headerText=nv;render();bindDrag();
             });
@@ -7409,7 +7412,7 @@ function bind(){
       }else if(lk==='header'){
         var autoH2='';
         if(appMode==='playdesign'){autoH2=(card._offPreset!=null)?'Preset':'Formation'}
-        else{var fn2=(FORMATIONS[card.fk]||{}).name||card.fk;var hn2=HASH_LABELS[card.hash]||card.hash;autoH2=fn2+' — '+hn2}
+        else{var fn2=(FORMATIONS[card.fk]||{}).name||card.fk;var hn2=HASH_LABELS[card.hash]||card.hash;autoH2=fn2+' · '+hn2}
         startInlineEdit('header',card.headerText||autoH2,function(nv){
           card.headerText=nv;render();
         });
@@ -9663,7 +9666,7 @@ async function exportPrintView(subsetCards,pvOpts){
   html += '.tp-s{font:600 22px Arial,sans-serif;color:#6b6b66;margin-top:14px}';
   html += '.tp img{max-height:110px;max-width:260px;margin-bottom:26px}';
   html += '</style></head><body>';
-  html += '<div class="instructions"><button class="save-btn" onclick="window.print()">SAVE PDF</button><span>Opens print dialog — choose &ldquo;Save as PDF&rdquo; as the destination.</span></div>';
+  html += '<div class="instructions"><button class="save-btn" onclick="window.print()">SAVE PDF</button><span>Opens print dialog. Choose &ldquo;Save as PDF&rdquo; as the destination.</span></div>';
 
   var tpCol=(teamBranding&&teamBranding.primaryColor)||'#8b5cf6',tpLogo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
   for(var ci=0;ci<printList.length;ci++){
@@ -10071,7 +10074,7 @@ function shareToPlayers(){
       var isUpdate=!!existingShareId;
       m.remove();
       // Native share sheet (text / AirDrop / Mail) when available; else copy the link + show it.
-      var shareTitle=(teamBranding&&teamBranding.teamName?teamBranding.teamName+' — ':'')+gameTitle;
+      var shareTitle=(teamBranding&&teamBranding.teamName?teamBranding.teamName+' · ':'')+gameTitle;
       var shared=await shareLinkNative(shareUrl,shareTitle,'Scout cards: '+gameTitle);
       if(!shared){
         try{navigator.clipboard.writeText(shareUrl)}catch(e){}
@@ -10104,7 +10107,7 @@ function renderShareViewer(data){
   var sectionCount=(hasCards?1:0)+(hasPb?1:0)+(hasGlossary?1:0)+(hasReports?1:0)+(hasPD?1:0);
   var hasTabs=sectionCount>1;
   var SB_URL='https://lstjgirrhyweokamvcid.supabase.co';
-  document.title=(tn?tn+' — ':'')+game+' — Juice Box Football';
+  document.title=(tn?tn+' · ':'')+game+' | Juice Box Football';
   // Ensure viewport meta exists for mobile
   if(!document.querySelector('meta[name="viewport"]')){
     var vp=document.createElement('meta');vp.name='viewport';vp.content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
@@ -11035,7 +11038,7 @@ function openTeachingCard(){
   mh+='<div id="tcScrubRow" style="display:none">';
   mh+='<video id="tcVideo" playsinline muted></video>';
   mh+='<input type="range" id="tcScrub" min="0" max="1000" value="0"/>';
-  mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(242,241,237,.45);text-align:center;margin-top:4px">Scrub to the moment — the preview updates with the frame</div>';
+  mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(242,241,237,.45);text-align:center;margin-top:4px">Scrub to the moment. The preview updates with the frame</div>';
   mh+='</div>';
   mh+='<div class="tc2-sec">Format</div>';
   mh+='<div class="tc2-pills">';
@@ -11196,7 +11199,7 @@ function openTeachingCard(){
     });
   });
   videoBtn.addEventListener('click',function(){
-    if(!_tcVideoURL){showToast('Pick a film CLIP first — video export needs video film');return;}
+    if(!_tcVideoURL){showToast('Pick a film CLIP first. Video export needs video film');return;}
     var btn=videoBtn;
     btn.disabled=true;btn.textContent='Exporting…';
     var mmss=function(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)};
@@ -11227,7 +11230,7 @@ function openTeachingCard(){
 
   function tcName(){return ((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.png';}
   document.getElementById('tcShare').addEventListener('click',function(){
-    if(!_tcCanvas){showToast('Preview still building — one sec');return;}
+    if(!_tcCanvas){showToast('Preview still building, one sec');return;}
     sharePngFileNative(_tcCanvas,tcName(),(card.play||'Teaching card')).then(function(ok){
       if(!ok){
         var a=document.createElement('a');a.download=tcName();a.href=_tcCanvas.toDataURL('image/png');a.click();

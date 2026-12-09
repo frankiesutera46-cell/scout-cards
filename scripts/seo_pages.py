@@ -29,6 +29,7 @@ nav{border-bottom:1px solid rgba(255,255,255,.08)}
 .btn.pri{background:#8b5cf6;border-color:#8b5cf6}
 .btn.pri:hover{background:#7c4ae8}.btn:not(.pri):hover{background:rgba(255,255,255,.06)}
 .nav .btn{padding:9px 14px;font-size:10px}
+.btn small{display:block;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:none;opacity:.85;margin-top:4px}
 main{max-width:1120px;margin:0 auto;padding:0 24px}
 .hero{padding:72px 0 40px;text-align:center}
 .eyebrow{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a98bfa;margin-bottom:14px}
@@ -160,7 +161,7 @@ page(slug='templates', kw='Free Football Scout Card Template',
      title='Free Football Scout Card, Play Sheet and Call Sheet Templates (PDF)',
      desc='Free printable football templates: blank scout cards, 4-per-page scout cards, a play sheet with rules by position and a defensive call sheet. PDF, no signup.',
      eyebrow='Free printable templates', h1='Free football scout card and play sheet templates.',
-     lede='Printable PDFs for practice and game day. No signup, no email. When you are tired of drawing them by hand, Juice Box builds them for you.',
+     lede='Printable PDFs for practice and game day. No signup, no email. When you\u2019re done drawing them by hand, Juice Box builds them for you.',
      templates=[('scout-card-blank', 'Blank scout card', 'One card per page with formation, play, down and distance, hash and personnel. Landscape, letter size.'),
                 ('scout-cards-4-per-page', 'Scout cards, 4 per page', 'Four smaller cards on one sheet for a scout team binder or wristband cutouts.'),
                 ('play-sheet-rules-by-position', 'Play sheet with rules by position', 'Two plays on top, each position’s rule underneath. Page 1 is run rows, page 2 is pass rows.'),
@@ -207,8 +208,8 @@ def render(p):
 <a class="btn pri cta" href="/?signup">Start Free Trial</a></div></nav>
 <main>
 <header class="hero"><div class="eyebrow">{e(p['eyebrow'])}</div><h1>{e(p['h1'])}</h1><p class="lede">{e(p['lede'])}</p>
-<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial</a><a class="btn" href="/?try">Try It Now &mdash; No Signup</a></div>
-<p class="fine">7 days free &middot; No card needed &middot; iPad, Chromebook, Mac or PC</p>''')
+<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
+<p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>''')
     if p.get('img'):
         n, w, h, alt = p['img']
         out.append(f'<div class="shot{" paper" if p.get("paper") else ""}"><picture><source srcset="/{n}.webp" type="image/webp"/><img src="/{n}.jpg" width="{w}" height="{h}" alt="{e(alt)}"/></picture></div>')
@@ -234,8 +235,8 @@ def render(p):
     out.append(f'<section><h2>Questions coaches ask</h2>{fq}</section>')
     rel = ''.join(f'<a href="/{s}/">{e(t)}</a>' for s, t in RELATED[slug])
     out.append(f'<section><h2>More from Juice Box</h2><div class="related">{rel}</div></section>')
-    out.append('''<div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days. No card needed.</p>
-<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial</a><a class="btn" href="/?try">Try It Now &mdash; No Signup</a></div></div>
+    out.append('''<div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
+<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
 </main>
 <footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>
