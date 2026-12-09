@@ -4264,6 +4264,9 @@ function buildSetupPanelHtml(card){
   h+='<div class="sp-row"><input class="sp-input" type="text" id="offPName" placeholder="Save formation as..."/><button class="sp-btn" id="btnSaveOff">Save</button></div>';
   h+=jbPlayersRow(card,false);
   h+='</div>';
+  h+='<div class="sp-sec"><div class="sp-label">Concepts <span class="sp-hint">one tap, every route</span></div><div class="sp-pills">';
+  JB_CONCEPTS.forEach(function(c){h+='<button class="sp-pill" data-spcon="'+c.k+'" title="'+esc(c.n+' ('+c.t.toLowerCase()+'): puts the routes'+(c.ol?' and blocking scheme':'')+' on for this formation')+'">'+esc(c.n)+'</button>'});
+  h+='</div></div>';
   h+='<div class="sp-sec"><div class="sp-label">Defense</div><div class="sp-pills">';
   for(var di=0;di<SP_DEFS.length;di++){
     var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
@@ -4276,6 +4279,10 @@ function buildSetupPanelHtml(card){
   h+='<div class="sp-row"><input class="sp-input" type="text" id="defPName" placeholder="Save front as..."/><button class="sp-btn" id="btnSaveDef">Save</button></div>';
   h+=jbPlayersRow(card,true);
   h+='</div>';
+  h+='<div class="sp-sec"><div class="sp-label">Coverage <span class="sp-hint">zones, drops and rules</span></div><div class="sp-pills">';
+  JB_COVS.forEach(function(c){h+='<button class="sp-pill'+(card.covName===c.n&&getCurLines(card).some(function(l){return l.cov})?' on':'')+'" data-spcov="'+c.k+'" title="Draw '+esc(c.n)+' for this front: zones, drops and each position&rsquo;s rule">'+esc(c.n)+'</button>'});
+  if(getCurLines(card).some(function(l){return l.cov}))h+='<button class="sp-pill" data-spcov="clear" title="Remove the coverage drawing">Clear</button>';
+  h+='</div>'+(card.covName&&card.covRules&&getCurLines(card).some(function(l){return l.cov})?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'')+'</div>';
   h+='<div class="sp-sec"><div class="sp-label">Saved Combos</div>';
   for(var rpi=0;rpi<routePresets.length;rpi++){
     h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'">&#x2715;</button></div>';
@@ -4485,7 +4492,7 @@ function focusLibSearch(){
 }
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
-function render(){try{setTimeout(jbObUpdateSoon,0)}catch(_){}
+function render(){try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0)}catch(_){}
   return render0.apply(this,arguments)}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
 function render0(){
@@ -4540,6 +4547,7 @@ function render0(){
   h+='<button class="v2-menu-item" id="btnTeachingCard">Teaching Card</button>';
   h+='<button class="v2-menu-item" id="btnInstallSheet">Install sheet (2 to 12 plays a page)</button>';
   h+='<button class="v2-menu-item" id="btnPacket">Packet builder</button>';
+  h+='<button class="v2-menu-item" id="btnCallSheet">Call sheet (situations, one page)</button>';
   h+='<div class="v2-menu-div"></div>';
   h+='<button class="v2-menu-item" id="btnRouteEditor">Route editor</button>';
   h+='<button class="v2-menu-item" id="btnSchemeBuilder">Blocking schemes</button>';
@@ -5376,6 +5384,8 @@ function bind(){
       selPlayer=null;render();
     });
   });
+  document.querySelectorAll('[data-spcon]').forEach(function(b){b.addEventListener('click',function(){jbApplyConcept(card,this.getAttribute('data-spcon'))})});
+  document.querySelectorAll('[data-spcov]').forEach(function(b){b.addEventListener('click',function(){var k=this.getAttribute('data-spcov');if(k==='clear'){pushUndo();jbClearCoverage(card);card.covName='';render()}else jbApplyCoverage(card,k)})});
   document.querySelectorAll('[data-spdfk]').forEach(function(b){
     b.addEventListener('click',function(){
       card._defPreset=null;
@@ -7586,6 +7596,8 @@ function bind(){
   if(btnPrintScript)btnPrintScript.addEventListener('click',function(){exportScript()});
 
   // === INSTALL SHEET BUILDER ===
+  var btnCallSheet=document.getElementById('btnCallSheet');
+  if(btnCallSheet)btnCallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';csOpen()});
   var btnPacket=document.getElementById('btnPacket');
   if(btnPacket)btnPacket.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';pkOpen()});
   var btnInstallSheet=document.getElementById('btnInstallSheet');
@@ -9026,9 +9038,10 @@ function psSheet(card){
     layout:card.sheetLayout||'notes',
     plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){var old=p.tag==null&&card.sheetLayout==='stack';return {id:p.id,cap:old?'':(p.cap||''),tag:p.tag!=null?p.tag:(old?p.cap||'':''),z:p.z||1,x:p.x==null?.5:p.x,y:p.y==null?.5:p.y}}):[{id:card.id,cap:'',tag:'',z:1,x:.5,y:.5}],
     capOn:card.sheetCapOn!=null?!!card.sheetCapOn:(card.sheetLayout||'notes')!=='stack',
+    only:card.sheetOnly||'',player:!!card.sheetPlayer,
     zoom:card.sheetZoom?{z:card.sheetZoom.z||1,x:card.sheetZoom.x==null?.5:card.sheetZoom.x,y:card.sheetZoom.y==null?.5:card.sheetZoom.y}:{z:1,x:.5,y:.5},
     heads:{pos:(card.sheetHeads&&card.sheetHeads.pos!=null)?card.sheetHeads.pos:'POS',a:(card.sheetHeads&&card.sheetHeads.a!=null)?card.sheetHeads.a:'RULES AND ASSIGNMENT',n:(card.sheetHeads&&card.sheetHeads.n!=null)?card.sheetHeads.n:'NOTES'},
-    rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||''}}):psRowPreset(psDefaultRowKind(card)),
+    rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||''}}):psCovRules(psRowPreset(psDefaultRowKind(card)),card),
     side:card.sheetSide?{title:card.sheetSide.title==='WR RULES'?'NOTES':(card.sheetSide.title||''),text:card.sheetSide.text||''}:{title:'NOTES',text:''}
   };
 }
@@ -9038,6 +9051,16 @@ var PS_ROW_PRESETS={
   pass:['LINE','X','Z','Y','H','RB','QB'],
   def:['DE','DT','NT','DE','SAM','MIKE','WILL','CB','CB','SS','FS']
 };
+// A coverage drawn from the Coverage buttons fills each defensive row's rule on a fresh sheet.
+function psCovRules(rows,card){var R=card&&card.covRules;if(!R)return rows;
+  rows.forEach(function(r){var p=(r.pos||'').toUpperCase(),grp=/^(SS|FS|S|BS)$/.test(p)?'S':/^(SAM|MIKE|WILL|M|W|J|B|LB|\$)$/.test(p)?'LB':/^(CB|C)$/.test(p)?'CB':/^(DE|DT|NT|E|T|N)$/.test(p)?'DL':'';
+    var t=R[p]||(grp==='S'&&R.S)||(grp==='LB'&&R.LB)||(grp==='CB'&&R.CB)||(grp==='DL'&&R.DE)||R.ALL||'';
+    if(!t&&grp==='S')t=R.FS||R.SS||'';if(!t&&grp==='LB')t=R.MIKE||R.WILL||R.SAM||'';if(t&&!r.a)r.a=t});return rows}
+// "Print for" groups on the rules table (matched on the POS cell) for position-group copies.
+var PS_GROUPS=[['','All positions',null],['ol','Offensive line',/^(L|LINE|OL|PST|PSG|C|BSG|BST|LT|LG|RG|RT|T|G|OT|OG)$/i],
+  ['skill','Receivers and tight ends',/^(X|Y|Z|H|F|A|WR\d*|TE|SL|SLOT|R)$/i],['backs','Backs (RB, QB)',/^(RB|QB|FB|TB|HB|B)$/i],
+  ['dl','Defensive line',/^(DE|DT|NT|E|T|N|DL|[0-9]T|TECH)$/i],['lb','Linebackers',/^(SAM|MIKE|WILL|M|W|S|J|JACK|B|BUCK|LB|OLB|ILB|\$|STAR|SPUR|APEX)$/i],
+  ['db','Secondary',/^(CB|C|SS|FS|BS|NB|DB|NICKEL|SAFETY|CORNER|FC|BC)$/i]];
 function psRowPreset(kind){return (PS_ROW_PRESETS[kind]||PS_ROW_PRESETS.run).map(function(p){return {pos:p,a:'',n:''}})}
 function psDefaultRowKind(card){
   if(card.frontTitle||card.covTitle){var t0=psTemplateFor(card.frontTitle||'',card.covTitle||'');if(t0)return t0.k}
@@ -9110,7 +9133,9 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
   }
   // Rules table
   var ty=y+daH,th=H0-ty-m,headH=38,posW=96,side=sh.layout==='stack',noteW=side?300:270,asgW=W-posW-noteW;
-  var rows=sh.rows.length?sh.rows:[{pos:'',a:'',n:''}],rH=Math.min(54,(th-headH)/rows.length);
+  var allRows=sh.rows.length?sh.rows:[{pos:'',a:'',n:''}],grp=PS_GROUPS.filter(function(g){return g[0]===sh.only})[0];
+  var rowIx=[];allRows.forEach(function(r,i){if(!grp||!grp[2]||grp[2].test((r.pos||'').trim()))rowIx.push(i)});if(!rowIx.length)rowIx=allRows.map(function(_,i){return i});
+  var rows=rowIx.map(function(i){return allRows[i]}),rH=Math.min(54,(th-headH)/rows.length);
   ctx.fillStyle=frame;ctx.fillRect(m,ty,W,headH);
   ctx.fillStyle='#fff';ctx.font=psFont(21,true);ctx.textBaseline='middle';ctx.textAlign='center';
   var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES'},fitHead=function(t,w){var f=21;ctx.font=psFont(f,true);while(ctx.measureText(t).width>w-14&&f>10){f--;ctx.font=psFont(f,true)}};
@@ -9123,14 +9148,14 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
   ctx.fillStyle='#fff';ctx.fillRect(m+posW-1,ty,2,headH);ctx.fillRect(m+posW+asgW-1,ty,2,headH);
   var ry=ty+headH;
   rows.forEach(function(r,i){
-    var yy=ry+i*rH,shade=i%2?'#e3e4e6':'#cfd1d5';
-    psHit('pos',i,m,yy,posW,rH);psHit('a',i,m+posW,yy,asgW,rH);if(!side)psHit('n',i,m+posW+asgW,yy,noteW,rH);
+    var yy=ry+i*rH,shade=i%2?'#e3e4e6':'#cfd1d5',oi=rowIx[i];
+    psHit('pos',oi,m,yy,posW,rH);psHit('a',oi,m+posW,yy,asgW,rH);if(!side)psHit('n',oi,m+posW+asgW,yy,noteW,rH);
     ctx.fillStyle=shade;ctx.fillRect(m,yy,posW+asgW+(side?0:noteW),rH);
     ctx.fillStyle='#fff';ctx.fillRect(m,yy+rH-2,posW+asgW+(side?0:noteW),2);ctx.fillRect(m+posW-1,yy,2,rH);if(!side)ctx.fillRect(m+posW+asgW-1,yy,2,rH);
     if(r.pos){var ps=21;ctx.font=psFont(ps,true);while(ctx.measureText(r.pos).width>posW-12&&ps>10){ps--;ctx.font=psFont(ps,true)}
       ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.pos,m+posW/2,yy+rH/2);ctx.textAlign='left'}
     if(r.a){var fa=psFitCell(ctx,r.a,asgW-20,rH-8,18,10);psDrawLines(ctx,fa.lay,m+posW+10,yy+(rH-fa.lay.height)/2-1,fa.size,1.15)}
-    if(!side&&r.n){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
+    if(!side&&r.n&&!sh.player){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
   });
   if(side){
     var sx=m+posW+asgW+6,sw=noteW-6,sh2=rows.length*rH;psHit('side',0,sx,ry,sw,sh2);
@@ -9311,34 +9336,53 @@ function psDrawSheet(canvas,field,sh,scale,brand){
 async function psRenderPage(card,brand){
   var sh=psSheet(card),c=document.createElement('canvas');
   var f=sh.layout!=='notes'?await psFieldsFor(sh,null):await psFieldImage(card);
-  psDrawSheet(c,f,sh,PS_PX,brand);return c;
+  // Record every piece of text drawn so the PDF can carry a real (selectable, searchable) text layer.
+  var texts=[],ctx=c.getContext('2d'),ft=ctx.fillText;
+  ctx.fillText=function(t,x,y){try{var m=ctx.getTransform(),px=m.a*x+m.c*y+m.e,py=m.b*x+m.d*y+m.f,sz=(parseFloat((/(\d+(?:\.\d+)?)px/.exec(ctx.font)||[])[1])||16)*Math.abs(m.d||1),w=ctx.measureText(t).width*Math.abs(m.a||1);
+    if(String(t).trim())texts.push({t:String(t),x:px,y:py,s:sz,w:w,al:ctx.textAlign,bl:ctx.textBaseline})}catch(_){}return ft.apply(ctx,arguments)};
+  psDrawSheet(c,f,sh,PS_PX,brand);ctx.fillText=ft;c._texts=texts;c._title=sh.title||card.play||'Play sheet';return c;
 }
 // Minimal PDF: one JPEG per page, 7.5 x 10 in (540 x 720 pt). Built as bytes so the images stay binary.
+// Latin-1 bytes for PDF strings (Helvetica, WinAnsi); curly quotes and dashes become plain ones.
+function psPdfStr(t){t=String(t).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...');
+  var o='';for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);if(c===40||c===41||c===92)o+='\\'+t[i];else if(c<32)o+=' ';else if(c>255)o+='?';else o+=t[i]}return o}
+function psTextLayer(j){
+  // Invisible text (render mode 3) laid over the picture at the same spots, in points.
+  var PW=j.pw||540,PH=j.ph||720,sc=PW/j.w,out='BT 3 Tr ';
+  (j.texts||[]).forEach(function(q){var sz=Math.max(4,q.s*sc),w=q.w*sc,x=q.x*sc,yb=q.bl==='middle'?q.y+q.s*.35:q.bl==='top'?q.y+q.s*.8:q.bl==='bottom'?q.y-q.s*.2:q.y;
+    if(q.al==='center')x-=w/2;else if(q.al==='right'||q.al==='end')x-=w;
+    var est=Math.max(1,String(q.t).length*sz*.5),hz=Math.max(30,Math.min(300,Math.round(100*w/est)));
+    out+='/F1 '+sz.toFixed(1)+' Tf '+hz+' Tz 1 0 0 1 '+x.toFixed(1)+' '+(PH-yb*sc).toFixed(1)+' Tm ('+psPdfStr(q.t)+') Tj '});
+  return out+'ET';
+}
 function psPDF(jpegs){
   var enc=new TextEncoder(),parts=[],len=0,offs=[];
-  function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length}
+  function add(x){var b=typeof x==='string'?(/[^\x00-\x7f]/.test(x)?Uint8Array.from(x,function(ch){return ch.charCodeAt(0)&255}):enc.encode(x)):x;parts.push(b);len+=b.length}
   function obj(n,body){offs[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n')}
   add('%PDF-1.4\n%âãÏÓ\n');
   var n=jpegs.length,kids=[];
   for(var i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
-  obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);
+  var fontN=3+n*3,infoN=fontN+1;
+  obj(1,['<< /Type /Catalog /Pages 2 0 R /Lang (en-US) >>']);
   obj(2,['<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>']);
   jpegs.forEach(function(j,i){
-    var p=3+i*3,im=p+1,ct=p+2,cs='q 540 0 0 720 0 0 cm /Im Do Q';
-    obj(p,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 720] /Resources << /XObject << /Im '+im+' 0 R >> >> /Contents '+ct+' 0 R >>']);
+    var PW=j.pw||540,PH=j.ph||720,p=3+i*3,im=p+1,ct=p+2,cs='q '+PW+' 0 0 '+PH+' 0 0 cm /Im Do Q\n'+psTextLayer(j);
+    obj(p,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im '+im+' 0 R >> /Font << /F1 '+fontN+' 0 R >> >> /Contents '+ct+' 0 R >>']);
     obj(im,['<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>\nstream\n',j.bytes,'\nendstream']);
     obj(ct,['<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream']);
   });
-  var total=3+n*3,xref=len;
+  obj(fontN,['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']);
+  obj(infoN,['<< /Title ('+psPdfStr((jpegs[0]&&jpegs[0].title)||'Play sheet')+') /Creator (Juice Box Football) >>']);
+  var total=infoN+1,xref=len;
   add('xref\n0 '+total+'\n0000000000 65535 f \n');
   for(var k=1;k<total;k++)add(('0000000000'+offs[k]).slice(-10)+' 00000 n \n');
-  add('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  add('trailer\n<< /Size '+total+' /Root 1 0 R /Info '+infoN+' 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
 }
 function psJpeg(canvas){
   var raw=atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]),b=new Uint8Array(raw.length);
   for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
-  return {bytes:b,w:canvas.width,h:canvas.height};
+  return {bytes:b,w:canvas.width,h:canvas.height,texts:canvas._texts||[],title:canvas._title||''};
 }
 function psFileName(s){return (String(s||'play_sheet').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'')||'play_sheet')}
 function psDownload(blob,name){
@@ -9411,7 +9455,7 @@ async function openPlaySheet(){
   document.body.appendChild(ov);
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
-  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,capOn:sh.capOn,capSet:card.sheetCapOn!=null},hitsLast=[];
+  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
   function asgHTML(){
     var on=asg.layout!=='notes',slots=psLayoutSlots(asg.layout);
     ov.querySelector('#psNotesF').hidden=on;var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
@@ -9426,6 +9470,9 @@ async function openPlaySheet(){
         (asg.capOn?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>'+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
+    h+='<div class="ps-f"><span>Print for</span><div class="ps-row" style="gap:8px;align-items:center"><select id="psOnly" aria-label="Which positions to print">'+
+      PS_GROUPS.map(function(g){return '<option value="'+g[0]+'"'+(asg.only===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')+'</select>'+
+      '<label class="ps-chk" style="margin:0"><input type="checkbox" id="psPlayer"'+(asg.player?' checked':'')+'/> Player copy (hide coach notes)</label></div></div>';
     h+='<p class="ps-hint">Drag a play in the preview to move it anywhere in its box; scroll or pinch on it to zoom. Tap any words on the preview to edit them.</p>';
     h+='</div><div class="ps-f"><span>Column titles</span><div class="ps-heads"><input id="psHead0" value="'+esc(asg.heads.pos)+'" aria-label="Position column title"/><input id="psHead1" value="'+esc(asg.heads.a)+'" aria-label="Rules column title"/>'+
       (asg.layout==='grid'?'<input id="psHead2" value="'+esc(asg.heads.n)+'" aria-label="Notes column title"/>':'')+'</div></div>';
@@ -9443,6 +9490,7 @@ async function openPlaySheet(){
     ov.querySelectorAll('[data-pscap]').forEach(function(el){var p=asg.plays[+el.getAttribute('data-pscap')],pc=p.id!=null?psCardById(p.id):null,auto=pc?[pc.play,pc.dd].filter(Boolean).join(' · '):'';p.cap=el.value===auto?'':el.value});
     ov.querySelectorAll('[data-pstag]').forEach(function(el){asg.plays[+el.getAttribute('data-pstag')].tag=el.value});
     var co=ov.querySelector('#psCapOn');if(co&&co.checked!==asg.capOn){asg.capOn=co.checked;asg.capSet=true}
+    var po=ov.querySelector('#psOnly');if(po)asg.only=po.value;var pl=ov.querySelector('#psPlayer');if(pl)asg.player=pl.checked;
     var h0=ov.querySelector('#psHead0'),h1=ov.querySelector('#psHead1'),h2=ov.querySelector('#psHead2');if(h0)asg.heads.pos=h0.value;if(h1)asg.heads.a=h1.value;if(h2)asg.heads.n=h2.value;
     ov.querySelectorAll('[data-psr]').forEach(function(el){var r=asg.rows[+el.getAttribute('data-psr')];if(r)r[el.getAttribute('data-k')]=el.value});
     var st=ov.querySelector('#psSideT'),sx=ov.querySelector('#psSideX');if(st)asg.side.title=st.value;if(sx)asg.side.text=sx.value;
@@ -9451,13 +9499,14 @@ async function openPlaySheet(){
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function cur(){return {title:ov.querySelector('#psTitle').value,field:(ov.querySelector('#psField .on')||{}).getAttribute?ov.querySelector('#psField .on').getAttribute('data-v'):'N',
     frontTitle:ov.querySelector('#psFT').value,frontNotes:ov.querySelector('#psFN').value,covTitle:ov.querySelector('#psCT').value,coverageNotes:ov.querySelector('#psCN').value,
-    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side,zoom:asg.zoom,heads:asg.heads,capOn:asg.capOn}}
+    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side,zoom:asg.zoom,heads:asg.heads,capOn:asg.capOn,only:asg.only,player:asg.player}}
   function store(){
     asgRead();
     var s=cur();card.sheetTitle=s.title;card.sheetField=s.field;card.frontTitle=s.frontTitle;card.frontNotes=s.frontNotes;card.covTitle=s.covTitle;card.coverageNotes=s.coverageNotes;
     if(asg.layout==='notes')delete card.sheetLayout;else card.sheetLayout=asg.layout;
     card.sheetPlays=asg.plays.filter(function(p){return p.id!=null||p.cap||p.tag}).map(function(p){return {id:p.id,cap:p.cap,tag:p.tag||'',z:p.z||1,x:p.x,y:p.y}});if(asg.capSet)card.sheetCapOn=asg.capOn;
     card.sheetZoom={z:asg.zoom.z,x:asg.zoom.x,y:asg.zoom.y};card.sheetHeads={pos:asg.heads.pos,a:asg.heads.a,n:asg.heads.n};
+    card.sheetOnly=asg.only||'';card.sheetPlayer=!!asg.player;
     card.sheetRows=asg.rows.map(function(r){return {pos:r.pos,a:r.a,n:r.n}});card.sheetSide={title:asg.side.title,text:asg.side.text};
     try{localStorage.setItem('jbSheetTitles',JSON.stringify({front:s.frontTitle,cov:s.covTitle}))}catch(_){}
     autoSave();
@@ -9535,7 +9584,7 @@ async function openPlaySheet(){
     if(tB){var t=PS_TEMPLATES.filter(function(x){return x.k===tB.getAttribute('data-v')})[0];
       if(t){ov.querySelector('#psFT').value=t.front;ov.querySelector('#psCT').value=t.cov;store();tplSync();
         // Untouched rules table follows the template (pass rows for Offense pass, and so on)
-        if(PS_ROW_PRESETS[t.k]&&!asg.rows.some(function(r){return r.a||r.n})){asg.rows=psRowPreset(t.k);asgHTML();store()}
+        if(PS_ROW_PRESETS[t.k]&&!asg.rows.some(function(r){return r.a||r.n})){asg.rows=psCovRules(psRowPreset(t.k),card);asgHTML();store()}
         paint()}return}
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
@@ -11442,6 +11491,226 @@ document.addEventListener('keydown',function(e){
   }
 });
 
+
+// ===== Offensive concepts and defensive coverage templates =====
+// Concepts put a route on every eligible player at once, by role: s1/s2/s3 are #1/#2/#3 to the
+// strength (the side with more receivers, counted outside-in), w1/w2 the weak side, rb the back.
+// Run concepts also put the matching starter blocking scheme on the line.
+var JB_CONCEPTS=[
+  {k:'dagger',n:'Dagger',t:'Pass',r:{s1:'dig',s2:'seam',s3:'flat',w1:'go',w2:'drag',rb:'swing'}},
+  {k:'flood',n:'Flood',t:'Pass',r:{s1:'go',s2:'out',s3:'flat',w1:'post',w2:'drag',rb:'swing'}},
+  {k:'smash',n:'Smash',t:'Pass',r:{s1:'hitch',s2:'corner',s3:'flat',w1:'hitch',w2:'corner',rb:'swing'}},
+  {k:'mesh',n:'Mesh',t:'Pass',r:{s1:'corner',s2:'drag',s3:'seam',w1:'drag',w2:'seam',rb:'swing'}},
+  {k:'stick',n:'Stick',t:'Pass',r:{s1:'go',s2:'hitch',s3:'flat',w1:'slant',w2:'hitch',rb:'swing'}},
+  {k:'verts',n:'4 Verts',t:'Pass',r:{s1:'go',s2:'seam',s3:'seam',w1:'go',w2:'seam',rb:'swing'}},
+  {k:'iz',n:'Inside Zone',t:'Run',r:{rb:'riz'},ol:'iz'},
+  {k:'oz',n:'Outside Zone',t:'Run',r:{rb:'roz'},ol:'oz'},
+  {k:'power',n:'Power',t:'Run',r:{rb:'rpwr'},ol:'power'},
+  {k:'counter',n:'Counter',t:'Run',r:{rb:'rctr'},ol:'counter'}
+];
+function jbOffRoles(card){
+  var off=getCurOffPlayers(card),L={},R={},rb=null,ks=Object.keys(off);
+  ks.forEach(function(k){var p=off[k];if(!p||SB_OL.indexOf(k)>=0||p.side==='ol'||p.side==='c'||p.side==='qb'||k==='QB')return;
+    if(p.side==='rb'){if(!rb||Math.abs(p.x-CX)<Math.abs(off[rb].x-CX))rb=k;return}
+    (p.x>=CX?R:L)[k]=p});
+  var order=function(o){return Object.keys(o).sort(function(a,b){return Math.abs(o[b].x-CX)-Math.abs(o[a].x-CX)})};
+  var r=order(R),l=order(L),strongR=r.length>=l.length;
+  var S=strongR?r:l,W=strongR?l:r,m={};
+  S.forEach(function(k,i){m['s'+(i+1)]=k});W.forEach(function(k,i){m['w'+(i+1)]=k});if(rb)m.rb=rb;
+  return {m:m,dir:strongR?1:-1,off:off};
+}
+function jbApplyConcept(card,k){
+  var c=JB_CONCEPTS.filter(function(x){return x.k===k})[0];if(!c)return;
+  pushUndo();
+  var R=jbOffRoles(card),off=R.off;
+  ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(!card[f])card[f]={}});
+  Object.keys(R.m).forEach(function(role){var key=R.m[role];
+    ['routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){delete card[f][key]});
+    var rk=c.r[role];
+    if(!rk||!ROUTES[rk]){delete card.asgn[key];delete card.routePts[key];return}
+    var p=off[key];card.asgn[key]=rk;card.routePts[key]=routePath(rk,p.x,p.y,p.x>CX)});
+  if(c.ol&&typeof sbStarter==='function'){var st=sbStarter(c.ol,R.dir),e={ol:{}};
+    SB_OL.forEach(function(o){if(st[o])e.ol[o]={pts:st[o],style:'solid',end:'block'}});jbApplyScheme(card,e,false)}
+  else if(c.t==='Pass'&&typeof sbStarter==='function'){var sp=sbStarter('pass',1),ep={ol:{}};SB_OL.forEach(function(o){if(sp[o])ep.ol[o]={pts:sp[o],style:'solid',end:'block'}});jbApplyScheme(card,ep,false)}
+  if(!card.play)card.play=c.n;
+  if(!card.tags)card.tags=[];if(card.tags.indexOf(c.t)<0)card.tags.push(c.t);
+  try{jbTrack('concept_applied',{concept:k})}catch(_){}
+  render();showToast(c.n+' on: '+Object.keys(R.m).length+' players. Tap any player to change his route.');
+}
+
+// Coverage templates draw zones and drop arrows for the defense, and (when the rules table is empty)
+// write each position's rule. Quarters vs trips poaches the backside safety onto #3.
+var JB_COVS=[
+  {k:'c3',n:'Cover 3'},{k:'c4',n:'Quarters'},{k:'t2',n:'Tampa 2'},{k:'c1',n:'Cover 1'},{k:'c0',n:'Cover 0'},{k:'fz',n:'Fire Zone 3'}
+];
+function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov})}
+function jbApplyCoverage(card,k){
+  var cv=JB_COVS.filter(function(x){return x.k===k})[0];
+  pushUndo();jbClearCoverage(card);if(!cv){render();return}
+  var def=getCurDefPlayers(card),off=getCurOffPlayers(card);if(!def||!off||!off.C){render();return}
+  var los=off.C.y,dkeys=Object.keys(def),avgD=0;dkeys.forEach(function(k){avgD+=def[k].y});avgD/=Math.max(1,dkeys.length);
+  var up=avgD<los?-1:1,xp=jbXpy(),YD=function(yd){return los+up*yd*YPX},XA=function(yd){return CX+yd*xp};
+  var R=jbOffRoles(card),sd=R.dir,lk=getCurLinesKey();if(!card[lk])card[lk]=[];
+  var depth=function(k){return Math.abs(def[k].y-los)},side=function(k){return def[k].x>=CX?1:-1};
+  var dbs=dkeys.filter(function(k){return def[k].side==='db'}),lbs=dkeys.filter(function(k){return def[k].side==='lb'}),dls=dkeys.filter(function(k){return def[k].side==='dl'});
+  var cbs=dbs.filter(function(k){return /^CB|^C$/.test(k)||def[k].l==='C'}).sort(function(a,b){return def[a].x-def[b].x});
+  var saf=dbs.filter(function(k){return cbs.indexOf(k)<0}).sort(function(a,b){return depth(b)-depth(a)});
+  var deepS=saf.filter(function(k){return depth(k)>7*YPX}),nick=saf.filter(function(k){return depth(k)<=7*YPX});
+  var unders=lbs.concat(nick).sort(function(a,b){return def[a].x-def[b].x});
+  var zones=[],drops={},rules={};
+  var Z=function(name,cx,cy,w,h,col){zones.push({cx:XA(cx),cy:YD(cy),w:w*xp,h:h*YPX,col:col||'#2563eb',name:name});return zones.length-1};
+  var drop=function(k,zi){if(def[k]&&zi!=null)drops[k]={x:zones[zi].cx,y:zones[zi].cy}};
+  var man=function(k,rk){if(def[k]&&off[rk])drops[k]={x:off[rk].x,y:off[rk].y,man:1}};
+  var rush=function(k){if(def[k]&&off.QB)drops[k]={x:off.QB.x,y:off.QB.y,rush:1}};
+  var near=function(pool,x){return pool.slice().sort(function(a,b){return Math.abs(def[a].x-x)-Math.abs(def[b].x-x)})[0]};
+  var take=function(pool,k){var i=pool.indexOf(k);if(i>=0)pool.splice(i,1);return k};
+  var rec=['s1','s2','s3','w1','w2','rb'].filter(function(r){return R.m[r]});
+  if(k==='c3'||k==='fz'){
+    var d1=Z('Deep 1/3',-17.5,16,15,9),d2=Z('Deep middle',0,17,15,9),d3=Z('Deep 1/3',17.5,16,15,9);
+    var u=[Z('Flat',-20,5,9,6,'#16a34a'),Z('Curl',-9,9,9,6,'#16a34a'),Z('Hook',0,9,9,6,'#16a34a'),Z('Curl',9,9,9,6,'#16a34a'),Z('Flat',20,5,9,6,'#16a34a')];
+    if(cbs[0])drop(cbs[0],d1);if(cbs[1])drop(cbs[1],d3);var fs=deepS[0]||saf[0];if(fs)drop(fs,d2);
+    var pool=unders.filter(function(x){return x!==fs});
+    if(k==='fz'){var rs=lbs.filter(function(x){return Math.abs(def[x].x-CX)<10*xp}).slice(0,2);rs.forEach(function(x){rush(x);take(pool,x)});
+      var dE=dls.sort(function(a,b){return sd*(def[b].x-def[a].x)})[0];if(dE)pool.push(dE);}
+    [0,4,1,3,2].forEach(function(zi){if(!pool.length)return;var kk=near(pool,zones[u[zi]].cx);take(pool,kk);drop(kk,u[zi])});
+    rules={CB:'Deep outside 1/3. Nothing gets behind you.',FS:'Deep middle 1/3. Read #2 vertical.',SS:'Curl to flat to the strength.',MIKE:'Hook. Wall #3, read the QB.',WILL:'Curl to flat weak.',SAM:'Curl to flat strong.'};
+    if(k==='fz')rules.MIKE='Pressure the A gap. Hot throws are on the underneath droppers.',rules.DE='Zone drop: curl to flat.';
+  }else if(k==='c4'){
+    var q=[Z('Deep 1/4',-20,14,11,9),Z('Deep 1/4',-7,15,11,9),Z('Deep 1/4',7,15,11,9),Z('Deep 1/4',20,14,11,9)];
+    var u4=[Z('Flat',-19,5,9,6,'#16a34a'),Z('Hook',-5,8,9,6,'#16a34a'),Z('Hook',5,8,9,6,'#16a34a'),Z('Flat',19,5,9,6,'#16a34a')];
+    if(cbs[0])drop(cbs[0],q[0]);if(cbs[1])drop(cbs[1],q[3]);
+    var sf=deepS.length?deepS.slice():saf.slice(0,2);sf.sort(function(a,b){return def[a].x-def[b].x});
+    var trips=!!R.m.s3;
+    sf.forEach(function(x,i){var zi=i===0?q[1]:q[2];var bs=side(x)!==sd;if(trips&&bs&&R.m.s3){man(x,R.m.s3)}else drop(x,zi)});
+    var p4=unders.slice();[0,3,1,2].forEach(function(zi){if(!p4.length)return;var kk=near(p4,zones[u4[zi]].cx);take(p4,kk);drop(kk,u4[zi])});
+    rules={CB:'Quarter. Read #1: vertical, carry him; under, sit in the 1/4.',S:'Read #2. Vertical, carry. Out, rob #1. In, help the hook.',LB:'Hook to curl, wall #2 and #3.'};
+    if(trips)rules.FS='Trips check, Poach: backside safety takes #3 vertical.';
+  }else if(k==='t2'){
+    var h1=Z('Deep 1/2',-12,17,20,10),h2=Z('Deep 1/2',12,17,20,10),pole=Z('Middle hole',0,14,9,7);
+    var f1=Z('Flat',-19,5,9,6,'#16a34a'),hk1=Z('Curl',-9,9,9,6,'#16a34a'),hk2=Z('Curl',9,9,9,6,'#16a34a'),f2=Z('Flat',19,5,9,6,'#16a34a');
+    if(cbs[0])drop(cbs[0],f1);if(cbs[1])drop(cbs[1],f2);
+    var s2=(deepS.length?deepS:saf).slice(0,2).sort(function(a,b){return def[a].x-def[b].x});if(s2[0])drop(s2[0],h1);if(s2[1])drop(s2[1],h2);
+    var pt=unders.filter(function(x){return s2.indexOf(x)<0}),mk=near(pt,CX);if(mk){take(pt,mk);drop(mk,pole)}
+    [hk1,hk2].forEach(function(zi){if(!pt.length)return;var kk=near(pt,zones[zi].cx);take(pt,kk);drop(kk,zi)});
+    rules={CB:'Flat. Squat and reroute #1, sink with no threat.',S:'Deep 1/2. Stay over the top of everything.',MIKE:'Run the pole: carry #2 or #3 vertical down the middle.',LB:'Curl. Wall #2, then work to #1.'};
+  }else if(k==='c1'||k==='c0'){
+    var fs1=k==='c1'?(deepS[0]||saf[0]):null,mid=k==='c1'?Z('Deep middle',0,18,16,9):null;if(fs1)drop(fs1,mid);
+    var cov=dbs.concat(lbs).filter(function(x){return x!==fs1});
+    rec.forEach(function(r){var rk=R.m[r];if(!cov.length)return;var kk=cov.slice().sort(function(a,b){return (Math.abs(def[a].x-off[rk].x)+.5*Math.abs(def[a].y-off[rk].y))-(Math.abs(def[b].x-off[rk].x)+.5*Math.abs(def[b].y-off[rk].y))})[0];take(cov,kk);man(kk,rk)});
+    if(k==='c1'){var rb2=cov.filter(function(x){return def[x].side!=='dl'})[0];if(rb2){var hole=Z('Robber / hole',0,10,10,6,'#16a34a');take(cov,rb2);drop(rb2,hole)}}
+    cov.filter(function(x){return def[x].side==='lb'}).forEach(function(x){rush(x)});
+    rules=k==='c1'?{CB:'Man on #1, outside leverage.',FS:'Deep middle. Help on anything vertical.',LB:'Man on the back, or rob the hole.'}:{ALL:'Man, no deep help. Inside leverage, get hands on.',LB:'Blitz. Hot throw is behind you, get there.'};
+  }
+  zones.forEach(function(z){card[lk].push({shape:'circle',zone:1,cov:1,x1:z.cx-z.w/2,y1:z.cy-z.h/2,x2:z.cx+z.w/2,y2:z.cy+z.h/2,color:z.col})});
+  Object.keys(drops).forEach(function(kk){var p=def[kk],d=drops[kk];if(!p)return;
+    card[lk].push({pts:[{x:p.x,y:p.y},{x:d.x,y:d.y}],color:d.rush?'#cc0000':'#111111',width:2,style:'arrow',dashed:!d.rush,cov:1})});
+  card.covName=cv.n;card.covRules=rules;
+  if(!card.covTitle)card.covTitle='COVERAGE: '+cv.n.toUpperCase();
+  try{jbTrack('coverage_applied',{coverage:k})}catch(_){}
+  render();showToast(cv.n+' drawn. Drag a zone to adjust it, or tap Clear to remove it.');
+}
+
+// ===== Keyboard and screen-reader access to the field =====
+// Each player marker becomes a focusable button named by side, label and assignment. Enter or Space
+// selects him (opening his menu, same as a click); the field letters themselves are hidden from
+// screen readers so they aren't read twice. Arrow keys move between players.
+var _jbA11yFocus=null;
+function jbA11yField(){
+  var svg=document.getElementById('fSvg');if(!svg)return;var card=cards[activeIdx];if(!card)return;
+  svg.setAttribute('role','group');svg.setAttribute('aria-label','Field diagram'+(card.play?': '+card.play:'')+'. Tab to a player, Enter to edit him.');
+  svg.querySelectorAll('text').forEach(function(t){t.setAttribute('aria-hidden','true')});
+  var off={},def={};try{off=getCurOffPlayers(card)||{};def=getCurDefPlayers(card)||{}}catch(_){}
+  var seen={};
+  svg.querySelectorAll('[data-dp]').forEach(function(el){var dp=el.getAttribute('data-dp');if(!/^[od]_/.test(dp))return;
+    if(seen[dp]){el.setAttribute('aria-hidden','true');return}seen[dp]=1;
+    var isD=dp.charAt(0)==='d',k=dp.slice(2),p=(isD?def:off)[k]||{};
+    var lab=(card.pn&&card.pn[k])||p.l||k,asg=isD?'':', '+playerAssignmentName(card,k);
+    el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('focusable','true');
+    el.setAttribute('aria-label',(isD?'Defense ':'Offense ')+lab+asg+(selPlayer===k&&selSide===(isD?'def':'off')?', selected':''));
+    if(_jbA11yFocus===dp){try{el.focus({preventScroll:true})}catch(_){}}
+  });
+  _jbA11yFocus=null;
+  if(!svg._jbKeys){svg._jbKeys=1;svg.addEventListener('keydown',function(e){
+    var el=e.target.closest&&e.target.closest('[data-dp]');if(!el)return;var dp=el.getAttribute('data-dp');if(!/^[od]_/.test(dp))return;
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();selPlayer=dp.slice(2);selSide=dp.charAt(0)==='d'?'def':'off';selLabel=null;_jbA11yFocus=dp;render();return}
+    if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!selPlayer){var all=[].slice.call(svg.querySelectorAll('[data-dp][tabindex="0"]'));var i=all.indexOf(el);if(i<0)return;e.preventDefault();
+      var n=all[(i+(/Right|Down/.test(e.key)?1:all.length-1))%all.length];if(n)n.focus()}
+  })}
+  // Color swatches get names so they aren't announced as blank buttons
+  var CN={'#cc0000':'Red','#0055cc':'Blue','#22862a':'Green','#d4a017':'Gold','#9333ea':'Purple','#ffffff':'White','#000000':'Black','#3b82f6':'Blue','#ef4444':'Red','#22c55e':'Green','#eab308':'Yellow','#f97316':'Orange','#a855f7':'Purple','#8b5cf6':'Purple','#6b7280':'Gray'};
+  document.querySelectorAll('[data-pp-color],[data-zcolor],[data-zset],[data-color],.pp-color').forEach(function(b){var v=(b.getAttribute('data-pp-color')||b.getAttribute('data-zcolor')||b.getAttribute('data-zset')||b.getAttribute('data-color')||'').toLowerCase();
+    var nm=v?(CN[v]||v):'No color';if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',nm+' color');if(!b.title)b.title=nm})}
+
+// ===== Situational call sheet =====
+// One landscape page (11 x 8.5) of call lists by situation for the sideline: openers, each down and
+// distance, red zone, goal line, backed up, 2-minute, 4th down and special teams. Calls are typed one
+// per line, or filled from this file's cards by their down and distance and field zone. Saved per file.
+var CS_SECTIONS=['Openers','1st & 10','2nd & Long (7+)','2nd & Medium (4-6)','2nd & Short (1-3)','3rd & Long (7+)','3rd & Medium (4-6)','3rd & Short (1-3)','Red Zone','Goal Line','Backed Up','2-Minute','4th Down','Special Teams','Pressures / Shots','Notes'];
+function csGet(){var g=games[activeGameIdx];if(!g.callSheet)g.callSheet={title:'CALL SHEET',opp:gameTitle||'',sections:CS_SECTIONS.map(function(n){return {n:n,calls:''}})};return g.callSheet}
+function csAutoFill(cs){
+  var add=function(name,t){var sec=cs.sections.filter(function(x){return x.n===name})[0];if(!sec||!t)return;var L=sec.calls?sec.calls.split('\n'):[];if(L.indexOf(t)<0)L.push(t);sec.calls=L.filter(Boolean).join('\n')};
+  var n=0;(games[activeGameIdx].cards||[]).forEach(function(c){var nm=(c.play||'').trim();if(!nm)return;var d=pkDD(c.dd),z=c.fieldZone||'';
+    if(z==='rz'){add('Red Zone',nm);n++}else if(z==='gl'){add('Goal Line',nm);n++}else if(z==='bu'){add('Backed Up',nm);n++}
+    if(d){var dn=d.down===1?'1st & 10':d.down===4?'4th Down':pkOrd(d.down)+' & '+(d.dist==='short'?'Short (1-3)':d.dist==='med'?'Medium (4-6)':'Long (7+)');add(dn,nm);n++}
+    (c.tags||[]).forEach(function(t){if(/special/i.test(t)){add('Special Teams',nm);n++}})});
+  return n;
+}
+async function csRender(cs,brand){
+  var W=1650,H=1275,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+  var texts=[],ft=x.fillText;x.fillText=function(t,a,b){try{var sz=parseFloat((/(\d+(?:\.\d+)?)px/.exec(x.font)||[])[1])||16;if(String(t).trim())texts.push({t:String(t),x:a,y:b,s:sz,w:x.measureText(t).width,al:x.textAlign,bl:x.textBaseline})}catch(_){}return ft.apply(x,arguments)};
+  var ink=(brand&&brand.on&&brand.color)||'#161614',m=30,bar=78;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle=ink;x.fillRect(m,m,W-2*m,bar);
+  x.fillStyle=(brand&&brand.ink)||'#fff';x.textBaseline='middle';x.textAlign='left';x.font=psFont(40,true);x.fillText(cs.title||'CALL SHEET',m+20,m+bar/2+2);
+  x.textAlign='right';x.font=psFont(28,true);var lg=brand&&(brand.img||brand.juice);x.fillText((cs.opp?'VS '+cs.opp.toUpperCase():''),W-m-(lg?bar+30:20),m+bar/2+2);
+  if(lg&&lg.width){try{var r=Math.min((bar-14)/lg.height,(bar*1.6)/lg.width);x.drawImage(lg,W-m-10-lg.width*r,m+(bar-lg.height*r)/2,lg.width*r,lg.height*r)}catch(_){}}
+  var secs=cs.sections.filter(function(sc){return sc.n.trim()}),cols=4,rows=Math.ceil(secs.length/cols),g=10,top=m+bar+g;
+  var bw=(W-2*m-g*(cols-1))/cols,bh=(H-top-m-g*(rows-1))/rows;
+  secs.forEach(function(sc,i){var cx=m+(i%cols)*(bw+g),cy=top+Math.floor(i/cols)*(bh+g),hot=/^3rd|Red Zone|Goal Line|2-Minute|4th/i.test(sc.n);
+    x.strokeStyle='#161614';x.lineWidth=2;x.strokeRect(cx,cy,bw,bh);
+    x.fillStyle=hot?(brand&&brand.on&&brand.color?brand.color:'#8b5cf6'):'#161614';x.fillRect(cx,cy,bw,34);
+    x.fillStyle='#fff';x.font=psFont(21,true);x.textAlign='left';x.textBaseline='middle';x.fillText(sc.n.toUpperCase(),cx+10,cy+18);
+    var L=(sc.calls||'').split('\n').map(function(t){return t.trim()}).filter(Boolean),fs=22,lh;
+    for(;fs>11;fs--){lh=fs*1.28;if(L.length*lh<=bh-46)break}
+    x.font=psFont(fs,false);x.fillStyle='#111';x.textBaseline='top';
+    L.forEach(function(t,j){var yy=cy+42+j*lh;if(yy+lh>cy+bh)return;var tt=t;while(x.measureText(tt).width>bw-20&&tt.length>3)tt=tt.slice(0,-2);if(tt!==t)tt=tt.slice(0,-1)+'…';
+      x.fillStyle='#8a8a85';x.font=psFont(fs,true);x.fillText(String(j+1),cx+10,yy);x.fillStyle='#111';x.font=psFont(fs,false);x.fillText(tt,cx+10+fs*1.4,yy)});
+    if(!L.length){x.strokeStyle='#d6d6d0';x.lineWidth=1;for(var yy=cy+64;yy<cy+bh-6;yy+=28){x.beginPath();x.moveTo(cx+10,yy);x.lineTo(cx+bw-10,yy);x.stroke()}}
+  });
+  x.fillText=ft;c._texts=texts;c._title=(cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:'');return c;
+}
+function csOpen(){
+  var cs=csGet(),old=document.getElementById('csOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='csOv';ov.className='cs-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Call sheet');
+  var secHTML=function(){return cs.sections.map(function(sc,i){var n=(sc.calls||'').split('\n').filter(function(t){return t.trim()}).length;
+    return '<div class="cs-sec"><div class="cs-sec-h"><input data-csn="'+i+'" value="'+esc(sc.n)+'" aria-label="Section name"/><span>'+n+'</span></div><textarea data-csc="'+i+'" rows="4" placeholder="One call per line" aria-label="'+esc(sc.n)+' calls">'+esc(sc.calls||'')+'</textarea></div>'}).join('')};
+  ov.innerHTML='<div class="cs-card"><div class="cs-top"><h2>Call sheet</h2><span class="cs-sub">One page for the sideline, saved with this file.</span><button class="cs-x" data-cs="close" aria-label="Close">&times;</button></div>'+
+    '<div class="cs-body"><div class="cs-left"><div class="cs-row"><label><span>Title</span><input id="csTitle" value="'+esc(cs.title||'')+'"/></label><label><span>Opponent</span><input id="csOpp" value="'+esc(cs.opp||'')+'"/></label></div>'+
+    '<div class="cs-row cs-acts"><button data-cs="fill">Fill from this file&rsquo;s cards</button><button data-cs="clear">Clear calls</button></div>'+
+    '<div class="cs-secs" id="csSecs">'+secHTML()+'</div></div>'+
+    '<div class="cs-right"><canvas id="csCv"></canvas><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button></div><div class="cs-msg" id="csMsg"></div></div></div></div>';
+  document.body.appendChild(ov);
+  var cv=ov.querySelector('#csCv'),t=null,brand=null;
+  var paint=async function(){if(!brand)brand=await jbBrandFor('sheet');var c=await csRender(cs,brand);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)};
+  var save=function(){cs.title=ov.querySelector('#csTitle').value;cs.opp=ov.querySelector('#csOpp').value;
+    ov.querySelectorAll('[data-csn]').forEach(function(e){cs.sections[+e.getAttribute('data-csn')].n=e.value});
+    ov.querySelectorAll('[data-csc]').forEach(function(e){cs.sections[+e.getAttribute('data-csc')].calls=e.value});
+    games[activeGameIdx].updatedAt=Date.now();autoSave()};
+  ov.addEventListener('input',function(e){e.stopPropagation();clearTimeout(t);t=setTimeout(function(){save();paint();
+    ov.querySelectorAll('.cs-sec').forEach(function(d,i){var sp=d.querySelector('.cs-sec-h span');if(sp)sp.textContent=(cs.sections[i].calls||'').split('\n').filter(function(x){return x.trim()}).length})},200)});
+  ov.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')close()});
+  var close=function(){save();ov.remove()};
+  ov.addEventListener('click',async function(e){var b=e.target.closest('[data-cs]');if(!b){if(e.target===ov)close();return}var a=b.getAttribute('data-cs'),msg=ov.querySelector('#csMsg');
+    if(a==='close'){close();return}
+    if(a==='fill'){save();var n=csAutoFill(cs);ov.querySelector('#csSecs').innerHTML=secHTML();paint();msg.textContent=n?'Added '+n+' calls from cards with a down and distance, field zone or Special Teams tag.':'No cards with a play name and a down and distance or field zone yet.';autoSave();return}
+    if(a==='clear'){if(!confirm('Clear every call on this sheet?'))return;cs.sections.forEach(function(x){x.calls=''});ov.querySelector('#csSecs').innerHTML=secHTML();paint();autoSave();return}
+    if(a==='pdf'||a==='png'){save();msg.textContent='Building…';var c=await csRender(cs,brand||await jbBrandFor('sheet')),nm=psFileName((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:''));
+      if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=792;j.ph=612;psDownload(psPDF([j]),nm+'.pdf')}
+      msg.textContent='';try{jbTrack('call_sheet_export',{kind:a})}catch(_){}}
+  });
+  paint();setTimeout(function(){var f=ov.querySelector('#csTitle');if(f)f.focus()},50);
+  try{jbTrack('call_sheet_opened',{})}catch(_){}
+}
 
 // ===== First-run onboarding =====
 // A brand-new account (one blank card, signed up in the last 14 days) gets a goal picker that loads an
