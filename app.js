@@ -1180,13 +1180,13 @@ var savedPlays=[];
 function loadPresets(){
   try{
     var raw=localStorage.getItem(lsKey('scoutPresets'));
-    if(raw){var d=JSON.parse(raw);offPresets=d.off||[];defPresets=d.def||[];routePresets=d.route||[];customRoutes=d.croutes||[];customSchemes=d.schemes||[];savedPlays=d.savedPlays||[]}
+    if(raw){var d=JSON.parse(raw);offPresets=d.off||[];defPresets=d.def||[];routePresets=d.route||[];customRoutes=d.croutes||[];customSchemes=d.schemes||[];savedPlays=d.savedPlays||[];customConcepts=d.concepts||[];customCoverages=d.coverages||[]}
     // Register custom routes into ROUTES and RGROUPS
     rebuildCustomRoutes();
   }catch(e){}
 }
 function savePresets(){
-  try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays}))}catch(e){}
+  try{localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages}))}catch(e){}
   syncSettingsSoon();
 }
 
@@ -1197,7 +1197,7 @@ function savePresets(){
 // in to the same account has them. Saving is whole-document, last write wins; refreshFromCloudIfNewer
 // keeps an already-open device from writing an older copy over a newer one.
 function buildSettings(){
-  return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays},
+  return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages},
     branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript};
 }
 function syncSettingsSoon(){
@@ -1212,7 +1212,7 @@ function syncSettingsSoon(){
 }
 function writeSettingsLocal(){ // the same keys the load*/save* functions use
   try{
-    localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays}));
+    localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages}));
     localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding));
     localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks));
     localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));
@@ -1245,6 +1245,8 @@ function applyCloudSettings(st){
   customRoutes=take(p.croutes,customRoutes,byName);
   customSchemes=take(p.schemes,customSchemes,byName);
   savedPlays=take(p.savedPlays,savedPlays,byName);
+  customConcepts=take(p.concepts,customConcepts,byName);
+  customCoverages=take(p.coverages,customCoverages,byName);
   userPlaybooks=take(st.playbooks,userPlaybooks,function(x){return String((x&&(x.path||x.name))||'')});
   // Quick texts start from a built-in list on every device, so merging would bring back ones the
   // coach removed. The cloud list wins whenever there is one.
@@ -2064,7 +2066,7 @@ function reBind(){
 // card with one tap. Paths are stored per lineman as yard offsets from his own spot (x = toward the
 // offense's right, y = upfield), drawn as if the offense is going up the screen; applying a scheme
 // turns them into each lineman's hand-drawn route (block bar at the end by default).
-var customSchemes=[];
+var customSchemes=[],customConcepts=[],customCoverages=[];
 var SB_OL=['LT','LG','C','RG','RT'];
 var SB={open:false,paths:{},st:{},br:{},abr:-1,sel:['C'],pt:null,side:'R',name:'',edit:-1,hist:[],slots:{},defs:[],showDef:true,card:false};
 var SB_S=40,SB_X0=-9,SB_X1=9,SB_Y0=-4,SB_Y1=8;
@@ -4264,9 +4266,14 @@ function buildSetupPanelHtml(card){
   h+='<div class="sp-row"><input class="sp-input" type="text" id="offPName" placeholder="Save formation as..."/><button class="sp-btn" id="btnSaveOff">Save</button></div>';
   h+=jbPlayersRow(card,false);
   h+='</div>';
-  h+='<div class="sp-sec"><div class="sp-label">Concepts <span class="sp-hint">one tap, every route</span></div><div class="sp-pills">';
-  JB_CONCEPTS.forEach(function(c){h+='<button class="sp-pill" data-spcon="'+c.k+'" title="'+esc(c.n+' ('+c.t.toLowerCase()+'): puts the routes'+(c.ol?' and blocking scheme':'')+' on for this formation')+'">'+esc(c.n)+'</button>'});
-  h+='</div></div>';
+  h+='<div class="sp-sec"><div class="sp-label">My concepts <span class="sp-hint">draw once, use on any formation</span></div>';
+  if(!customConcepts.length&&!routePresets.length)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
+  customConcepts.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+  for(var rpi=0;rpi<routePresets.length;rpi++){
+    h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
+  }
+  h+='<div class="sp-row"><input class="sp-input" type="text" id="conName" placeholder="Save this play as..."/><button class="sp-btn" id="btnSaveCon">Save</button></div>';
+  h+='</div>';
   h+='<div class="sp-sec"><div class="sp-label">Defense</div><div class="sp-pills">';
   for(var di=0;di<SP_DEFS.length;di++){
     var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
@@ -4279,16 +4286,13 @@ function buildSetupPanelHtml(card){
   h+='<div class="sp-row"><input class="sp-input" type="text" id="defPName" placeholder="Save front as..."/><button class="sp-btn" id="btnSaveDef">Save</button></div>';
   h+=jbPlayersRow(card,true);
   h+='</div>';
-  h+='<div class="sp-sec"><div class="sp-label">Coverage <span class="sp-hint">zones, drops and rules</span></div><div class="sp-pills">';
-  JB_COVS.forEach(function(c){h+='<button class="sp-pill'+(card.covName===c.n&&getCurLines(card).some(function(l){return l.cov})?' on':'')+'" data-spcov="'+c.k+'" title="Draw '+esc(c.n)+' for this front: zones, drops and each position&rsquo;s rule">'+esc(c.n)+'</button>'});
-  if(getCurLines(card).some(function(l){return l.cov}))h+='<button class="sp-pill" data-spcov="clear" title="Remove the coverage drawing">Clear</button>';
-  h+='</div>'+(card.covName&&card.covRules&&getCurLines(card).some(function(l){return l.cov})?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'')+'</div>';
-  h+='<div class="sp-sec"><div class="sp-label">Saved Combos</div>';
-  for(var rpi=0;rpi<routePresets.length;rpi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'">&#x2715;</button></div>';
-  }
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="routePName" placeholder="Save routes as..."/><button class="sp-btn" id="btnSaveRoute">Save</button></div>';
-  h+='</div>';
+  var hasCov=getCurLines(card).some(function(l){return l.cov||l.zone});
+  h+='<div class="sp-sec"><div class="sp-label">My coverages <span class="sp-hint">zones, drops and rules</span></div>';
+  if(!customCoverages.length)h+='<p class="sp-empty">Draw zones and drop lines for the defense (and the rules on the play sheet), then save it here to put on any card.</p>';
+  customCoverages.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+  if(getCurLines(card).some(function(l){return l.cov}))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
+  h+='<div class="sp-row"><input class="sp-input" type="text" id="covName" placeholder="Save this coverage as..."/><button class="sp-btn" id="btnSaveCov">Save</button></div>';
+  h+=(card.covName&&card.covRules&&getCurLines(card).some(function(l){return l.cov})?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'')+'</div>';
   h+='<div class="sp-sec"><div class="sp-label">Details</div>';
   h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
   h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'"/></div>';
@@ -5042,14 +5046,6 @@ function render0(){
           } else {
             h+='<span class="pp-hint">Build a route once in the route editor, then put it on any player with one tap.</span>';
           }
-          // Route tree: the built-in routes, so a brand-new account can put a route on in one tap
-          if(selSide==='off'){var ppPl=getCurOffPlayers(card)[selPlayer]||{};
-            routeGroupsForPlayer('off',ppPl).filter(function(g){return g!=='Block'}).forEach(function(g){
-              var rks=RGROUPS[g]||[];if(!rks.length)return;
-              h+='<div style="flex-basis:100%;height:0"></div><div class="pp-sub">'+esc(g)+'</div>';
-              rks.forEach(function(rk){var rr=ROUTES[rk];if(!rr)return;h+='<button class="pp-btn'+(card.asgn[selPlayer]===rk?' act':'')+'" data-pp-rk="'+rk+'">'+esc(rr.n)+'</button>'});
-            });
-          }
           h+='<div style="flex-basis:100%;height:0"></div>';
           h+='<button class="pp-btn act" data-pp-reditor="new">+ New route</button>';
           if(customRoutes.length)h+='<button class="pp-btn" data-pp-reditor="manage">Manage routes</button>';
@@ -5384,8 +5380,17 @@ function bind(){
       selPlayer=null;render();
     });
   });
-  document.querySelectorAll('[data-spcon]').forEach(function(b){b.addEventListener('click',function(){jbApplyConcept(card,this.getAttribute('data-spcon'))})});
-  document.querySelectorAll('[data-spcov]').forEach(function(b){b.addEventListener('click',function(){var k=this.getAttribute('data-spcov');if(k==='clear'){pushUndo();jbClearCoverage(card);card.covName='';render()}else jbApplyCoverage(card,k)})});
+  document.querySelectorAll('[data-spcon]').forEach(function(b){b.addEventListener('click',function(){jbApplyConcept(card,customConcepts[+this.getAttribute('data-spcon')])})});
+  document.querySelectorAll('[data-delcon]').forEach(function(b){b.addEventListener('click',function(){var i=+this.getAttribute('data-delcon'),c=customConcepts[i];if(c&&confirm('Delete the concept "'+c.name+'"?')){customConcepts.splice(i,1);savePresets();render()}})});
+  document.querySelectorAll('[data-spcov]').forEach(function(b){b.addEventListener('click',function(){var k=this.getAttribute('data-spcov');if(k==='clear'){pushUndo();jbClearCoverage(card);card.covName='';render()}else jbApplyCoverage(card,customCoverages[+k])})});
+  document.querySelectorAll('[data-delcov]').forEach(function(b){b.addEventListener('click',function(){var i=+this.getAttribute('data-delcov'),c=customCoverages[i];if(c&&confirm('Delete the coverage "'+c.name+'"?')){customCoverages.splice(i,1);savePresets();render()}})});
+  var saveNamed=function(inputId,btnId,list,make,what,empty){var b=document.getElementById(btnId),inp=document.getElementById(inputId);if(!b||!inp)return;
+    var go=function(){var nm=inp.value.trim();if(!nm){inp.focus();showToast('Give the '+what+' a name first');return}var o=make(card,nm);if(!o){showToast(empty);return}
+      var ex=-1;list.forEach(function(x,i){if(x.name.toLowerCase()===nm.toLowerCase())ex=i});if(ex>=0){if(!confirm('Replace your '+what+' "'+list[ex].name+'"?'))return;list[ex]=o}else list.push(o);
+      savePresets();try{jbTrack(what+'_saved',{})}catch(_){}render();showToast('Saved '+what+' "'+nm+'"')};
+    b.addEventListener('click',go);inp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go()}})};
+  saveNamed('conName','btnSaveCon',customConcepts,jbConceptFromCard,'concept','Put routes or blocks on the players first, then save.');
+  saveNamed('covName','btnSaveCov',customCoverages,jbCoverageFromCard,'coverage','Draw zones or drop lines from the defenders first, then save.');
   document.querySelectorAll('[data-spdfk]').forEach(function(b){
     b.addEventListener('click',function(){
       card._defPreset=null;
@@ -11492,122 +11497,95 @@ document.addEventListener('keydown',function(e){
 });
 
 
-// ===== Offensive concepts and defensive coverage templates =====
-// Concepts put a route on every eligible player at once, by role: s1/s2/s3 are #1/#2/#3 to the
-// strength (the side with more receivers, counted outside-in), w1/w2 the weak side, rb the back.
-// Run concepts also put the matching starter blocking scheme on the line.
-var JB_CONCEPTS=[
-  {k:'dagger',n:'Dagger',t:'Pass',r:{s1:'dig',s2:'seam',s3:'flat',w1:'go',w2:'drag',rb:'swing'}},
-  {k:'flood',n:'Flood',t:'Pass',r:{s1:'go',s2:'out',s3:'flat',w1:'post',w2:'drag',rb:'swing'}},
-  {k:'smash',n:'Smash',t:'Pass',r:{s1:'hitch',s2:'corner',s3:'flat',w1:'hitch',w2:'corner',rb:'swing'}},
-  {k:'mesh',n:'Mesh',t:'Pass',r:{s1:'corner',s2:'drag',s3:'seam',w1:'drag',w2:'seam',rb:'swing'}},
-  {k:'stick',n:'Stick',t:'Pass',r:{s1:'go',s2:'hitch',s3:'flat',w1:'slant',w2:'hitch',rb:'swing'}},
-  {k:'verts',n:'4 Verts',t:'Pass',r:{s1:'go',s2:'seam',s3:'seam',w1:'go',w2:'seam',rb:'swing'}},
-  {k:'iz',n:'Inside Zone',t:'Run',r:{rb:'riz'},ol:'iz'},
-  {k:'oz',n:'Outside Zone',t:'Run',r:{rb:'roz'},ol:'oz'},
-  {k:'power',n:'Power',t:'Run',r:{rb:'rpwr'},ol:'power'},
-  {k:'counter',n:'Counter',t:'Run',r:{rb:'rctr'},ol:'counter'}
-];
+// ===== Coach-built concepts and coverages =====
+// Concepts: the coach draws the routes (and line scheme) on one card and saves it. Each player is
+// stored by role, not by letter: #1/#2/#3 to the strength (side with more receivers, counted
+// outside-in), #1/#2 weak, the back, the QB and the line as play-side/back-side. Paths are kept
+// relative to the player, with "outside" and "downfield" normalized, so the concept lands right on
+// any formation, either direction, either view.
+// Coverages: the coach draws zones and drop lines for the defense and saves them. Zones and drop
+// targets are kept relative to the ball and the line of scrimmage (flipped with the strength), drops
+// are tied to the defender they start at, and the card's play-sheet rules come along.
 function jbOffRoles(card){
-  var off=getCurOffPlayers(card),L={},R={},rb=null,ks=Object.keys(off);
+  var off=getCurOffPlayers(card),L={},R={},backs=[],ks=Object.keys(off);
   ks.forEach(function(k){var p=off[k];if(!p||SB_OL.indexOf(k)>=0||p.side==='ol'||p.side==='c'||p.side==='qb'||k==='QB')return;
-    if(p.side==='rb'){if(!rb||Math.abs(p.x-CX)<Math.abs(off[rb].x-CX))rb=k;return}
+    if(p.side==='rb'){backs.push(k);return}
     (p.x>=CX?R:L)[k]=p});
   var order=function(o){return Object.keys(o).sort(function(a,b){return Math.abs(o[b].x-CX)-Math.abs(o[a].x-CX)})};
-  var r=order(R),l=order(L),strongR=r.length>=l.length;
+  var r=order(R),l=order(L),strongR=r.length>=l.length,dir=strongR?1:-1;
   var S=strongR?r:l,W=strongR?l:r,m={};
-  S.forEach(function(k,i){m['s'+(i+1)]=k});W.forEach(function(k,i){m['w'+(i+1)]=k});if(rb)m.rb=rb;
-  return {m:m,dir:strongR?1:-1,off:off};
+  S.forEach(function(k,i){m['s'+(i+1)]=k});W.forEach(function(k,i){m['w'+(i+1)]=k});
+  backs.sort(function(a,b){return Math.abs(off[a].x-CX)-Math.abs(off[b].x-CX)}).forEach(function(k,i){m[i?'rb'+(i+1):'rb']=k});
+  if(off.QB)m.qb='QB';
+  var olR={LT:dir>0?'bst':'pst',LG:dir>0?'bsg':'psg',C:'c',RG:dir>0?'psg':'bsg',RT:dir>0?'pst':'bst'};
+  SB_OL.forEach(function(k){if(off[k])m['ol_'+olR[k]]=k});
+  return {m:m,dir:dir,off:off};
 }
-function jbApplyConcept(card,k){
-  var c=JB_CONCEPTS.filter(function(x){return x.k===k})[0];if(!c)return;
-  pushUndo();
-  var R=jbOffRoles(card),off=R.off;
+function jbRoleSx(role,p,dir){return /^[sw]\d/.test(role)?(p.x>=CX?1:-1):dir}
+function jbConceptFromCard(card,name){
+  var R=jbOffRoles(card),U=sbOffUp(card)?1:-1,lk=getCurLinesKey(),lines=card[lk]||[],out={name:name,v:2,roles:{},tags:(card.tags||[]).slice()};
+  Object.keys(R.m).forEach(function(role){var k=R.m[role],p=R.off[k];if(!p)return;var pts=card.routePts&&card.routePts[k];
+    var br=lines.filter(function(ln){return ln.crFor==='o_'+k&&ln.pts});
+    if(!(card.asgn&&card.asgn[k])&&!br.length)return;
+    var sx=jbRoleSx(role,p,R.dir),T=function(q){return [Math.round((q.x-p.x)*sx*10)/10,Math.round((q.y-p.y)*U*10)/10]};
+    var e={asgn:card.asgn[k]||'custom',pts:(pts||[]).map(T)};
+    if(card.routeStyle&&card.routeStyle[k])e.style=JSON.parse(JSON.stringify(card.routeStyle[k]));
+    if(card.routeSegStyle&&card.routeSegStyle[k])e.seg=JSON.parse(JSON.stringify(card.routeSegStyle[k]));
+    if(card.routeCurves&&card.routeCurves[k]){e.curves={};Object.keys(card.routeCurves[k]).forEach(function(i){var c=card.routeCurves[k][i];if(c)e.curves[i]={a:c.a,b:c.b*sx*U}})}
+    if(br.length)e.br=br.map(function(ln){var o=JSON.parse(JSON.stringify(ln));o.pts=ln.pts.map(T);delete o.crFor;return o});
+    out.roles[role]=e});
+  return Object.keys(out.roles).length?out:null;
+}
+function jbApplyConcept(card,c){
+  if(!c)return;pushUndo();
+  var R=jbOffRoles(card),U=sbOffUp(card)?1:-1,lk=getCurLinesKey(),put=0,miss=[];
   ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(!card[f])card[f]={}});
-  Object.keys(R.m).forEach(function(role){var key=R.m[role];
-    ['routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){delete card[f][key]});
-    var rk=c.r[role];
-    if(!rk||!ROUTES[rk]){delete card.asgn[key];delete card.routePts[key];return}
-    var p=off[key];card.asgn[key]=rk;card.routePts[key]=routePath(rk,p.x,p.y,p.x>CX)});
-  if(c.ol&&typeof sbStarter==='function'){var st=sbStarter(c.ol,R.dir),e={ol:{}};
-    SB_OL.forEach(function(o){if(st[o])e.ol[o]={pts:st[o],style:'solid',end:'block'}});jbApplyScheme(card,e,false)}
-  else if(c.t==='Pass'&&typeof sbStarter==='function'){var sp=sbStarter('pass',1),ep={ol:{}};SB_OL.forEach(function(o){if(sp[o])ep.ol[o]={pts:sp[o],style:'solid',end:'block'}});jbApplyScheme(card,ep,false)}
-  if(!card.play)card.play=c.n;
-  if(!card.tags)card.tags=[];if(card.tags.indexOf(c.t)<0)card.tags.push(c.t);
-  try{jbTrack('concept_applied',{concept:k})}catch(_){}
-  render();showToast(c.n+' on: '+Object.keys(R.m).length+' players. Tap any player to change his route.');
+  if(!card[lk])card[lk]=[];
+  Object.keys(R.m).forEach(function(role){var k=R.m[role];if(role==='qb'&&!c.roles.qb)return;
+    ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){delete card[f][k]});delete card.asgn[k];
+    card[lk]=card[lk].filter(function(ln){return ln.crFor!=='o_'+k})});
+  Object.keys(c.roles).forEach(function(role){var k=R.m[role],e=c.roles[role];if(!k){miss.push(role);return}var p=R.off[k];
+    var sx=jbRoleSx(role,p,R.dir),B=function(q){return {x:p.x+q[0]*sx,y:p.y+q[1]*U}};
+    card.asgn[k]=e.asgn==='custom'||!ROUTES[e.asgn]?'custom':e.asgn;
+    if(e.pts&&e.pts.length)card.routePts[k]=e.pts.map(B);
+    if(e.style)card.routeStyle[k]=JSON.parse(JSON.stringify(e.style));
+    if(e.seg)card.routeSegStyle[k]=JSON.parse(JSON.stringify(e.seg));
+    if(e.curves){card.routeCurves[k]={};Object.keys(e.curves).forEach(function(i){card.routeCurves[k][i]={a:e.curves[i].a,b:e.curves[i].b*sx*U}})}
+    (e.br||[]).forEach(function(b){var o=JSON.parse(JSON.stringify(b));o.pts=b.pts.map(B);o.crFor='o_'+k;if(o.branchOf)o.branchOf=o.branchOf.replace(/o_[A-Za-z0-9$]+$/,'o_'+k);card[lk].push(o)});
+    put++});
+  (c.tags||[]).forEach(function(t){if(!card.tags)card.tags=[];if(card.tags.indexOf(t)<0)card.tags.push(t)});
+  if(!card.play)card.play=c.name;
+  try{jbTrack('concept_applied',{custom:true,roles:put})}catch(_){}
+  render();showToast(c.name+' on '+put+' player'+(put===1?'':'s')+(miss.length?'. This formation has no '+miss.map(function(r){return r.replace(/^s(\d)$/,'#$1 strong').replace(/^w(\d)$/,'#$1 weak').replace(/^ol_/,'').toUpperCase()}).join(', '):'')+'.');
 }
-
-// Coverage templates draw zones and drop arrows for the defense, and (when the rules table is empty)
-// write each position's rule. Quarters vs trips poaches the backside safety onto #3.
-var JB_COVS=[
-  {k:'c3',n:'Cover 3'},{k:'c4',n:'Quarters'},{k:'t2',n:'Tampa 2'},{k:'c1',n:'Cover 1'},{k:'c0',n:'Cover 0'},{k:'fz',n:'Fire Zone 3'}
-];
+// Coverage
 function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov})}
-function jbApplyCoverage(card,k){
-  var cv=JB_COVS.filter(function(x){return x.k===k})[0];
-  pushUndo();jbClearCoverage(card);if(!cv){render();return}
-  var def=getCurDefPlayers(card),off=getCurOffPlayers(card);if(!def||!off||!off.C){render();return}
-  var los=off.C.y,dkeys=Object.keys(def),avgD=0;dkeys.forEach(function(k){avgD+=def[k].y});avgD/=Math.max(1,dkeys.length);
-  var up=avgD<los?-1:1,xp=jbXpy(),YD=function(yd){return los+up*yd*YPX},XA=function(yd){return CX+yd*xp};
-  var R=jbOffRoles(card),sd=R.dir,lk=getCurLinesKey();if(!card[lk])card[lk]=[];
-  var depth=function(k){return Math.abs(def[k].y-los)},side=function(k){return def[k].x>=CX?1:-1};
-  var dbs=dkeys.filter(function(k){return def[k].side==='db'}),lbs=dkeys.filter(function(k){return def[k].side==='lb'}),dls=dkeys.filter(function(k){return def[k].side==='dl'});
-  var cbs=dbs.filter(function(k){return /^CB|^C$/.test(k)||def[k].l==='C'}).sort(function(a,b){return def[a].x-def[b].x});
-  var saf=dbs.filter(function(k){return cbs.indexOf(k)<0}).sort(function(a,b){return depth(b)-depth(a)});
-  var deepS=saf.filter(function(k){return depth(k)>7*YPX}),nick=saf.filter(function(k){return depth(k)<=7*YPX});
-  var unders=lbs.concat(nick).sort(function(a,b){return def[a].x-def[b].x});
-  var zones=[],drops={},rules={};
-  var Z=function(name,cx,cy,w,h,col){zones.push({cx:XA(cx),cy:YD(cy),w:w*xp,h:h*YPX,col:col||'#2563eb',name:name});return zones.length-1};
-  var drop=function(k,zi){if(def[k]&&zi!=null)drops[k]={x:zones[zi].cx,y:zones[zi].cy}};
-  var man=function(k,rk){if(def[k]&&off[rk])drops[k]={x:off[rk].x,y:off[rk].y,man:1}};
-  var rush=function(k){if(def[k]&&off.QB)drops[k]={x:off.QB.x,y:off.QB.y,rush:1}};
-  var near=function(pool,x){return pool.slice().sort(function(a,b){return Math.abs(def[a].x-x)-Math.abs(def[b].x-x)})[0]};
-  var take=function(pool,k){var i=pool.indexOf(k);if(i>=0)pool.splice(i,1);return k};
-  var rec=['s1','s2','s3','w1','w2','rb'].filter(function(r){return R.m[r]});
-  if(k==='c3'||k==='fz'){
-    var d1=Z('Deep 1/3',-17.5,16,15,9),d2=Z('Deep middle',0,17,15,9),d3=Z('Deep 1/3',17.5,16,15,9);
-    var u=[Z('Flat',-20,5,9,6,'#16a34a'),Z('Curl',-9,9,9,6,'#16a34a'),Z('Hook',0,9,9,6,'#16a34a'),Z('Curl',9,9,9,6,'#16a34a'),Z('Flat',20,5,9,6,'#16a34a')];
-    if(cbs[0])drop(cbs[0],d1);if(cbs[1])drop(cbs[1],d3);var fs=deepS[0]||saf[0];if(fs)drop(fs,d2);
-    var pool=unders.filter(function(x){return x!==fs});
-    if(k==='fz'){var rs=lbs.filter(function(x){return Math.abs(def[x].x-CX)<10*xp}).slice(0,2);rs.forEach(function(x){rush(x);take(pool,x)});
-      var dE=dls.sort(function(a,b){return sd*(def[b].x-def[a].x)})[0];if(dE)pool.push(dE);}
-    [0,4,1,3,2].forEach(function(zi){if(!pool.length)return;var kk=near(pool,zones[u[zi]].cx);take(pool,kk);drop(kk,u[zi])});
-    rules={CB:'Deep outside 1/3. Nothing gets behind you.',FS:'Deep middle 1/3. Read #2 vertical.',SS:'Curl to flat to the strength.',MIKE:'Hook. Wall #3, read the QB.',WILL:'Curl to flat weak.',SAM:'Curl to flat strong.'};
-    if(k==='fz')rules.MIKE='Pressure the A gap. Hot throws are on the underneath droppers.',rules.DE='Zone drop: curl to flat.';
-  }else if(k==='c4'){
-    var q=[Z('Deep 1/4',-20,14,11,9),Z('Deep 1/4',-7,15,11,9),Z('Deep 1/4',7,15,11,9),Z('Deep 1/4',20,14,11,9)];
-    var u4=[Z('Flat',-19,5,9,6,'#16a34a'),Z('Hook',-5,8,9,6,'#16a34a'),Z('Hook',5,8,9,6,'#16a34a'),Z('Flat',19,5,9,6,'#16a34a')];
-    if(cbs[0])drop(cbs[0],q[0]);if(cbs[1])drop(cbs[1],q[3]);
-    var sf=deepS.length?deepS.slice():saf.slice(0,2);sf.sort(function(a,b){return def[a].x-def[b].x});
-    var trips=!!R.m.s3;
-    sf.forEach(function(x,i){var zi=i===0?q[1]:q[2];var bs=side(x)!==sd;if(trips&&bs&&R.m.s3){man(x,R.m.s3)}else drop(x,zi)});
-    var p4=unders.slice();[0,3,1,2].forEach(function(zi){if(!p4.length)return;var kk=near(p4,zones[u4[zi]].cx);take(p4,kk);drop(kk,u4[zi])});
-    rules={CB:'Quarter. Read #1: vertical, carry him; under, sit in the 1/4.',S:'Read #2. Vertical, carry. Out, rob #1. In, help the hook.',LB:'Hook to curl, wall #2 and #3.'};
-    if(trips)rules.FS='Trips check, Poach: backside safety takes #3 vertical.';
-  }else if(k==='t2'){
-    var h1=Z('Deep 1/2',-12,17,20,10),h2=Z('Deep 1/2',12,17,20,10),pole=Z('Middle hole',0,14,9,7);
-    var f1=Z('Flat',-19,5,9,6,'#16a34a'),hk1=Z('Curl',-9,9,9,6,'#16a34a'),hk2=Z('Curl',9,9,9,6,'#16a34a'),f2=Z('Flat',19,5,9,6,'#16a34a');
-    if(cbs[0])drop(cbs[0],f1);if(cbs[1])drop(cbs[1],f2);
-    var s2=(deepS.length?deepS:saf).slice(0,2).sort(function(a,b){return def[a].x-def[b].x});if(s2[0])drop(s2[0],h1);if(s2[1])drop(s2[1],h2);
-    var pt=unders.filter(function(x){return s2.indexOf(x)<0}),mk=near(pt,CX);if(mk){take(pt,mk);drop(mk,pole)}
-    [hk1,hk2].forEach(function(zi){if(!pt.length)return;var kk=near(pt,zones[zi].cx);take(pt,kk);drop(kk,zi)});
-    rules={CB:'Flat. Squat and reroute #1, sink with no threat.',S:'Deep 1/2. Stay over the top of everything.',MIKE:'Run the pole: carry #2 or #3 vertical down the middle.',LB:'Curl. Wall #2, then work to #1.'};
-  }else if(k==='c1'||k==='c0'){
-    var fs1=k==='c1'?(deepS[0]||saf[0]):null,mid=k==='c1'?Z('Deep middle',0,18,16,9):null;if(fs1)drop(fs1,mid);
-    var cov=dbs.concat(lbs).filter(function(x){return x!==fs1});
-    rec.forEach(function(r){var rk=R.m[r];if(!cov.length)return;var kk=cov.slice().sort(function(a,b){return (Math.abs(def[a].x-off[rk].x)+.5*Math.abs(def[a].y-off[rk].y))-(Math.abs(def[b].x-off[rk].x)+.5*Math.abs(def[b].y-off[rk].y))})[0];take(cov,kk);man(kk,rk)});
-    if(k==='c1'){var rb2=cov.filter(function(x){return def[x].side!=='dl'})[0];if(rb2){var hole=Z('Robber / hole',0,10,10,6,'#16a34a');take(cov,rb2);drop(rb2,hole)}}
-    cov.filter(function(x){return def[x].side==='lb'}).forEach(function(x){rush(x)});
-    rules=k==='c1'?{CB:'Man on #1, outside leverage.',FS:'Deep middle. Help on anything vertical.',LB:'Man on the back, or rob the hole.'}:{ALL:'Man, no deep help. Inside leverage, get hands on.',LB:'Blitz. Hot throw is behind you, get there.'};
-  }
-  zones.forEach(function(z){card[lk].push({shape:'circle',zone:1,cov:1,x1:z.cx-z.w/2,y1:z.cy-z.h/2,x2:z.cx+z.w/2,y2:z.cy+z.h/2,color:z.col})});
-  Object.keys(drops).forEach(function(kk){var p=def[kk],d=drops[kk];if(!p)return;
-    card[lk].push({pts:[{x:p.x,y:p.y},{x:d.x,y:d.y}],color:d.rush?'#cc0000':'#111111',width:2,style:'arrow',dashed:!d.rush,cov:1})});
-  card.covName=cv.n;card.covRules=rules;
-  if(!card.covTitle)card.covTitle='COVERAGE: '+cv.n.toUpperCase();
-  try{jbTrack('coverage_applied',{coverage:k})}catch(_){}
-  render();showToast(cv.n+' drawn. Drag a zone to adjust it, or tap Clear to remove it.');
+function jbCovFrame(card){
+  var def=getCurDefPlayers(card)||{},off=getCurOffPlayers(card)||{},ks=Object.keys(def);if(!off.C||!ks.length)return null;
+  var los=off.C.y,avg=0;ks.forEach(function(k){avg+=def[k].y});avg/=ks.length;
+  return {def:def,los:los,up:avg<los?-1:1,dir:jbOffRoles(card).dir}
+}
+function jbCoverageFromCard(card,name){
+  var F=jbCovFrame(card);if(!F)return null;var lines=getCurLines(card)||[],out={name:name,v:2,zones:[],drops:[],rules:{}};
+  var X=function(x){return Math.round((x-CX)*F.dir*10)/10},D=function(y){return Math.round((y-F.los)*F.up*10)/10};
+  lines.forEach(function(ln){
+    if(ln.zone){out.zones.push({shape:ln.shape,lock:ln.lock||0,x1:X(ln.x1),x2:X(ln.x2),d1:D(ln.y1),d2:D(ln.y2),color:ln.color});return}
+    if(ln.shape||!ln.pts||ln.pts.length<2||ln.crFor)return;
+    var a=ln.pts[0],best=null,bd=18;Object.keys(F.def).forEach(function(k){var q=F.def[k],d=Math.hypot(q.x-a.x,q.y-a.y);if(d<bd){bd=d;best=k}});
+    if(!best)return;var o=JSON.parse(JSON.stringify(ln));o.pts=ln.pts.slice(1).map(function(q){return [X(q.x),D(q.y)]});o.key=best;delete o.cov;out.drops.push(o)});
+  var rows=card.sheetRows||[];rows.forEach(function(r){if(r&&r.pos&&r.a)out.rules[r.pos.trim().toUpperCase()]=r.a});
+  return (out.zones.length||out.drops.length)?out:null;
+}
+function jbApplyCoverage(card,cv){
+  if(!cv)return;pushUndo();jbClearCoverage(card);
+  var F=jbCovFrame(card);if(!F){render();return}var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
+  var X=function(x){return CX+x*F.dir},Y=function(d){return F.los+d*F.up},miss=0;
+  (cv.zones||[]).forEach(function(z){card[lk].push({shape:z.shape||'circle',zone:1,lock:z.lock||0,cov:1,x1:X(z.x1),x2:X(z.x2),y1:Y(z.d1),y2:Y(z.d2),color:z.color||'#3b82f6'})});
+  (cv.drops||[]).forEach(function(d){var p=F.def[d.key];if(!p){miss++;return}var o=JSON.parse(JSON.stringify(d));delete o.key;o.cov=1;
+    o.pts=[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}}));card[lk].push(o)});
+  card.covName=cv.name;card.covRules=cv.rules&&Object.keys(cv.rules).length?cv.rules:null;
+  try{jbTrack('coverage_applied',{custom:true})}catch(_){}
+  render();showToast(cv.name+' drawn'+(miss?'. '+miss+' drop'+(miss===1?'':'s')+' skipped: that defender isn’t in this front':'')+'.');
 }
 
 // ===== Keyboard and screen-reader access to the field =====
@@ -11645,14 +11623,40 @@ function jbA11yField(){
 // One landscape page (11 x 8.5) of call lists by situation for the sideline: openers, each down and
 // distance, red zone, goal line, backed up, 2-minute, 4th down and special teams. Calls are typed one
 // per line, or filled from this file's cards by their down and distance and field zone. Saved per file.
-var CS_SECTIONS=['Openers','1st & 10','2nd & Long (7+)','2nd & Medium (4-6)','2nd & Short (1-3)','3rd & Long (7+)','3rd & Medium (4-6)','3rd & Short (1-3)','Red Zone','Goal Line','Backed Up','2-Minute','4th Down','Special Teams','Pressures / Shots','Notes'];
-function csGet(){var g=games[activeGameIdx];if(!g.callSheet)g.callSheet={title:'CALL SHEET',opp:gameTitle||'',sections:CS_SECTIONS.map(function(n){return {n:n,calls:''}})};return g.callSheet}
-function csAutoFill(cs){
-  var add=function(name,t){var sec=cs.sections.filter(function(x){return x.n===name})[0];if(!sec||!t)return;var L=sec.calls?sec.calls.split('\n'):[];if(L.indexOf(t)<0)L.push(t);sec.calls=L.filter(Boolean).join('\n')};
-  var n=0;(games[activeGameIdx].cards||[]).forEach(function(c){var nm=(c.play||'').trim();if(!nm)return;var d=pkDD(c.dd),z=c.fieldZone||'';
-    if(z==='rz'){add('Red Zone',nm);n++}else if(z==='gl'){add('Goal Line',nm);n++}else if(z==='bu'){add('Backed Up',nm);n++}
-    if(d){var dn=d.down===1?'1st & 10':d.down===4?'4th Down':pkOrd(d.down)+' & '+(d.dist==='short'?'Short (1-3)':d.dist==='med'?'Medium (4-6)':'Long (7+)');add(dn,nm);n++}
-    (c.tags||[]).forEach(function(t){if(/special/i.test(t)){add('Special Teams',nm);n++}})});
+// Offense and defense get their own sheet and sections. Highlighted boxes (hot) are the money downs.
+var CS_SIDES={
+  off:{title:'OFFENSIVE CALL SHEET',hot:/^3rd|Red Zone|Goal Line|2-Minute|4th|Shots/i,
+    sections:['Openers','1st & 10','2nd & Long (7+)','2nd & Medium (4-6)','2nd & Short (1-3)','3rd & Long (7+)','3rd & Medium (4-6)','3rd & Short (1-3)','Red Zone','Goal Line','Backed Up','2-Minute','4th Down','Shots','Screens','RPO / Quick Game']},
+  def:{title:'DEFENSIVE CALL SHEET',hot:/^3rd|Red Zone|Goal Line|2-Minute|4th|Pressures/i,
+    sections:['Base Calls','1st & 10','2nd & Long (7+)','2nd & Short (1-3)','3rd & Long (7+)','3rd & Medium (4-6)','3rd & Short (1-3)','Red Zone','Goal Line','2-Minute','4th Down','Vs Trips','Vs Empty','Vs 2-Back (12/21)','Pressures','Sims / Change-ups']}
+};
+function csGet(side){var g=games[activeGameIdx];if(!g.callSheets)g.callSheets={};
+  if(g.callSheet&&!g.callSheets.off){g.callSheets.off=g.callSheet;if(!g.callSheet.title||g.callSheet.title==='CALL SHEET')g.callSheet.title=CS_SIDES.off.title}delete g.callSheet;
+  if(!g.callSheets[side])g.callSheets[side]={title:CS_SIDES[side].title,opp:gameTitle||'',sections:CS_SIDES[side].sections.map(function(n){return {n:n,calls:''}})};
+  return g.callSheets[side]}
+// Sort a call into a section from its tag, down and distance, field zone or pressure type.
+function csSectionFor(side,t,dd,zone,type){
+  var x=(String(t||'')+' '+String(dd||'')).toLowerCase(),d=pkDD(dd);
+  if(zone==='rz'||/red ?zone|\brz\b/.test(x))return 'Red Zone';if(zone==='gl'||/goal ?line|\bgl\b/.test(x))return 'Goal Line';
+  if(side==='off'&&(zone==='bu'||/backed/.test(x)))return 'Backed Up';
+  if(/2[- ]?min|two[- ]min/.test(x))return '2-Minute';if(/4th|fourth/.test(x)||(d&&d.down===4))return '4th Down';
+  if(side==='def'){if(/trips|3x1/.test(x))return 'Vs Trips';if(/empty/.test(x))return 'Vs Empty';if(/12 ?p|21 ?p|2[- ]back|two back/.test(x))return 'Vs 2-Back (12/21)'}
+  else{if(/shot/.test(x))return 'Shots';if(/screen/.test(x)||/screen/i.test(type||''))return 'Screens';if(/rpo|quick/.test(x)||/rpo/i.test(type||''))return 'RPO / Quick Game';if(/open/.test(x))return 'Openers'}
+  if(d){if(d.down===1)return '1st & 10';var dist=d.dist==='short'?'Short (1-3)':d.dist==='med'?'Medium (4-6)':'Long (7+)';
+    if(side==='def'&&d.down===2&&d.dist==='med')dist='Long (7+)';return pkOrd(d.down)+' & '+dist}
+  var m=/(1st|2nd|3rd)\s*(?:&|and)?\s*(long|med|short)?/.exec(x);
+  if(m){if(m[1]==='1st')return '1st & 10';var ds=m[2]==='short'?'Short (1-3)':m[2]==='med'?'Medium (4-6)':'Long (7+)';if(side==='def'&&m[1]==='2nd'&&ds==='Medium (4-6)')ds='Long (7+)';return m[1]+' & '+ds}
+  if(side==='def'){if(/blitz|pressure/i.test(type||'')||/pressure|blitz/.test(x))return 'Pressures';if(/sim|twist/i.test(type||''))return 'Sims / Change-ups';if(/base/i.test(type||'')||/base/.test(x))return 'Base Calls'}
+  return '';
+}
+async function csAutoFill(cs,side){
+  var n=0,add=function(name,t){var sec=cs.sections.filter(function(x){return x.n===name})[0];if(!sec||!t)return;var L=sec.calls?sec.calls.split('\n'):[];if(L.indexOf(t)<0){L.push(t);n++}sec.calls=L.filter(Boolean).join('\n')};
+  if(side==='off')(games[activeGameIdx].cards||[]).forEach(function(c){var nm=(c.play||'').trim();if(!nm)return;
+    (c.tags&&c.tags.length?c.tags:['']).forEach(function(t){add(csSectionFor('off',t,c.dd,c.fieldZone),nm)});
+    if(!pkDD(c.dd)&&!c.fieldZone)add(csSectionFor('off','',c.dd,''),nm)});
+  try{var pb=window.JBPlaybook&&window.JBPlaybook.callsFor?await window.JBPlaybook.callsFor(side):[];
+    pb.forEach(function(c){var tags=String(c.tag||'').split(/[,;]/);tags.forEach(function(t){var sec=csSectionFor(side,t,'','',c.type);if(sec)add(sec,c.name)});
+      if(side==='def'&&/blitz/i.test(c.type||''))add('Pressures',c.name);if(side==='def'&&/sim|twist/i.test(c.type||''))add('Sims / Change-ups',c.name)})}catch(_){}
   return n;
 }
 async function csRender(cs,brand){
@@ -11666,7 +11670,8 @@ async function csRender(cs,brand){
   if(lg&&lg.width){try{var r=Math.min((bar-14)/lg.height,(bar*1.6)/lg.width);x.drawImage(lg,W-m-10-lg.width*r,m+(bar-lg.height*r)/2,lg.width*r,lg.height*r)}catch(_){}}
   var secs=cs.sections.filter(function(sc){return sc.n.trim()}),cols=4,rows=Math.ceil(secs.length/cols),g=10,top=m+bar+g;
   var bw=(W-2*m-g*(cols-1))/cols,bh=(H-top-m-g*(rows-1))/rows;
-  secs.forEach(function(sc,i){var cx=m+(i%cols)*(bw+g),cy=top+Math.floor(i/cols)*(bh+g),hot=/^3rd|Red Zone|Goal Line|2-Minute|4th/i.test(sc.n);
+  var hotRe=(CS_SIDES[cs.side||'off']||CS_SIDES.off).hot;
+  secs.forEach(function(sc,i){var cx=m+(i%cols)*(bw+g),cy=top+Math.floor(i/cols)*(bh+g),hot=hotRe.test(sc.n);
     x.strokeStyle='#161614';x.lineWidth=2;x.strokeRect(cx,cy,bw,bh);
     x.fillStyle=hot?(brand&&brand.on&&brand.color?brand.color:'#8b5cf6'):'#161614';x.fillRect(cx,cy,bw,34);
     x.fillStyle='#fff';x.font=psFont(21,true);x.textAlign='left';x.textBaseline='middle';x.fillText(sc.n.toUpperCase(),cx+10,cy+18);
@@ -11679,14 +11684,16 @@ async function csRender(cs,brand){
   });
   x.fillText=ft;c._texts=texts;c._title=(cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:'');return c;
 }
-function csOpen(){
-  var cs=csGet(),old=document.getElementById('csOv');if(old)old.remove();
+function csOpen(side){
+  if(!side){try{side=localStorage.getItem('jbCsSide')}catch(_){}if(side!=='off'&&side!=='def')side=viewPerspective==='def'?'def':'off'}
+  try{localStorage.setItem('jbCsSide',side)}catch(_){}
+  var cs=csGet(side),old=document.getElementById('csOv');if(old)old.remove();cs.side=side;
   var ov=document.createElement('div');ov.id='csOv';ov.className='cs-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Call sheet');
   var secHTML=function(){return cs.sections.map(function(sc,i){var n=(sc.calls||'').split('\n').filter(function(t){return t.trim()}).length;
     return '<div class="cs-sec"><div class="cs-sec-h"><input data-csn="'+i+'" value="'+esc(sc.n)+'" aria-label="Section name"/><span>'+n+'</span></div><textarea data-csc="'+i+'" rows="4" placeholder="One call per line" aria-label="'+esc(sc.n)+' calls">'+esc(sc.calls||'')+'</textarea></div>'}).join('')};
-  ov.innerHTML='<div class="cs-card"><div class="cs-top"><h2>Call sheet</h2><span class="cs-sub">One page for the sideline, saved with this file.</span><button class="cs-x" data-cs="close" aria-label="Close">&times;</button></div>'+
+  ov.innerHTML='<div class="cs-card"><div class="cs-top"><h2>Call sheet</h2><div class="cs-side" role="tablist" aria-label="Offense or defense"><button role="tab" aria-selected="'+(side==='off')+'" class="'+(side==='off'?'on':'')+'" data-cs="side" data-v="off">Offense</button><button role="tab" aria-selected="'+(side==='def')+'" class="'+(side==='def'?'on':'')+'" data-cs="side" data-v="def">Defense</button></div><span class="cs-sub">One page for the sideline, saved with this file.</span><button class="cs-x" data-cs="close" aria-label="Close">&times;</button></div>'+
     '<div class="cs-body"><div class="cs-left"><div class="cs-row"><label><span>Title</span><input id="csTitle" value="'+esc(cs.title||'')+'"/></label><label><span>Opponent</span><input id="csOpp" value="'+esc(cs.opp||'')+'"/></label></div>'+
-    '<div class="cs-row cs-acts"><button data-cs="fill">Fill from this file&rsquo;s cards</button><button data-cs="clear">Clear calls</button></div>'+
+    '<div class="cs-row cs-acts"><button data-cs="fill">'+(side==='off'?'Fill from this file&rsquo;s cards and your offensive Playbook':'Fill from your defensive Playbook')+'</button><button data-cs="clear">Clear calls</button></div>'+
     '<div class="cs-secs" id="csSecs">'+secHTML()+'</div></div>'+
     '<div class="cs-right"><canvas id="csCv"></canvas><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button></div><div class="cs-msg" id="csMsg"></div></div></div></div>';
   document.body.appendChild(ov);
@@ -11702,14 +11709,16 @@ function csOpen(){
   var close=function(){save();ov.remove()};
   ov.addEventListener('click',async function(e){var b=e.target.closest('[data-cs]');if(!b){if(e.target===ov)close();return}var a=b.getAttribute('data-cs'),msg=ov.querySelector('#csMsg');
     if(a==='close'){close();return}
-    if(a==='fill'){save();var n=csAutoFill(cs);ov.querySelector('#csSecs').innerHTML=secHTML();paint();msg.textContent=n?'Added '+n+' calls from cards with a down and distance, field zone or Special Teams tag.':'No cards with a play name and a down and distance or field zone yet.';autoSave();return}
+    if(a==='side'){var v=b.getAttribute('data-v');if(v!==side){save();ov.remove();csOpen(v)}return}
+    if(a==='fill'){save();msg.textContent='Looking through your '+(side==='off'?'cards and Playbook':'Playbook')+'…';var n=await csAutoFill(cs,side);ov.querySelector('#csSecs').innerHTML=secHTML();paint();
+      msg.textContent=n?'Added '+n+' call'+(n===1?'':'s')+'. Calls are sorted by their tag, down and distance'+(side==='def'?' and pressure type':' and field zone')+'.':(side==='def'?'Nothing to add yet. Tag defensive calls in your Playbook (3rd and long, red zone, vs trips) or set Blitz/Sim, then fill again.':'Nothing to add yet. Give cards a down and distance or field zone, or tag Playbook plays.');autoSave();return}
     if(a==='clear'){if(!confirm('Clear every call on this sheet?'))return;cs.sections.forEach(function(x){x.calls=''});ov.querySelector('#csSecs').innerHTML=secHTML();paint();autoSave();return}
     if(a==='pdf'||a==='png'){save();msg.textContent='Building…';var c=await csRender(cs,brand||await jbBrandFor('sheet')),nm=psFileName((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:''));
       if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=792;j.ph=612;psDownload(psPDF([j]),nm+'.pdf')}
-      msg.textContent='';try{jbTrack('call_sheet_export',{kind:a})}catch(_){}}
+      msg.textContent='';try{jbTrack('call_sheet_export',{kind:a,side:side})}catch(_){}}
   });
   paint();setTimeout(function(){var f=ov.querySelector('#csTitle');if(f)f.focus()},50);
-  try{jbTrack('call_sheet_opened',{})}catch(_){}
+  try{jbTrack('call_sheet_opened',{side:side})}catch(_){}
 }
 
 // ===== First-run onboarding =====
@@ -11772,7 +11781,7 @@ function jbObSteps(st){
   var g=JB_OB_GOALS[st.goal]||{next:'sheet',nextT:'Make a play sheet'};
   return [
     ['look','Change the formation or the front','Setup panel on the left: tap a formation (Doub R, Trips R...) or a front (Odd, Nickel...).'],
-    ['route','Put a route or block on a player','Click a player on the field, open Routes and tap one.'],
+    ['route','Change a route or block','Click a player and open Routes. Tap + New route to build one on the yard grid; after that it&rsquo;s one tap on any player.'],
     ['name','Name the card','Click the title in the top bar and type the play name.'],
     ['export','Export it','Tools &rarr; PNG, PDF or Print. It lands in your Downloads.'],
     [g.next,g.nextT,g.next==='pb'?'Tools &rarr; Add card to Playbook, so you can find it in three taps.':'Tools &rarr; Play sheet. Pick a layout and fill in the rules.']
