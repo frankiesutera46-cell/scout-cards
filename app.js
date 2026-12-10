@@ -5543,6 +5543,8 @@ function bind(){
           // Don't render() here — destroying the SVG mid-touch breaks drag on iPad. pointerup renders at end.
           e.preventDefault();return;
         }
+        // A text box is selected and the click is on empty field: just deselect it. The next click adds a new one.
+        if(textMode&&selTextBox!==null&&!(tgt.closest&&tgt.closest('[data-tbdup],[data-tbrs],[data-dp]'))){selTextBox=null;render();bindDrag();e.preventDefault();return}
         // Create text box at click point and immediately inline edit
         var curTBs2=getCurTB(card);
         curTBs2.push({id:tbNid++,x:pt.x,y:pt.y,text:'Text',color:'#222',size:12});
@@ -5828,6 +5830,7 @@ function bind(){
       }
 
       // Normal player select/drag
+      var hadSelTB=selTextBox!==null,hadSelLine=selLine!==null; // so an empty-field click redraws without the selection box
       selTextBox=null;
       selLine=null;
       var el=findPlayerEl(e.target);
@@ -5922,6 +5925,7 @@ function bind(){
         if(selPlayer){selPlayer=null;popupCat=null;needsRender=true}
         if(selLabel){selLabel=null;needsRender=true}
         if(multiSel.length){multiSel=[];needsRender=true}
+        if(hadSelTB||hadSelLine)needsRender=true;
         if(needsRender)render();
       }
     });
