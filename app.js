@@ -15,7 +15,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -8977,7 +8977,39 @@ function jbBrandMode(tool){
 function jbSetBrandMode(tool,m){try{localStorage.setItem('jbBrandMode_'+tool,m)}catch(_){}}
 function jbLoadImg(src){return new Promise(function(ok){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=src})}
 // Resolved brand for a tool. Same shape as psBrand() plus color (raw hex), src (logo URL for HTML) and mode.
+// Logos that would disappear on the team-color bar get a backing plate automatically. The logo's own
+// pixels are compared with the bar color: if most of the visible logo is too close to it (a navy logo
+// on a navy bar, a white logo on a pale bar), the logo is set on a rounded white or dark plate. Logos
+// that already fill their frame (a full badge or photo) are left alone. Every sheet, card and export
+// gets the result because they all read the brand from jbBrandFor().
+var _jbPlateCache={};
+function jbLum(r,g,b){var f=function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)}
+function jbLogoPlate(img,color){
+  try{var w0=img.naturalWidth||img.width,h0=img.naturalHeight||img.height;if(!w0||!h0)return null;
+    var k=jbPxColor(color);if(!k)return null;var n=parseInt(k.hex,16),bl=jbLum(n>>16,(n>>8)&255,n&255);
+    var S=64,sc=Math.min(S/w0,S/h0),w=Math.max(1,Math.round(w0*sc)),h=Math.max(1,Math.round(h0*sc)),c=document.createElement('canvas');c.width=w;c.height=h;
+    var x=c.getContext('2d');x.drawImage(img,0,0,w,h);var d=x.getImageData(0,0,w,h).data,tot=0,low=0,sum=0,opq=0;
+    for(var i=0;i<d.length;i+=4){var al=d[i+3]/255;if(al<.5)continue;opq++;var l=jbLum(d[i],d[i+1],d[i+2]),cr=(Math.max(l,bl)+.05)/(Math.min(l,bl)+.05);tot++;sum+=l;if(cr<1.9)low++}
+    if(!tot)return null;
+    if(opq/(w*h)>.93)return null;           // fills its frame: it brings its own background
+    if(low/tot<.45)return null;             // enough of the logo already stands out on the bar
+    var avg=sum/tot,plate=avg>.6?'#161614':'#ffffff';
+    var pl=jbPxColor(plate),pn=parseInt(pl.hex,16),pL=jbLum(pn>>16,(pn>>8)&255,pn&255);
+    if((Math.max(pL,bl)+.05)/(Math.min(pL,bl)+.05)<1.3)plate=plate==='#ffffff'?'#f2f1ed':'#2a2a28';
+    var P=Math.max(w0,h0),pad=Math.round(P*.12),o=document.createElement('canvas');o.width=w0+pad*2;o.height=h0+pad*2;var y=o.getContext('2d'),r=Math.round(Math.min(o.width,o.height)*.16);
+    y.fillStyle=plate;y.beginPath();y.moveTo(r,0);y.arcTo(o.width,0,o.width,o.height,r);y.arcTo(o.width,o.height,0,o.height,r);y.arcTo(0,o.height,0,0,r);y.arcTo(0,0,o.width,0,r);y.closePath();y.fill();
+    y.drawImage(img,pad,pad,w0,h0);return o;
+  }catch(e){return null}                   // a logo linked from another site can't be read; leave it as is
+}
 async function jbBrandFor(tool){
+  var b=await jbBrandFor0(tool);
+  if(b&&b.on&&b.img&&b.color){var src0=b.src||'',hs=0;for(var hi=0;hi<src0.length;hi+=(src0.length>20000?7:1))hs=(hs*31+src0.charCodeAt(hi))|0;var key=hs+'|'+src0.length+'|'+b.color;
+    // the bar is drawn in the team color, or in b.ink (black) when the team color is too light for the play sheet
+    if(!(key in _jbPlateCache)){var pc=jbLogoPlate(b.img,b.color)||(b.ink&&b.ink.toLowerCase()!==String(b.color).toLowerCase()?jbLogoPlate(b.img,b.ink):null);_jbPlateCache[key]=pc?{c:pc,u:pc.toDataURL('image/png')}:null}
+    var hit=_jbPlateCache[key];if(hit){b=Object.assign({},b,{img:hit.c,src:hit.u,plated:true})}}
+  return b;
+}
+async function jbBrandFor0(tool){
   var mode=jbBrandMode(tool),juice=await psJuiceLogo();
   if(mode==='custom'){
     var p=_jbCustomMem||jbCustomBrand();
