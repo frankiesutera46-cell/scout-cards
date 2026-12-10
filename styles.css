@@ -2320,3 +2320,22 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .gp-keys{margin-top:14px;font-size:12px}
 .gp-keys summary{cursor:pointer;font-weight:700}
 .gp-keys textarea{width:100%;box-sizing:border-box;font:12px/1.4 'JetBrains Mono',monospace;margin-top:8px;border:1px solid #e2e0da;border-radius:6px;padding:6px}
+
+/* Toolbar menus (Build, Create, Export, Playbook): each row says what it makes */
+.tm-menu{min-width:250px;padding:6px}
+.tm-item{padding:8px 12px}
+.tm-n{display:block;font-family:'Inter Tight',system-ui,sans-serif;font-size:13.5px;font-weight:600;color:#f2f1ed;line-height:1.25}
+.tm-s{display:block;font-family:'Inter Tight',system-ui,sans-serif;font-size:11.5px;color:rgba(242,241,237,.55);line-height:1.3;margin-top:1px;white-space:nowrap}
+.tm-scope{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 12px 10px}
+.tm-scope .tm-s{flex-basis:100%;margin:0 0 2px}
+.tm-scope .v2-menu-chip{font-size:11px;padding:6px 10px}
+.tm-scope .v2-menu-chip:hover,.tm-scope .v2-menu-chip:focus-visible{background:rgba(139,92,246,.25);border-color:#8b5cf6;outline:none}
+.v2-menu-item:focus-visible{background:rgba(242,241,237,.1);outline:1px solid #8b5cf6}
+.v2-create{background:#8b5cf6 !important;border-color:#8b5cf6 !important;color:#fff !important}
+.v2-create svg{stroke:#fff}
+.v2-split{display:flex}
+.v2-split #btnPlaybookTab{border-top-right-radius:0;border-bottom-right-radius:0}
+.v2-split .v2-caret{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:7px;padding-right:7px;min-width:0}
+.jb-brandrow{display:flex;align-items:center;gap:14px;justify-content:space-between;border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.jb-brandrow b{display:block;font-size:14px}
+.jb-brandrow span{display:block;font-size:12px;opacity:.7;line-height:1.4;margin-top:2px}
