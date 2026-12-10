@@ -4546,6 +4546,8 @@ function render0(){
   h+='<div class="v2-menu" id="toolsMenu" style="display:none">';
   h+='<button class="v2-menu-item" id="btnExportPDF">Print / PDF</button>';
   h+='<button class="v2-menu-item" id="btnExportPNG">PNG</button>';
+  h+='<button class="v2-menu-item" id="btnPptxOne" title="Players, routes and labels become real PowerPoint shapes you can move and redraw">PowerPoint, editable: this card</button>';
+  h+='<button class="v2-menu-item" id="btnPptxAll" title="One slide per card in this file">PowerPoint, editable: all '+cards.length+' cards</button>';
   h+='<button class="v2-menu-item" id="btnPlaySheet">Play sheet</button>';
   h+='<button class="v2-menu-item" id="btnCardToPlaybook">+ Add card to Playbook</button>';
   h+='<button class="v2-menu-item" id="btnTeachingCard">Teaching Card</button>';
@@ -6782,6 +6784,9 @@ function bind(){
   var btnPDF=document.getElementById('btnExportPDF');
   if(btnPDF)btnPDF.addEventListener('click',function(){exportPrintView()});
 
+  var hideTools=function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none'};
+  var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
+  var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
   var btnPS=document.getElementById('btnPlaySheet');
@@ -8639,7 +8644,7 @@ function buildFullSVGInner(card,forPlayDesign){
   // Notes section removed — Play Designer exports now match the scout card height (no extra 180px band).
   var totalH=FH;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
-  svg += buildField(card);svg += buildZones(getCurLines(card));
+  _jbPxField=buildField(card);svg += _jbPxField;svg += buildZones(getCurLines(card));
   // Same four layouts as the on-screen field (render()), so an export matches the card in the view it
   // is drawn in: players, routes, drawings and text all come from that view.
   var rOff=getCurOffPlayers(card),rDef=getCurDefPlayers(card);
@@ -11882,6 +11887,142 @@ async function gpFill(cs){
     if(/blitz/i.test(c.type||'')&&tags.some(function(t){return /3rd/i.test(t)}))add('fav',nm,'Pressure');
     if(/sim/i.test(c.type||'')&&tags.some(function(t){return /3rd/i.test(t)}))add('fav',nm,'Sim Pressure')});
   return n;
+}
+
+// ===== Editable PowerPoint export =====
+// One slide per card. The field (yard lines, hashes, numbers) goes in as one background picture; every
+// player, route, block, drawing, zone and label on top of it becomes a real PowerPoint shape, so a
+// coach can drag players, bend routes with Edit Points, recolor and retype in PowerPoint or Keynote.
+// It works by walking the same SVG every other export draws, so the slide matches the card.
+var _jbPxP=null;
+function jbPptxLib(){
+  if(window.PptxGenJS)return Promise.resolve();
+  if(!_jbPxP)_jbPxP=new Promise(function(ok,no){var sc=document.createElement('script');sc.src='vendor/pptxgen.bundle.js';
+    sc.onload=function(){window.PptxGenJS?ok():no(new Error('PowerPoint maker did not load'))};sc.onerror=function(){_jbPxP=null;no(new Error('PowerPoint maker did not load'))};document.head.appendChild(sc)});
+  return _jbPxP;
+}
+var _jbPxCtx=null;
+function jbPxColor(v){ // any CSS color -> {hex:'RRGGBB',a:0..1} or null for none/transparent
+  if(!v||v==='none'||v==='transparent')return null;
+  if(!_jbPxCtx)_jbPxCtx=document.createElement('canvas').getContext('2d');
+  _jbPxCtx.fillStyle='#000';_jbPxCtx.fillStyle=v;var s=_jbPxCtx.fillStyle;
+  if(s.charAt(0)==='#')return {hex:s.slice(1).toUpperCase(),a:1};
+  var m=/rgba?\(([^)]+)\)/.exec(s);if(!m)return null;var p=m[1].split(',').map(parseFloat);if(p[3]===0)return null;
+  return {hex:[p[0],p[1],p[2]].map(function(n){return ('0'+Math.round(n).toString(16)).slice(-2)}).join('').toUpperCase(),a:p[3]==null?1:p[3]};
+}
+function jbPxPathPts(d){ // SVG path -> [{x,y,moveTo}|{x,y,curve}|{close}] in SVG units, or null if it uses commands we don't map
+  var tk=d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g)||[],i=0,out=[],cx=0,cy=0,sx=0,sy=0,cmd='';
+  var num=function(){return parseFloat(tk[i++])};
+  while(i<tk.length){if(/[a-zA-Z]/.test(tk[i]))cmd=tk[i++];
+    var rel=cmd===cmd.toLowerCase()&&cmd!=='z',C=cmd.toUpperCase(),ox=rel?cx:0,oy=rel?cy:0;
+    if(C==='M'){cx=ox+num();cy=oy+num();sx=cx;sy=cy;out.push({x:cx,y:cy,moveTo:true});cmd=rel?'l':'L'}
+    else if(C==='L'){cx=ox+num();cy=oy+num();out.push({x:cx,y:cy})}
+    else if(C==='H'){cx=ox+num();out.push({x:cx,y:cy})}
+    else if(C==='V'){cy=oy+num();out.push({x:cx,y:cy})}
+    else if(C==='C'){var x1=ox+num(),y1=oy+num(),x2=ox+num(),y2=oy+num();cx=ox+num();cy=oy+num();out.push({x:cx,y:cy,curve:{type:'cubic',x1:x1,y1:y1,x2:x2,y2:y2}})}
+    else if(C==='Q'){var qx=ox+num(),qy=oy+num();cx=ox+num();cy=oy+num();out.push({x:cx,y:cy,curve:{type:'quadratic',x1:qx,y1:qy}})}
+    else if(C==='Z'){out.push({close:true});cx=sx;cy=sy}
+    else return null}
+  return out;
+}
+function jbPxSample(d){ // fallback for arcs and smooth commands: trace the real path
+  var ns='http://www.w3.org/2000/svg',sv=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');p.setAttribute('d',d);sv.appendChild(p);
+  sv.style.cssText='position:absolute;left:-9999px;width:0;height:0';document.body.appendChild(sv);var out=[];
+  try{var L=p.getTotalLength(),n=Math.max(8,Math.min(120,Math.round(L/6)));for(var k=0;k<=n;k++){var q=p.getPointAtLength(L*k/n);out.push(k?{x:q.x,y:q.y}:{x:q.x,y:q.y,moveTo:true})}}catch(_){}
+  sv.remove();return out;
+}
+function jbPxRot(el){var m=/rotate\(\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+)[ ,]+(-?[\d.]+))?\s*\)/.exec(el.getAttribute('transform')||'');return m?{a:parseFloat(m[1]),cx:parseFloat(m[2]||0),cy:parseFloat(m[3]||0)}:null}
+function jbPxRotPt(r,x,y){var t=r.a*Math.PI/180,c=Math.cos(t),s=Math.sin(t),dx=x-r.cx,dy=y-r.cy;return {x:r.cx+dx*c-dy*s,y:r.cy+dx*s+dy*c}}
+// Draw one card's play layer onto a slide. box = {x,y,w,h} in inches where the 720x520 field goes.
+function jbPxDrawCard(pp,slide,svgStr,box){
+  var doc=new DOMParser().parseFromString(svgStr,'image/svg+xml'),k=box.w/FW,X=function(v){return box.x+v*k},Y=function(v){return box.y+v*k};
+  var els=[].slice.call(doc.querySelectorAll('line,path,polyline,polygon,rect,ellipse,circle,text')).filter(function(e){return !e.closest('defs')&&!e.closest('clipPath')&&!e.classList.contains('jb-bg')});
+  var A=function(e,n,d){var v=e.getAttribute(n);return v==null?d:v},N=function(e,n,d){var v=parseFloat(e.getAttribute(n));return isNaN(v)?(d||0):v};
+  var styleOf=function(e){var op=N(e,'opacity',1),f=jbPxColor(A(e,'fill','#000')),s=jbPxColor(A(e,'stroke',null)),sw=N(e,'stroke-width',1),o={};
+    if(f){var fa=f.a*op*N(e,'fill-opacity',1);o.fill={color:f.hex};if(fa<1)o.fill.transparency=Math.round((1-fa)*100)}
+    if(s){var sa=s.a*op*N(e,'stroke-opacity',1);o.line={color:s.hex,width:Math.max(.25,Math.round(sw*k*72*100)/100)};if(sa<1)o.line.transparency=Math.round((1-sa)*100);
+      var da=A(e,'stroke-dasharray','');if(da&&da!=='none'){var d0=parseFloat(da);o.line.dashType=d0<=sw*1.6?'sysDot':'dash'}}
+    return o};
+  // Arrowheads are drawn as small filled triangles at a route's end. Fold each into its line as a real
+  // PowerPoint arrowhead so it follows the line when the coach moves the end point.
+  var tris=els.filter(function(e){return e.tagName==='polygon'}).map(function(e){var p=(A(e,'points','').trim().split(/[\s,]+/)).map(parseFloat),pts=[];for(var i=0;i+1<p.length;i+=2)pts.push({x:p[i],y:p[i+1]});return {e:e,pts:pts,used:false}});
+  // A line either runs to the triangle's tip or stops at its base; either way the line is stretched to the tip.
+  var arrowFor=function(pt){for(var i=0;i<tris.length;i++){var t=tris[i];if(t.used||t.pts.length!==3)continue;var tip=t.pts[0],bm={x:(t.pts[1].x+t.pts[2].x)/2,y:(t.pts[1].y+t.pts[2].y)/2};
+    if(Math.hypot(tip.x-pt.x,tip.y-pt.y)<1.5||Math.hypot(bm.x-pt.x,bm.y-pt.y)<3){t.used=true;pt.x=tip.x;pt.y=tip.y;return true}}return false};
+  var free=function(pts,st,name,closed){ // custom-geometry shape from absolute SVG points
+    var xs=[],ys=[];pts.forEach(function(p){if(p.close)return;xs.push(p.x);ys.push(p.y);if(p.curve){xs.push(p.curve.x1);ys.push(p.curve.y1);if(p.curve.x2!=null){xs.push(p.curve.x2);ys.push(p.curve.y2)}}});
+    if(xs.length<2)return;var x0=Math.min.apply(null,xs),y0=Math.min.apply(null,ys),w=Math.max(Math.max.apply(null,xs)-x0,.5),h=Math.max(Math.max.apply(null,ys)-y0,.5);
+    var rel=pts.map(function(p){if(p.close)return {close:true};var o={x:(p.x-x0)*k,y:(p.y-y0)*k};if(p.moveTo)o.moveTo=true;
+      if(p.curve){o.curve={type:p.curve.type,x1:(p.curve.x1-x0)*k,y1:(p.curve.y1-y0)*k};if(p.curve.x2!=null){o.curve.x2=(p.curve.x2-x0)*k;o.curve.y2=(p.curve.y2-y0)*k}}return o});
+    var o={x:X(x0),y:Y(y0),w:w*k,h:h*k,points:rel,objectName:name};if(st.line)o.line=st.line;if(st.fill&&closed)o.fill=st.fill;else o.fill={type:'none'};
+    slide.addShape(pp.ShapeType.custGeom,o)};
+  var dps=[];els.forEach(function(e){if((e.tagName==='ellipse'||e.tagName==='circle'||e.tagName==='rect')&&e.getAttribute('data-dp')){
+    var b=e.tagName==='rect'?{x:N(e,'x'),y:N(e,'y'),w:N(e,'width'),h:N(e,'height')}:{x:N(e,'cx')-N(e,e.tagName==='circle'?'r':'rx'),y:N(e,'cy')-N(e,e.tagName==='circle'?'r':'ry'),w:2*N(e,e.tagName==='circle'?'r':'rx'),h:2*N(e,e.tagName==='circle'?'r':'ry')};
+    dps.push({e:e,b:b,txt:null})}});
+  // Pair each player letter with its marker so the letter lives inside the shape and moves with it.
+  var paired=new Set();
+  els.forEach(function(e){if(e.tagName!=='text'||jbPxRot(e))return;var tx=N(e,'x'),ty=N(e,'y')-N(e,'font-size',12)*.35,best=null;
+    dps.forEach(function(d){if(d.txt)return;if(tx>=d.b.x-1&&tx<=d.b.x+d.b.w+1&&ty>=d.b.y-1&&ty<=d.b.y+d.b.h+1&&(!best||d.b.w*d.b.h<best.b.w*best.b.h))best=d});
+    if(best){best.txt=e;paired.add(e)}});
+  var n=0;
+  els.forEach(function(e){var tag=e.tagName,st=styleOf(e),rot=jbPxRot(e),dp=e.getAttribute('data-dp')||'';
+    if(e.getAttribute('data-routehit'))return;
+    if(tag==='text'){if(paired.has(e))return;var t=(e.textContent||'').trim();if(!t)return;var fs=N(e,'font-size',12),col=jbPxColor(A(e,'fill','#000'))||{hex:'000000',a:1};
+      var lsp=N(e,'letter-spacing',0),w=t.length*(fs*.62+lsp)+fs*.8,anc=A(e,'text-anchor','start'),x=N(e,'x'),y=N(e,'y'),mid=A(e,'dominant-baseline','')==='middle'||A(e,'dominant-baseline','')==='central';
+      var bx=anc==='middle'?x-w/2:anc==='end'?x-w:x-fs*.1,by=mid?y-fs*.65:y-fs*1.0,h=fs*1.3,o={x:X(bx),y:Y(by),w:w*k,h:h*k,fontSize:Math.max(5,Math.round(fs*k*72*10)/10),color:col.hex,fontFace:'Arial',
+        bold:/bold|[6-9]00/.test(A(e,'font-weight','')),italic:A(e,'font-style','')==='italic',align:anc==='middle'?'center':anc==='end'?'right':'left',valign:'middle',margin:0,wrap:false,fit:'none',objectName:'Label '+(++n)};
+      var op=N(e,'opacity',1)*col.a;if(op<1)o.transparency=Math.round((1-op)*100);if(rot)o.rotate=((rot.a%360)+360)%360;
+      slide.addText(t,o);return}
+    if(tag==='ellipse'||tag==='circle'||tag==='rect'){
+      var d=dps.filter(function(q){return q.e===e})[0],b=d?d.b:(tag==='rect'?{x:N(e,'x'),y:N(e,'y'),w:N(e,'width'),h:N(e,'height')}:{x:N(e,'cx')-N(e,tag==='circle'?'r':'rx'),y:N(e,'cy')-N(e,tag==='circle'?'r':'ry'),w:2*N(e,tag==='circle'?'r':'rx'),h:2*N(e,tag==='circle'?'r':'ry')});
+      if(!st.fill&&!st.line&&!(d&&d.txt))return;
+      var o2={x:X(b.x),y:Y(b.y),w:Math.max(b.w,.5)*k,h:Math.max(b.h,.5)*k,objectName:dp?((dp.charAt(0)==='d'?'Defense ':'Offense ')+dp.slice(2)):((e.getAttribute('class')||'').indexOf('zone')>=0?'Zone ':'Shape ')+(++n)};
+      if(st.fill)o2.fill=st.fill;else o2.fill={type:'none'};if(st.line)o2.line=st.line;if(rot)o2.rotate=((rot.a%360)+360)%360;
+      var shp=tag==='rect'?(N(e,'rx')>2?pp.ShapeType.roundRect:pp.ShapeType.rect):pp.ShapeType.ellipse;
+      if(d&&d.txt){var te=d.txt,fs2=N(te,'font-size',12),c2=jbPxColor(A(te,'fill','#000'))||{hex:'000000'};
+        o2.shape=shp;o2.fontSize=Math.max(5,Math.round(fs2*k*72*10)/10);o2.color=c2.hex;o2.fontFace='Arial';o2.bold=/bold|[6-9]00/.test(A(te,'font-weight',''));o2.align='center';o2.valign='middle';o2.margin=0;o2.wrap=false;o2.fit='none';
+        slide.addText((te.textContent||'').trim(),o2)}
+      else slide.addShape(shp,o2);return}
+    if(tag==='line'){if(!st.line)return;var p1={x:N(e,'x1'),y:N(e,'y1')},p2={x:N(e,'x2'),y:N(e,'y2')};if(rot){p1=jbPxRotPt(rot,p1.x,p1.y);p2=jbPxRotPt(rot,p2.x,p2.y)}
+      if(arrowFor(p2))st.line.endArrowType='triangle';if(arrowFor(p1))st.line.beginArrowType='triangle';
+      free([{x:p1.x,y:p1.y,moveTo:true},{x:p2.x,y:p2.y}],st,'Line '+(++n),false);return}
+    if(tag==='polyline'||tag==='polygon'){var tr=tris.filter(function(q){return q.e===e})[0];if(tr&&tr.used)return;
+      var pv=(A(e,'points','').trim().split(/[\s,]+/)).map(parseFloat),pts=[];for(var i=0;i+1<pv.length;i+=2){var q={x:pv[i],y:pv[i+1]};if(rot)q=jbPxRotPt(rot,q.x,q.y);if(!pts.length)q.moveTo=true;pts.push(q)}
+      if(tag==='polygon')pts.push({close:true});if(!st.fill&&!st.line)return;free(pts,st,(tag==='polygon'?'Shape ':'Line ')+(++n),tag==='polygon');return}
+    if(tag==='path'){if(!st.line&&!st.fill)return;var dd=A(e,'d',''),pp2=jbPxPathPts(dd)||jbPxSample(dd);if(!pp2||pp2.length<2)return;
+      if(rot)pp2.forEach(function(q){if(q.close)return;var r=jbPxRotPt(rot,q.x,q.y);q.x=r.x;q.y=r.y;if(q.curve){var c1=jbPxRotPt(rot,q.curve.x1,q.curve.y1);q.curve.x1=c1.x;q.curve.y1=c1.y;if(q.curve.x2!=null){var c3=jbPxRotPt(rot,q.curve.x2,q.curve.y2);q.curve.x2=c3.x;q.curve.y2=c3.y}}});
+      var closed=pp2.some(function(q){return q.close}),moves=pp2.filter(function(q){return q.moveTo}).length;
+      if(!closed&&moves===1&&st.line){var last=pp2[pp2.length-1],first=pp2[0];if(arrowFor(last))st.line.endArrowType='triangle';if(arrowFor(first))st.line.beginArrowType='triangle'}
+      var rk=e.getAttribute('data-route');free(pp2,st,rk?'Route '+rk:(closed?'Shape ':'Line ')+(++n),closed&&!!st.fill);return}
+  });
+  // any arrowhead that wasn't matched to a line stays as its own little triangle
+  tris.forEach(function(t){if(t.used)return;var st=styleOf(t.e),pts=t.pts.map(function(p,i){return i?{x:p.x,y:p.y}:{x:p.x,y:p.y,moveTo:true}});pts.push({close:true});if(st.fill||st.line)free(pts,st,'Arrow '+(++n),true)});
+}
+var _jbPxField='';
+async function jbExportPptx(list,name){
+  list=(list||[]).filter(Boolean);if(!list.length){showToast('No cards to export');return}
+  showToast('Building PowerPoint'+(list.length>1?' ('+list.length+' slides)':'')+'…');
+  try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
+  var pp=new window.PptxGenJS();pp.layout='LAYOUT_WIDE';pp.title=name||'Juice Box Football';pp.company='Juice Box Football';
+  var SW=13.333,SH=7.5,top=.95,fh=SH-top-.3,fw=fh*FW/FH,fx=.35,nx=fx+fw+.3,nw=SW-nx-.35,pd=appMode==='playdesign';
+  for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
+    var svg=tcDiagramSVG(card,true),field=_jbPxField, // no header strip: the slide has its own editable title
+        open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
+    // field as one picture underneath
+    if(field){var cv=await svgToCanvas(open+field+'</svg>',FW*3,FH*3);if(cv)slide.addImage({data:cv.toDataURL('image/png'),x:fx,y:top,w:fw,h:fh,objectName:'Field'})}
+    var info=[card.fk&&card.fk!=='none'&&FORMATIONS[card.fk]?FORMATIONS[card.fk].name:'',card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk]?'vs '+DEF_FRONTS[card.dfk].name:'',card.dd||'',(card.tags||[]).join(', ')].filter(Boolean).join('  ·  ');
+    slide.addText(card.play||('Card '+(i+1)),{x:fx,y:.22,w:fw,h:.45,fontSize:24,bold:true,color:'161614',fontFace:'Arial',margin:0,objectName:'Play name'});
+    if(info)slide.addText(info,{x:fx,y:.62,w:fw,h:.26,fontSize:11,color:'6A6A66',fontFace:'Arial',margin:0,objectName:'Details'});
+    slide.addText('#'+(i+1),{x:nx,y:.22,w:nw,h:.45,fontSize:14,bold:true,color:'8B5CF6',fontFace:'Arial',align:'right',margin:0,objectName:'Card number'});
+    slide.addShape(pp.ShapeType.rect,{x:nx,y:top,w:nw,h:fh,fill:{color:'F6F5F2'},line:{color:'E2E0DA',width:.75},objectName:'Notes panel'});
+    slide.addText([{text:'NOTES',options:{fontSize:10,bold:true,color:'6A6A66',breakLine:true}},{text:card.notes||'',options:{fontSize:13,color:'161614'}}],{x:nx+.15,y:top+.12,w:nw-.3,h:fh-.24,fontFace:'Arial',valign:'top',margin:0,objectName:'Notes'});
+    if(card.notes)slide.addNotes(card.notes);
+    try{jbPxDrawCard(pp,slide,open+rest,{x:fx,y:top,w:fw,h:fh})}catch(e){console.warn('pptx card',e)}
+  }
+  try{var blob=await pp.write({outputType:'blob'}),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
+    try{jbTrack('pptx_export',{cards:list.length});jbObMark('export')}catch(_){}}
+  catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
 }
 
 // ===== First-run onboarding =====

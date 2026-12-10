@@ -661,7 +661,7 @@ var pptxP=null;
 function loadPptx(){
   if(window.PptxGenJS)return Promise.resolve();
   if(!pptxP)pptxP=new Promise(function(ok,no){
-    var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    var sc=document.createElement('script');sc.src='vendor/pptxgen.bundle.js';
     sc.onload=function(){window.PptxGenJS?ok():no(new Error('PowerPoint maker did not load'))};
     sc.onerror=function(){pptxP=null;no(new Error('PowerPoint maker did not load. Check your connection.'))};
     document.head.appendChild(sc);
