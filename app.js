@@ -1559,13 +1559,13 @@ var JB_HELP_QA=[
   {q:'How do I undo?',k:'undo redo mistake back',a:'Tap the arrows at the top left of the field, or press <kbd>Ctrl/Cmd + Z</kbd> (redo: <kbd>Ctrl/Cmd + Shift + Z</kbd>).'},
   {q:'How do I add QB read numbers (progression)?',k:'read reads progression number numbers 1 2 3 circle qb quarterback order first second third',a:'Tap the <b>circled 1</b> in the toolbar over the field, then tap where each read goes: the first tap drops 1, then 2, then 3. Drag them to move them, double-tap one to change its number, and select one for size and color.'},
   {q:'How do I mark the option read man with a triangle or square?',k:'option read key triangle square circle give keep pitch dive read defender mark',a:'Tap the defender, open <b>Read</b> in his menu and pick <b>Triangle</b>, <b>Square</b> or <b>Circle</b>. It draws around him in red. Tap it again, or &#x2715;, to remove it.'},
-  {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it.'},
+  {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it. Click an empty part of the field to deselect it.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>View</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
   {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Add player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Remove</b> (the trash can at the end of his menu).<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
-  {q:'How do I flip a play?',k:'flip mirror reverse other side left right',a:'<b>Flip</b> in the left panel mirrors the card. To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
+  {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
   {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Build &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
@@ -1592,6 +1592,17 @@ var JB_HELP_QA=[
   {q:'How do I use it on my iPad like an app?',k:'ipad iphone home screen app install add',a:'Open juiceboxfootball.cc in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen like an app.'},
   {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
   {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
+  ,{q:'How do I save a concept (a whole play) to reuse it?',k:'concept concepts combo route combination save reuse dagger smash mesh flood whole play all routes my concepts',a:'Draw the routes (and the line&rsquo;s blocks) on a card. In the left panel under <b>My concepts</b>, type a name and tap <b>Save</b>. On any other card, tap it and every route lands by position (#1, #2, #3 to the strength, the weak side, the back and the line), flipped for the side it is on.'}
+  ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
+  ,{q:'Where are the built-in routes?',k:'preset presets built-in route tree go post dig slant library default routes missing empty',a:'There are none: every route is one you build. Tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>, draw it on the yard grid, name it and Save. After that it is one tap on any receiver.'}
+  ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
+  ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
+  ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
+  ,{q:'How do I add the card I am on to my Playbook?',k:'add card playbook save play picture arrow',a:'Tap the small arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. The formation, concept and play type are filled in from the card; check them and save.'}
+  ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> hides the coach notes column.'}
+  ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
+  ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
+  ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
 function jbHelpNorm(w){
@@ -1647,6 +1658,15 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-10',date:'December 10, 2026',items:[
+    ['Build, Create and Export menus','The Tools menu is now three menus by job. Branding moved to Account, and the arrow next to Playbook adds the card you are on.'],
+    ['Call sheets','Create &rarr; Call sheet: one page of calls by situation, with separate Offense and Defense sheets. Defense also has a two-page Game plan layout, color-coded by coverage.'],
+    ['Editable PowerPoint','Export &rarr; Editable PowerPoint: every player, route and label is a real shape you can move and redraw.'],
+    ['My concepts and My coverages','Save a whole play&rsquo;s routes, or a coverage&rsquo;s zones and drops, and put them on any card. Concepts land by #1, #2, #3 on any formation.'],
+    ['Play sheet copies','Print one position group, or a player copy without your coach notes. PDF text can now be selected and searched.'],
+    ['Smarter branding','The install sheet has a solid team-color header, and logos that would blend into your team color get a backing automatically.'],
+    ['Fixes','Flip now renames the formation (Trips Rt becomes Trips Lt). PNG always downloads on a computer. Trial buttons open signup. Clicking empty field deselects a text box.']
+  ]},
   {id:'2026-12-07',date:'December 7, 2026',items:[
     ['Packet builder','Create &rarr; Scout packet: every 3rd &amp; long, sorted by front, in one tap. Filter by down, distance, formation, front, field zone or tags across one file or all of them; each group gets a title page; print it, make an install sheet, or copy it to a new file.']
   ]},
@@ -4689,13 +4709,14 @@ function render0(){
 
   h+=hSec('The screen');
   h+=hI('Top bar','The play name (tap it to rename), then <b>Playbook</b>, <b>Build</b>, <b>Create</b>, <b>Export</b>, <b>Dark</b> (a dark field that is easier on the eyes; prints stay white), <b>What&rsquo;s new</b> and <b>Help</b>.');
-  h+=hI('Left panel','Setup for the card you are on: field, hash, view, formation, front and details. The arrow tab on its edge hides or shows it.');
+  h+=hI('Left panel','Setup for the card you are on: field, hash, view, formation, front, your concepts and coverages, and details. The <b>SETUP</b> tab on its edge hides or shows it. Hover a short name like 4-3 OV to see the full name.');
   h+=hI('Field','The card itself. The toolbar floating over it has undo, the drawing tools and Coach View.');
-  h+=hI('Right panel','Your library: files and the plays inside the open file. The arrow tab on its edge hides or shows it.');
-  h+=hI('Bottom bar','One tab per card in the open file. Tap to switch, <b>+</b> to add a card.');
+  h+=hI('Right panel','Your library: files and the plays inside the open file. The <b>LIBRARY</b> tab on its edge hides or shows it.');
+  h+=hI('Bottom bar','One tab per card in the open file. Tap to switch, <b>+ Card</b> to add a card.');
 
   h+=hSec('Make your first card');
-  h+=hP('<b>1.</b> Tap <b>+</b> in the bottom bar to add a card.');
+  h+=hP('New accounts start with a short checklist in the corner that walks through these steps on a sample card. Close it any time.');
+  h+=hP('<b>1.</b> Tap <b>+ Card</b> in the bottom bar to add a card.');
   h+=hP('<b>2.</b> In the left panel, pick an offense formation and a defense front.');
   h+=hP('<b>3.</b> Set the hash, then scroll to Details for the play name and down &amp; distance.');
   h+=hP('<b>4.</b> Tap a player and drag from the green dot to draw their route.');
@@ -4707,7 +4728,7 @@ function render0(){
   h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
   h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
   h+=hI('Oval / Circle','Draw the offense as ovals or circles. The center stays a square.');
-  h+=hI('Flip','Mirrors the whole play left to right.');
+  h+=hI('Flip','Mirrors the whole play left to right and switches the formation to match, so Trips Rt becomes Trips Lt in the header, packets and printouts.');
   h+=hI('Reset','Puts every player back where the formation starts them.');
   h+=hI('Header','Shows or hides the title band on the card.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
@@ -4719,7 +4740,13 @@ function render0(){
   h+=hI('Use','Saved ones show under the built-in list with a dashed outline. Tap one to load it. Its name carries to the card header.');
   h+=hI('Reorder','Use the up and down arrows next to a saved formation or front to move it in the list.');
   h+=hI('Delete','Tap the <b>&#x2715;</b> next to it. Cards already built on it keep their players where they are.');
-  h+=hI('Saved Combos','Saves every route on the card as a set, so you can drop the same route combination onto another card.');
+  h+=hI('Saved Combos','Now part of <b>My concepts</b> (below). Combos you saved before still show in that list.');
+
+  h+=hSec('My concepts and My coverages');
+  h+=hP('Build your own once and put them on any card. There are no built-in routes, concepts or coverages: everything here is yours.');
+  h+=hI('My concepts','Draw a play&rsquo;s routes and the line&rsquo;s blocks on a card, type a name under <b>My concepts</b> in the left panel and tap <b>Save</b>. Tap it on any other card and every route lands by position: #1, #2 and #3 to the strength, the weak side, the back and the line. It flips itself for the other side.');
+  h+=hI('My coverages','Draw the zones (Zone tool) and a drop line from each defender (Pen), then name it under <b>My coverages</b> and <b>Save</b>. Rules typed on that card&rsquo;s play sheet come along. Tap it on any card to draw it; <b>Clear coverage</b> takes it off.');
+  h+=hI('Replace or delete','Saving with a name you already used replaces it. The <b>&#x2715;</b> next to one deletes it. Cards you already made keep their drawings.');
 
   h+=hSec('Players and routes');
   h+=hI('Move','Drag any player. Positions are saved per card.');
@@ -4728,6 +4755,7 @@ function render0(){
   h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Read</b> (defenders) puts a triangle, square or circle around an option read key. <b>Shade</b> shades a lineman left, right or full. <b>Scheme</b> (linemen) puts a saved blocking scheme on the whole line. <b>Block</b> (backs and tight ends) adds a block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
   h+=hI('Snap to yards','Off by default. Turn it on in a receiver&rsquo;s <b>Routes</b> tab and routes you draw or drag on the field snap to whole yards and clean straight, flat or 45&deg; breaks, with live depth, length and angle tags while you drag.');
   h+=hI('Option branches','With the Pen, start a line on a route or on another line and it branches off it: it stays attached when you move the route or the player.');
+  h+=hI('Keyboard','Press Tab to move to a player and Enter to open his menu. Arrow keys move between players.');
   h+=hI('Pop-up menus','Drag a menu by the grip bar at its top to move it out of the way.');
 
   h+=hSec('Drawing tools');
@@ -4737,7 +4765,7 @@ function render0(){
   h+=hI('Circle and Rectangle','Mark a spot on the field.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
-  h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate.');
+  h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate. Click an empty part of the field to deselect it.');
   h+=hI('Undo and Redo','The two arrows at the top left of the field.');
   h+=hI('Delete Selected','Removes whatever is selected. <b>Clear All</b> next to it wipes every drawing, route and text box on the card.');
   h+=hI('Coach View','Fills the screen with the card for teaching or film sessions. Step through cards with the arrows, switch view, and tap the last button to fit or fill the screen. Escape or the exit button leaves it.');
@@ -4763,9 +4791,9 @@ function render0(){
 
   h+=hSec('Library: files and plays');
   h+=hI('Search','The box at the top of the library searches every file at once: play names, notes, D&amp;D, tags, routes, formation, front and text on the card. Tap a result to open it. Press / to jump to search.');
-  h+=hI('Files','A file is a set of cards: a game week, a play type, a situation, however you sort. Tap <b>+</b> to add a file and <b>&#8635;</b> to sort them. Rename or delete the open file at the bottom of the panel.');
+  h+=hI('Files','A file is a set of cards: a game week, a play type, a situation, however you sort. Tap <b>+ File</b> to add a file and <b>&#8635;</b> to sort them. Rename or delete the open file at the bottom of the panel.');
   h+=hI('Plays','Every card in the open file. Tap one to open it, drag to reorder, <b>&#x2715;</b> to delete. The tag buttons filter the list.');
-  h+=hI('Dup and Flip','<b>Dup</b> copies the current card. <b>Flip</b> copies it and mirrors the copy.');
+  h+=hI('Dup and Flip','<b>Dup</b> copies the current card. <b>Flip</b> copies it, mirrors the copy and switches its formation (Trips Rt becomes Trips Lt).');
   h+=hI('Select','Pick several cards at once, then Print, Share, Copy or Move them to another file as a batch.');
   h+=hI('Bottom bar','The same cards as tabs. Drag a tab to reorder. The bar and the list stay where you scrolled them.');
 
@@ -4775,20 +4803,31 @@ function render0(){
   h+=hI('Play card','Tap a call to see its drawing and details (front, coverage, pressure and who is coming on defense; formation, concept, play type and personnel on offense). A call with several sheets shows them all in order.');
   h+=hI('Import','Upload a call list as a CSV, then your playbook as a PDF. Each call with a slide number gets that page as its picture, and a call with several numbers gets every sheet. Import fills the side you have open, and each side has its own blank template in the Import window.');
   h+=hI('Add call','Add or edit one call by hand, with one or more pictures.');
-  h+=hI('Share','Creates a view-only link for your staff. They need no account and cannot change anything. Turn the link off at any time.');
+  h+=hI('Add the card you are on','Tap the arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. The formation, concept and play type are filled in from the card.');
+  h+=hI('Share','Creates a view-only link for your staff. They need no account and cannot change anything. Turn the link off at any time. A coach you add under Account gets his own login with his own cards, so he still needs this link to see your book.');
   h+=hP('Only you can see your playbook unless you create a share link.');
 
-  h+=hSec('Build, Create and Export menus');
-  h+=hP('<b>Build</b> has the Route editor and Blocking schemes. <b>Create</b> has the Call sheet, Play sheet, Install sheet, Scout packet and Teaching card. <b>Export</b> has Print / PDF, PNG and Editable PowerPoint. The arrow next to <b>Playbook</b> adds the current card to your Playbook.');
-  h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
-  h+=hI('PNG','Saves the current card as an image.');
-  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. Pick <b>Team brand</b> (from Branding), <b>Juice Box</b>, or <b>Custom</b> (upload a logo and pick a color right there) for the title bar, frame and name along the bottom. Pick a <b>Layout</b>: the two note boxes, <b>Assignments &middot; 4 plays</b> (a grid of plays over a rules-by-position table) or <b>Assignments &middot; 2 plays</b> (stacked plays with tags, the table and a side box).');
-  h+=hI('Teaching Card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
-  h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. Pick Team brand, Juice Box or Custom for the logo in both top corners and the color.');
-  h+=hI('Route editor','Opens the route editor (see above).');
+  h+=hSec('Build menu');
+  h+=hI('Route editor','Build a route once on the yard grid (see Route editor above).');
+  h+=hI('Blocking schemes','Draw all five linemen at once (see Blocking schemes above).');
+
+  h+=hSec('Create menu');
+  h+=hI('Call sheet','Your calls by situation for the sideline, saved with the file. Pick <b>Offense</b> or <b>Defense</b> at the top; each has its own boxes (down and distance, red zone, goal line, 2-minute, 4th down, plus Shots, Screens and RPO on offense, or Vs Trips, Vs Empty, Pressures and Sims on defense). Type one call per line and rename any box. <b>Fill</b> pulls calls in from your cards and Playbook by tag and down and distance. Download a PDF or PNG.');
+  h+=hI('Game plan call sheet','On the Defense call sheet, switch <b>One page</b> to <b>Game plan (2 pages)</b>. Page 1 has 1st &amp; 10, 2nd down, Red Zone, Twist Games, a Notes box with your tendencies (type them as Label | note) and an Empty strip. Page 2 has numbered 3rd down favorites and every 3rd down call by front. Calls are color-coded by coverage from the words in the call; end a line with a tag like [c3] or [man] to set it yourself. Start a line with * to box it in red, or ## to start a group.');
+  h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. Pick <b>Team brand</b> (from Account), <b>Juice Box</b>, or <b>Custom</b> (upload a logo and pick a color right there) for the title bar, frame and name along the bottom. Pick a <b>Layout</b>: the two note boxes, <b>Assignments &middot; 4 plays</b> (a grid of plays over a rules-by-position table) or <b>Assignments &middot; 2 plays</b> (stacked plays with tags, the table and a side box). On the assignment layouts, <b>Print for</b> prints one position group (line, receivers, backs, D-line, linebackers, secondary) and <b>Player copy</b> hides your coach notes. <b>Fit all plays</b> puts every play back to 100%, and a note warns you when text will print too small. A card tagged Pass or Run starts with matching position rows. Text in the PDF can be selected and searched.');
+  h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. The top is a solid bar in your team color with your logo in both corners. Pick Team brand, Juice Box or Custom for the logo and color.');
   h+=hI('Scout packet','Pulls cards from this file or every file by down, distance, formation, front, field zone, tags or words, groups them (each group gets a title page), then prints them, fills an install sheet, or copies them into a new file in order.');
-  h+=hI('Blocking schemes','Opens the blocking scheme builder (see above).');
-  h+=hI('Team branding (Account)','Your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet or Teaching Card to use them. Only an uploaded logo can go into downloads.');
+  h+=hI('Teaching card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
+
+  h+=hSec('Export menu');
+  h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
+  h+=hI('PNG','Saves the current card as a picture in your Downloads.');
+  h+=hI('Editable PowerPoint','Tap it, then pick <b>This card</b> or <b>All cards in this file</b>. You get one slide per card. The field is a background picture, and every player, route, block, zone and label is a real PowerPoint shape: drag players, right-click a route and choose Edit Points to bend it, retype labels. Changes made in PowerPoint do not come back into Juice Box.');
+
+  h+=hSec('Account, branding and staff');
+  h+=hI('Team branding','<b>Account &rarr; Edit team branding</b>: your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet, Call sheet or Teaching card to use them, or Custom there for a one-off. Only an uploaded logo can go into downloads.');
+  h+=hI('Logos on the color bar','If your logo would disappear on your team color (a navy logo on a navy bar), it is set on a small white or dark backing automatically. Logos that already stand out are left alone.');
+  h+=hI('Staff seats and share links','A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. To let staff see your playbook, send a view-only link from <b>Playbook &rarr; Share</b>. To send cards, tap <b>Select</b> in the library, pick them, then <b>Share</b>.');
 
   h+=hSec('Keyboard shortcuts');
   h+=hK('Ctrl/Cmd + Z','Undo');
@@ -4796,10 +4835,13 @@ function render0(){
   h+=hK('Ctrl/Cmd + C','Copy the selected line or text box, or the whole card if nothing is selected');
   h+=hK('Ctrl/Cmd + V','Paste');
   h+=hK('Delete / Backspace','Delete the selected item');
-  h+=hK('Escape','Leave a drawing tool, deselect, or exit Coach View');
+  h+=hK('Escape','Leave a drawing tool, deselect, close a menu, or exit Coach View');
+  h+=hK('/','Jump to the library search');
+  h+=hK('Tab, then Enter','Move to a player on the field and open his menu');
+  h+=hK('Arrow keys','Move between players on the field, or between items in an open menu');
 
   h+='</div>';
-  h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &mdash; juiceboxfootball.cc</div>';
+  h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &middot; juiceboxfootball.cc</div>';
   h+='</div></div>';
 
   // What's New Modal: newest first. Add a release at the top of JB_WHATS_NEW when shipping something coaches will notice.
