@@ -9975,10 +9975,12 @@ function jbRenderSheet(){
   jbBindBrandPicker(ov,'install',function(){jbSheetApplyBrand(ov)});
   jbSheetApplyBrand(ov);
 }
+// Text color that reads on a brand color: white on dark colors, near-black on light ones.
+function jbOnColor(c){var k=jbPxColor(c);if(!k)return '#fff';var n=parseInt(k.hex,16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>165?'#161614':'#fff'}
 // Paint the chosen brand onto the sheet preview without rebuilding it (so the color picker keeps working).
 async function jbSheetApplyBrand(ov){
   var b=await jbBrandFor('install'),col=b.color||'#8b5cf6',logo=b.src||'';
-  ov.querySelectorAll('.jbs-page').forEach(function(pg){pg.style.setProperty('--tc',col)});
+  ov.querySelectorAll('.jbs-page').forEach(function(pg){pg.style.setProperty('--tc',col);pg.style.setProperty('--tci',jbOnColor(col))});
   ov.querySelectorAll('.jbs-logo').forEach(function(im){if(logo){im.src=logo;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}});
   ov.querySelectorAll('.jbs-tn').forEach(function(t){t.textContent=b.name||''});
 }
@@ -9999,8 +10001,10 @@ async function jbPrintSheet(){
   // Fixed inch sizes (not flex guesses) so each page prints on exactly one sheet.
   var GAP=0.08,HDR=0.62,FTR=0.22,CH=0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
   hh+='.pg{height:'+PG+'in;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}';
-  hh+='.ph{height:'+HDR+'in;flex:none;display:flex;align-items:center;gap:10px;margin-bottom:0}.ph img{width:0.46in;height:0.46in;object-fit:contain}.ph span{width:0.46in}';
-  hh+='.pt{flex:1;text-align:center;font-size:20px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 0;border-top:3px solid '+col+';border-bottom:3px solid '+col+'}';
+  // Solid team-color bar across the top (same as the play sheet), so a white or light logo shows up.
+  hh+='*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+  hh+='.ph{height:'+HDR+'in;flex:none;display:flex;align-items:center;gap:10px;margin-bottom:0;background:'+col+';color:'+jbOnColor(col)+';padding:0 0.14in}.ph img{width:0.46in;height:0.46in;object-fit:contain}.ph span{width:0.46in}';
+  hh+='.pt{flex:1;text-align:center;font-size:20px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 0}';
   var fs=rc[0]>2||rc[1]>4?9.5:11;
   hh+='.gr{height:'+gridH.toFixed(3)+'in;flex:none;display:grid;grid-template-columns:repeat('+rc[0]+',minmax(0,1fr));grid-template-rows:repeat('+rc[1]+','+rowH.toFixed(3)+'in);gap:'+GAP+'in;margin-top:0.06in}';
   hh+='.ce{border:1.5px solid #161614;display:flex;flex-direction:column;overflow:hidden;height:'+rowH.toFixed(3)+'in}.chd{height:'+CH+'in;flex:none;display:flex;align-items:center;gap:6px;font-size:'+fs+'px;font-weight:700;padding:0 6px;border-bottom:1.5px solid #161614;background:#f2f1ed;white-space:nowrap;overflow:hidden}';
