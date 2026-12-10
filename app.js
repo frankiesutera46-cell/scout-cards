@@ -303,6 +303,7 @@ function openAccount(isPaywall){
   function body(){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
+    h+='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>';
     if(!a){
       h+='<p class="jb-note">Plans aren’t switched on yet. Everything is free for now.</p>';
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
@@ -343,7 +344,6 @@ function openAccount(isPaywall){
       '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/><button class="jb-btn" data-a="invite">Invite</button></div>'+
       '<div class="jb-sub">They sign in to Juice Box with that email and get full access on your plan. Each coach keeps their own cards and playbook. To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
     h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
-    h='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>'+h;
     return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button>'+(isPaywall&&a.active===false?'<button class="jb-btn" data-a="close">Just look around</button>':'')+'</div></div>';
   }
   var seats=Math.max(1,(a&&a.used)||1);
