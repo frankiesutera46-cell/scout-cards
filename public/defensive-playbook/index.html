@@ -66,7 +66,21 @@ details p{margin-top:10px;color:#c7c4bd}
 .related a{font:600 12px 'JetBrains Mono',monospace;text-decoration:none;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 14px;color:#e9e7e2}
 footer{border-top:1px solid rgba(255,255,255,.08);padding:28px 24px;text-align:center;font:12px 'JetBrains Mono',monospace;color:#8d8a84}
 footer a{color:#a8a59f;margin:0 8px;text-decoration:none}
-@media(max-width:820px){.steps,.feats,.tpls{grid-template-columns:1fr}.nav .links{display:none}}
+.gate{background:#1e1e1c;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:26px;max-width:760px;margin:0 auto 34px}
+.gate h3{font-size:22px;margin-bottom:6px}
+.gate p{color:#bdbab3;font-size:15px}
+.gate form{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;margin-top:16px;align-items:end}
+.gate label{display:block;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#a8a59f;margin-bottom:6px}
+.gate input,.gate select{width:100%;background:#161614;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#fff;font:15px 'Inter Tight',system-ui,sans-serif;padding:12px}
+.gate input:focus,.gate select:focus{outline:2px solid #8b5cf6;outline-offset:1px}
+.gate button{cursor:pointer;font-family:'JetBrains Mono',monospace}
+.gate .fine{margin-top:12px;text-align:left}
+.gate .err{color:#ff9d9d;font-size:14px;margin-top:10px;min-height:1em}
+.gate.done{border-color:rgba(74,222,128,.5)}
+.libgrp{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a98bfa;margin:34px 0 14px}
+.tpls.lib{grid-template-columns:repeat(3,1fr)}
+.tpl .btn.locked{background:transparent;border-color:rgba(255,255,255,.2);color:#a8a59f}
+@media(max-width:820px){.steps,.feats,.tpls,.tpls.lib{grid-template-columns:1fr}.nav .links{display:none}.gate form{grid-template-columns:1fr}}
 </style>
 <!-- Analytics (PostHog). Paste the project key between the quotes to turn it on. -->
 <script>window.JB_POSTHOG_KEY='phc_tY2YpojdHygyydSg8mdjj6acXJiSL6tt59BGD2rci2Ri';
@@ -91,10 +105,27 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 <section class="prose"><h2>Why coaches use it</h2><p>Juice Box was built by the defensive coordinator at Corner Canyon High School, the 2026 Utah 6A state champions. The defensive playbook is organized the way coordinators plan and call a game: structure first, then the pressure.</p><p>Coverage families, pressure packages and fronts all live in one book that the whole staff can open from a link.</p></section>
 <section><h2>What you get</h2><div class="feats"><div class="feat"><h3>Front, then coverage, or the other way</h3><p>Sort the book the way you think about it that week.</p></div><div class="feat"><h3>Pressure types</h3><p>Base, Sim, Blitz and Twist game, with who is coming on each call.</p></div><div class="feat"><h3>Scout cards for the opponent</h3><p>Draw the opponent’s offense against your fronts for the scout team.</p></div><div class="feat"><h3>Free call sheet template</h3><p>Download a printable defensive call sheet by down and distance.</p></div></div></section>
 <section><h2>Questions coaches ask</h2><details><summary>Can I sort calls by coverage first?</summary><p>Yes. Switch between front-then-coverage and coverage-then-front with one tap.</p></details><details><summary>Can I split a call into two coverages?</summary><p>Yes. List both, separated by a slash, and the call shows up under each coverage.</p></details><details><summary>Does it make defensive call sheets?</summary><p>Download our free defensive call sheet template by down and distance, and build play sheets with defensive rules by position in the app.</p></details></section>
-<section><h2>More from Juice Box</h2><div class="related"><a href="/scout-cards/">Football Scout Card Maker</a><a href="/play-sheets/">Football Play Sheet Maker</a><a href="/playbook/">Football Playbook Software</a><a href="/templates/">Free Football Scout Card Template</a></div></section>
+<section><h2>More from Juice Box</h2><div class="related"><a href="/scout-cards/">Football Scout Card Maker</a><a href="/play-sheets/">Football Play Sheet Maker</a><a href="/playbook/">Football Playbook Software</a><a href="/templates/">Free Football Scout Card Template</a><a href="/resources/">Free Football Coaching Resource Library</a></div></section>
 <div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
 <div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
 </main>
-<footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
+<footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>
+<script>(function(){var f=document.getElementById('libForm');if(!f)return;
+var API='https://lstjgirrhyweokamvcid.supabase.co/rest/v1/jb_leads',KEY='sb_publishable_lsUuOyO87RSJB87zQuQP5w_0NJ0W99v';
+var err=document.getElementById('libErr'),go=document.getElementById('libGo');
+function has(){try{return localStorage.getItem('jbLib')==='1'}catch(x){return false}}
+function unlock(){document.querySelectorAll('[data-lib]').forEach(function(a){a.href='/resources/'+a.dataset.lib+'.pdf';a.setAttribute('download','');a.textContent='Download PDF';a.className='btn pri';
+a.addEventListener('click',function(){window.jbTrack('resource_download',{file:a.dataset.lib})})});
+document.getElementById('libGate').classList.add('done');document.getElementById('libHead').textContent='You are in. Download anything below.';
+document.getElementById('libSub').textContent='These links stay unlocked on this device.';f.style.display='none';err.textContent=''}
+if(has())unlock();
+f.addEventListener('submit',function(ev){ev.preventDefault();
+var em=document.getElementById('libEmail').value.trim().toLowerCase();
+if(!/^[^@ ]+@[^@ ]+[.][^@ ]{2,}$/.test(em)){err.textContent='Enter a valid email address.';document.getElementById('libEmail').focus();return}
+go.disabled=true;go.textContent='Saving';err.textContent='';
+var body={email:em,school:document.getElementById('libSchool').value.trim().slice(0,120)||null,role:document.getElementById('libRole').value||null,source:'resources'};
+fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY,Prefer:'return=minimal'},body:JSON.stringify(body)})
+.then(function(r){if(r.ok||r.status===409){try{localStorage.setItem('jbLib','1')}catch(x){}window.jbTrack('resource_unlock',{role:body.role||''});unlock()}else throw new Error(r.status)})
+.catch(function(){go.disabled=false;go.textContent='Unlock';err.textContent='That did not save. Check your connection and try again.';window.jbTrack('resource_unlock_failed',{})})})})();</script>
 </body></html>
