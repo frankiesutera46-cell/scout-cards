@@ -2362,3 +2362,11 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .cs-ask{display:block;color:#7f1d1d;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5}
 .cs-ask button{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-radius:6px;border:1px solid #d6d6d0;background:#fff;cursor:pointer;color:#161614;margin:6px 6px 0 0}
 .cs-ask button.cs-pri{background:#161614;color:#fff;border-color:#161614}
+
+.jbsup{width:min(480px,100%)}
+.jbsup label{display:block;margin-bottom:12px}
+.jbsup textarea{width:100%;box-sizing:border-box;font:15px/1.45 'Inter Tight',system-ui,sans-serif;padding:10px 12px;border:1px solid #cfcfca;border-radius:8px;outline:none;resize:vertical}
+.jbsup textarea:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.jbsup-msg{font-size:13px;line-height:1.45;color:#b91c1c;min-height:1em}
+.jbsup-msg a{color:#6d3fe0}
+.jb-suplink{background:none;border:none;padding:0;font:inherit;color:#b69cfb;text-decoration:underline;cursor:pointer}
