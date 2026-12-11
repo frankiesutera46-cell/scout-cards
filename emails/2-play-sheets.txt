@@ -1,0 +1,17 @@
+Draw it once. Print the rules.
+
+A play sheet takes the card you already drew and puts each position’s rule underneath it. No redrawing.
+
+1. Rules by position: Line, X, Z, Y, H, RB, QB for offense. D-line, linebackers and secondary for defense. A card tagged Pass or Run starts with the right rows.
+2. Print for one group: Pick Line, Receivers, Backs, Linebackers or Secondary and only their rows print.
+3. Player copy: One checkbox leaves your coach notes off the page before it goes to players.
+
+Make a play sheet: https://juiceboxfootball.cc/?ref=email-play-sheets
+
+Find it under Create, then Play sheet.
+
+Frankie Sutera
+Defensive Coordinator, Corner Canyon HS
+
+Unsubscribe: {{UNSUBSCRIBE_URL}}
+Juice Box Football, {{MAIL_ADDRESS}}
