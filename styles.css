@@ -2356,3 +2356,9 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .sp-ddwarn{font-size:11.5px;line-height:1.35;color:#fde68a;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.4);border-radius:6px;padding:6px 8px;margin:-2px 0 8px}
 .sp-ddwarn[hidden]{display:none}
 .pk-unc{font-size:12px;line-height:1.4;color:#fde68a;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.4);border-radius:8px;padding:8px 10px;margin:8px 0 2px}
+
+.jbs-save{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.06em;min-width:74px;color:#a9a8a2}
+.jbs-save.saved{color:#4ade80}.jbs-save.saving{color:#fbbf24}
+.cs-ask{display:block;color:#7f1d1d;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5}
+.cs-ask button{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-radius:6px;border:1px solid #d6d6d0;background:#fff;cursor:pointer;color:#161614;margin:6px 6px 0 0}
+.cs-ask button.cs-pri{background:#161614;color:#fff;border-color:#161614}
