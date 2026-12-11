@@ -1626,7 +1626,7 @@ var JB_HELP_QA=[
   ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
   ,{q:'Where are the built-in routes?',k:'preset presets built-in route tree go post dig slant library default routes missing empty',a:'There are none: every route is one you build. Tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>, draw it on the yard grid, name it and Save. After that it is one tap on any receiver.'}
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
-  ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Below the grid there is a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as one portrait page.'}
+  ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
   ,{q:'How do I add the card I am on to my Playbook?',k:'add card playbook save play picture arrow',a:'Tap the small arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. The formation, concept and play type are filled in from the card; check them and save.'}
@@ -11907,18 +11907,19 @@ function csOpen(side){
   var ov=document.createElement('div');ov.id='csOv';ov.className='cs-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Call sheet');
   var secHTML=function(){return cs.sections.map(function(sc,i){var n=(sc.calls||'').split('\n').filter(function(t){return t.trim()}).length;
     return '<div class="cs-sec"><div class="cs-sec-h"><input data-csn="'+i+'" value="'+esc(sc.n)+'" aria-label="Section name"/><span>'+n+'</span></div><textarea data-csc="'+i+'" rows="4" placeholder="One call per line" aria-label="'+esc(sc.n)+' calls">'+esc(sc.calls||'')+'</textarea></div>'}).join('')};
-  ov.innerHTML='<div class="cs-card"><div class="cs-top"><h2>Call sheet</h2><div class="cs-side" role="tablist" aria-label="Offense or defense"><button role="tab" aria-selected="'+(side==='off')+'" class="'+(side==='off'?'on':'')+'" data-cs="side" data-v="off">Offense</button><button role="tab" aria-selected="'+(side==='def')+'" class="'+(side==='def'?'on':'')+'" data-cs="side" data-v="def">Defense</button></div>'+'<div class="cs-side" role="tablist" aria-label="Layout"><button role="tab" aria-selected="'+(!GP&&!PG)+'" class="'+(!GP&&!PG?'on':'')+'" data-cs="style" data-v="grid">By situation</button><button role="tab" aria-selected="'+PG+'" class="'+(PG?'on':'')+'" data-cs="style" data-v="pers">By personnel</button>'+(side==='def'?'<button role="tab" aria-selected="'+GP+'" class="'+(GP?'on':'')+'" data-cs="style" data-v="gp">Game plan (2 pages)</button>':'')+'</div><span class="cs-sub">'+(GP?'Two pages, color-coded by coverage, saved with this file.':PG?'One portrait page: personnel by down and distance, saved with this file.':'One page for the sideline, saved with this file.')+'</span><button class="cs-x" data-cs="close" aria-label="Close">&times;</button></div>'+
+  ov.innerHTML='<div class="cs-card"><div class="cs-top"><h2>Call sheet</h2><div class="cs-side" role="tablist" aria-label="Offense or defense"><button role="tab" aria-selected="'+(side==='off')+'" class="'+(side==='off'?'on':'')+'" data-cs="side" data-v="off">Offense</button><button role="tab" aria-selected="'+(side==='def')+'" class="'+(side==='def'?'on':'')+'" data-cs="side" data-v="def">Defense</button></div>'+'<div class="cs-side" role="tablist" aria-label="Layout"><button role="tab" aria-selected="'+(!GP&&!PG)+'" class="'+(!GP&&!PG?'on':'')+'" data-cs="style" data-v="grid">By situation</button><button role="tab" aria-selected="'+PG+'" class="'+(PG?'on':'')+'" data-cs="style" data-v="pers">By personnel</button>'+(side==='def'?'<button role="tab" aria-selected="'+GP+'" class="'+(GP?'on':'')+'" data-cs="style" data-v="gp">Game plan (2 pages)</button>':'')+'</div><span class="cs-sub">'+(GP?'Two pages, color-coded by coverage, saved with this file.':PG?'Two pages: personnel by down and distance, then red zone and situations.':'One page for the sideline, saved with this file.')+'</span><button class="cs-x" data-cs="close" aria-label="Close">&times;</button></div>'+
     '<div class="cs-body"><div class="cs-left"><div class="cs-row"><label><span>Title</span><input id="csTitle" value="'+esc(cs.title||'')+'"/></label><label><span>Opponent</span><input id="csOpp" value="'+esc(cs.opp||'')+'"/></label></div>'+
     (GP?'':'<div class="cs-row cs-scope"><label><span>Fill from</span><select id="csScope" aria-label="Which Playbook calls to fill from"><option value="">Every '+(side==='off'?'offensive':'defensive')+' Playbook call</option></select></label></div>')+
     '<div class="cs-row cs-acts"><button data-cs="fill">'+(side==='off'?'Fill from this file&rsquo;s cards and your offensive Playbook':'Fill from your defensive Playbook')+'</button><button data-cs="clear">Clear calls</button></div>'+
     (GP?'':'<div class="cs-over" id="csOver" role="alert" hidden></div>')+
     (GP?'<div id="csSecs">'+gpEditorHTML(cs)+'</div>':PG?'<div id="csSecs">'+pgEditorHTML(cs)+'</div>':'<div class="cs-secs" id="csSecs">'+secHTML()+'</div>')+'</div>'+
-    '<div class="cs-right'+(PG?' cs-tall':'')+'"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button></div><div class="cs-msg" id="csMsg"></div></div></div></div>';
+    '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button></div><div class="cs-msg" id="csMsg"></div></div></div></div>';
   document.body.appendChild(ov);
   var cv=ov.querySelector('#csCv'),t=null,brand=null;
   var paint=async function(){if(!brand)brand=await jbBrandFor('sheet');
     if(GP){var pg=await gpRender(cs,brand);[cv,ov.querySelector('#csCv2')].forEach(function(cc,i){if(cc&&pg[i]){cc.width=pg[i].width;cc.height=pg[i].height;cc.getContext('2d').drawImage(pg[i],0,0)}});return}
-    var c=PG?await pgRender(cs,brand):await csRender(cs,brand);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);overNow=c._over||[];
+    var pp=PG?await pgRender(cs,brand):null,c=pp?pp[0]:await csRender(cs,brand);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);overNow=c._over||[];
+    if(pp){var c2=ov.querySelector('#csCv2');if(c2){c2.width=pp[1].width;c2.height=pp[1].height;c2.getContext('2d').drawImage(pp[1],0,0)}}
     var ob=ov.querySelector('#csOver');if(ob){ob.hidden=!overNow.length;ob.textContent=overNow.length?'Too many calls to print. '+csOverText(overNow)+' Cut the list, or the page prints the first ones and a count of the rest.':''}
     if(PG)return;
     ov.querySelectorAll('.cs-sec').forEach(function(d,i){var o=overNow.filter(function(q){return q.i===i})[0];d.classList.toggle('over',!!o);var sp=d.querySelector('.cs-sec-h span');if(sp){var n=(cs.sections[i].calls||'').split('\n').filter(function(q){return q.trim()}).length;sp.textContent=o?n+' ('+o.cut+' will not print)':n}})};
@@ -11955,10 +11956,11 @@ function csOpen(side){
     if((a==='pdf'||a==='png')&&GP){save();msg.textContent='Building…';var pgs=await gpRender(cs,brand||await jbBrandFor('sheet')),gnm=psFileName((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:''));
       if(a==='png'){for(var pi=0;pi<pgs.length;pi++)await jbDownloadCanvas(pgs[pi],gnm+'_p'+(pi+1)+'.png')}else{psDownload(psPDF(pgs.map(function(pc){var j=psJpeg(pc);j.pw=792;j.ph=612;return j})),gnm+'.pdf')}
       msg.textContent='';try{jbTrack('call_sheet_export',{kind:a,side:side,style:'gp'})}catch(_){}return}
-    if(a==='pdf'||a==='png'){save();msg.textContent='Building…';var c=PG?await pgRender(cs,brand||await jbBrandFor('sheet')):await csRender(cs,brand||await jbBrandFor('sheet'));
+    if(a==='pdf'||a==='png'){save();msg.textContent='Building…';var pp=PG?await pgRender(cs,brand||await jbBrandFor('sheet')):null,c=pp?pp[0]:await csRender(cs,brand||await jbBrandFor('sheet'));
       if(c._over&&c._over.length&&!b.hasAttribute('data-force')){msg.innerHTML='<span class="cs-ask"><b>Some calls will not print.</b> '+esc(csOverText(c._over))+' The page prints the first ones and a count of the rest. <button data-cs="'+a+'" data-force="1" class="cs-pri">Download anyway</button> <button data-cs="nodl">Cancel</button></span>';return}
       var nm=psFileName((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:''));
-      if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=PG?612:792;j.ph=PG?792:612;psDownload(psPDF([j]),nm+'.pdf')}
+      if(pp){if(a==='png'){for(var qi=0;qi<pp.length;qi++)await jbDownloadCanvas(pp[qi],nm+'_p'+(qi+1)+'.png')}else{psDownload(psPDF(pp.map(function(pc){var q=psJpeg(pc);q.pw=792;q.ph=612;return q})),nm+'.pdf')}}
+      else if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=792;j.ph=612;psDownload(psPDF([j]),nm+'.pdf')}
       msg.textContent='';try{jbTrack('call_sheet_export',PG?{kind:a,side:side,style:'pers'}:{kind:a,side:side})}catch(_){}}
   });
   paint();setTimeout(function(){var f=ov.querySelector('#csTitle');if(f)f.focus()},50);
@@ -11966,10 +11968,10 @@ function csOpen(side){
 }
 
 // ===== Call sheet by personnel =====
-// A third layout, modeled on a coordinator's spreadsheet: one portrait page. Personnel groups run down
-// the side and down and distance runs across the top, so each cell is "what we call against 11 on 3rd
-// and long". Every cell carries a run/pass line, typed as the run percent. Below the grid: a red zone
-// block by field band and situation with a notes box, then short yardage, goal line and 2-minute.
+// A third layout, modeled on a coordinator's spreadsheet: two landscape pages. On page 1 personnel groups
+// run down the side and down and distance runs across the top, so each cell is "what we call against 11 on 3rd
+// and long". Every cell carries a run/pass line, typed as the run percent. Page 2: a red zone block
+// by field band and situation with a notes box, then short yardage, goal line and 2-minute.
 var PG_COLS=['1st & 10','2nd & 1-6','2nd & 7+','3rd & 1-3','3rd & 4-6','3rd & 7+'];
 function pgDefault(side){var four=function(){return ['','','','']};
   return {cols:PG_COLS.slice(),rows:(side==='def'?['10','11','12 / 21','Empty']:['11','12','10','Empty']).map(function(n){return {n:n,cells:PG_COLS.map(function(){return {r:'',c:''}})}}),
@@ -11978,65 +11980,68 @@ function pgDefault(side){var four=function(){return ['','','','']};
 function pgLines(t){return String(t||'').split('\n').map(function(q){return q.trim()}).filter(Boolean)}
 function pgRunPass(v){var s=String(v==null?'':v).trim(),n=parseFloat(s);if(!s||!isFinite(n))return '';n=Math.max(0,Math.min(100,Math.round(n)));return 'R '+n+'%  |  P '+(100-n)+'%'}
 async function pgRender(cs,brand){
-  var P=cs.pers,W=1275,H=1650,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
-  var texts=[],ft=x.fillText;x.fillText=function(t,a,b){try{var sz=parseFloat((/(\d+(?:\.\d+)?)px/.exec(x.font)||[])[1])||16;if(String(t).trim())texts.push({t:String(t),x:a,y:b,s:sz,w:x.measureText(t).width,al:x.textAlign,bl:x.textBaseline})}catch(_){}return ft.apply(x,arguments)};
-  var teamCol=brand&&brand.on&&brand.color?brand.color:'',m=30,bar=70,over=[];
-  x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  x.fillStyle=teamCol||'#161614';x.fillRect(m,m,W-2*m,bar);
-  x.fillStyle=(brand&&brand.ink)||'#fff';x.textBaseline='middle';x.textAlign='left';x.font=psFont(34,true);x.fillText(cs.title||'CALL SHEET',m+18,m+bar/2+2);
-  x.textAlign='right';x.font=psFont(24,true);var lg=brand&&(brand.img||brand.juice);x.fillText((cs.opp?'VS '+cs.opp.toUpperCase():''),W-m-(lg?bar+30:18),m+bar/2+2);
-  if(lg&&lg.width){try{var lr=Math.min((bar-14)/lg.height,(bar*1.6)/lg.width);x.drawImage(lg,W-m-10-lg.width*lr,m+(bar-lg.height*lr)/2,lg.width*lr,lg.height*lr)}catch(_){}}
+  var P=cs.pers,W=1650,H=1275,teamCol=brand&&brand.on&&brand.color?brand.color:'',m=30,bar=70,g=10,over=[],x,IW=W-2*m,top=m+bar+g;
+  // Each page is its own canvas with the title bar; text is recorded for the PDF text layer.
+  var page=function(sub){var c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');
+    var texts=[],ft=x.fillText;x.fillText=function(t,a,b){try{var sz=parseFloat((/(\d+(?:\.\d+)?)px/.exec(x.font)||[])[1])||16;if(String(t).trim())texts.push({t:String(t),x:a,y:b,s:sz,w:x.measureText(t).width,al:x.textAlign,bl:x.textBaseline})}catch(_){}return ft.apply(x,arguments)};
+    c._texts=texts;c._title=(cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:'');
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle=teamCol||'#161614';x.fillRect(m,m,IW,bar);
+    x.fillStyle=(brand&&brand.ink)||'#fff';x.textBaseline='middle';x.textAlign='left';x.font=psFont(36,true);var tt=cs.title||'CALL SHEET';x.fillText(tt,m+18,m+bar/2+2);
+    var tw=x.measureText(tt).width;x.font=psFont(22,false);x.fillText(sub,m+18+tw+22,m+bar/2+3);
+    x.textAlign='right';x.font=psFont(26,true);var lg=brand&&(brand.img||brand.juice);x.fillText((cs.opp?'VS '+cs.opp.toUpperCase():''),W-m-(lg?bar+30:18),m+bar/2+2);
+    if(lg&&lg.width){try{var lr=Math.min((bar-14)/lg.height,(bar*1.6)/lg.width);x.drawImage(lg,W-m-10-lg.width*lr,m+(bar-lg.height*lr)/2,lg.width*lr,lg.height*lr)}catch(_){}}
+    return c};
   var fit=function(t,w){var tt=t;while(x.measureText(tt).width>w&&tt.length>3)tt=tt.slice(0,-2);return tt!==t?tt.slice(0,-1)+'…':tt};
   // Header cell. Money downs: team color fills it, the Juice Box brand marks it with a purple stripe.
   var head=function(hx,hy,hw,hh,t,hot,left){x.fillStyle=hot&&teamCol?teamCol:'#161614';x.fillRect(hx,hy,hw,hh);
     if(hot&&!teamCol){x.fillStyle='#8b5cf6';x.fillRect(hx,hy,8,hh);x.fillRect(hx,hy+hh,hw,3)}
     x.fillStyle=hot&&teamCol?jbOnColor(teamCol):'#fff';x.font=psFont(Math.round(hh*.62),true);x.textBaseline='middle';x.textAlign=left?'left':'center';
     x.fillText(fit(String(t||'').toUpperCase(),hw-22),left?hx+18:hx+hw/2,hy+hh/2+1)};
-  var rp=function(rx,ry,rw,v){x.fillStyle='#f1f0ec';x.fillRect(rx,ry,rw,24);x.fillStyle='#55554f';x.font=psFont(15,true);x.textAlign='center';x.textBaseline='middle';x.fillText(pgRunPass(v)||'R ___%  |  P ___%',rx+rw/2,ry+13)};
-  var calls=function(txt,bx,by,bw,bh,label,ncol){ncol=ncol||1;var L=pgLines(txt),fs=19;
-    for(;fs>12;fs--){if(Math.max(1,Math.floor((bh-6)/(fs*1.26)))*ncol>=L.length)break}
+  var rp=function(rx,ry,rw,v){x.fillStyle='#f1f0ec';x.fillRect(rx,ry,rw,26);x.fillStyle='#55554f';x.font=psFont(16,true);x.textAlign='center';x.textBaseline='middle';x.fillText(pgRunPass(v)||'R ___%  |  P ___%',rx+rw/2,ry+14)};
+  var calls=function(txt,bx,by,bw,bh,label,ncol){ncol=ncol||1;var L=pgLines(txt),fs=21;
+    for(;fs>13;fs--){if(Math.max(1,Math.floor((bh-6)/(fs*1.26)))*ncol>=L.length)break}
     var lh=fs*1.26,per=Math.max(1,Math.floor((bh-6)/lh)),cap=per*ncol,cut=L.length>cap?L.length-(cap-1):0,cw=bw/ncol;
     if(cut){over.push({n:label,total:L.length,shown:cap-1,cut:cut});L=L.slice(0,cap-1)}
     x.textAlign='left';x.textBaseline='top';x.font=psFont(fs,false);x.fillStyle='#111';
     L.forEach(function(t,j){x.fillText(fit(t,cw-14),bx+Math.floor(j/per)*cw+8,by+4+(j%per)*lh)});
-    if(cut){var j=cap-1;x.font=psFont(Math.min(fs,15),true);x.fillStyle='#b91c1c';x.fillText('+ '+cut+' more',bx+Math.floor(j/per)*cw+8,by+4+(j%per)*lh)}
-    if(!L.length&&!cut){x.strokeStyle='#d6d6d0';x.lineWidth=1;for(var yy=by+28;yy<by+bh-4;yy+=27){x.beginPath();x.moveTo(bx+8,yy);x.lineTo(bx+bw-8,yy);x.stroke()}}};
+    if(cut){var j=cap-1;x.font=psFont(Math.min(fs,16),true);x.fillStyle='#b91c1c';x.fillText('+ '+cut+' more',bx+Math.floor(j/per)*cw+8,by+4+(j%per)*lh)}
+    if(!L.length&&!cut){x.strokeStyle='#d6d6d0';x.lineWidth=1;for(var yy=by+30;yy<by+bh-4;yy+=29){x.beginPath();x.moveTo(bx+8,yy);x.lineTo(bx+bw-8,yy);x.stroke()}}};
   var frame=function(fx,fy,fw,fh){x.strokeStyle='#161614';x.lineWidth=2;x.strokeRect(fx,fy,fw,fh)},vline=function(lx,y0,y1){x.strokeStyle='#161614';x.lineWidth=2;x.beginPath();x.moveTo(lx,y0);x.lineTo(lx,y1);x.stroke()};
-  var IW=W-2*m,pw=130,nc=P.cols.length,cw=(IW-pw)/nc,hh=28,g=10,y=m+bar+g,stripH=176,rzH=440;
-  var rh=(H-m-stripH-g-rzH-g-y-g*(P.rows.length-1))/P.rows.length;
+  // Page 1: personnel by down and distance
+  var p1=page('BY PERSONNEL'),pw=150,nc=P.cols.length,cw=(IW-pw)/nc,hh=30,y=top,rh=(H-m-top-g*(P.rows.length-1))/P.rows.length;
   P.rows.forEach(function(row){head(m,y,pw,hh,'Personnel');
     P.cols.forEach(function(cn,i){var cx=m+pw+i*cw;head(cx,y,cw,hh,cn,/^3rd/i.test(cn));rp(cx,y+hh+3,cw,row.cells[i].r);
-      calls(row.cells[i].c,cx,y+hh+27,cw,rh-hh-27,(row.n||'Personnel')+', '+cn)});
+      calls(row.cells[i].c,cx,y+hh+29,cw,rh-hh-29,(row.n||'Personnel')+', '+cn)});
     var nm=String(row.n||'').trim();
-    if(nm){var fs=44;x.font=psFont(fs,true);while(x.measureText(nm).width>pw-14&&fs>14){fs-=2;x.font=psFont(fs,true)}x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(nm,m+pw/2,y+hh+(rh-hh)/2)}
+    if(nm){var fs=50;x.font=psFont(fs,true);while(x.measureText(nm).width>pw-14&&fs>14){fs-=2;x.font=psFont(fs,true)}x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(nm,m+pw/2,y+hh+(rh-hh)/2)}
     else{x.strokeStyle='#d6d6d0';x.lineWidth=1;x.beginPath();x.moveTo(m+16,y+hh+(rh-hh)/2+14);x.lineTo(m+pw-16,y+hh+(rh-hh)/2+14);x.stroke()}
     frame(m,y,IW,rh);for(var i=0;i<nc;i++)vline(m+pw+i*cw,y+hh,y+rh);y+=rh+g});
-  // Red zone
-  var rz=P.rz,ry0=y,gw=IW*.68,bw=gw/rz.bands.length,nx=m+gw,nw=IW-gw,rzB=ry0+rzH;
-  head(m,y,IW,32,'Red Zone',true,true);y+=35;
-  rz.bands.forEach(function(b,i){x.fillStyle='#111';x.font=psFont(17,true);x.textAlign='center';x.textBaseline='middle';x.fillText(fit(b,bw-10),m+i*bw+bw/2,y+13);rp(m+i*bw,y+26,bw,rz.run[i])});
-  x.fillStyle='#111';x.font=psFont(17,true);x.textAlign='center';x.textBaseline='middle';x.fillText('NOTES',nx+nw/2,y+13);
-  calls(P.notes,nx,y+26,nw,rzB-(y+26),'Notes');
-  var gy=y+50,gh=(rzB-gy)/rz.groups.length;
+  // Page 2: red zone and notes, then short yardage, goal line and 2-minute
+  var p2=page('RED ZONE AND SITUATIONS');y=top;
+  var rz=P.rz,stripH=330,ry0=y,rzH=H-m-stripH-g-y,gw=IW*.72,bw=gw/rz.bands.length,nx=m+gw,nw=IW-gw,rzB=ry0+rzH;
+  head(m,y,IW,34,'Red Zone',true,true);y+=37;
+  rz.bands.forEach(function(b,i){x.fillStyle='#111';x.font=psFont(19,true);x.textAlign='center';x.textBaseline='middle';x.fillText(fit(b,bw-10),m+i*bw+bw/2,y+15);rp(m+i*bw,y+30,bw,rz.run[i])});
+  x.fillStyle='#111';x.font=psFont(19,true);x.textAlign='center';x.textBaseline='middle';x.fillText('NOTES',nx+nw/2,y+15);
+  calls(P.notes,nx,y+30,nw,rzB-(y+30),'Notes');
+  var gy=y+56,gh=(rzB-gy)/rz.groups.length;
   for(var bi=1;bi<rz.bands.length;bi++)vline(m+bi*bw,y,rzB);
-  rz.groups.forEach(function(gp,gi){var ty=gy+gi*gh;x.fillStyle='#d9d9d4';x.fillRect(m+1,ty,gw-2,22);x.fillStyle='#111';x.font=psFont(15,true);x.textAlign='center';x.textBaseline='middle';x.fillText(fit(String(gp.n||'').toUpperCase(),gw-20),m+gw/2,ty+12);
-    rz.bands.forEach(function(b,i){calls(gp.c[i],m+i*bw,ty+22,bw,gh-22,'Red zone '+b+', '+(gp.n||'group '+(gi+1)))})});
+  rz.groups.forEach(function(gp,gi){var ty=gy+gi*gh;x.fillStyle='#d9d9d4';x.fillRect(m+1,ty,gw-2,24);x.fillStyle='#111';x.font=psFont(16,true);x.textAlign='center';x.textBaseline='middle';x.fillText(fit(String(gp.n||'').toUpperCase(),gw-20),m+gw/2,ty+13);
+    rz.bands.forEach(function(b,i){calls(gp.c[i],m+i*bw,ty+24,bw,gh-24,'Red zone '+b+', '+(gp.n||'group '+(gi+1)))})});
   frame(m,ry0,IW,rzH);vline(nx,y,rzB);y=rzB+g;
-  // Short yardage, goal line, 2-minute
   var tw=IW/P.strip.length,sh=H-m-y;
   P.strip.forEach(function(s,i){head(m+i*tw,y,tw,hh,s.n);calls(s.c,m+i*tw,y+hh,tw,sh-hh,s.n||'Box',2)});
   frame(m,y,IW,sh);for(var si=1;si<P.strip.length;si++)vline(m+si*tw,y+hh,y+sh);
-  x.fillText=ft;c._texts=texts;c._over=over;c._title=(cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:'');return c;
+  p1._over=over;return [p1,p2];
 }
 function pgEditorHTML(cs){var P=cs.pers,ta=function(attr,val,label,rows){return '<textarea '+attr+' rows="'+(rows||3)+'" placeholder="One call per line" aria-label="'+esc(label)+'">'+esc(val||'')+'</textarea>'},
   run=function(attr,val,label){return '<input type="number" min="0" max="100" inputmode="numeric" class="pg-run" '+attr+' value="'+esc(val||'')+'" placeholder="Run %" aria-label="'+esc(label)+' run percent"/>'};
-  var h='<p class="gp-help">Personnel groups run down the page and down and distance runs across. Type the run percent in a cell and the sheet prints the run and pass split above its calls. Leave it blank to write it in by hand.</p>';
+  var h='<p class="gp-help">Page 1: personnel groups run down the page and down and distance runs across. Page 2: red zone, notes and the situation boxes. Type the run percent in a cell and the sheet prints the run and pass split above its calls. Leave it blank to write it in by hand.</p>';
   h+=P.rows.map(function(row,r){return '<div class="pg-row"><div class="pg-row-h"><span>Personnel</span><input data-pgn="'+r+'" value="'+esc(row.n)+'" placeholder="11, 12, Empty" aria-label="Personnel group '+(r+1)+'"/></div><div class="pg-cells">'+
     P.cols.map(function(cn,i){return '<div class="pg-cell"><div class="pg-cell-h"><b>'+esc(cn)+'</b>'+run('data-pgr="'+r+'.'+i+'"',row.cells[i].r,(row.n||'Group '+(r+1))+' '+cn)+'</div>'+ta('data-pgc="'+r+'.'+i+'"',row.cells[i].c,(row.n||'Group '+(r+1))+' '+cn+' calls')+'</div>'}).join('')+'</div></div>'}).join('');
-  h+='<div class="gp-h">Red zone</div>'+P.rz.groups.map(function(gp,gi){return '<div class="pg-row"><div class="pg-row-h"><span>Situation</span><input data-pgzn="'+gi+'" value="'+esc(gp.n)+'" aria-label="Red zone situation '+(gi+1)+'"/></div><div class="pg-cells pg-4">'+
+  h+='<div class="gp-h">Page 2: red zone</div>'+P.rz.groups.map(function(gp,gi){return '<div class="pg-row"><div class="pg-row-h"><span>Situation</span><input data-pgzn="'+gi+'" value="'+esc(gp.n)+'" aria-label="Red zone situation '+(gi+1)+'"/></div><div class="pg-cells pg-4">'+
     P.rz.bands.map(function(b,i){return '<div class="pg-cell"><div class="pg-cell-h"><b>'+esc(b)+'</b>'+(gi===0?run('data-pgzr="'+i+'"',P.rz.run[i],'Red zone '+b):'')+'</div>'+ta('data-pgzc="'+gi+'.'+i+'"',gp.c[i],'Red zone '+b+' '+gp.n+' calls')+'</div>'}).join('')+'</div></div>'}).join('');
   h+='<div class="cs-sec gp-wide"><div class="cs-sec-h"><input value="Notes" disabled aria-label="Notes box"/></div>'+ta('id="pgNotes"',P.notes,'Notes',3).replace('One call per line','One note per line')+'</div>';
-  h+='<div class="gp-h">Bottom of the page</div><div class="cs-secs">'+P.strip.map(function(s,i){return '<div class="cs-sec"><div class="cs-sec-h"><input data-pgsn="'+i+'" value="'+esc(s.n)+'" aria-label="Box name"/></div>'+ta('data-pgsc="'+i+'"',s.c,s.n+' calls')+'</div>'}).join('')+'</div>';
+  h+='<div class="gp-h">Bottom of page 2</div><div class="cs-secs">'+P.strip.map(function(s,i){return '<div class="cs-sec"><div class="cs-sec-h"><input data-pgsn="'+i+'" value="'+esc(s.n)+'" aria-label="Box name"/></div>'+ta('data-pgsc="'+i+'"',s.c,s.n+' calls')+'</div>'}).join('')+'</div>';
   h+='<details class="gp-keys"><summary>Rename the columns and field bands</summary><div class="pg-names">'+P.cols.map(function(cn,i){return '<input data-pgcol="'+i+'" value="'+esc(cn)+'" aria-label="Column '+(i+1)+' name"/>'}).join('')+P.rz.bands.map(function(b,i){return '<input data-pgband="'+i+'" value="'+esc(b)+'" aria-label="Red zone band '+(i+1)+' name"/>'}).join('')+'</div></details>';
   return h}
 function pgSave(ov,cs){var P=cs.pers,each=function(sel,fn){ov.querySelectorAll('['+sel+']').forEach(function(e){fn(e.getAttribute(sel).split('.').map(Number),e.value)})};
