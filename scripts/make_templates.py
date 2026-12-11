@@ -127,8 +127,10 @@ def call_sheet():
         col, row = i % cols, i // cols
         x = m + col * (bw + g); y = H - m - 40 - (row + 1) * bh - row * g
         c.setStrokeColor(INK); c.setLineWidth(1); c.rect(x, y, bw, bh)
-        c.setFillColor(PURPLE if t.startswith('3rd') else INK); c.rect(x, y + bh - 18, bw, 18, fill=1, stroke=0)
-        c.setFillColor(white); c.setFont('Helvetica-Bold', 9); c.drawString(x + 6, y + bh - 12.5, t.upper())
+        hot = t.startswith('3rd')  # dark header with a purple stripe and underline: purple is the accent
+        c.setFillColor(INK); c.rect(x, y + bh - 18, bw, 18, fill=1, stroke=0)
+        if hot: c.setFillColor(PURPLE); c.rect(x, y + bh - 18, 5, 18, fill=1, stroke=0); c.rect(x, y + bh - 20, bw, 2, fill=1, stroke=0)
+        c.setFillColor(white); c.setFont('Helvetica-Bold', 9); c.drawString(x + (11 if hot else 6), y + bh - 12.5, t.upper())
         c.setFillColor(black); c.setStrokeColor(GRID); c.setLineWidth(0.5)
         yy = y + bh - 34
         while yy > y + 6:
