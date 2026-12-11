@@ -1,0 +1,17 @@
+Every 3rd and long, in one packet.
+
+You already filled in down and distance on your cards. The packet builder uses it.
+
+1. Filter by anything: Down, distance, formation, front, field zone or your own tags, across one file or all of them.
+2. Grouped with title pages: Group by down or by front and each group gets its own cover page.
+3. Editable PowerPoint: Export the deck and every line and player is a real shape you can move in PowerPoint.
+
+Build a packet: https://juiceboxfootball.cc/?ref=email-scout-packets
+
+That’s Create, then Scout packet.
+
+Frankie Sutera
+Defensive Coordinator, Corner Canyon HS
+
+Unsubscribe: {{UNSUBSCRIBE_URL}}
+Juice Box Football, {{MAIL_ADDRESS}}
