@@ -65,7 +65,21 @@ details p{margin-top:10px;color:#c7c4bd}
 .related a{font:600 12px 'JetBrains Mono',monospace;text-decoration:none;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 14px;color:#e9e7e2}
 footer{border-top:1px solid rgba(255,255,255,.08);padding:28px 24px;text-align:center;font:12px 'JetBrains Mono',monospace;color:#8d8a84}
 footer a{color:#a8a59f;margin:0 8px;text-decoration:none}
-@media(max-width:820px){.steps,.feats,.tpls{grid-template-columns:1fr}.nav .links{display:none}}
+.gate{background:#1e1e1c;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:26px;max-width:760px;margin:0 auto 34px}
+.gate h3{font-size:22px;margin-bottom:6px}
+.gate p{color:#bdbab3;font-size:15px}
+.gate form{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;margin-top:16px;align-items:end}
+.gate label{display:block;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#a8a59f;margin-bottom:6px}
+.gate input,.gate select{width:100%;background:#161614;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#fff;font:15px 'Inter Tight',system-ui,sans-serif;padding:12px}
+.gate input:focus,.gate select:focus{outline:2px solid #8b5cf6;outline-offset:1px}
+.gate button{cursor:pointer;font-family:'JetBrains Mono',monospace}
+.gate .fine{margin-top:12px;text-align:left}
+.gate .err{color:#ff9d9d;font-size:14px;margin-top:10px;min-height:1em}
+.gate.done{border-color:rgba(74,222,128,.5)}
+.libgrp{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#a98bfa;margin:34px 0 14px}
+.tpls.lib{grid-template-columns:repeat(3,1fr)}
+.tpl .btn.locked{background:transparent;border-color:rgba(255,255,255,.2);color:#a8a59f}
+@media(max-width:820px){.steps,.feats,.tpls,.tpls.lib{grid-template-columns:1fr}.nav .links{display:none}.gate form{grid-template-columns:1fr}}
 """
 
 NAV = [('scout-cards', 'Scout Cards'), ('play-sheets', 'Play Sheets'), ('playbook', 'Playbook'),
@@ -170,6 +184,27 @@ page(slug='templates', kw='Free Football Scout Card Template',
      faq=[('Are these templates really free?', 'Yes. Download and print as many as you want. No account or email needed.'),
           ('Can I make these digitally instead?', 'Yes. Juice Box builds scout cards, play sheets and call sheets on any device and prints them with your logo. It is free for 7 days.')])
 
+page(slug='resources', kw='Free Football Coaching Resource Library',
+     title='Free Football Coaching Resource Library: Call Sheets, Play Sheets, Scout Cards (PDF)',
+     desc='A free library of printable football coaching sheets: offensive and defensive call sheets, a 2-page defensive game plan, install sheets, play sheets, scout cards, wristband cards, a practice script, a tendency chart and a depth chart.',
+     eyebrow='Free coach resource library', h1='Every sheet a coordinator prints, free.',
+     lede='Eleven printable PDFs for game week: call sheets, play sheets, install sheets, scout cards and more. Built by a defensive coordinator. Enter your email once and download them all.',
+     library=[('Game day', [('defensive-call-sheet', 'Defensive call sheet', 'Calls by down and distance, red zone, goal line, 2-minute and pressures. Landscape.'),
+                            ('defensive-game-plan', 'Defensive game plan, 2 pages', 'Page 1 is your calls by formation family. Page 2 is situations, keys, checks and halftime adjustments.'),
+                            ('offensive-call-sheet', 'Offensive call sheet', 'Openers, every down and distance, red zone, goal line, 2-minute, backed up and shots.'),
+                            ('wristband-cards', 'Wristband cards', 'Four cut-out cards per page, 30 numbered calls on each.')]),
+              ('Install and practice', [('install-sheet', 'Install sheet', 'Six plays per page, each with a field, the look it is drawn against and coaching points.'),
+                                        ('play-sheet-rules-by-position', 'Play sheet with rules by position', 'Two plays on top, each position’s rule underneath. Page 1 is run rows, page 2 is pass rows.'),
+                                        ('practice-script', 'Practice script', 'Thirty numbered reps with hash, down and distance, personnel, formation, play and the defensive look.'),
+                                        ('depth-chart', 'Depth chart', 'Offense and defense, three deep, with a notes column.')]),
+              ('Scouting', [('scout-card-blank', 'Blank scout card', 'One card per page with formation, play, down and distance, hash and personnel.'),
+                            ('scout-cards-4-per-page', 'Scout cards, 4 per page', 'Four smaller cards on one sheet for a scout team binder.'),
+                            ('formation-tendency-chart', 'Formation tendency chart', 'Count, run and pass, strong and weak, and top plays for each opponent formation.')])],
+     prose=['Every sheet prints on standard letter paper. Fill them in by hand, or try Juice Box free for 7 days and build the same sheets on your laptop with your logo, from plays you only draw once.'],
+     faq=[('Is the library really free?', 'Yes. Enter your email once and download and print as many as you want.'),
+          ('Why do you ask for my email?', 'So we can send you new sheets when we add them. You can unsubscribe at any time, and we do not share your address.'),
+          ('Can I make these digitally instead?', 'Yes. Juice Box builds scout cards, play sheets, install sheets and call sheets and prints them with your logo. It is free for 7 days.')])
+
 RELATED = {p['slug']: [(q['slug'], q['kw']) for q in PAGES if q['slug'] != p['slug']] for p in PAGES}
 
 
@@ -208,8 +243,8 @@ def render(p):
 <a class="btn pri cta" href="/?signup">Start Free Trial</a></div></nav>
 <main>
 <header class="hero"><div class="eyebrow">{e(p['eyebrow'])}</div><h1>{e(p['h1'])}</h1><p class="lede">{e(p['lede'])}</p>
-<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
-<p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>''')
+''' + ('''<div class="btns"><a class="btn pri" href="#get">Get the free library<small>11 printable PDFs</small></a></div>''' if p.get('library') else '''<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
+<p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>'''))
     if p.get('img'):
         n, w, h, alt = p['img']
         out.append(f'<div class="shot{" paper" if p.get("paper") else ""}"><picture><source srcset="/{n}.webp" type="image/webp"/><img src="/{n}.jpg" width="{w}" height="{h}" alt="{e(alt)}"/></picture></div>')
@@ -218,10 +253,24 @@ def render(p):
         cards = ''.join(f'''<div class="tpl"><img src="/templates/{f}.png" alt="{e(t)} template preview" loading="lazy"/><h3>{e(t)}</h3><p>{e(d)}</p>
 <a class="btn pri" href="/templates/{f}.pdf" download data-tpl="{f}">Download PDF</a></div>''' for f, t, d in p['templates'])
         out.append(f'<section><h2>Download the templates</h2><div class="tpls">{cards}</div></section>')
+    if p.get('library'):
+        grp = ''
+        for g, items in p['library']:
+            cards = ''.join(f'''<div class="tpl"><img src="/resources/{f}.png" alt="{e(t)} preview" loading="lazy"/><h3>{e(t)}</h3><p>{e(d)}</p>
+<a class="btn locked" href="#get" data-lib="{f}">Enter email to download</a></div>''' for f, t, d in items)
+            grp += f'<div class="libgrp">{e(g)}</div><div class="tpls lib">{cards}</div>'
+        out.append(f'''<section id="get"><div class="gate" id="libGate"><h3 id="libHead">Unlock all 11 sheets</h3><p id="libSub">One email, every PDF. We will send you new sheets when we add them.</p>
+<form id="libForm" novalidate><div><label for="libEmail">School email</label><input id="libEmail" type="email" autocomplete="email" placeholder="coach@school.org" required/></div>
+<div><label for="libSchool">School (optional)</label><input id="libSchool" type="text" autocomplete="organization"/></div>
+<div><label for="libRole">Role (optional)</label><select id="libRole"><option value="">Choose</option><option>Head coach</option><option>Defensive coordinator</option><option>Offensive coordinator</option><option>Position coach</option><option>Other</option></select></div>
+<button class="btn pri" id="libGo" type="submit">Unlock</button></form>
+<div class="err" id="libErr" role="alert"></div>
+<p class="fine">Juice Box Football will email you about new sheets and the app. Unsubscribe any time. <a href="/privacy.html">Privacy</a></p></div>
+{grp}</section>''')
     if p.get('steps'):
         st = ''.join(f'<div class="step"><b>{i + 1}</b><h3>{e(t)}</h3><p>{e(d)}</p></div>' for i, (t, d) in enumerate(p['steps']))
         out.append(f'<section><h2>How it works</h2><div class="steps">{st}</div></section>')
-    out.append('<section class="prose"><h2>' + ('Why coaches use it' if not p.get('templates') else 'Print them or build them') + '</h2>' + ''.join(f'<p>{e(x)}</p>' for x in p['prose']) + '</section>')
+    out.append('<section class="prose"><h2>' + ('Why coaches use it' if not (p.get('templates') or p.get('library')) else 'Print them or build them') + '</h2>' + ''.join(f'<p>{e(x)}</p>' for x in p['prose']) + '</section>')
     if p.get('feats'):
         ft = ''.join(f'<div class="feat"><h3>{e(t)}</h3><p>{e(d)}</p></div>' for t, d in p['feats'])
         out.append(f'<section><h2>What you get</h2><div class="feats">{ft}</div></section>')
@@ -238,8 +287,25 @@ def render(p):
     out.append('''<div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
 <div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
 </main>
-<footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
+<footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>
+<script>(function(){var f=document.getElementById('libForm');if(!f)return;
+var API='https://lstjgirrhyweokamvcid.supabase.co/rest/v1/jb_leads',KEY='sb_publishable_lsUuOyO87RSJB87zQuQP5w_0NJ0W99v';
+var err=document.getElementById('libErr'),go=document.getElementById('libGo');
+function has(){try{return localStorage.getItem('jbLib')==='1'}catch(x){return false}}
+function unlock(){document.querySelectorAll('[data-lib]').forEach(function(a){a.href='/resources/'+a.dataset.lib+'.pdf';a.setAttribute('download','');a.textContent='Download PDF';a.className='btn pri';
+a.addEventListener('click',function(){window.jbTrack('resource_download',{file:a.dataset.lib})})});
+document.getElementById('libGate').classList.add('done');document.getElementById('libHead').textContent='You are in. Download anything below.';
+document.getElementById('libSub').textContent='These links stay unlocked on this device.';f.style.display='none';err.textContent=''}
+if(has())unlock();
+f.addEventListener('submit',function(ev){ev.preventDefault();
+var em=document.getElementById('libEmail').value.trim().toLowerCase();
+if(!/^[^@ ]+@[^@ ]+[.][^@ ]{2,}$/.test(em)){err.textContent='Enter a valid email address.';document.getElementById('libEmail').focus();return}
+go.disabled=true;go.textContent='Saving';err.textContent='';
+var body={email:em,school:document.getElementById('libSchool').value.trim().slice(0,120)||null,role:document.getElementById('libRole').value||null,source:'resources'};
+fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY,Prefer:'return=minimal'},body:JSON.stringify(body)})
+.then(function(r){if(r.ok||r.status===409){try{localStorage.setItem('jbLib','1')}catch(x){}window.jbTrack('resource_unlock',{role:body.role||''});unlock()}else throw new Error(r.status)})
+.catch(function(){go.disabled=false;go.textContent='Unlock';err.textContent='That did not save. Check your connection and try again.';window.jbTrack('resource_unlock_failed',{})})})})();</script>
 </body></html>
 ''')
     return '\n'.join(out)
