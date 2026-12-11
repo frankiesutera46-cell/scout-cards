@@ -67,9 +67,11 @@ function takeData(d){
   S.calls=S.store[S.side];
 }
 function packData(){sync();return {calls:S.store.def,ocalls:S.store.off,side:S.side}}
+function clearSearch(){S.q='';var qi=root&&root.querySelector('#pbkQ');if(qi)qi.value=''}
 function setSide(sd){
   if(sd===S.side||!SIDES[sd])return;
   sync();S.side=sd;S.calls=S.store[sd];S.ty=S.a=S.b=null;S.mode='fc';S.sel={};
+  clearSearch(); // a search typed for the other side would hide everything here
   draw();
   if(!S.view){save();signUrls().then(draw)}
 }
@@ -527,6 +529,7 @@ async function saveForm(f){
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
   if(!c)S.calls.push(o);
   var fromSheet=!!P;
+  if(S.q&&String(o.name||'').toLowerCase().indexOf(S.q)<0)clearSearch(); // never hide the call that was just saved
   save();closeModal();draw();toast(fromSheet?'Added to your '+SD().name.toLowerCase()+' playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
   if(fromSheet)openCard(o.id);
 }
