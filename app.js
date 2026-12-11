@@ -473,6 +473,7 @@ function loadFromCloud(keepPlace){
       render();
     }else if(res.data&&res.data.length>0){
       var row=res.data[0],cd=row.cards_data;
+      var rec=keepPlace?null:jbUnsavedLocal(Date.parse(row.updated_at)||0);if(rec)cd=rec; // work this device never got to the cloud
       loadGamesFromData(cd);
       if(keepName!==null){
         for(var kgi=0;kgi<games.length;kgi++){if(games[kgi]&&games[kgi].name===keepName){activeGameIdx=kgi;activeIdx=keepIdx;break}}
@@ -484,6 +485,7 @@ function loadFromCloud(keepPlace){
       ensureRenderableData();
       // This render only shows what was just loaded, so it must not write the same data straight back.
       skipNextAutoSave=true;render();skipNextAutoSave=false;
+      if(rec)saveToCloud();
       if(uploadSettings)syncSettingsSoon();
       setTimeout(jbObCheck,400);
     }else{
@@ -546,16 +548,31 @@ function jbTrackFirstCard(payload){
     if(built){localStorage.setItem(k,'1');jbTrack('first_card_built')}
   }catch(_){}
 }
+// Unsaved-work marker: set while a change is waiting to reach the cloud, cleared when it lands. If the
+// page is refreshed or closed in that window, the next load takes this device's backup copy instead.
+var saveAgain=false;
+function jbMarkUnsaved(on){try{if(on)localStorage.setItem(lsKey('jbUnsaved'),String(Date.now()));else localStorage.removeItem(lsKey('jbUnsaved'))}catch(e){}}
+function jbSyncActive(){if(!games[activeGameIdx])return;if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}else{games[activeGameIdx].cards=cards}games[activeGameIdx].name=gameTitle}
+function jbSavePending(){return !!(autoSaveTimer||savingToCloud||saveAgain)}
+// 'off' = nothing is kept (demo or signed out), 'saving', 'saved'
+function jbSaveStatus(){return (!supabase||!currentUser||demoMode)?'off':jbSavePending()?'saving':'saved'}
+// Save right now instead of waiting out the 2 second pause after an edit.
+function jbSaveNow(){if(skipNextAutoSave)return;if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}jbSyncActive();if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();saveToCloud()}
+// The backup copy from this device, if it holds work the cloud copy (stamped cloudT) never got.
+function jbUnsavedLocal(cloudT){try{var t=+localStorage.getItem(lsKey('jbUnsaved'))||0;if(!t)return null;if(t<=cloudT){jbMarkUnsaved(false);return null}
+  var r=localStorage.getItem(lsKey('scoutCards2'));var d=r?JSON.parse(r):null;return d&&Array.isArray(d.games)&&d.games.length?d:null}catch(e){return null}}
 function saveToCloud(){
-  if(!supabase||!currentUser||savingToCloud)return;
+  if(!supabase||!currentUser)return;
+  if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
   if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}return} // view only after the trial
   savingToCloud=true;
   if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
   var payload=buildSavePayload();
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
-  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbTrackFirstCard(payload)}else if(hadDirty)settingsDirty=true}
-  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true} // a dropped connection must not block every later save
+  function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
+  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
       supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
@@ -570,6 +587,7 @@ function saveToCloud(){
 function autoSave(){
   if(skipNextAutoSave)return;
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
+  if(supabase&&currentUser&&!demoMode)jbMarkUnsaved(true);
   autoSaveTimer=setTimeout(function(){
     autoSaveTimer=null; // so "is a save pending?" checks are true only while one really is
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
@@ -589,6 +607,11 @@ document.addEventListener('visibilitychange',function(){
     games[activeGameIdx].name=gameTitle;saveToCloud();
   }
 });
+
+// Refresh or close while a change has not reached the cloud yet: the request may be cut off, so write
+// this device's backup now. The next load picks it up (see jbUnsavedLocal) and sends it to the cloud.
+window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded)return;
+  if(jbSavePending()){jbSyncActive();try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()));jbMarkUnsaved(true)}catch(e){}}});
 
 // Coming back to the app (tab shown again, iPad woken up, window focused): if another device has
 // saved since this one last loaded or saved, pull that in before the coach starts editing, so this
@@ -10027,7 +10050,13 @@ function jbSheetStore(){var L=jbInstalls(),has=jbSheet.slots.some(Boolean),at=-1
   var g=games[activeGameIdx];g.lastInstall=rec.id;g.updatedAt=Date.now();autoSave()}
 function jbSheetLoad(rec){jbSheet={id:rec.id,per:rec.per||6,title:rec.title||'Install',num:rec.num!==false,slots:(rec.slots||[]).map(jbSlotCard),sel:-1,_g:games[activeGameIdx]};var g=games[activeGameIdx];if(g)g.lastInstall=rec.id}
 function jbSheetNew(title){jbSheet={id:null,per:jbSheet.per||6,title:jbInstallName(title),num:jbSheet.num!==false,slots:[],sel:-1,_g:games[activeGameIdx]}}
-function jbSheetChanged(){jbSheet.resumed=false;jbSheetStore();jbRenderSheet()}
+// Saving / Saved next to the install name, kept current while the builder is open.
+var _jbsTick=null;
+function jbSheetSaveTick(){var show=function(){var ov=document.getElementById('jbSheetOv'),el=ov&&ov.querySelector('#jbsSave');if(!ov||ov.style.display==='none'||!el){clearInterval(_jbsTick);_jbsTick=null;return}
+  var st=jbSaveStatus(),has=jbInstalls().some(function(r){return r.id===jbSheet.id});
+  el.className='jbs-save '+st;el.textContent=st==='off'?'Not saved in the demo':st==='saving'?'Saving\u2026':has?'Saved':'Add a play to save'};
+  show();if(!_jbsTick)_jbsTick=setInterval(show,250)}
+function jbSheetChanged(){jbSheet.resumed=false;jbSheetStore();jbSaveNow();jbRenderSheet()}
 function jbOpenInstallSheet(){
   var g0=games[activeGameIdx];
   if(jbSheet._g!==g0){ // first open, or a different file: pick up that file's last install, else a blank one
@@ -10048,7 +10077,7 @@ function jbRenderSheet(){
   h+='<div class="jbs-ctl jbs-pick"><label class="jbs-lbl" for="jbsPick">Install</label><select id="jbsPick" class="jbs-in" aria-label="Saved installs in this file">'+
     (saved?'':'<option value="" selected>'+esc(jbSheet.title||'Install')+' (new, not saved yet)</option>')+
     IL.map(function(r){var n=(r.slots||[]).filter(Boolean).length;return '<option value="'+esc(r.id)+'"'+(r.id===jbSheet.id?' selected':'')+'>'+esc(r.title||'Install')+' ('+n+' play'+(n===1?'':'s')+')</option>'}).join('')+'</select>'+
-    '<button class="jbs-chip" id="jbsNew">+ New install</button><button class="jbs-chip" id="jbsDup"'+(nFill?'':' disabled')+'>Duplicate</button><button class="jbs-chip" id="jbsDel"'+(saved?'':' disabled')+'>Delete</button></div>';
+    '<span class="jbs-save" id="jbsSave" role="status" aria-live="polite"></span><button class="jbs-chip" id="jbsNew">+ New install</button><button class="jbs-chip" id="jbsDup"'+(nFill?'':' disabled')+'>Duplicate</button><button class="jbs-chip" id="jbsDel"'+(saved?'':' disabled')+'>Delete</button></div>';
   if(jbSheet.resumed)h+='<div class="jbs-resume" role="status">You are back on <b>'+esc(jbSheet.title||'Install')+'</b> with '+nFill+' play'+(nFill===1?'':'s')+'. For a different day, start a <button class="jbs-link" id="jbsNew2">new install</button>.</div>';
   h+='<div class="jbs-ctl"><span class="jbs-lbl">Boxes</span>';
   [2,4,6,8,10,12].forEach(function(n){h+='<button class="jbs-chip'+(jbSheet.per===n?' on':'')+'" data-jbs-per="'+n+'">'+n+'</button>'});
@@ -10101,7 +10130,8 @@ function jbRenderSheet(){
   ov.querySelector('#jbsDel').onclick=function(){if(!confirm('Delete the install "'+(jbSheet.title||'Install')+'"? The plays themselves stay in your files.'))return;
     var L=jbInstalls(),g=games[activeGameIdx];for(var i=L.length-1;i>=0;i--)if(L[i].id===jbSheet.id)L.splice(i,1);
     if(L.length)jbSheetLoad(L[L.length-1]);else{g.lastInstall=null;jbSheetNew()}g.updatedAt=Date.now();autoSave();jbSheet.resumed=false;jbRenderSheet()};
-  ov.querySelector('#jbsClose').onclick=function(){ov.style.display='none'};
+  ov.querySelector('#jbsClose').onclick=function(){jbSheetStore();jbSaveNow();ov.style.display='none'};
+  jbSheetSaveTick();
   ov.querySelector('#jbsPrint').onclick=function(){jbPrintSheet()};
   ov.onclick=function(e){if(e.target===ov)ov.style.display='none'};
   jbBindBrandPicker(ov,'install',function(){jbSheetApplyBrand(ov)});
@@ -11863,6 +11893,7 @@ function csOpen(side){
   var close=function(){save();ov.remove()};
   ov.addEventListener('click',async function(e){var b=e.target.closest('[data-cs]');if(!b){if(e.target===ov)close();return}var a=b.getAttribute('data-cs'),msg=ov.querySelector('#csMsg');
     if(a==='close'){close();return}
+    if(a==='nodl'){msg.textContent='Not downloaded. Cut the lists marked in red, then download again.';return}
     if(a==='side'){var v=b.getAttribute('data-v');if(v!==side){save();ov.remove();csOpen(v)}return}
     if(a==='style'){var st=b.getAttribute('data-v');if((st==='gp')!==GP){save();cs.style=st;autoSave();ov.remove();csOpen(side);try{jbTrack('call_sheet_style',{style:st})}catch(_){}}return}
     if(a==='fill'&&GP){save();msg.textContent='Looking through your Playbook…';var gn=await gpFill(cs);ov.querySelector('#csSecs').innerHTML=gpEditorHTML(cs);paint();autoSave();
@@ -11875,7 +11906,7 @@ function csOpen(side){
       if(a==='png'){for(var pi=0;pi<pgs.length;pi++)await jbDownloadCanvas(pgs[pi],gnm+'_p'+(pi+1)+'.png')}else{psDownload(psPDF(pgs.map(function(pc){var j=psJpeg(pc);j.pw=792;j.ph=612;return j})),gnm+'.pdf')}
       msg.textContent='';try{jbTrack('call_sheet_export',{kind:a,side:side,style:'gp'})}catch(_){}return}
     if(a==='pdf'||a==='png'){save();msg.textContent='Building…';var c=await csRender(cs,brand||await jbBrandFor('sheet'));
-      if(c._over&&c._over.length&&!confirm('Some calls will not print. '+csOverText(c._over)+' Download anyway?')){msg.textContent='Not downloaded. Cut the lists marked in red, then download again.';return}
+      if(c._over&&c._over.length&&!b.hasAttribute('data-force')){msg.innerHTML='<span class="cs-ask"><b>Some calls will not print.</b> '+esc(csOverText(c._over))+' The page prints the first ones and a count of the rest. <button data-cs="'+a+'" data-force="1" class="cs-pri">Download anyway</button> <button data-cs="nodl">Cancel</button></span>';return}
       var nm=psFileName((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:''));
       if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=792;j.ph=612;psDownload(psPDF([j]),nm+'.pdf')}
       msg.textContent='';try{jbTrack('call_sheet_export',{kind:a,side:side})}catch(_){}}
