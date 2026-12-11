@@ -11877,8 +11877,12 @@ async function csRender(cs,brand){
   var hotRe=(CS_SIDES[cs.side||'off']||CS_SIDES.off).hot,over=[];
   secs.forEach(function(sc,i){var cx=m+(i%cols)*(bw+g),cy=top+Math.floor(i/cols)*(bh+g),hot=hotRe.test(sc.n);
     x.strokeStyle='#161614';x.lineWidth=2;x.strokeRect(cx,cy,bw,bh);
-    x.fillStyle=hot?(brand&&brand.on&&brand.color?brand.color:'#8b5cf6'):'#161614';x.fillRect(cx,cy,bw,34);
-    x.fillStyle='#fff';x.font=psFont(21,true);x.textAlign='left';x.textBaseline='middle';x.fillText(sc.n.toUpperCase(),cx+10,cy+18);
+    // Money-down boxes. A team color fills the header. The Juice Box brand keeps the header dark and
+    // marks it with a purple stripe and underline, so purple stays an accent.
+    var teamCol=brand&&brand.on&&brand.color?brand.color:'',stripe=hot&&!teamCol;
+    x.fillStyle=hot&&teamCol?teamCol:'#161614';x.fillRect(cx,cy,bw,34);
+    if(stripe){x.fillStyle='#8b5cf6';x.fillRect(cx,cy,10,34);x.fillRect(cx,cy+34,bw,4)}
+    x.fillStyle=hot&&teamCol?jbOnColor(teamCol):'#fff';x.font=psFont(21,true);x.textAlign='left';x.textBaseline='middle';x.fillText(sc.n.toUpperCase(),cx+(stripe?20:10),cy+18);
     var L=(sc.calls||'').split('\n').map(function(t){return t.trim()}).filter(Boolean),fs=22,lh;
     for(;fs>12;fs--){if(L.length*fs*1.28<=bh-46)break}
     lh=fs*1.28;var cap=Math.max(1,Math.floor((bh-42)/lh)),cut=L.length>cap?L.length-(cap-1):0;

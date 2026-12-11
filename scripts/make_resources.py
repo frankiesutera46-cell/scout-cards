@@ -25,8 +25,9 @@ def bar(c, W, H, m, left, right='', h=30):
 
 def box(c, x, y, w, h, title, hot=False, lines=16):
     c.setStrokeColor(INK); c.setLineWidth(1); c.rect(x, y, w, h)
-    c.setFillColor(PURPLE if hot else INK); c.rect(x, y + h - 18, w, 18, fill=1, stroke=0)
-    c.setFillColor(white); c.setFont('Helvetica-Bold', 9); c.drawString(x + 6, y + h - 12.5, title.upper())
+    c.setFillColor(INK); c.rect(x, y + h - 18, w, 18, fill=1, stroke=0)
+    if hot: c.setFillColor(PURPLE); c.rect(x, y + h - 18, 5, 18, fill=1, stroke=0); c.rect(x, y + h - 20, w, 2, fill=1, stroke=0)
+    c.setFillColor(white); c.setFont('Helvetica-Bold', 9); c.drawString(x + (11 if hot else 6), y + h - 12.5, title.upper())
     c.setFillColor(black); c.setStrokeColor(GRID); c.setLineWidth(0.5)
     yy = y + h - 34
     while yy > y + 6:
