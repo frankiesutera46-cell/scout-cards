@@ -9096,7 +9096,7 @@ async function jbBrandFor0(tool){
   if(mode==='team'&&psHasBrand()){
     var b=await psBrandTeam();b.on=true;b.mode='team';b.color=teamBranding.primaryColor||'#8b5cf6';b.src=teamBranding.logoData||teamBranding.logoUrl||'';b.juice=juice;return b;
   }
-  return {mode:mode,on:false,has:false,juice:juice,color:'#8b5cf6',src:'juice-icon.png',name:'Juice Box Football',problem:''};
+  return {mode:mode,on:false,has:false,juice:juice,color:'#8b5cf6',src:'jb-icon-white-256.png',name:'Juice Box Football',problem:''};
 }
 function jbBrandPickerHTML(tool){
   var m=jbBrandMode(tool),p=_jbCustomMem||jbCustomBrand();
@@ -10155,6 +10155,8 @@ async function jbPrintSheet(){
   win.document.write('<p style="font-family:Arial;padding:20px">Building your sheet&hellip;</p>');
   var br=await jbBrandFor('install'),col=br.color||'#8b5cf6',logo=br.src||'',tname=br.name||'';
   if(logo&&!/^(data:|https?:)/.test(logo))logo=new URL(logo,location.href).href;
+  // Put the logo into the page itself, so the print window never waits on (or misses) a download.
+  if(logo&&!/^data:/.test(logo)){try{logo=await new Promise(function(ok){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){try{var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);ok(cv.toDataURL('image/png'))}catch(e){ok(logo)}};im.onerror=function(){ok(logo)};im.src=logo})}catch(e){}}
   var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],last=0;
   for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
   var PB=jbPageBoxes(jbTotalBoxes(last+1)),pages=PB.length,imgs={};
