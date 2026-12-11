@@ -29,7 +29,7 @@ function mail() {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #e3e1dc;border-radius:12px"><tr><td style="padding:28px 28px 8px 28px">
 <h1 style="margin:0 0 14px;font:700 22px/1.3 Arial,sans-serif;color:#111">Your free coaching sheets</h1>
-${P(`Hey Coach, thanks for grabbing the library. All 11 sheets are here any time you need to print more:`)}
+${P(`Hey Coach, thanks for grabbing the library. Every sheet is here any time you need to print more:`)}
 <p style="margin:6px 0 24px"><a href="${SITE}/resources/" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:13px 26px;border-radius:8px">Open the library</a></p>
 ${P(`I'm a defensive coordinator, and I built these because I was tired of drawing the same sheets by hand every week.`)}
 ${P(`If you'd rather not fill them in by hand, Juice Box builds the same scout cards, play sheets, install sheets and call sheets on your laptop, with your logo. It's free for 7 days, no card needed: <a href="${SITE}/?signup" style="color:#6d3fe0">start a trial</a>.`)}
@@ -38,7 +38,7 @@ ${P(`One question, if you have ten seconds: what do you draw your scout cards in
 </td></tr></table>
 <p style="font:12px/1.5 Arial,sans-serif;color:#888;margin:14px 0 0;max-width:560px">${foot}</p>
 </td></tr></table></body></html>`,
-    text: `Hey Coach, thanks for grabbing the library. All 11 sheets are here any time you need to print more: ${SITE}/resources/\n\nI'm a defensive coordinator, and I built these because I was tired of drawing the same sheets by hand every week.\n\nIf you'd rather not fill them in by hand, Juice Box builds the same scout cards, play sheets, install sheets and call sheets on your laptop, with your logo. Free for 7 days, no card needed: ${SITE}/?signup\n\nOne question, if you have ten seconds: what do you draw your scout cards in right now? Just reply. It comes straight to me.\n\nFrankie Sutera\nDefensive Coordinator, Corner Canyon HS\n\n${foot}`,
+    text: `Hey Coach, thanks for grabbing the library. Every sheet is here any time you need to print more: ${SITE}/resources/\n\nI'm a defensive coordinator, and I built these because I was tired of drawing the same sheets by hand every week.\n\nIf you'd rather not fill them in by hand, Juice Box builds the same scout cards, play sheets, install sheets and call sheets on your laptop, with your logo. Free for 7 days, no card needed: ${SITE}/?signup\n\nOne question, if you have ten seconds: what do you draw your scout cards in right now? Just reply. It comes straight to me.\n\nFrankie Sutera\nDefensive Coordinator, Corner Canyon HS\n\n${foot}`,
   };
 }
 

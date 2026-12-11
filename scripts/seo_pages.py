@@ -188,9 +188,10 @@ page(slug='resources', kw='Free Football Coaching Resource Library',
      title='Free Football Coaching Resource Library: Call Sheets, Play Sheets, Scout Cards (PDF)',
      desc='A free library of printable football coaching sheets: offensive and defensive call sheets, a 2-page defensive game plan, install sheets, play sheets, scout cards, wristband cards, a practice script, a tendency chart and a depth chart.',
      eyebrow='Free coach resource library', h1='Every sheet a coordinator prints, free.',
-     lede='Eleven printable PDFs for game week: call sheets, play sheets, install sheets, scout cards and more. Built by a defensive coordinator. Enter your email once and download them all.',
+     lede='Twelve printable PDFs for game week: call sheets, play sheets, install sheets, scout cards and more. Built by a defensive coordinator. Enter your email once and download them all.',
      library=[('Game day', [('defensive-call-sheet', 'Defensive call sheet', 'Calls by down and distance, red zone, goal line, 2-minute and pressures. Landscape.'),
                             ('defensive-game-plan', 'Defensive game plan, 2 pages', 'Page 1 is your calls by formation family. Page 2 is situations, keys, checks and halftime adjustments.'),
+                            ('personnel-call-sheet', 'Call sheet by personnel', 'Four personnel groups down the side, down and distance across the top, a run/pass line in every cell, a red zone grid by field band, short yardage, goal line and 2-minute. Portrait.'),
                             ('offensive-call-sheet', 'Offensive call sheet', 'Openers, every down and distance, red zone, goal line, 2-minute, backed up and shots.'),
                             ('wristband-cards', 'Wristband cards', 'Four cut-out cards per page, 30 numbered calls on each.')]),
               ('Install and practice', [('install-sheet', 'Install sheet', 'Six plays per page, each with a field, the look it is drawn against and coaching points.'),
@@ -243,7 +244,7 @@ def render(p):
 <a class="btn pri cta" href="/?signup">Start Free Trial</a></div></nav>
 <main>
 <header class="hero"><div class="eyebrow">{e(p['eyebrow'])}</div><h1>{e(p['h1'])}</h1><p class="lede">{e(p['lede'])}</p>
-''' + ('''<div class="btns"><a class="btn pri" href="#get">Get the free library<small>11 printable PDFs</small></a></div>''' if p.get('library') else '''<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
+''' + ('''<div class="btns"><a class="btn pri" href="#get">Get the free library<small>12 printable PDFs</small></a></div>''' if p.get('library') else '''<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
 <p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>'''))
     if p.get('img'):
         n, w, h, alt = p['img']
@@ -259,7 +260,7 @@ def render(p):
             cards = ''.join(f'''<div class="tpl"><img src="/resources/{f}.png" alt="{e(t)} preview" loading="lazy"/><h3>{e(t)}</h3><p>{e(d)}</p>
 <a class="btn locked" href="#get" data-lib="{f}">Enter email to download</a></div>''' for f, t, d in items)
             grp += f'<div class="libgrp">{e(g)}</div><div class="tpls lib">{cards}</div>'
-        out.append(f'''<section id="get"><div class="gate" id="libGate"><h3 id="libHead">Unlock all 11 sheets</h3><p id="libSub">One email, every PDF. We will send you new sheets when we add them.</p>
+        out.append(f'''<section id="get"><div class="gate" id="libGate"><h3 id="libHead">Unlock all 12 sheets</h3><p id="libSub">One email, every PDF. We will send you new sheets when we add them.</p>
 <form id="libForm" novalidate><div><label for="libEmail">School email</label><input id="libEmail" type="email" autocomplete="email" placeholder="coach@school.org" required/></div>
 <div><label for="libSchool">School (optional)</label><input id="libSchool" type="text" autocomplete="organization"/></div>
 <div><label for="libRole">Role (optional)</label><select id="libRole"><option value="">Choose</option><option>Head coach</option><option>Defensive coordinator</option><option>Offensive coordinator</option><option>Position coach</option><option>Other</option></select></div>

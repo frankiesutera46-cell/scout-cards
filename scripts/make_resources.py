@@ -80,6 +80,69 @@ def defensive_game_plan():
     footer(c, W); c.showPage(); c.save()
 
 
+def personnel_call_sheet():
+    """Portrait. Personnel groups down the side, down and distance across the top, a run/pass line in
+    every cell, a red zone grid by field band, then short yardage, goal line and 2-minute."""
+    W, H = letter; c = doc('personnel-call-sheet', 'Call Sheet by Personnel and Down and Distance', (W, H)); m = 26
+    bar(c, W, H, m, 'CALL SHEET BY PERSONNEL', 'VS ____________________    DATE ________')
+    cols = ['1st & 10', '2nd & 1-6', '2nd & 7+', '3rd & 1-3', '3rd & 4-6', '3rd & 7+']
+    pw = 62; x0 = m; cw = (W - 2 * m - pw) / len(cols); top = H - m - 38; rh = 98; hh = 13
+
+    def head(x, y, w, t, hot=False):
+        c.setFillColor(INK); c.rect(x, y - hh, w, hh, fill=1, stroke=0)
+        if hot: c.setFillColor(PURPLE); c.rect(x, y - hh, 4, hh, fill=1, stroke=0); c.rect(x, y - hh - 1.5, w, 1.5, fill=1, stroke=0)
+        c.setFillColor(white); c.setFont('Helvetica-Bold', 7.5); c.drawCentredString(x + w / 2, y - hh + 3.8, t.upper()); c.setFillColor(black)
+
+    def rp(x, y, w):
+        c.setFillColor(SOFT); c.rect(x, y - 12, w, 12, fill=1, stroke=0)
+        c.setFillColor(HexColor('#55554f')); c.setFont('Helvetica', 7); c.drawCentredString(x + w / 2, y - 9, 'R ____%   P ____%'); c.setFillColor(black)
+
+    def rules(x, y0, y1, w, step=13.5):
+        c.setStrokeColor(GRID); c.setLineWidth(0.5); yy = y0 - step
+        while yy > y1 + 3: c.line(x + 5, yy, x + w - 5, yy); yy -= step
+
+    y = top
+    for r in range(4):
+        head(x0, y, pw, 'Personnel')
+        for i, t in enumerate(cols): head(x0 + pw + i * cw, y, cw, t, hot=t.startswith('3rd'))
+        by = y - rh
+        for i in range(len(cols)):
+            cx = x0 + pw + i * cw; rp(cx, y - hh - (1.5 if cols[i].startswith('3rd') else 0), cw); rules(cx, y - hh - 14, by, cw)
+        c.setStrokeColor(GRID); c.setLineWidth(0.5); c.line(x0 + 10, by + 44, x0 + pw - 10, by + 44)
+        c.setFillColor(HexColor('#8a8a85')); c.setFont('Helvetica', 6); c.drawCentredString(x0 + pw / 2, by + 35, 'GROUP'); c.setFillColor(black)
+        c.setStrokeColor(INK); c.setLineWidth(1); c.rect(x0, by, W - 2 * m, rh)
+        for i in range(len(cols)): c.line(x0 + pw + i * cw, by, x0 + pw + i * cw, y)
+        y = by - 5
+
+    # Red zone: four field bands, three situation groups, notes on the right
+    c.setFillColor(INK); c.rect(x0, y - 15, W - 2 * m, 15, fill=1, stroke=0)
+    c.setFillColor(PURPLE); c.rect(x0, y - 15, 5, 15, fill=1, stroke=0); c.rect(x0, y - 17, W - 2 * m, 2, fill=1, stroke=0)
+    c.setFillColor(white); c.setFont('Helvetica-Bold', 9); c.drawString(x0 + 11, y - 11, 'RED ZONE'); c.setFillColor(black)
+    y -= 17; bands = ['25-20', '20-15', '15-10', '10-Goal']; gw = (W - 2 * m) * 0.68; bw = gw / 4; nx = x0 + gw; nw = W - 2 * m - gw
+    for i, t in enumerate(bands):
+        c.setFont('Helvetica-Bold', 8); c.drawCentredString(x0 + i * bw + bw / 2, y - 10, t); rp(x0 + i * bw, y - 13, bw)
+    c.setFont('Helvetica-Bold', 8); c.drawCentredString(nx + nw / 2, y - 10, 'NOTES')
+    gy = y - 25; groups = ['1st & 10  /  2nd & 1-6', '2nd & 7+  /  3rd & 4-6', '3rd & 7+']; gh = 58
+    c.setStrokeColor(INK); c.setLineWidth(1)
+    for i in range(1, 4): c.line(x0 + i * bw, gy - gh * len(groups), x0 + i * bw, y)
+    for t in groups:
+        c.setFillColor(HexColor('#d9d9d4')); c.rect(x0, gy - 11, gw, 11, fill=1, stroke=0)
+        c.setFillColor(black); c.setFont('Helvetica-Bold', 7.5); c.drawCentredString(x0 + gw / 2, gy - 8.3, t.upper())
+        for i in range(4): rules(x0 + i * bw, gy - 11, gy - gh, bw)
+        gy -= gh
+    rules(nx, y - 13, gy, nw)
+    c.setStrokeColor(INK); c.setLineWidth(1); c.rect(x0, gy, W - 2 * m, y + 17 - gy); c.line(nx, gy, nx, y)
+    y = gy - 5
+
+    # Bottom strip
+    bh = y - (m + 12); tw = (W - 2 * m) / 3
+    for i, t in enumerate(['Short Yardage', 'Goal Line', '2-Minute']):
+        head(x0 + i * tw, y, tw, t); rules(x0 + i * tw, y - hh, y - bh, tw)
+    c.setStrokeColor(INK); c.setLineWidth(1); c.rect(x0, y - bh, W - 2 * m, bh)
+    for i in (1, 2): c.line(x0 + i * tw, y - bh, x0 + i * tw, y)
+    footer(c, W); c.showPage(); c.save()
+
+
 def install_sheet():
     W, H = letter; c = doc('install-sheet', 'Football Install Sheet, 6 Plays per Page', (W, H)); m = 28
     bar(c, W, H, m, 'INSTALL SHEET', 'DAY ______    UNIT ____________')
@@ -143,7 +206,7 @@ def depth_chart():
 def main():
     for f in ('scout-card-blank', 'scout-cards-4-per-page', 'play-sheet-rules-by-position', 'defensive-call-sheet'):
         shutil.copy(os.path.join(TPL, f + '.pdf'), os.path.join(OUT, f + '.pdf'))
-    offensive_call_sheet(); defensive_game_plan(); install_sheet(); wristband(); practice_script(); tendency_chart(); depth_chart()
+    offensive_call_sheet(); defensive_game_plan(); personnel_call_sheet(); install_sheet(); wristband(); practice_script(); tendency_chart(); depth_chart()
     for f in sorted(os.listdir(OUT)):
         if f.endswith('.pdf'):
             subprocess.run(['pdftoppm', '-png', '-r', '50', '-f', '1', '-l', '1', '-singlefile', os.path.join(OUT, f), os.path.join(OUT, f[:-4])], check=True)
