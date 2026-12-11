@@ -41,8 +41,8 @@ function emailHtml(trialEnds: string) {
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
     ${step(1, "Build your first scout card", "Pick a formation, tap a player to give him a route, drop in a defensive front. Most coaches have their first card done in under 5 minutes.")}
     ${step(2, "Load your playbook", "Open <b>Playbook</b> and import your calls from a CSV, or add them one at a time. Then find any call in 3 taps: pressure, front, coverage.")}
-    ${step(3, "Make it yours", "In <b>Tools &rarr; Branding</b>, upload your logo and set your team color. Every Play sheet and export gets your branding.")}
-    ${step(4, "Print a Play sheet", "Tools &rarr; <b>Play sheet</b> turns any card into a playbook page with your coaching points, ready to print or add straight to your Playbook.")}
+    ${step(3, "Make it yours", "In <b>Account &rarr; Team branding</b>, upload your logo and set your team color. Every Play sheet and export gets your branding.")}
+    ${step(4, "Print a Play sheet", "<b>Create &rarr; Play sheet</b> turns any card into a playbook page with your coaching points, ready to print or add straight to your Playbook.")}
     ${step(5, "Bring your staff", "In <b>Account</b>, invite up to 4 more coaches by email. They get full access on your trial.")}
   </table>
   <p style="margin:4px 0 22px;text-align:center"><a href="${SITE}" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;font:700 15px Arial,sans-serif;padding:13px 26px;border-radius:8px;border:2px solid #1c1c1b">Open Juice Box</a></p>
@@ -62,8 +62,8 @@ Your free trial is on. You have every feature until ${fmtDate(trialEnds)}, no ca
 
 1. Build your first scout card: pick a formation, tap a player to give him a route, drop in a defensive front.
 2. Load your playbook: open Playbook and import your calls from a CSV. Find any call in 3 taps.
-3. Make it yours: Tools > Branding, upload your logo and set your team color.
-4. Print a Play sheet: Tools > Play sheet turns any card into a playbook page.
+3. Make it yours: Account > Team branding, upload your logo and set your team color.
+4. Print a Play sheet: Create > Play sheet turns any card into a playbook page.
 5. Bring your staff: in Account, invite up to 4 more coaches by email.
 
 Open Juice Box: ${SITE}

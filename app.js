@@ -304,6 +304,7 @@ function openAccount(isPaywall){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
     h+='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>';
+    h+='<div class="jb-brandrow"><div><b>Need a hand?</b><span>Questions, something broken, or a feature your staff needs. It goes straight to the coach who built this.</span></div><button class="jb-btn" data-support="Account">Send a message</button></div>';
     if(!a){
       h+='<p class="jb-note">Plans aren’t switched on yet. Everything is free for now.</p>';
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
@@ -1620,7 +1621,7 @@ var JB_HELP_QA=[
   {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel under <b>Field</b>: <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
   {q:'How do I use it on my iPad like an app?',k:'ipad iphone home screen app install add',a:'Open juiceboxfootball.cc in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen like an app.'},
   {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
-  {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
+  {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'<button class="jb-suplink" data-support="Help">Send a message</button> and it comes straight to the coach who built Juice Box. He writes back by email. You can also email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
   ,{q:'How do I save a concept (a whole play) to reuse it?',k:'concept concepts combo route combination save reuse dagger smash mesh flood whole play all routes my concepts',a:'Draw the routes (and the line&rsquo;s blocks) on a card. In the left panel under <b>My concepts</b>, type a name and tap <b>Save</b>. On any other card, tap it and every route lands by position (#1, #2, #3 to the strength, the weak side, the back and the line), flipped for the side it is on.'}
   ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
   ,{q:'Where are the built-in routes?',k:'preset presets built-in route tree go post dig slant library default routes missing empty',a:'There are none: every route is one you build. Tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>, draw it on the yard grid, name it and Save. After that it is one tap on any receiver.'}
@@ -10765,6 +10766,41 @@ var cardSel=[]; // selected card indices within the current file
 
 // In-app replacement for window.prompt(): a small dialog with a label, a text box and buttons.
 // jbAsk({title,label,value,ok,hint,copy}) -> Promise<string|null>. copy:true shows a read-only link with Copy.
+// "Send a message": saved to the support list and emailed to Frankie, who replies by email.
+function jbSupportOpen(where){
+  var old=document.getElementById('jbSup');if(old)old.remove();
+  var signed=!!(currentUser&&currentUser.email&&!demoMode);
+  var m=document.createElement('div');m.id='jbSup';m.className='jbask-bg';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','jbSupT');
+  m.innerHTML='<form class="jbask jbsup"><h3 id="jbSupT">Send a message</h3><p>Questions, something broken, or a feature your staff needs. '+(signed?'The reply comes to <b>'+esc(currentUser.email)+'</b>.':'Add your email so the reply reaches you.')+'</p>'+
+    (signed?'':'<label><span>Your email</span><input id="jbSupE" type="email" autocomplete="email" placeholder="coach@school.org"/></label>')+
+    '<label><span>What do you need?</span><textarea id="jbSupM" rows="6" maxlength="4000" placeholder="What were you trying to do, and what happened?"></textarea></label>'+
+    '<div class="jbsup-msg" id="jbSupMsg" role="alert"></div>'+
+    '<div class="jbask-btns"><button type="button" class="jbask-cancel">Cancel</button><button type="submit" class="jbask-ok" id="jbSupGo">Send</button></div></form>';
+  document.body.appendChild(m);
+  var f=m.querySelector('form'),ta=m.querySelector('#jbSupM'),em=m.querySelector('#jbSupE'),msg=m.querySelector('#jbSupMsg'),go=m.querySelector('#jbSupGo');
+  var shut=function(){m.remove();document.removeEventListener('keydown',kd,true)};
+  var kd=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shut()}};
+  document.addEventListener('keydown',kd,true);
+  m.addEventListener('keydown',function(e){e.stopPropagation()});
+  m.querySelector('.jbask-cancel').addEventListener('click',shut);
+  m.addEventListener('mousedown',function(e){if(e.target===m)shut()});
+  setTimeout(function(){(em||ta).focus()},30);
+  f.addEventListener('submit',async function(e){e.preventDefault();
+    var text=ta.value.trim(),mail=em?em.value.trim():'';
+    if(text.length<5){msg.textContent='Write a few words about what you need.';ta.focus();return}
+    if(em&&!/^[^@ ]+@[^@ ]+[.][^@ ]{2,}$/.test(mail)){msg.textContent='Add an email address so the reply reaches you.';em.focus();return}
+    if(!supabase){msg.innerHTML='This did not send. Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a> instead.';return}
+    go.disabled=true;go.textContent='Sending';msg.textContent='';
+    var fail=function(t){go.disabled=false;go.textContent='Send';msg.innerHTML=esc(t||'That did not send.')+' Your message is still here. Try again, or email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'};
+    try{var r=await supabase.functions.invoke('support',{body:{message:text,email:mail,page:String(where||'').slice(0,40)}});
+      if(r&&r.data&&r.data.saved){f.innerHTML='<h3>Got it</h3><p>Your message is in. You will get a reply by email'+(signed?' at <b>'+esc(currentUser.email)+'</b>':'')+', usually within a day.</p><div class="jbask-btns"><button type="button" class="jbask-ok" id="jbSupDone">Close</button></div>';
+        f.querySelector('#jbSupDone').addEventListener('click',shut);f.querySelector('#jbSupDone').focus();try{jbTrack('support_sent',{from:String(where||'')})}catch(_){}return}
+      var t='';try{if(r&&r.error&&r.error.context&&r.error.context.json){var j=await r.error.context.json();t=j&&j.error||''}}catch(_){}
+      fail(t);
+    }catch(_){fail('')}
+  });
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-support]');if(!b)return;e.preventDefault();jbSupportOpen(b.getAttribute('data-support'))},true);
 function jbAsk(o){
   return new Promise(function(done){
     var old=document.getElementById('jbAsk');if(old)old.remove();
