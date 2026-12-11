@@ -11827,6 +11827,7 @@ function csOpen(side){
   try{localStorage.setItem('jbCsSide',side)}catch(_){}
   var cs=csGet(side),old=document.getElementById('csOv');if(old)old.remove();cs.side=side;
   var GP=side==='def'&&cs.style==='gp';if(GP&&!cs.gp)cs.gp=gpDefault();
+  if(GP&&cs.gp.keys===GP_KEYS_OLD&&!Object.keys(cs.gp.boxes).some(function(k){return k!=='fav'&&(cs.gp.boxes[k].c||'').trim()})&&!/^[^#\n]/m.test(cs.gp.boxes.fav.c||''))cs.gp.keys=GP_KEYS_DEFAULT;
   var ov=document.createElement('div');ov.id='csOv';ov.className='cs-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Call sheet');
   var secHTML=function(){return cs.sections.map(function(sc,i){var n=(sc.calls||'').split('\n').filter(function(t){return t.trim()}).length;
     return '<div class="cs-sec"><div class="cs-sec-h"><input data-csn="'+i+'" value="'+esc(sc.n)+'" aria-label="Section name"/><span>'+n+'</span></div><textarea data-csc="'+i+'" rows="4" placeholder="One call per line" aria-label="'+esc(sc.n)+' calls">'+esc(sc.calls||'')+'</textarea></div>'}).join('')};
@@ -11894,7 +11895,12 @@ var GP_FAM=[
   ['c468','Cover 4 / 6 / 8','#7c5cc4','#e6def6'],['c3','Cover 3 / Match 3','#3f8f4a','#dbeed8'],['c2','Cover 2 / Tampa','#2f6fd0','#d5e4f8'],
   ['eyes','Eyes / Other','#6b7280','#e2e4e8'],['man','Man / Peel','#e8711a','#fbdfca'],['dog','Dog / Cat','#d6a419','#f9ecbd'],
   ['zero','Zero','#d83a3a','#f8d4d4'],['empty','Empty check / Drop','#6b4a3a','#e8dbd3'],['twist','Twist game','#c0246e','#f5d2e2']];
-var GP_KEYS_DEFAULT=['empty: saw, wham, crash','zero: zero','man: man, peel, bracket, turkey, minnesota','dog: dog, cat','eyes: eyes, smoke, wrist',
+// Generic football words. A staff adds its own call names to this list in the editor.
+var GP_KEYS_DEFAULT=['empty: empty check, drop 8','zero: zero, cover 0','man: man, cover 1, peel, bracket, double','dog: dog, cat','eyes: eyes, spy, rat',
+  'c2: cover 2, tampa, trap, cloud, 2','c3: cover 3, match 3, buzz, sky, 3','c468: cover 4, quarters, cover 6, cover 8, palms, 4, 6, 8',
+  'twist: twist, stunt, tex, loop, games'].join('\n');
+// The first default list used one staff's own call names. A sheet that still has it and no calls typed moves to the generic list.
+var GP_KEYS_OLD=['empty: saw, wham, crash','zero: zero','man: man, peel, bracket, turkey, minnesota','dog: dog, cat','eyes: eyes, smoke, wrist',
   'c2: 2, tampa, lurk, invert, web, tilt, ghost, wobble','c3: 3, buzz, manning, favre, brady, match','c468: 4, 6, 8, packer, sosa, barry, bond, flush, trix, red 5',
   'twist: twist, ox, insane, heads, texas, nut, tun, ton, wrap, wizard, blood, jet, rolex, rush','dog: exchange'].join('\n');
 function gpKeys(txt){var out=[];String(txt||GP_KEYS_DEFAULT).split('\n').forEach(function(l){var m=/^\s*([a-z0-9]+)\s*:\s*(.+)$/i.exec(l);if(!m)return;
@@ -12006,12 +12012,12 @@ async function gpRender(cs,brand){
   return pages;
 }
 function gpEditorHTML(cs){var gp=cs.gp,B=gp.boxes,ta=function(k,rows,ph){return '<div class="cs-sec gp-sec"><div class="cs-sec-h"><input data-gpt="'+k+'" value="'+esc(B[k].t)+'" aria-label="Box title"/>'+(k==='fav'?'':'<input class="gp-tag" data-gptag="'+k+'" value="'+esc(B[k].tag||'')+'" aria-label="Box tag" placeholder="TAG"/>')+'</div><textarea data-gpc="'+k+'" rows="'+rows+'" placeholder="'+esc(ph||'One call per line')+'">'+esc(B[k].c||'')+'</textarea></div>'};
-  return '<div class="cs-row"><label><span>Game</span><input id="gpSub" value="'+esc(gp.sub||'')+'" placeholder="STATE CHAMPIONSHIP"/></label><label><span>Date</span><input id="gpDate" value="'+esc(gp.date||'')+'" placeholder="11/20/2026"/></label></div>'+
+  return '<div class="cs-row"><label><span>Game</span><input id="gpSub" value="'+esc(gp.sub||'')+'" placeholder="WEEK 5"/></label><label><span>Date</span><input id="gpDate" value="'+esc(gp.date||'')+'" placeholder="10/2/2026"/></label></div>'+
     '<p class="gp-help">One call per line. Colors come from the words in the call (edit the list at the bottom), or end a line with [c468] [c3] [c2] [eyes] [man] [dog] [zero] [empty] [twist]. Start a line with * to box it in red, ## to start a group.</p>'+
     '<div class="gp-h">Page 1</div><div class="cs-secs">'+ta('b1',8)+ta('b2',8)+ta('b3',8)+ta('rz',6)+ta('tw',5)+ta('em',4)+'</div>'+
-    '<div class="cs-sec gp-sec gp-wide"><div class="cs-sec-h"><b>Notes</b></div><textarea id="gpHead" rows="2" placeholder="Big lines across the top, like: Dictate the game!">'+esc(gp.notes.head||'')+'</textarea>'+
+    '<div class="cs-sec gp-sec gp-wide"><div class="cs-sec-h"><b>Notes</b></div><textarea id="gpHead" rows="2" placeholder="Big lines across the top, like: Win first down">'+esc(gp.notes.head||'')+'</textarea>'+
     '<textarea id="gpRows" rows="6" placeholder="Tendencies, one per line: 3rd & Short (1-3) | They run it to the sticks.">'+esc(gp.notes.rows||'')+'</textarea></div>'+
-    '<div class="gp-h">Page 2</div><div class="cs-secs">'+ta('fav',12,'## 4 Man Rush\nRolex Web/Lurk')+ta('fr',12,'## Load\nLoad Barry 4\n## Ace\nAce 4')+'</div>'+
+    '<div class="gp-h">Page 2</div><div class="cs-secs">'+ta('fav',12,'## 4 Man Rush\nOver Cover 3')+ta('fr',12,'## Over\nOver Cover 4\n## Under\nUnder Cover 3')+'</div>'+
     '<details class="gp-keys"><summary>Coverage colors: words that pick each color</summary><textarea id="gpKeys" rows="10">'+esc(gp.keys||GP_KEYS_DEFAULT)+'</textarea><p class="gp-help">Checked top to bottom; the first word found in a call wins. Families: c468, c3, c2, eyes, man, dog, zero, empty, twist.</p></details>'}
 function gpSave(ov,cs){var gp=cs.gp;var v=function(id){var e=ov.querySelector('#'+id);return e?e.value:''};gp.sub=v('gpSub');gp.date=v('gpDate');gp.notes.head=v('gpHead');gp.notes.rows=v('gpRows');var kk=ov.querySelector('#gpKeys');if(kk)gp.keys=kk.value;
   ov.querySelectorAll('[data-gpt]').forEach(function(e){gp.boxes[e.getAttribute('data-gpt')].t=e.value});ov.querySelectorAll('[data-gptag]').forEach(function(e){gp.boxes[e.getAttribute('data-gptag')].tag=e.value});
