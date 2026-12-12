@@ -9232,6 +9232,19 @@ function psDefaultTitles(){
   return d;
 }
 function psFieldDefault(card){return card.hash==='L'?'R':card.hash==='R'?'L':'N'}
+// The sheet layouts, grouped by what the page is for. Names lead with how many plays fit.
+var PS_LAYOUTS=[['One play',[['notes','1 play + notes','Two note boxes'],['concept','1 play + tables','Concept rules']]],
+  ['Plays with assignments',[['stack','2 plays + rules','By position'],['grid','4 plays + rules','By position']]],
+  ['Drawings only',[['two','2 plays','Stacked'],['four','4 plays','By formation'],['six','6 plays','Package']]]];
+function psLayIcon(k){var r=function(x,y,w,h,f){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="1.5"'+(f?' class="f"':'')+'/>'},l=function(x,y,w){return '<line x1="'+x+'" y1="'+y+'" x2="'+(x+w)+'" y2="'+y+'"/>'},s='';
+  if(k==='notes')s=r(3,3,30,17,1)+r(3,23,14,14)+r(19,23,14,14);
+  else if(k==='concept')s=r(3,3,30,15,1)+r(3,21,9,16)+r(14,21,9,16)+r(25,21,8,16);
+  else if(k==='stack')s=r(3,3,15,16,1)+r(3,21,15,16,1)+r(20,3,13,34)+l(22,10,9)+l(22,16,9)+l(22,22,9)+l(22,28,9);
+  else if(k==='grid')s=r(3,3,14,9,1)+r(19,3,14,9,1)+r(3,14,14,9,1)+r(19,14,14,9,1)+r(3,25,30,12)+l(6,29,24)+l(6,33,24);
+  else if(k==='two')s=r(3,3,30,16,1)+r(3,21,30,16,1);
+  else if(k==='four')s=r(2,7,15,12,1)+r(19,7,15,12,1)+r(2,21,15,12,1)+r(19,21,15,12,1);
+  else s=r(2,7,9.5,12,1)+r(13.2,7,9.5,12,1)+r(24.5,7,9.5,12,1)+r(2,21,9.5,12,1)+r(13.2,21,9.5,12,1)+r(24.5,21,9.5,12,1);
+  return '<svg viewBox="0 0 36 40" aria-hidden="true">'+s+'</svg>'}
 function psSheet(card){
   var t=psDefaultTitles();
   return {
@@ -9919,9 +9932,9 @@ async function openPlaySheet(){
     '<div class="ps-head"><h2>Play sheet</h2><button class="ps-btn" data-ps="close">Close</button></div>'+
     '<div class="ps-body"><div class="ps-form">'+
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
-        PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
-      '<div class="ps-f"><span>Layout</span><div class="ps-seg" id="psLay">'+
-        [['notes','Notes boxes'],['grid','Assignments &middot; 4 plays'],['stack','Assignments &middot; 2 plays'],['four','4 formations &middot; full page'],['six','Package &middot; 6 plays'],['two','2 plays &middot; full page'],['concept','Concept &middot; 1 play + tables']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
+        PS_TEMPLATES.slice().sort(function(a,b){return (/^def/i.test(a.name)?1:0)-(/^def/i.test(b.name)?1:0)}).map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
+      '<div class="ps-f"><span>Layout</span><div class="ps-lay" id="psLay">'+
+        PS_LAYOUTS.map(function(g){return '<div class="ps-lay-g"><em>'+g[0]+'</em><div class="ps-lay-r" style="grid-template-columns:repeat('+g[1].length+',minmax(0,1fr))">'+g[1].map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'" aria-pressed="'+(sh.layout===o[0])+'" title="'+o[2]+'">'+psLayIcon(o[0])+'<b>'+o[1]+'</b><small>'+o[2]+'</small></button>'}).join('')+'</div></div>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '</div>'+
       '<div id="psAsgF"></div><div id="psNotesF">'+
@@ -10094,7 +10107,7 @@ async function openPlaySheet(){
   ov.addEventListener('click',function(e){
     if(e.target===ov){close();return}
     var lB=e.target.closest('#psLay button');
-    if(lB){store();asg.layout=lB.getAttribute('data-v');if(!asg.capSet)asg.capOn=asg.layout!=='stack';ov.querySelectorAll('#psLay button').forEach(function(b){b.classList.toggle('on',b===lB)});asgHTML();store();loadFields();paint();return}
+    if(lB){store();asg.layout=lB.getAttribute('data-v');if(!asg.capSet)asg.capOn=asg.layout!=='stack';ov.querySelectorAll('#psLay button').forEach(function(b){b.classList.toggle('on',b===lB);b.setAttribute('aria-pressed',b===lB)});asgHTML();store();loadFields();paint();return}
     var rs=e.target.closest('[data-psrows]');
     if(rs){store();var hasText=asg.rows.some(function(r){return r.a||r.n});if(hasText&&!confirm('Replace the rows? The rules you typed will be cleared.'))return;
       asg.rows=psRowPreset(rs.getAttribute('data-psrows'));asgHTML();store();paint();return}
