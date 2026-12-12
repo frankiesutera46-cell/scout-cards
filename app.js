@@ -1611,7 +1611,7 @@ var JB_HELP_QA=[
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
-  {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, put <b>**two stars**</b> around the words you want bold, like <b>CORNER - **Squat** - funnel #1 in</b>. One star on each side (<b>*Squat*</b>) prints the words in red instead.'},
+  {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, highlight the words and tap <b>B</b> (or press Cmd+B) for bold, or <b>Red</b> for red. <b>Plain</b> takes the styling off. The box shows the styling as you type and the preview updates beside it.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Create &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
@@ -9488,6 +9488,77 @@ function psSegments(line){
   });
   return out.filter(function(s){return s[0]!==''});
 }
+// ===== FORMATTED TEXT BOXES =====
+// The sheet's two text boxes show bold as bold and red as red while you type. The text is still stored
+// as plain text with **bold** and *red* marks (psSegments reads them), kept in a visually hidden
+// textarea so everything that reads or sets #psFN / #psCN keeps working.
+function psRtHtml(text){
+  return String(text||'').replace(/\r/g,'').split('\n').map(function(line){
+    if(!line)return '<div><br></div>';
+    var h='',bold=line.split('**');if(bold.length<3)bold=[line.replace(/\*\*/g,'')];
+    bold.forEach(function(bp,bi){
+      if(bi%2===1){if(bp)h+='<b>'+esc(bp.replace(/\*/g,''))+'</b>';return}
+      var parts=bp.split('*');if(parts.length<3){h+=esc(bp.replace(/\*/g,''));return}
+      parts.forEach(function(p,i){if(p)h+=i%2===1?'<span style="color:'+PS_RED+'">'+esc(p)+'</span>':esc(p)});
+    });
+    return '<div>'+h+'</div>';
+  }).join('');
+}
+function psRtText(ed){
+  var lines=[[]],fresh=true; // fresh: the current line has nothing on it yet
+  var isRed=function(c){var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c||'');return !!m&&+m[1]>170&&+m[2]<110&&+m[3]<110};
+  (function walk(n){
+    for(var c=n.firstChild;c;c=c.nextSibling){
+      if(c.nodeType===3){var t=c.nodeValue.replace(/\u00a0/g,' ').replace(/\n/g,' ');if(!t)continue;
+        var cs=getComputedStyle(c.parentNode),w=parseInt(cs.fontWeight,10)||(cs.fontWeight==='bold'?700:400);
+        lines[lines.length-1].push({t:t,b:w>=600,r:isRed(cs.color)});fresh=false}
+      else if(c.nodeType===1){
+        if(c.tagName==='BR'){if(c.parentNode.childNodes.length>1||c.parentNode===ed){lines.push([]);fresh=true}continue}
+        var block=/^(DIV|P|LI)$/.test(c.tagName);
+        if(block&&!fresh){lines.push([]);fresh=true}
+        walk(c);
+        if(block){lines.push([]);fresh=true}
+      }
+    }
+  })(ed);
+  if(lines.length>1&&!lines[lines.length-1].length)lines.pop();
+  return lines.map(function(runs){
+    var merged=[];runs.forEach(function(r){var k=r.b?'b':r.r?'r':'',l=merged[merged.length-1];if(l&&l.k===k)l.t+=r.t;else merged.push({k:k,t:r.t})});
+    return merged.map(function(m){
+      if(!m.k||!m.t.trim())return m.t.replace(/\*/g,'');
+      var lead=/^\s*/.exec(m.t)[0],tail=/\s*$/.exec(m.t)[0],core=m.t.slice(lead.length,m.t.length-tail.length).replace(/\*/g,''),mk=m.k==='b'?'**':'*';
+      return lead+mk+core+mk+tail}).join('');
+  }).join('\n');
+}
+function psRtBox(id,label,ph,value){
+  return '<div class="ps-rt"><div class="ps-rt-bar"><button type="button" data-rt="b" title="Bold (Cmd+B)" aria-label="Bold"><b>B</b></button>'+
+    '<button type="button" data-rt="r" title="Red" aria-label="Red"><span style="color:'+PS_RED+'">Red</span></button>'+
+    '<button type="button" data-rt="x" title="Back to plain text" aria-label="Plain">Plain</button></div>'+
+    '<div class="ps-rt-ed" id="'+id+'ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+esc(label)+'" data-ph="'+esc(ph)+'"></div>'+
+    '<textarea id="'+id+'" class="ps-rt-src" tabindex="-1" aria-hidden="true">'+esc(value)+'</textarea></div>';
+}
+function psRtBind(root){
+  root.querySelectorAll('.ps-rt').forEach(function(box){
+    var ed=box.querySelector('.ps-rt-ed'),ta=box.querySelector('textarea');
+    var show=function(){ed.innerHTML=ta.value?psRtHtml(ta.value):''};
+    var push=function(){var v=psRtText(ed);if(!v.trim())ed.innerHTML='';if(v===ta.value)return;ta.value=v;ta._fromEd=true;ta.dispatchEvent(new Event('input',{bubbles:true}));ta._fromEd=false};
+    show();
+    ta.addEventListener('input',function(){if(!ta._fromEd)show()});
+    ed.addEventListener('input',function(e){e.stopPropagation();push()});
+    ed.addEventListener('paste',function(e){e.preventDefault();var t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+    ed.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&/^[iu]$/i.test(e.key))e.preventDefault()});
+    box.querySelector('.ps-rt-bar').addEventListener('mousedown',function(e){e.preventDefault()}); // keep the selection
+    box.querySelector('.ps-rt-bar').addEventListener('click',function(e){
+      var b=e.target.closest('[data-rt]');if(!b)return;var k=b.getAttribute('data-rt');ed.focus();
+      try{document.execCommand('styleWithCSS',false,true)}catch(_){}
+      if(k==='b')document.execCommand('bold');
+      else if(k==='r'){var sel=window.getSelection(),nd=sel&&sel.anchorNode,el=nd&&(nd.nodeType===3?nd.parentNode:nd),m=el&&/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(el).color),red=!!m&&+m[1]>170&&+m[2]<110&&+m[3]<110;
+        document.execCommand('foreColor',false,red?getComputedStyle(ed).color:PS_RED)}
+      else document.execCommand('removeFormat');
+      push();
+    });
+  });
+}
 function psFont(size,bold){return (bold?'bold ':'')+size+'px Calibri, Carlito, "Segoe UI", Arial, sans-serif'}
 // Lay text out inside a width. Returns lines of [text,red] runs and how tall they are.
 function psLayout(ctx,text,width,size,lh){
@@ -9704,12 +9775,12 @@ async function openPlaySheet(){
       '<div id="psAsgF"></div><div id="psNotesF">'+
       '<div class="ps-f ps-no6"><span>Play</span><div class="ps-zoom"><span>Zoom</span><input type="range" id="psNZ" min="50" max="300" step="5" value="'+Math.round(sh.zoom.z*100)+'" aria-label="Zoom the play"/><b id="psNZv">'+Math.round(sh.zoom.z*100)+'%</b><button class="ps-mini" id="psNZr">Reset</button></div><p class="ps-hint" style="margin:4px 0 0">Drag the play in the preview to move it; scroll or pinch to zoom.</p></div>'+
       '<label class="ps-f ps-no6"><span>Left box title</span><input id="psFT" value="'+esc(sh.frontTitle)+'"/></label>'+
-      '<label class="ps-f"><span>Left box</span><textarea id="psFN" rows="7" placeholder="-Safeties - Will make all of the coverage calls&#10;-Rip/Liz - to set the front over to the strength">'+esc(sh.frontNotes)+'</textarea></label>'+
+      '<div class="ps-f"><span>Left box</span>'+psRtBox('psFN','Left box','-Safeties - Will make all of the coverage calls\n-Rip/Liz - to set the front over to the strength',sh.frontNotes)+'</div>'+
       '<label class="ps-f ps-no6"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
-      '<label class="ps-f"><span>Right box</span><textarea id="psCN" rows="7" placeholder="-Read- #2 attached to the formation&#10;-Mix -#2 detached from the formation">'+esc(sh.coverageNotes)+'</textarea></label>'+
+      '<div class="ps-f"><span>Right box</span>'+psRtBox('psCN','Right box','-Read- #2 attached to the formation\n-Mix -#2 detached from the formation',sh.coverageNotes)+'</div>'+
       '</div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
-      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Put <b>*stars*</b> around any other words you want red, and <b>**two stars**</b> around words you want bold. Text shrinks to fit the boxes.</p>'+
+      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
     '</div><div class="ps-prev"><canvas id="psCanvas"></canvas><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
@@ -9717,7 +9788,7 @@ async function openPlaySheet(){
       '<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>'+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
-  document.body.appendChild(ov);
+  document.body.appendChild(ov);psRtBind(ov);
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
   var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,pkg:sh.pkg,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
@@ -9737,7 +9808,7 @@ async function openPlaySheet(){
         (asg.capOn&&!four?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>')+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
     if(two){h+='<p class="ps-hint">Each play prints under its own bar. Type over the bar title to change it (the Title above is only used for the file name). Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
-    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Put **two stars** around words to bold them, *one star* for red. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
+    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Highlight words and tap B or Red to style them. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
     h+='<div class="ps-f"><span>Print for</span><div class="ps-row" style="gap:8px;align-items:center"><select id="psOnly" aria-label="Which positions to print">'+
@@ -9788,7 +9859,7 @@ async function openPlaySheet(){
   function tplSync(){
     var t=psTemplateFor(ov.querySelector('#psFT').value,ov.querySelector('#psCT').value);
     ov.querySelectorAll('#psTpl button').forEach(function(b){b.classList.toggle('on',!!t&&b.getAttribute('data-v')===t.k)});
-    var ph=t||PS_TEMPLATES[0];ov.querySelector('#psFN').placeholder=ph.ph1;ov.querySelector('#psCN').placeholder=ph.ph2;
+    var ph=t||PS_TEMPLATES[0];ov.querySelector('#psFNed').setAttribute('data-ph',ph.ph1);ov.querySelector('#psCNed').setAttribute('data-ph',ph.ph2);
   }
   function brandRow(){
     var r=ov.querySelector('#psBrandRow');
@@ -9820,7 +9891,7 @@ async function openPlaySheet(){
   cv.addEventListener('pointerdown',function(e){var t=hitAt(e);if(!t)return;
     if(t.h.kind==='play'){pdrag={t:t,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
     var sel=null,h=t.h;
-    var simple={title:'#psTitle',ft:'#psFT',fn:'#psFN',ct:'#psCT',cn:'#psCN'};
+    var simple={title:'#psTitle',ft:'#psFT',fn:'#psFNed',ct:'#psCT',cn:'#psCNed'};
     if(simple[h.kind])sel=simple[h.kind];
     else if(h.kind==='cap')sel='[data-pscap="'+h.i+'"]';else if(h.kind==='tag')sel='[data-pstag="'+h.i+'"]';else if(h.kind==='pkg')sel=h.i?'#psPkgSec':'#psPkgHead';else if(h.kind==='head')sel=h.i===2&&asg.layout==='stack'?'#psSideT':'#psHead'+h.i;
     else if(h.kind==='side')sel='#psSideX';else if(h.kind==='pos'||h.kind==='a'||h.kind==='n')sel='[data-psr="'+h.i+'"][data-k="'+h.kind+'"]';
