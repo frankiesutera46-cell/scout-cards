@@ -4884,7 +4884,7 @@ function render0(){
   h+=hI('Play sheet','A playbook page for the current card: a title bar across the top, the drawing below it, cropped to what is drawn, and two note boxes underneath. Pick the Defense, Offense pass or Offense run template for the box titles, or rename them. Start a line with a term and a dash and the term prints red. Download one page as a PDF or PNG, or every card in the file as one PDF. + Add to Playbook puts the sheet straight onto a call in your Playbook and tells you what to fill in. The sheet uses the Offense/Defense view the card is in, and your notes are saved on the card. Pick <b>Team brand</b> (from Account), <b>Juice Box</b>, or <b>Custom</b> (upload a logo and pick a color right there) for the title bar, frame and name along the bottom. Pick a <b>Layout</b>: the two note boxes, <b>Assignments &middot; 4 plays</b> (a grid of plays over a rules-by-position table) or <b>Assignments &middot; 2 plays</b> (stacked plays with tags, the table and a side box). On the assignment layouts, <b>Print for</b> prints one position group (line, receivers, backs, D-line, linebackers, secondary) and <b>Player copy</b> leaves out your Notes column, or the side box on the 2-play layout. <b>Fit all plays</b> puts every play back to 100%, and a note warns you when text will print too small. A card tagged Pass or Run starts with matching position rows. Text in the PDF can be selected and searched.');
   h+=hI('Install sheet','Builds a printable install sheet from plays in any file: pick 2, 4 or 6 boxes a page, or 8, 10 or 12 (6 on page one, the rest on page two). Tap a play to fill the next box, or tap a box first to fill that one. The top is a solid bar in your team color with your logo in both corners. Pick Team brand, Juice Box or Custom for the logo and color.');
   h+=hI('Scout packet','Pulls cards from this file or every file by down, distance, formation, front, field zone, tags or words, groups them (each group gets a title page), then prints them, fills an install sheet, or copies them into a new file in order.');
-  h+=hI('Teaching card','Puts the current card together with a photo or film clip. Make a Card graphic, or a 9:16, 16:9 or 1:1 video as long as the clip. Edit the title bar text, add a caption and notes, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
+  h+=hI('Teaching card','Puts the current card together with a photo or film clip. Choose 9:16, 16:9 or 1:1, and make a video as long as the clip. Edit the title bar text, add a caption, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
 
   h+=hSec('Export menu');
   h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
@@ -11774,8 +11774,7 @@ function openTeachingCard(){
   mh+='</div>';
   mh+='<div class="tc2-sec">Format</div>';
   mh+='<div class="tc2-pills">';
-  mh+='<button class="tc2-pill on" data-tcfmt="card">Card</button>';
-  mh+='<button class="tc2-pill" data-tcfmt="v916">9:16</button>';
+  mh+='<button class="tc2-pill on" data-tcfmt="v916">9:16</button>';
   mh+='<button class="tc2-pill" data-tcfmt="v169">16:9</button>';
   mh+='<button class="tc2-pill" data-tcfmt="v11">1:1</button>';
   mh+='</div>';
@@ -11802,7 +11801,7 @@ function openTeachingCard(){
   mh+='<div class="tc2-sec">Branding</div>'+jbBrandPickerHTML('tc');
   mh+='<div id="tcCardOpts" class="tc2-group"><div class="tc2-sec">Labels</div>';
   mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show the title in the bar</label></div>';
-  mh+='<div class="tc2-sec">Notes</div>';
+  mh+='<div class="tc2-sec" id="tcNotesH">Notes</div>';
   mh+='<textarea id="tcNotes" placeholder="Coaching notes for the graphic...">'+esc(card.notes||'')+'</textarea>';
   mh+='<button class="tc2-btn tc2-cta" id="tcVideoBtn" style="display:none">&#127909; Create Video</button>';
   mh+='<button class="tc2-btn tc2-cta" id="tcShare">&#8679; Share</button>';
@@ -11816,7 +11815,7 @@ function openTeachingCard(){
   var notesEl=document.getElementById('tcNotes'),labelsEl=document.getElementById('tcLabels');
   var capEl=document.getElementById('tcCaption'),vidOpts=document.getElementById('tcVidOpts');
   var videoBtn=document.getElementById('tcVideoBtn');
-  var tcFmt='card', tcOrder='diag';
+  var tcFmt='v916', tcOrder='diag'; // the old Card graphic format is gone; every format is a framed layout
 
   function showPrev(c){
     prev.src=c.toDataURL('image/jpeg',0.85);
@@ -11915,7 +11914,10 @@ function openTeachingCard(){
   function syncVideoUI(){
     vidOpts.style.display=tcFmt==='card'?'none':'flex';var co=document.getElementById('tcCardOpts');if(co)co.style.display=tcFmt==='card'?'flex':'none';
     videoBtn.style.display=tcFmt==='card'?'none':'block';
+    // Notes only ever printed on the Card graphic, which is gone
+    notesEl.style.display='none';var nh=document.getElementById('tcNotesH');if(nh)nh.style.display='none';
   }
+  syncVideoUI();
   m.querySelectorAll('[data-tcfmt]').forEach(function(b){
     b.addEventListener('click',function(){
       tcFmt=this.getAttribute('data-tcfmt');
