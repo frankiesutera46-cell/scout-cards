@@ -1611,6 +1611,7 @@ var JB_HELP_QA=[
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
+  {q:'What play sheet layouts are there?',k:'play sheet layouts styles notes assignments four formations package two plays concept table technique coaching point route notes protection quarterback',a:'Seven, under <b>Create &rarr; Play sheet &rarr; Layout</b>: Notes boxes; Assignments with 4 or 2 plays and a rules table (turn on <b>Three text columns</b> for rules, technique and coaching point); 4 formations on a full page; Package with 6 plays; 2 plays on a full page; and Concept, with one play, a facts table, a route notes table and two boxes for protection and quarterback notes.'},
   {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, highlight the words and tap <b>B</b> (or press Cmd+B) for bold, or <b>Red</b> for red. <b>Plain</b> takes the styling off. The box shows the styling as you type and the preview updates beside it.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
@@ -9231,8 +9232,9 @@ function psSheet(card){
     capOn:card.sheetCapOn!=null?!!card.sheetCapOn:(card.sheetLayout||'notes')!=='stack',
     only:card.sheetOnly||'',player:!!card.sheetPlayer,
     zoom:card.sheetZoom?{z:card.sheetZoom.z||1,x:card.sheetZoom.x==null?.5:card.sheetZoom.x,y:card.sheetZoom.y==null?.5:card.sheetZoom.y}:{z:1,x:.5,y:.5},
-    heads:{pos:(card.sheetHeads&&card.sheetHeads.pos!=null)?card.sheetHeads.pos:'POS',a:(card.sheetHeads&&card.sheetHeads.a!=null)?card.sheetHeads.a:'RULES AND ASSIGNMENT',n:(card.sheetHeads&&card.sheetHeads.n!=null)?card.sheetHeads.n:'NOTES'},
-    rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||''}}):psCovRules(psRowPreset(psDefaultRowKind(card)),card),
+    heads:{pos:(card.sheetHeads&&card.sheetHeads.pos!=null)?card.sheetHeads.pos:'POS',a:(card.sheetHeads&&card.sheetHeads.a!=null)?card.sheetHeads.a:'RULES AND ASSIGNMENT',n:(card.sheetHeads&&card.sheetHeads.n!=null)?card.sheetHeads.n:'NOTES',t:(card.sheetHeads&&card.sheetHeads.t!=null)?card.sheetHeads.t:'TECHNIQUE'},
+    col3:!!card.sheetCol3,cx:psCxNorm(card.sheetCx),
+    rows:card.sheetRows&&card.sheetRows.length?card.sheetRows.map(function(r){return {pos:r.pos||'',a:r.a||'',n:r.n||'',t:r.t||''}}):psCovRules(psRowPreset(psDefaultRowKind(card)),card),
     pkg:{head:card.sheetPkgHead!=null?card.sheetPkgHead:'COACHING POINTS',sec:card.sheetPkgSec!=null?card.sheetPkgSec:''},
     side:card.sheetSide?{title:card.sheetSide.title==='WR RULES'?'NOTES':(card.sheetSide.title||''),text:card.sheetSide.text||''}:{title:'NOTES',text:''}
   };
@@ -9259,7 +9261,7 @@ function psDefaultRowKind(card){
   var tg=card.tags||[];
   if(viewPerspective==='off'||tg.length){if(tg.some(function(x){return /^(Pass|Play Action|Boot|Screen)$/.test(x)}))return 'pass';if(tg.some(function(x){return /^(Run|RPO)$/.test(x)}))return 'run'}
   var t=psTemplateFor(psDefaultTitles().front,psDefaultTitles().cov);return t?t.k:(viewPerspective==='off'?'run':'def')}
-function psLayoutSlots(layout){return layout==='six'?6:layout==='grid'||layout==='four'?4:layout==='stack'||layout==='two'?2:1}
+function psLayoutSlots(layout){return layout==='concept'?1:layout==='six'?6:layout==='grid'||layout==='four'?4:layout==='stack'||layout==='two'?2:1}
 function psCardById(id){for(var i=0;i<cards.length;i++)if(cards[i].id===id)return cards[i];return null}
 // Field pictures for the plays on an assignment sheet (same crop as the normal sheet).
 async function psFieldsFor(sh,cache){
@@ -9324,31 +9326,33 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     for(var j=0;j<n;j++)drawCell(items[j],m,y+j*rh,W,rh);
   }
   // Rules table
-  var ty=y+daH,th=H0-ty-m,headH=38,posW=96,side=sh.layout==='stack',hideN=!!sh.player,noteW=hideN?0:(side?300:270),asgW=W-posW-noteW;
+  var ty=y+daH,th=H0-ty-m,headH=38,posW=96,side=sh.layout==='stack',hideN=!!sh.player,c3=sh.layout==='grid'&&!!sh.col3,noteW=hideN?0:(side?300:c3?Math.round((W-posW)/3):270),techW=c3?(hideN?Math.round((W-posW)/2):noteW):0,asgW=W-posW-noteW-techW;
   var allRows=sh.rows.length?sh.rows:[{pos:'',a:'',n:''}],grp=PS_GROUPS.filter(function(g){return g[0]===sh.only})[0];
   var rowIx=[];allRows.forEach(function(r,i){if(!grp||!grp[2]||grp[2].test((r.pos||'').trim()))rowIx.push(i)});if(!rowIx.length)rowIx=allRows.map(function(_,i){return i});
-  var rows=rowIx.map(function(i){return allRows[i]}),rH=Math.min(54,(th-headH)/rows.length);
+  var rows=rowIx.map(function(i){return allRows[i]}),rH=Math.min(c3?96:54,(th-headH)/rows.length);
   ctx.fillStyle=frame;ctx.fillRect(m,ty,W,headH);
   ctx.fillStyle='#fff';ctx.font=psFont(21,true);ctx.textBaseline='middle';ctx.textAlign='center';
-  var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES'},fitHead=function(t,w){var f=21;ctx.font=psFont(f,true);while(ctx.measureText(t).width>w-14&&f>10){f--;ctx.font=psFont(f,true)}};
+  var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES',t:'TECHNIQUE'},fitHead=function(t,w){var f=21;ctx.font=psFont(f,true);while(ctx.measureText(t).width>w-14&&f>10){f--;ctx.font=psFont(f,true)}};
   if(hd.pos){fitHead(hd.pos,posW);ctx.fillText(hd.pos,m+posW/2,ty+headH/2+1)}
   if(hd.a){fitHead(hd.a,asgW);ctx.fillText(hd.a,m+posW+asgW/2,ty+headH/2+1)}
-  psHit('head',0,m,ty,posW,headH);psHit('head',1,m+posW,ty,asgW,headH);if(!hideN)psHit('head',2,m+posW+asgW,ty,noteW,headH);
+  if(c3){if(hd.t){fitHead(hd.t,techW);ctx.fillText(hd.t,m+posW+asgW+techW/2,ty+headH/2+1)}psHit('head',3,m+posW+asgW,ty,techW,headH)}
+  psHit('head',0,m,ty,posW,headH);psHit('head',1,m+posW,ty,asgW,headH);if(!hideN)psHit('head',2,m+posW+asgW+techW,ty,noteW,headH);
   // Player copy: the Notes column and the side box are the coach's, so neither is drawn (or put in the PDF text).
   var sideTitle=hideN?'':side?(sh.side.title||''):hd.n;
-  if(sideTitle){var stf=21;ctx.font=psFont(stf,true);while(ctx.measureText(sideTitle).width>noteW-16&&stf>11){stf--;ctx.font=psFont(stf,true)}ctx.fillText(sideTitle,m+posW+asgW+noteW/2,ty+headH/2+1)}
+  if(sideTitle){var stf=21;ctx.font=psFont(stf,true);while(ctx.measureText(sideTitle).width>noteW-16&&stf>11){stf--;ctx.font=psFont(stf,true)}ctx.fillText(sideTitle,m+posW+asgW+techW+noteW/2,ty+headH/2+1)}
   ctx.textAlign='left';
-  ctx.fillStyle='#fff';ctx.fillRect(m+posW-1,ty,2,headH);if(!hideN)ctx.fillRect(m+posW+asgW-1,ty,2,headH);
+  ctx.fillStyle='#fff';ctx.fillRect(m+posW-1,ty,2,headH);if(c3)ctx.fillRect(m+posW+asgW-1,ty,2,headH);if(!hideN)ctx.fillRect(m+posW+asgW+techW-1,ty,2,headH);
   var ry=ty+headH,noN=side||hideN;
   rows.forEach(function(r,i){
     var yy=ry+i*rH,shade=i%2?'#e3e4e6':'#cfd1d5',oi=rowIx[i];
-    psHit('pos',oi,m,yy,posW,rH);psHit('a',oi,m+posW,yy,asgW,rH);if(!noN)psHit('n',oi,m+posW+asgW,yy,noteW,rH);
-    ctx.fillStyle=shade;ctx.fillRect(m,yy,posW+asgW+(noN?0:noteW),rH);
-    ctx.fillStyle='#fff';ctx.fillRect(m,yy+rH-2,posW+asgW+(noN?0:noteW),2);ctx.fillRect(m+posW-1,yy,2,rH);if(!noN)ctx.fillRect(m+posW+asgW-1,yy,2,rH);
+    psHit('pos',oi,m,yy,posW,rH);psHit('a',oi,m+posW,yy,asgW,rH);if(c3)psHit('t',oi,m+posW+asgW,yy,techW,rH);if(!noN)psHit('n',oi,m+posW+asgW+techW,yy,noteW,rH);
+    ctx.fillStyle=shade;ctx.fillRect(m,yy,posW+asgW+techW+(noN?0:noteW),rH);
+    ctx.fillStyle='#fff';ctx.fillRect(m,yy+rH-2,posW+asgW+techW+(noN?0:noteW),2);ctx.fillRect(m+posW-1,yy,2,rH);if(c3)ctx.fillRect(m+posW+asgW-1,yy,2,rH);if(!noN)ctx.fillRect(m+posW+asgW+techW-1,yy,2,rH);
     if(r.pos){var ps=21;ctx.font=psFont(ps,true);while(ctx.measureText(r.pos).width>posW-12&&ps>10){ps--;ctx.font=psFont(ps,true)}
       ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.pos,m+posW/2,yy+rH/2);ctx.textAlign='left'}
     if(r.a){var fa=psFitCell(ctx,r.a,asgW-20,rH-8,18,10);psDrawLines(ctx,fa.lay,m+posW+10,yy+(rH-fa.lay.height)/2-1,fa.size,1.15)}
-    if(!noN&&r.n){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
+    if(c3&&r.t){var ft3=psFitCell(ctx,r.t,techW-20,rH-8,17,10);psDrawLines(ctx,ft3.lay,m+posW+asgW+10,yy+(rH-ft3.lay.height)/2-1,ft3.size,1.15)}
+    if(!noN&&r.n){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+techW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
   });
   if(side&&!hideN){
     var sx=m+posW+asgW+6,sw=noteW-6,sh2=rows.length*rH;psHit('side',0,sx,ry,sw,sh2);
@@ -9356,6 +9360,67 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     if(sh.side.text){var steps=[18,17,16,15,14,13,12,11,10],lay=null,sz=10;for(var q=0;q<steps.length;q++){lay=psLayout(ctx,sh.side.text,sw-24,steps[q],1.3);sz=steps[q];if(lay.height<=sh2-20)break}
       psDrawLines(ctx,lay,sx+12,ry+8,sz,1.3)}
   }
+}
+// Concept sheet: a description and three facts across the top, one large play, a table with a
+// column per player (route notes), and two titled boxes underneath (protection, quarterback).
+function psCxNorm(c){
+  c=c||{};var kv=Array.isArray(c.kv)?c.kv:[],cols=Array.isArray(c.cols)?c.cols:[],rows=Array.isArray(c.rows)?c.rows:[],dk=['BUCKET','PROB DEF.','BEATER DEF.'],dr=['DEPTH','NOTE','PRESSURE',''];
+  return {desc:String(c.desc||''),corner:c.corner!=null?String(c.corner):'ROUTE NOTES',
+    kv:[0,1,2].map(function(i){var p=kv[i]||[];return [p[0]!=null?String(p[0]):dk[i],String(p[1]||'')]}),
+    cols:[0,1,2,3,4].map(function(i){return String(cols[i]||'')}),
+    rows:[0,1,2,3].map(function(i){var r=rows[i]||{};return {h:r.h!=null?String(r.h):dr[i],c:[0,1,2,3,4].map(function(j){return String((r.c||[])[j]||'')})}})};
+}
+function psCxForm(cx){
+  var h='<label class="ps-f"><span>Description</span><textarea id="psCxDesc" rows="2" placeholder="Boundary 3 receiver spacing concept with a 2 receiver concept to the field">'+esc(cx.desc)+'</textarea></label>';
+  h+='<div class="ps-f"><span>Facts (top right)</span>'+cx.kv.map(function(p,i){return '<div class="ps-arow"><input class="ps-asg" data-cxk="'+i+'" value="'+esc(p[0])+'" aria-label="Fact '+(i+1)+' label"/><input class="ps-asg" data-cxv="'+i+'" value="'+esc(p[1])+'" placeholder="Value" aria-label="Fact '+(i+1)+' value"/></div>'}).join('')+'</div>';
+  h+='<div class="ps-f"><span>Table (blank columns and rows are left off)</span><div class="ps-cxgrid"><input id="psCxCorner" value="'+esc(cx.corner)+'" aria-label="Table corner title"/>'+
+    cx.cols.map(function(c,j){return '<input data-cxc="'+j+'" value="'+esc(c)+'" placeholder="'+['X','H','Y','Z','RB'][j]+'" aria-label="Column '+(j+1)+' title"/>'}).join('')+
+    cx.rows.map(function(r,i){return '<input class="ps-cxh" data-cxr="'+i+'" value="'+esc(r.h)+'" placeholder="Row" aria-label="Row '+(i+1)+' title"/>'+r.c.map(function(v,j){return '<input data-cxcell="'+i+','+j+'" value="'+esc(v)+'" aria-label="Row '+(i+1)+', column '+(j+1)+'"/>'}).join('')}).join('')+'</div></div>';
+  return h+'<p class="ps-hint">Put *stars* around a table cell to print it red. The two boxes below print under the table (for example protection notes and quarterback notes). Drag the play in the preview to move it; scroll or pinch on it to zoom.</p>';
+}
+function psCxRead(ov,asg){
+  if(asg.layout!=='concept'||!asg.cx)return;var q=function(s){return ov.querySelector(s)},d=q('#psCxDesc');if(!d)return;
+  asg.cx.desc=d.value;asg.cx.corner=q('#psCxCorner').value;
+  asg.cx.kv.forEach(function(p,i){p[0]=q('[data-cxk="'+i+'"]').value;p[1]=q('[data-cxv="'+i+'"]').value});
+  asg.cx.cols=asg.cx.cols.map(function(_,j){return q('[data-cxc="'+j+'"]').value});
+  asg.cx.rows.forEach(function(r,i){r.h=q('[data-cxr="'+i+'"]').value;r.c=r.c.map(function(_,j){return q('[data-cxcell="'+i+','+j+'"]').value})});
+}
+function psDrawConcept(ctx,fields,sh,B,ink,footH){
+  var H0=PS_H-PS_BAR-footH,m=12,W=PS_W-2*m,frame=B?ink:'#111',cx=sh.cx||psCxNorm(null),y=m;
+  // one line of text centred in a cell, shrunk to fit; *stars* print it red
+  function cell(t,x,yy,w,h,bold,col,max){t=String(t||'');var red=/^\*[^*].*\*$/.test(t.trim());if(red)t=t.trim().slice(1,-1);t=t.replace(/\*/g,'');if(!t)return;
+    var fs=max||20;ctx.font=psFont(fs,bold);while(ctx.measureText(t).width>w-12&&fs>9){fs--;ctx.font=psFont(fs,bold)}
+    ctx.fillStyle=red?PS_RED:(col||'#111');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x+w/2,yy+h/2+1);ctx.textAlign='left'}
+  function box(x,yy,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,yy,w,h);ctx.strokeRect(x,yy,w,h)}
+  ctx.lineWidth=2.5;ctx.strokeStyle=frame;
+  // description + facts
+  var kvW=Math.round(W*.38),dW=W-kvW-m,bandH=120,kh=bandH/3,kl=Math.round(kvW*.42);
+  box(m,y,dW,bandH,'#fff');psHit('cxdesc',0,m,y,dW,bandH);
+  if(cx.desc){var fd=psFitCell(ctx,cx.desc,dW-24,bandH-14,22,11);psDrawLines(ctx,fd.lay,m+12,y+(bandH-fd.lay.height)/2-1,fd.size,1.15)}
+  cx.kv.forEach(function(p,i){var x=m+dW+m,yy=y+i*kh;box(x,yy,kl,kh,'#d9d9d6');box(x+kl,yy,kvW-kl,kh,'#fff');cell(p[0],x,yy,kl,kh,true,null,19);cell(p[1],x+kl,yy,kvW-kl,kh,true,null,20)});
+  y+=bandH+m;
+  // the play
+  var fh=Math.round(H0*.40),p=sh.plays[0]||null,c=p&&p.id!=null?psCardById(p.id):null,f=fields[0];
+  ctx.fillStyle='#fff';ctx.fillRect(m,y,W,fh);
+  if(c&&f&&f.canvas){var r=psDrawZoomed(ctx,f.canvas,m+2,y+2,W-4,fh-4,p,4);psHit('play',0,m,y,W,fh,{dw:r.dw,dh:r.dh})}
+  else{ctx.fillStyle='#9a9a96';ctx.font=psFont(18,false);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Pick a play',PS_W/2,y+fh/2);ctx.textAlign='left'}
+  ctx.strokeRect(m,y,W,fh);y+=fh+m;
+  // table: only the columns and rows that have something in them (a blank sheet shows 4 x 3)
+  var cols=[];cx.cols.forEach(function(t,j){if(t.trim()||cx.rows.some(function(r){return r.c[j].trim()}))cols.push(j)});if(!cols.length)cols=[0,1,2,3];
+  var rows=cx.rows.filter(function(r){return r.h.trim()||r.c.some(function(v){return v.trim()})});if(!rows.length)rows=cx.rows.slice(0,3);
+  var hH=40,rH=38,lw=170,cw=(W-lw)/cols.length;
+  box(m,y,lw,hH,frame);cell(cx.corner,m,y,lw,hH,true,'#fff',20);
+  cols.forEach(function(j,k){box(m+lw+k*cw,y,cw,hH,'#d9d9d6');cell(cx.cols[j],m+lw+k*cw,y,cw,hH,true,null,20)});
+  rows.forEach(function(rw,i){var yy=y+hH+i*rH;box(m,yy,lw,rH,'#fff');cell(rw.h,m,yy,lw,rH,true,null,19);
+    cols.forEach(function(j,k){box(m+lw+k*cw,yy,cw,rH,'#fff');cell(rw.c[j],m+lw+k*cw,yy,cw,rH,false,null,17)})});
+  y+=hH+rows.length*rH+m;
+  // two titled boxes
+  var gw=(W-m)/2,bh=H0-y-m,tH=40,pad=14;
+  [[sh.frontTitle,m,'ft','fn'],[sh.covTitle,m+gw+m,'ct','cn']].forEach(function(q){
+    box(q[1],y,gw,bh,'#fff');box(q[1],y,gw,tH,frame);cell(q[0],q[1],y,gw,tH,true,'#fff',22);psHit(q[2],0,q[1],y,gw,tH);psHit(q[3],0,q[1],y+tH,gw,bh-tH)});
+  var fit=psFitText(ctx,sh.frontNotes,sh.coverageNotes,gw-2*pad,bh-tH-pad);
+  psDrawLines(ctx,fit.a,m+pad,y+tH+2,fit.size,fit.lh);psDrawLines(ctx,fit.b,m+gw+m+pad,y+tH+2,fit.size,fit.lh);
+  return fit;
 }
 // Two plays, full page: one over the other, each under its own "PLAY: name" bar.
 function psTwoName(p){var c=p&&p.id!=null?psCardById(p.id):null;return (p&&p.cap)||(c?'PLAY: '+(c.play||''):'')}
@@ -9473,7 +9538,8 @@ function psSegments(line){
   var segs=[],m=line.match(/^(\s*-)(\S.{0,31}?)(\s+[-\u2013]\s*|[-\u2013]\s+)(\S.*)$/)||
     line.match(/^(\s*-)(\S[^-\u2013\n]{0,31}?)([-\u2013])(\S.*)$/)||
     line.match(/^(\s*(?:[-\u2013\u2022]\s+)?)([^-\u2013\s].{0,31}?)(\s+[-\u2013]\s+)(.*)$/);
-  if(m){segs.push([m[1],false],[m[2],true],[m[3],false],[m[4],false])}else segs.push([line,false]);
+  // A lead term the coach made bold (**MAN** - ...) prints bold, not red; stars never print.
+  if(m){var lb=/^\*\*(.+)\*\*$/.exec(m[2]);segs.push([m[1],false],[(lb?lb[1]:m[2]).replace(/\*/g,''),lb?'b':true],[m[3],false],[m[4],false])}else segs.push([line,false]);
   var out=[];
   segs.forEach(function(s){
     if(s[1]){out.push(s);return}
@@ -9632,7 +9698,8 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   ctx.translate(0,PS_BAR); // everything below sits under the bar
   if(sh.layout&&sh.layout!=='notes'){
     var aFoot=B&&B.name?30:0;
-    if(two)psDrawTwo(ctx,Array.isArray(field)?field:[field],sh,aFoot,drawBar);else if(sh.layout==='six')psDrawSix(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else if(sh.layout==='four')psDrawFour(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
+    if(sh.layout==='concept')psDrawConcept(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
+    else if(two)psDrawTwo(ctx,Array.isArray(field)?field:[field],sh,aFoot,drawBar);else if(sh.layout==='six')psDrawSix(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else if(sh.layout==='four')psDrawFour(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
     if(aFoot){ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='3px'}catch(_){}
       ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-PS_BAR-aFoot/2-1);try{ctx.letterSpacing='0px'}catch(_){}ctx.textAlign='left'}
     return {size:14,over:false};
@@ -9769,11 +9836,11 @@ async function openPlaySheet(){
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
         PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-f"><span>Layout</span><div class="ps-seg" id="psLay">'+
-        [['notes','Notes boxes'],['grid','Assignments &middot; 4 plays'],['stack','Assignments &middot; 2 plays'],['four','4 formations &middot; full page'],['six','Package &middot; 6 plays'],['two','2 plays &middot; full page']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
+        [['notes','Notes boxes'],['grid','Assignments &middot; 4 plays'],['stack','Assignments &middot; 2 plays'],['four','4 formations &middot; full page'],['six','Package &middot; 6 plays'],['two','2 plays &middot; full page'],['concept','Concept &middot; 1 play + tables']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '</div>'+
       '<div id="psAsgF"></div><div id="psNotesF">'+
-      '<div class="ps-f ps-no6"><span>Play</span><div class="ps-zoom"><span>Zoom</span><input type="range" id="psNZ" min="50" max="300" step="5" value="'+Math.round(sh.zoom.z*100)+'" aria-label="Zoom the play"/><b id="psNZv">'+Math.round(sh.zoom.z*100)+'%</b><button class="ps-mini" id="psNZr">Reset</button></div><p class="ps-hint" style="margin:4px 0 0">Drag the play in the preview to move it; scroll or pinch to zoom.</p></div>'+
+      '<div class="ps-f ps-no6 ps-nz"><span>Play</span><div class="ps-zoom"><span>Zoom</span><input type="range" id="psNZ" min="50" max="300" step="5" value="'+Math.round(sh.zoom.z*100)+'" aria-label="Zoom the play"/><b id="psNZv">'+Math.round(sh.zoom.z*100)+'%</b><button class="ps-mini" id="psNZr">Reset</button></div><p class="ps-hint" style="margin:4px 0 0">Drag the play in the preview to move it; scroll or pinch to zoom.</p></div>'+
       '<label class="ps-f ps-no6"><span>Left box title</span><input id="psFT" value="'+esc(sh.frontTitle)+'"/></label>'+
       '<div class="ps-f"><span>Left box</span>'+psRtBox('psFN','Left box','-Safeties - Will make all of the coverage calls\n-Rip/Liz - to set the front over to the strength',sh.frontNotes)+'</div>'+
       '<label class="ps-f ps-no6"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
@@ -9791,36 +9858,39 @@ async function openPlaySheet(){
   document.body.appendChild(ov);psRtBind(ov);
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
-  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,pkg:sh.pkg,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
+  var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,pkg:sh.pkg,col3:!!sh.col3,cx:sh.cx,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
   function asgHTML(){
-    var on=asg.layout!=='notes',slots=psLayoutSlots(asg.layout),six=asg.layout==='six',two=asg.layout==='two';
-    ov.querySelector('#psNotesF').hidden=on&&!six;ov.classList.toggle('ps-six',six);ov.classList.toggle('ps-two',two);var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
+    var on=asg.layout!=='notes',slots=psLayoutSlots(asg.layout),six=asg.layout==='six',two=asg.layout==='two',cxL=asg.layout==='concept';
+    ov.querySelector('#psNotesF').hidden=on&&!six&&!cxL;ov.classList.toggle('ps-six',six);ov.classList.toggle('ps-cx',cxL);ov.classList.toggle('ps-two',two);var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
     while(asg.plays.length<slots)asg.plays.push({id:null,cap:'',tag:'',z:1,x:.5,y:.5});
     var opts=function(sel){return '<option value="">&mdash; none &mdash;</option>'+cards.map(function(c,i){return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc((c.play||'Card '+(i+1))+(c.dd?' · '+c.dd:''))+'</option>'}).join('')};
     var four=asg.layout==='four';
     var h=(six?'<div class="ps-row"><label class="ps-f ps-grow"><span>Points heading</span><input id="psPkgHead" value="'+esc(asg.pkg.head)+'" placeholder="COACHING POINTS"/></label><label class="ps-f ps-grow"><span>Section title</span><input id="psPkgSec" value="'+esc(asg.pkg.sec)+'" placeholder="3RD AND LONG"/></label></div>':'')+
-      '<div class="ps-f"><span>'+(two?'Plays (2, top and bottom)':six?'Plays (up to 6)':four?'Plays (one per formation, up to 4)':'Plays ('+(asg.layout==='grid'?'up to 4':'up to 2')+')')+'</span>';
+      '<div class="ps-f"><span>'+(cxL?'Play':two?'Plays (2, top and bottom)':six?'Plays (up to 6)':four?'Plays (one per formation, up to 4)':'Plays ('+(asg.layout==='grid'?'up to 4':'up to 2')+')')+'</span>';
     for(var i=0;i<slots;i++){var p=asg.plays[i];
       var pc=p.id!=null?psCardById(p.id):null,capV=p.cap||(pc?[pc.play,pc.dd].filter(Boolean).join(' · '):'');
       h+='<div class="ps-slotw"><div class="ps-slot"><span class="ps-sn">'+(i+1)+'</span><select data-psplay="'+i+'" aria-label="Play '+(i+1)+'">'+opts(p.id)+'</select>'+
         '<button class="ps-mini ps-mv" data-psmv="'+i+'_-1"'+(i?'':' disabled')+' aria-label="Move play '+(i+1)+' earlier">&#x2191;</button><button class="ps-mini ps-mv" data-psmv="'+i+'_1"'+(i<slots-1?'':' disabled')+' aria-label="Move play '+(i+1)+' later">&#x2193;</button></div>'+
-        (two?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psTwoName(p))+'" placeholder="PLAY: Load Mug Dog vs 2x2" aria-label="Bar title for play '+(i+1)+'"/></div>':six?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psSixName(p,pc))+'" placeholder="Play name" aria-label="Name for play '+(i+1)+'"/></div>':'<div class="ps-slot ps-slot2"><input data-pstag="'+i+'" value="'+esc(p.tag||'')+'" placeholder="'+(four?esc(psFourLabel(null,pc)||'Label, e.g. DOUBLES'):'Corner tag, e.g. Even')+'" aria-label="'+(four?'Label':'Corner tag')+' for play '+(i+1)+'"/>'+
+        (cxL?'':two?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psTwoName(p))+'" placeholder="PLAY: Load Mug Dog vs 2x2" aria-label="Bar title for play '+(i+1)+'"/></div>':six?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psSixName(p,pc))+'" placeholder="Play name" aria-label="Name for play '+(i+1)+'"/></div>':'<div class="ps-slot ps-slot2"><input data-pstag="'+i+'" value="'+esc(p.tag||'')+'" placeholder="'+(four?esc(psFourLabel(null,pc)||'Label, e.g. DOUBLES'):'Corner tag, e.g. Even')+'" aria-label="'+(four?'Label':'Corner tag')+' for play '+(i+1)+'"/>'+
         (asg.capOn&&!four?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>')+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
+    if(cxL){h+='</div>'+psCxForm(asg.cx);box.innerHTML=h;return}
     if(two){h+='<p class="ps-hint">Each play prints under its own bar. Type over the bar title to change it (the Title above is only used for the file name). Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Highlight words and tap B or Red to style them. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
+    if(asg.layout==='grid')h+='<label class="ps-chk"><input type="checkbox" id="psCol3"'+(asg.col3?' checked':'')+'/> Three text columns (rules, technique, coaching point)</label>';
+    var c3=asg.layout==='grid'&&asg.col3;
     h+='<div class="ps-f"><span>Print for</span><div class="ps-row" style="gap:8px;align-items:center"><select id="psOnly" aria-label="Which positions to print">'+
       PS_GROUPS.map(function(g){return '<option value="'+g[0]+'"'+(asg.only===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')+'</select>'+
       '<label class="ps-chk" style="margin:0"><input type="checkbox" id="psPlayer"'+(asg.player?' checked':'')+'/> Player copy (hide '+(asg.layout==='stack'?'the side box':'the Notes column')+')</label></div></div>';
     h+='<div class="ps-pcnote" id="psPlayerNote" role="status"'+(asg.player?'':' hidden')+'>Player copy is on. '+(asg.layout==='stack'?'The side box':'The Notes column')+' is left out of the preview, the PDF and the PNG.</div>';
     h+='<p class="ps-hint">Drag a play in the preview to move it anywhere in its box; scroll or pinch on it to zoom. Tap any words on the preview to edit them.</p>';
-    h+='</div><div class="ps-f"><span>Column titles</span><div class="ps-heads"><input id="psHead0" value="'+esc(asg.heads.pos)+'" aria-label="Position column title"/><input id="psHead1" value="'+esc(asg.heads.a)+'" aria-label="Rules column title"/>'+
+    h+='</div><div class="ps-f"><span>Column titles</span><div class="ps-heads"><input id="psHead0" value="'+esc(asg.heads.pos)+'" aria-label="Position column title"/><input id="psHead1" value="'+esc(asg.heads.a)+'" aria-label="Rules column title"/>'+(c3?'<input id="psHead3" value="'+esc(asg.heads.t)+'" aria-label="Technique column title"/>':'')+
       (asg.layout==='grid'?'<input id="psHead2" value="'+esc(asg.heads.n)+'" aria-label="Notes column title"/>':'')+'</div></div>';
     h+='<div class="ps-f"><span>Rules by position</span><div class="ps-rowsets">Start from: <button class="ps-mini" data-psrows="run">Run</button><button class="ps-mini" data-psrows="pass">Pass</button><button class="ps-mini" data-psrows="def">Defense</button></div>';
     asg.rows.forEach(function(r,i){
-      h+='<div class="ps-arow"><input class="ps-pos" data-psr="'+i+'" data-k="pos" value="'+esc(r.pos)+'" maxlength="6" aria-label="Position '+(i+1)+'"/><input class="ps-asg" data-psr="'+i+'" data-k="a" value="'+esc(r.a)+'" placeholder="Rule / assignment" aria-label="Assignment for row '+(i+1)+'"/>'+
+      h+='<div class="ps-arow"><input class="ps-pos" data-psr="'+i+'" data-k="pos" value="'+esc(r.pos)+'" maxlength="6" aria-label="Position '+(i+1)+'"/><input class="ps-asg" data-psr="'+i+'" data-k="a" value="'+esc(r.a)+'" placeholder="Rule / assignment" aria-label="Assignment for row '+(i+1)+'"/>'+(c3?'<input class="ps-asg" data-psr="'+i+'" data-k="t" value="'+esc(r.t||'')+'" placeholder="Technique" aria-label="Technique for row '+(i+1)+'"/>':'')+
         (asg.layout==='grid'?'<input class="ps-note" data-psr="'+i+'" data-k="n" value="'+esc(r.n)+'" placeholder="Notes" aria-label="Notes for row '+(i+1)+'"/>':'')+
         '<button class="ps-mini ps-rm" data-psrm="'+i+'" aria-label="Remove row '+(i+1)+'">&#x2715;</button></div>'});
     h+='<button class="ps-mini" data-psadd="1">+ Add row</button></div>';
@@ -9834,7 +9904,7 @@ async function openPlaySheet(){
     ov.querySelectorAll('[data-pstag]').forEach(function(el){asg.plays[+el.getAttribute('data-pstag')].tag=el.value});
     var co=ov.querySelector('#psCapOn');if(co&&co.checked!==asg.capOn){asg.capOn=co.checked;asg.capSet=true}
     var po=ov.querySelector('#psOnly');if(po)asg.only=po.value;var pl=ov.querySelector('#psPlayer');if(pl)asg.player=pl.checked;
-    var h0=ov.querySelector('#psHead0'),h1=ov.querySelector('#psHead1'),h2=ov.querySelector('#psHead2');if(h0)asg.heads.pos=h0.value;if(h1)asg.heads.a=h1.value;if(h2)asg.heads.n=h2.value;
+    var h0=ov.querySelector('#psHead0'),h1=ov.querySelector('#psHead1'),h2=ov.querySelector('#psHead2');if(h0)asg.heads.pos=h0.value;if(h1)asg.heads.a=h1.value;if(h2)asg.heads.n=h2.value;var h3=ov.querySelector('#psHead3');if(h3)asg.heads.t=h3.value;psCxRead(ov,asg);
     ov.querySelectorAll('[data-psr]').forEach(function(el){var r=asg.rows[+el.getAttribute('data-psr')];if(r)r[el.getAttribute('data-k')]=el.value});
     var st=ov.querySelector('#psSideT'),sx=ov.querySelector('#psSideX');if(st)asg.side.title=st.value;if(sx)asg.side.text=sx.value;
   }
@@ -9842,16 +9912,16 @@ async function openPlaySheet(){
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function cur(){return {title:ov.querySelector('#psTitle').value,field:(ov.querySelector('#psField .on')||{}).getAttribute?ov.querySelector('#psField .on').getAttribute('data-v'):'N',
     frontTitle:ov.querySelector('#psFT').value,frontNotes:ov.querySelector('#psFN').value,covTitle:ov.querySelector('#psCT').value,coverageNotes:ov.querySelector('#psCN').value,
-    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side,zoom:asg.zoom,heads:asg.heads,pkg:asg.pkg,capOn:asg.capOn,only:asg.only,player:asg.player}}
+    layout:asg.layout,plays:asg.plays.slice(0,psLayoutSlots(asg.layout)),rows:asg.rows,side:asg.side,zoom:asg.zoom,heads:asg.heads,pkg:asg.pkg,col3:asg.col3,cx:asg.cx,capOn:asg.capOn,only:asg.only,player:asg.player}}
   function store(){
     asgRead();
     var s=cur();card.sheetTitle=s.title;card.sheetField=s.field;card.frontTitle=s.frontTitle;card.frontNotes=s.frontNotes;card.covTitle=s.covTitle;card.coverageNotes=s.coverageNotes;
     if(asg.layout==='notes')delete card.sheetLayout;else card.sheetLayout=asg.layout;
     card.sheetPlays=asg.plays.filter(function(p){return p.id!=null||p.cap||p.tag}).map(function(p){return {id:p.id,cap:p.cap,tag:p.tag||'',z:p.z||1,x:p.x,y:p.y}});if(asg.capSet)card.sheetCapOn=asg.capOn;
-    card.sheetZoom={z:asg.zoom.z,x:asg.zoom.x,y:asg.zoom.y};card.sheetHeads={pos:asg.heads.pos,a:asg.heads.a,n:asg.heads.n};
+    card.sheetZoom={z:asg.zoom.z,x:asg.zoom.x,y:asg.zoom.y};card.sheetHeads={pos:asg.heads.pos,a:asg.heads.a,n:asg.heads.n,t:asg.heads.t};card.sheetCol3=!!asg.col3;if(asg.layout==='concept')card.sheetCx=asg.cx;
     card.sheetOnly=asg.only||'';card.sheetPlayer=!!asg.player;
     if(asg.layout==='six'){card.sheetPkgHead=asg.pkg.head;card.sheetPkgSec=asg.pkg.sec}
-    card.sheetRows=asg.rows.map(function(r){return {pos:r.pos,a:r.a,n:r.n}});card.sheetSide={title:asg.side.title,text:asg.side.text};
+    card.sheetRows=asg.rows.map(function(r){return {pos:r.pos,a:r.a,n:r.n,t:r.t||''}});card.sheetSide={title:asg.side.title,text:asg.side.text};
     try{localStorage.setItem('jbSheetTitles',JSON.stringify({front:s.frontTitle,cov:s.covTitle}))}catch(_){}
     autoSave();
   }
@@ -9894,7 +9964,7 @@ async function openPlaySheet(){
     var simple={title:'#psTitle',ft:'#psFT',fn:'#psFNed',ct:'#psCT',cn:'#psCNed'};
     if(simple[h.kind])sel=simple[h.kind];
     else if(h.kind==='cap')sel='[data-pscap="'+h.i+'"]';else if(h.kind==='tag')sel='[data-pstag="'+h.i+'"]';else if(h.kind==='pkg')sel=h.i?'#psPkgSec':'#psPkgHead';else if(h.kind==='head')sel=h.i===2&&asg.layout==='stack'?'#psSideT':'#psHead'+h.i;
-    else if(h.kind==='side')sel='#psSideX';else if(h.kind==='pos'||h.kind==='a'||h.kind==='n')sel='[data-psr="'+h.i+'"][data-k="'+h.kind+'"]';
+    else if(h.kind==='cxdesc')sel='#psCxDesc';else if(h.kind==='side')sel='#psSideX';else if(h.kind==='pos'||h.kind==='a'||h.kind==='n'||h.kind==='t')sel='[data-psr="'+h.i+'"][data-k="'+h.kind+'"]';
     var el=sel&&ov.querySelector(sel);if(el){e.preventDefault();el.scrollIntoView({block:'nearest'});setTimeout(function(){el.focus({preventScroll:true});if(el.select)el.select()},0)}
   });
   cv.addEventListener('pointermove',function(e){if(!pdrag)return;var zs=zsOf(pdrag.t.h),cur2=null;
@@ -9916,6 +9986,7 @@ async function openPlaySheet(){
     var mv=e.target.closest('[data-psmv]');if(mv){store();var mm=mv.getAttribute('data-psmv').split('_'),a1=+mm[0],b1=a1+(+mm[1]);
       if(b1>=0&&b1<asg.plays.length){var tmp=asg.plays[a1];asg.plays[a1]=asg.plays[b1];asg.plays[b1]=tmp;var ft=fields[a1];fields[a1]=fields[b1];fields[b1]=ft}asgHTML();store();paint();return}
     if(e.target.id==='psCapOn'){store();asgHTML();store();paint();return}
+    if(e.target.id==='psCol3'){store();asg.col3=e.target.checked;asgHTML();store();paint();return}
     var zr=e.target.closest('[data-pszr]');if(zr){var zp=asg.plays[+zr.getAttribute('data-pszr')];if(zp){zp.z=1;zp.x=.5;zp.y=.5}store();paint();return}
     if(e.target.closest('#psNZr')){asg.zoom={z:1,x:.5,y:.5};store();paint();return}
     var rmB=e.target.closest('[data-psrm]');

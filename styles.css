@@ -2413,3 +2413,10 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .ps-rt-ed b,.ps-rt-ed strong{font-weight:700}
 .ps-rt-ed:empty:before{content:attr(data-ph);white-space:pre-line;color:var(--c-ink-faint,#777);pointer-events:none}
 .ps-f .ps-rt-src{position:absolute;left:0;bottom:0;width:2px !important;height:2px !important;min-height:0 !important;padding:0 !important;border:0 !important;opacity:0;pointer-events:none;resize:none;overflow:hidden}
+
+/* Concept play sheet form */
+.ps-ov.ps-cx .ps-nz{display:none}
+.ps-cxgrid{display:grid;grid-template-columns:1.2fr repeat(5,minmax(0,1fr));gap:5px}
+.ps-cxgrid input{min-width:0;background:var(--c-raised,#2a2a29);border:1px solid var(--c-line,#3a3a39);border-radius:7px;color:var(--c-ink,#eee);padding:6px 7px;font:12px 'Space Grotesk',system-ui,sans-serif;outline:none}
+.ps-cxgrid input:focus{border-color:var(--c-accent,#8b5cf6)}
+.ps-cxgrid input#psCxCorner,.ps-cxgrid input.ps-cxh,.ps-cxgrid input[data-cxc]{font-weight:700}
