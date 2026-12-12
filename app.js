@@ -9682,16 +9682,8 @@ function psRtAttach(ed,bar,ta){
 // the value (visually hidden), with a one-line formatted box beside it and a toolbar that shows on focus.
 var PS_RT_FIELDS='#psTitle,#psFT,#psCT,#psHead0,#psHead1,#psHead2,#psHead3,#psPkgHead,#psPkgSec,#psSideT,#psSideX,#psCxDesc,#psCxCorner,[data-pscap],[data-pstag],[data-psr],[data-cxk],[data-cxv],[data-cxc],[data-cxr],[data-cxcell]';
 function psRtFields(root){
-  // One toolbar docked at the top of the form styles whichever field the cursor is in. (A toolbar per
-  // field would pop up over the row above it and block those buttons.)
-  var form=root.classList&&root.classList.contains('ps-ov')?root.querySelector('.ps-form'):null;
-  if(form&&!form.querySelector('#psRtDock')){
-    var dock=document.createElement('div');dock.id='psRtDock';dock.className='ps-rt-dock';dock.innerHTML='<span class="ps-rt-dock-l">Text style</span>'+psRtBarHtml();
-    form.insertBefore(dock,form.firstChild);var curEd=null;
-    root.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('ps-rt-ed')&&form.contains(t)){curEd=t;dock.classList.add('on')}});
-    dock.addEventListener('mousedown',function(e){e.preventDefault()});
-    dock.addEventListener('click',function(e){var b=e.target.closest('[data-rt]');if(b&&curEd&&document.body.contains(curEd))psRtCmd(curEd,b)});
-  }
+  // The form's boxes show the styling; the toolbar lives on the sheet (click the text there). Cmd/Ctrl+B, I, U
+  // still work in these boxes.
   root.querySelectorAll(PS_RT_FIELDS).forEach(function(inp){
     if(inp._rt||inp.closest('.ps-rt'))return;
     var wrap=document.createElement('span');wrap.className='ps-rt1'+(inp.tagName==='TEXTAREA'?' ps-rt1-area':'')+(inp.classList.contains('ps-pos')?' ps-rt1-pos':'');
