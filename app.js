@@ -5567,10 +5567,7 @@ function bind(){
   });
   document.querySelectorAll('[data-fopen2]').forEach(function(b){
     b.addEventListener('click',function(){
-      var idx=parseInt(this.getAttribute('data-fopen2'));
-      if(idx===activeGameIdx)return;
-      syncActiveFile();exitSelectMode();
-      switchGame(idx);
+      jbFileBrowse(parseInt(this.getAttribute('data-fopen2')));
     });
   });
   var libFileSel=document.getElementById('libFileSel');
@@ -11364,6 +11361,65 @@ function openFilePickerModal(title,excludeIdx,cb){
   });
 }
 
+// ===== FILE BROWSER =====
+// Clicking a file in the Library opens this pop-up: a drawn preview of every play in the file. Pick
+// plays to open, or to copy / move to another file, without opening the file first.
+function jbFileBrowse(idx){
+  syncActiveFile();var g=games[idx];if(!g)return;
+  var pd=appMode==='playdesign',arr=function(q){return pd?(q.playDesigns||(q.playDesigns=[])):(q.cards||(q.cards=[]))};
+  var old=document.getElementById('fbOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='fbOv';ov.className='fb-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Plays in '+g.name);
+  ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2></h2><span id="fbCount"></span></div><input type="search" id="fbQ" placeholder="Filter by play name or tag" aria-label="Filter plays" autocomplete="off"/><button class="fb-x" data-fb="close" aria-label="Close">&times;</button></div>'+
+    '<div class="fb-grid" id="fbGrid"></div>'+
+    '<div class="fb-bar"><span id="fbSel" aria-live="polite"></span><button data-fb="all">Select all</button><button data-fb="none">Clear</button><span class="fb-sp"></span><button data-fb="copy">Copy to file&hellip;</button><button data-fb="move">Move to file&hellip;</button><button class="fb-pri" data-fb="open">Open file</button></div></div>';
+  document.body.appendChild(ov);ov.querySelector('h2').textContent=g.name;
+  var grid=ov.querySelector('#fbGrid'),sel=[],io=null,last=-1;
+  var thumb=function(c){try{var cr=psCrop(c);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,560,Math.round(560*cr.h/cr.w)))}catch(_){return ''}};
+  var bar=function(){var n=sel.length;ov.querySelector('#fbSel').textContent=n?n+' selected':'Click plays to select them. Double-click one to open it.';
+    ov.querySelector('[data-fb="open"]').textContent=n===1?'Open this play':n>1?'Open first of '+n:'Open file';
+    ov.querySelector('[data-fb="copy"]').disabled=!n;ov.querySelector('[data-fb="move"]').disabled=!n;ov.querySelector('[data-fb="none"]').disabled=!n};
+  var draw=function(){var list=arr(g),q=ov.querySelector('#fbQ').value.trim().toLowerCase();if(io)io.disconnect();
+    ov.querySelector('#fbCount').textContent=list.length+' play'+(list.length===1?'':'s');
+    var h='';list.forEach(function(c,i){var nm=(c.play||'').trim(),tg=(c.tags||[]).join(', ');
+      if(q&&(nm+' '+tg+' '+(c.dd||'')+' '+(c.notes||'')).toLowerCase().indexOf(q)<0)return;var on=sel.indexOf(i)>=0;
+      h+='<button class="fb-tile'+(on?' on':'')+'" data-i="'+i+'" aria-pressed="'+on+'" aria-label="Play '+(i+1)+(nm?', '+esc(nm):'')+'"><span class="fb-img"><img alt="" data-i="'+i+'"/></span><span class="fb-name"><b>#'+(i+1)+'</b> '+esc(nm||'Untitled')+'</span>'+
+        '<span class="fb-meta">'+esc([c.dd,tg].filter(Boolean).join(' · '))+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'});
+    grid.innerHTML=h||'<p class="fb-empty">No plays match.</p>';
+    // previews are drawn as their tiles scroll into view, so a 60-play file opens right away
+    var load=function(img){if(img._done)return;img._done=1;var c=arr(g)[+img.getAttribute('data-i')];if(c)img.src=thumb(c)};
+    if(window.IntersectionObserver){io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){load(e.target);io.unobserve(e.target)}})},{root:grid,rootMargin:'300px'});grid.querySelectorAll('img').forEach(function(im){io.observe(im)})}
+    else grid.querySelectorAll('img').forEach(load);
+    bar()};
+  var close=function(){if(io)io.disconnect();document.removeEventListener('keydown',onKey,true);ov.remove()};
+  var openAt=function(i){close();syncActiveFile();exitSelectMode();if(idx!==activeGameIdx)switchGame(idx);activeIdx=Math.max(0,Math.min(i,cards.length-1));render()};
+  var send=function(move){if(!sel.length)return;var n=sel.length;
+    openFilePickerModal((move?'Move ':'Copy ')+n+' play'+(n>1?'s':'')+' to file',move?idx:null,function(tIdx){
+      var src=arr(g),target=games[tIdx];if(!target)return;var dst=arr(target),sorted=sel.slice().sort(function(a,b){return a-b});
+      sorted.forEach(function(i){if(!src[i])return;var cl=JSON.parse(JSON.stringify(src[i]));cl.id=nid++;dst.push(cl)});
+      target.updatedAt=Date.now();
+      if(move&&tIdx!==idx){for(var j=sorted.length-1;j>=0;j--)src.splice(sorted[j],1);if(!src.length)src.push(pd?mkPlayCard():mkCard());g.updatedAt=Date.now();
+        if(idx===activeGameIdx)activeIdx=Math.min(activeIdx,cards.length-1)}
+      sel=[];last=-1;exitSelectMode();autoSave();render();draw();
+      showToast(n+' play'+(n>1?'s':'')+(move?' moved':' copied')+' to “'+target.name+'”')})};
+  ov.addEventListener('click',function(e){if(e.target===ov){close();return}
+    var t=e.target.closest('.fb-tile');
+    if(t){var i=+t.getAttribute('data-i'),at=sel.indexOf(i);
+      if(e.shiftKey&&last>=0){var a=Math.min(last,i),b=Math.max(last,i);grid.querySelectorAll('.fb-tile').forEach(function(q){var k=+q.getAttribute('data-i');if(k>=a&&k<=b&&sel.indexOf(k)<0)sel.push(k)})}
+      else if(at>=0)sel.splice(at,1);else sel.push(i);
+      last=i;grid.querySelectorAll('.fb-tile').forEach(function(q){var on=sel.indexOf(+q.getAttribute('data-i'))>=0;q.classList.toggle('on',on);q.setAttribute('aria-pressed',on)});bar();return}
+    var b2=e.target.closest('[data-fb]');if(!b2)return;var a2=b2.getAttribute('data-fb');
+    if(a2==='close')close();
+    else if(a2==='all'){grid.querySelectorAll('.fb-tile').forEach(function(q){var k=+q.getAttribute('data-i');if(sel.indexOf(k)<0)sel.push(k)});draw()}
+    else if(a2==='none'){sel=[];draw()}
+    else if(a2==='open')openAt(sel.length?Math.min.apply(null,sel):0);
+    else if(a2==='copy')send(false);else if(a2==='move')send(true)});
+  ov.addEventListener('dblclick',function(e){var t=e.target.closest('.fb-tile');if(t)openAt(+t.getAttribute('data-i'))});
+  ov.querySelector('#fbQ').addEventListener('input',function(e){e.stopPropagation();draw()});
+  function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)&&!document.getElementById('filePickModal')){e.preventDefault();e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);
+  draw();setTimeout(function(){var f=ov.querySelector('[data-fb="open"]');if(f)f.focus()},30);
+  try{jbTrack('file_browser_opened',{plays:arr(g).length})}catch(_){}
+}
 function copySelectedToFile(move){
   if(!cardSel.length){showToast('Tap cards to select them first');return;}
   openFilePickerModal(move?'Move '+cardSel.length+' to file':'Copy '+cardSel.length+' to file',move?activeGameIdx:null,function(tIdx){
