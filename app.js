@@ -1609,6 +1609,7 @@ var JB_HELP_QA=[
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
+  {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Create &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
   {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Create &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a notes box). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
   {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Create &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
@@ -9233,7 +9234,7 @@ function psDefaultRowKind(card){
   var tg=card.tags||[];
   if(viewPerspective==='off'||tg.length){if(tg.some(function(x){return /^(Pass|Play Action|Boot|Screen)$/.test(x)}))return 'pass';if(tg.some(function(x){return /^(Run|RPO)$/.test(x)}))return 'run'}
   var t=psTemplateFor(psDefaultTitles().front,psDefaultTitles().cov);return t?t.k:(viewPerspective==='off'?'run':'def')}
-function psLayoutSlots(layout){return layout==='grid'?4:layout==='stack'?2:1}
+function psLayoutSlots(layout){return layout==='grid'||layout==='four'?4:layout==='stack'?2:1}
 function psCardById(id){for(var i=0;i<cards.length;i++)if(cards[i].id===id)return cards[i];return null}
 // Field pictures for the plays on an assignment sheet (same crop as the normal sheet).
 async function psFieldsFor(sh,cache){
@@ -9330,6 +9331,21 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     if(sh.side.text){var steps=[18,17,16,15,14,13,12,11,10],lay=null,sz=10;for(var q=0;q<steps.length;q++){lay=psLayout(ctx,sh.side.text,sw-24,steps[q],1.3);sz=steps[q];if(lay.height<=sh2-20)break}
       psDrawLines(ctx,lay,sx+12,ry+8,sz,1.3)}
   }
+}
+// Four plays, full page: one call drawn against four formations, each quadrant labeled top-left.
+function psFourLabel(p,c){if(p&&p.tag)return p.tag;var f=c&&FORMATIONS[c.fk];return f&&c.fk!=='none'?String(f.name).toUpperCase():''}
+function psDrawFour(ctx,fields,sh,B,ink,footH){
+  var H0=PS_H-PS_BAR-footH,cw=PS_W/2,ch=H0/2,labH=46,frame=B?ink:'#111';
+  for(var i=0;i<4;i++){
+    var p=sh.plays[i]||null,c=p&&p.id!=null?psCardById(p.id):null,f=fields[i],x=(i%2)*cw,y=Math.floor(i/2)*ch;
+    ctx.fillStyle='#fff';ctx.fillRect(x,y,cw,ch);
+    if(c&&f&&f.canvas){var r=psDrawZoomed(ctx,f.canvas,x+8,y+labH,cw-16,ch-labH-8,p,0);psHit('play',i,x+8,y+labH,cw-16,ch-labH-8,{dw:r.dw,dh:r.dh})}
+    else{ctx.fillStyle='#9a9a96';ctx.font=psFont(18,false);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Pick a play',x+cw/2,y+ch/2);ctx.textAlign='left'}
+    var lab=c?psFourLabel(p,c):'';psHit('tag',i,x,y,cw,labH);
+    if(lab){var fs=26;ctx.font=psFont(fs,true);while(ctx.measureText(lab).width>cw-32&&fs>13){fs--;ctx.font=psFont(fs,true)}
+      ctx.fillStyle='#111';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(lab,x+16,y+labH/2+3)}
+  }
+  ctx.fillStyle=frame;ctx.fillRect(cw-2,0,4,H0);ctx.fillRect(0,ch-2,PS_W,4);
 }
 // The card drawn without its header, with everything except the field inside one group so its
 // bounding box can be measured for the crop.
@@ -9444,6 +9460,9 @@ function psFitText(ctx,a,b,width,height){
 function psDrawSheet(canvas,field,sh,scale,brand){
   var ctx=canvas.getContext('2d');
   var B=brand&&brand.on?brand:null,ink=B?B.ink:'#000';
+  // The four-play layout is a landscape page (10in x 7.5in); every other layout is portrait.
+  if(sh.layout==='four'){PS_W=1333;PS_H=1000}else{PS_W=1000;PS_H=1333}
+  canvas._pw=PS_W;canvas._ph=PS_H;
   canvas.width=Math.round(PS_W*scale);canvas.height=Math.round(PS_H*scale);
   ctx.setTransform(scale,0,0,scale,0,0);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,PS_W,PS_H);
@@ -9464,7 +9483,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   ctx.translate(0,PS_BAR); // everything below sits under the bar
   if(sh.layout&&sh.layout!=='notes'){
     var aFoot=B&&B.name?30:0;
-    psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
+    if(sh.layout==='four')psDrawFour(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
     if(aFoot){ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='3px'}catch(_){}
       ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-PS_BAR-aFoot/2-1);try{ctx.letterSpacing='0px'}catch(_){}ctx.textAlign='left'}
     return {size:14,over:false};
@@ -9549,7 +9568,8 @@ function psPDF(jpegs){
 function psJpeg(canvas){
   var raw=atob(canvas.toDataURL('image/jpeg',0.9).split(',')[1]),b=new Uint8Array(raw.length);
   for(var i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
-  return {bytes:b,w:canvas.width,h:canvas.height,texts:canvas._texts||[],title:canvas._title||''};
+  var land=canvas.width>canvas.height;
+  return {bytes:b,w:canvas.width,h:canvas.height,pw:land?720:540,ph:land?540:720,texts:canvas._texts||[],title:canvas._title||''};
 }
 function psFileName(s){return (String(s||'play_sheet').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'')||'play_sheet')}
 function psDownload(blob,name){
@@ -9600,7 +9620,7 @@ async function openPlaySheet(){
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
         PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-f"><span>Layout</span><div class="ps-seg" id="psLay">'+
-        [['notes','Notes boxes'],['grid','Assignments &middot; 4 plays'],['stack','Assignments &middot; 2 plays']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
+        [['notes','Notes boxes'],['grid','Assignments &middot; 4 plays'],['stack','Assignments &middot; 2 plays'],['four','4 formations &middot; full page']].map(function(o){return '<button data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
       '</div>'+
       '<div id="psAsgF"></div><div id="psNotesF">'+
@@ -9628,14 +9648,16 @@ async function openPlaySheet(){
     ov.querySelector('#psNotesF').hidden=on;var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
     while(asg.plays.length<slots)asg.plays.push({id:null,cap:'',tag:'',z:1,x:.5,y:.5});
     var opts=function(sel){return '<option value="">&mdash; none &mdash;</option>'+cards.map(function(c,i){return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc((c.play||'Card '+(i+1))+(c.dd?' · '+c.dd:''))+'</option>'}).join('')};
-    var h='<div class="ps-f"><span>Plays ('+(asg.layout==='grid'?'up to 4':'up to 2')+')</span>';
+    var four=asg.layout==='four';
+    var h='<div class="ps-f"><span>'+(four?'Plays (one per formation, up to 4)':'Plays ('+(asg.layout==='grid'?'up to 4':'up to 2')+')')+'</span>';
     for(var i=0;i<slots;i++){var p=asg.plays[i];
       var pc=p.id!=null?psCardById(p.id):null,capV=p.cap||(pc?[pc.play,pc.dd].filter(Boolean).join(' · '):'');
       h+='<div class="ps-slotw"><div class="ps-slot"><span class="ps-sn">'+(i+1)+'</span><select data-psplay="'+i+'" aria-label="Play '+(i+1)+'">'+opts(p.id)+'</select>'+
         '<button class="ps-mini ps-mv" data-psmv="'+i+'_-1"'+(i?'':' disabled')+' aria-label="Move play '+(i+1)+' earlier">&#x2191;</button><button class="ps-mini ps-mv" data-psmv="'+i+'_1"'+(i<slots-1?'':' disabled')+' aria-label="Move play '+(i+1)+' later">&#x2193;</button></div>'+
-        '<div class="ps-slot ps-slot2"><input data-pstag="'+i+'" value="'+esc(p.tag||'')+'" placeholder="Corner tag, e.g. Even" aria-label="Corner tag for play '+(i+1)+'"/>'+
-        (asg.capOn?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>'+
+        '<div class="ps-slot ps-slot2"><input data-pstag="'+i+'" value="'+esc(p.tag||'')+'" placeholder="'+(four?esc(psFourLabel(null,pc)||'Label, e.g. DOUBLES'):'Corner tag, e.g. Even')+'" aria-label="'+(four?'Label':'Corner tag')+' for play '+(i+1)+'"/>'+
+        (asg.capOn&&!four?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>'+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
+    if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
     h+='<div class="ps-f"><span>Print for</span><div class="ps-row" style="gap:8px;align-items:center"><select id="psOnly" aria-label="Which positions to print">'+
       PS_GROUPS.map(function(g){return '<option value="'+g[0]+'"'+(asg.only===g[0]?' selected':'')+'>'+g[1]+'</option>'}).join('')+'</select>'+
@@ -9707,8 +9729,8 @@ async function openPlaySheet(){
     if(e.target.id==='psNZ')asg.zoom.z=e.target.value/100;
     store();tplSync();var pn=ov.querySelector('#psPlayerNote');if(pn)pn.hidden=!asg.player;paint()});
   // Preview: drag a play to move it, scroll / pinch to zoom it, tap words to jump to their box.
-  function hitAt(e){var r=cv.getBoundingClientRect();if(!r.width)return null;var px=(e.clientX-r.left)*PS_W/r.width,py=(e.clientY-r.top)*PS_H/r.height;
-    for(var i=hitsLast.length-1;i>=0;i--){var h=hitsLast[i];if(px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h)return {h:h,k:PS_W/r.width}}return null}
+  function hitAt(e){var r=cv.getBoundingClientRect();if(!r.width)return null;var PW=cv._pw||PS_W,PH=cv._ph||PS_H,px=(e.clientX-r.left)*PW/r.width,py=(e.clientY-r.top)*PH/r.height;
+    for(var i=hitsLast.length-1;i>=0;i--){var h=hitsLast[i];if(px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h)return {h:h,k:PW/r.width}}return null}
   function zsOf(h){return h.i<0?asg.zoom:asg.plays[h.i]}
   var pdrag=null;
   cv.style.touchAction='none';
