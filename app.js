@@ -4387,7 +4387,10 @@ function jbFolderNames(){var seen={};for(var i=0;i<games.length;i++){if(games[i]
 function libFileRow(fidx,fg,inFolder){
   var picked=fileSel.indexOf(fidx)>=0;
   var lead=fileSelMode?'<span class="lib-check'+(picked?' on':'')+'" aria-hidden="true">'+(picked?'&#10003;':'')+'</span>':'<svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
-  return '<button class="lib-file'+(fidx===activeGameIdx?' on':'')+(inFolder?' in-folder':'')+'" '+(fileSelMode?'data-fsel="'+fidx+'" aria-pressed="'+picked+'"':'data-fopen2="'+fidx+'"')+'>'+lead+'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fg.name)+'</span><span class="lib-count">'+(fg.cards||[]).length+'</span></button>';
+  var row='<button class="lib-file'+(fidx===activeGameIdx?' on':'')+(inFolder?' in-folder':'')+'" '+(fileSelMode?'data-fsel="'+fidx+'" aria-pressed="'+picked+'"':'data-fopen2="'+fidx+'" title="Click to open. Double-click to see every play."')+'>'+lead+'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fg.name)+'</span><span class="lib-count">'+(fg.cards||[]).length+'</span></button>';
+  // One click opens the file. The grid button (or a double-click) opens the pop-up with every play drawn.
+  if(fileSelMode)return row;
+  return '<div class="lib-file-row">'+row+'<button class="lib-file-prev" data-fbrowse="'+fidx+'" title="See every play in this file" aria-label="See every play in '+esc(fg.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>';
 }
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
@@ -5566,10 +5569,18 @@ function bind(){
     });
   });
   document.querySelectorAll('[data-fopen2]').forEach(function(b){
-    b.addEventListener('click',function(){
-      jbFileBrowse(parseInt(this.getAttribute('data-fopen2')));
+    b.addEventListener('click',function(e){
+      var idx=parseInt(this.getAttribute('data-fopen2'));
+      // The first click of a double-click has already opened the file and redrawn this list; the
+      // second lands on the new row with a click count of 2.
+      if(e.detail>=2){jbFileBrowse(window._jbFileClick&&Date.now()-window._jbFileClick.t<700?window._jbFileClick.i:idx);return}
+      window._jbFileClick={i:idx,t:Date.now()};
+      if(idx===activeGameIdx)return;
+      syncActiveFile();exitSelectMode();
+      switchGame(idx);
     });
   });
+  document.querySelectorAll('[data-fbrowse]').forEach(function(b){b.addEventListener('click',function(){jbFileBrowse(parseInt(this.getAttribute('data-fbrowse')))})});
   var libFileSel=document.getElementById('libFileSel');
   if(libFileSel)libFileSel.addEventListener('click',function(){fileSelMode=!fileSelMode;fileSel=[];render()});
   document.querySelectorAll('[data-fsel]').forEach(function(b){b.addEventListener('click',function(){

@@ -2515,3 +2515,10 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .fb-bar button:hover:not(:disabled){border-color:var(--c-accent,#8b5cf6)}
 .fb-bar button:disabled{opacity:.4;cursor:default}
 .fb-bar .fb-pri{background:var(--c-accent,#8b5cf6);border-color:var(--c-accent,#8b5cf6);color:#fff}
+
+.lib-file-row{display:flex;align-items:center;gap:2px}
+.lib-file-row .lib-file{flex:1;min-width:0;width:auto}
+.lib-file-row .lib-file.in-folder{width:auto}
+.lib-file-prev{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:6px;color:var(--c-ink-faint);cursor:pointer}
+.lib-file-prev:hover{color:var(--c-ink);background:var(--c-raised)}
+.lib-file-prev svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
