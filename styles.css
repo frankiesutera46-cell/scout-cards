@@ -2401,3 +2401,14 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 
 /* Package play sheet: the notes form shows only its two text boxes */
 .ps-ov.ps-six .ps-no6{display:none}
+
+/* Card from a PDF page */
+.fp-stage{position:relative;touch-action:none;cursor:crosshair;line-height:0}
+.fp-stage canvas{width:100%;height:auto;background:#fff;border-radius:6px}
+.fp-box{position:absolute;border:2px solid #8b5cf6;background:rgba(139,92,246,.12);box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none}
+.fp-stage{overflow:hidden;border-radius:6px}
+.trace-bar{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--c-panel,#1f1f1e);
+  border:1px solid var(--c-line-strong,#444);border-radius:9px;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--c-ink-dim,#aaa)}
+.trace-bar input{width:90px}
+.trace-bar button{font:inherit;padding:4px 8px;background:var(--c-raised,#262624);border:1px solid var(--c-line,#3a3a38);border-radius:6px;color:var(--c-ink,#eee);cursor:pointer}
+.trace-bar em{font-style:normal;font-weight:400}

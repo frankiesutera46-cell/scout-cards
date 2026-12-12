@@ -771,6 +771,14 @@ var api={
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
+  // Traced pages behind a card (Card from a PDF page) live in the same private picture store.
+  tracePut:function(blob){return putImage(blob,'trace')},
+  traceUrl:function(path,cb){
+    var u=srcOf(path);if(u||!path||/^mem:/.test(path)||!sb())return u;
+    S.tracePend=S.tracePend||{};if(S.tracePend[path])return '';S.tracePend[path]=1;
+    sb().storage.from(BUCKET).createSignedUrl(path,60*60*6).then(function(r){if(r&&r.data&&r.data.signedUrl){S.urls[path]=r.data.signedUrl;if(cb)cb()}}).catch(function(){});
+    return '';
+  },
   // For the call sheet: the coach's calls on one side, without opening the Playbook.
   callsFor:async function(side){await load();return (S.store[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
