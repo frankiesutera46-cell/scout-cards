@@ -1,0 +1,385 @@
+-- Juice Box Rewards (customer referrals) and Juice Box Ambassadors (affiliates): database core.
+-- Run once in Supabase: SQL Editor > New query > paste > Run. Safe to run again.
+--
+-- How it fits together
+--   * Every coach can have one customer referral code. Approved ambassadors get their own codes.
+--   * A new account is attached to at most one code (jb_referrals.referred_user is unique), so a
+--     purchase can never earn both a customer reward and an ambassador commission.
+--   * Money only moves on payment events that the stripe-webhook function has verified. It calls
+--     jb_rw_payment / jb_rw_refund with the service role; browsers cannot call them.
+--   * Every reward is a row in jb_credit_ledger and every commission a row in jb_commissions, each
+--     with a unique idempotency key, so a webhook delivered twice changes nothing the second time.
+--   * Rewards and commissions start "pending" and are released by jb_rw_release() after the holding
+--     period (and, for monthly plans, the second successful payment).
+--   * No table here is readable from the browser. The app reads through the jb_rw_* functions.
+
+-- ---------- settings ----------
+create table if not exists public.jb_rw_settings (key text primary key, value jsonb not null);
+alter table public.jb_rw_settings enable row level security;
+insert into public.jb_rw_settings (key, value) values
+  ('customer_enabled', 'true'), ('ambassador_enabled', 'true'),
+  ('annual_cents', '1500'), ('monthly_cents', '500'),
+  ('hold_days', '30'), ('attribution_days', '60'),
+  ('commission_rate', '0.25'), ('commission_months', '12'), ('payout_min_cents', '5000'),
+  ('terms_version', '"2026-12"')
+on conflict (key) do nothing;
+create or replace function public.jb_rw_num(k text) returns numeric language sql stable security definer set search_path = public as $$
+  select (value #>> '{}')::numeric from public.jb_rw_settings where key = k $$;
+create or replace function public.jb_rw_on(k text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select (value #>> '{}')::boolean from public.jb_rw_settings where key = k), false) $$;
+
+-- ---------- admins ----------
+create table if not exists public.jb_admins (email text primary key);
+alter table public.jb_admins enable row level security;
+insert into public.jb_admins (email) values ('frankiesutera46@gmail.com') on conflict do nothing;
+create or replace function public.jb_is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.jb_admins where email = lower(coalesce(auth.jwt() ->> 'email', ''))) $$;
+
+-- ---------- tables ----------
+create table if not exists public.jb_ambassadors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  status text not null default 'applied' check (status in ('applied','approved','rejected','suspended')),
+  display_name text not null default '', org text not null default '', audience text not null default '', pitch text not null default '',
+  payout_method text not null default '',
+  commission_rate numeric(5,4), commission_months int,          -- null = program default
+  applied_at timestamptz not null default now(), decided_at timestamptz, decided_by text, note text
+);
+create table if not exists public.jb_ref_codes (
+  code text primary key check (code = upper(code) and code ~ '^[A-Z0-9]{4,20}$'),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('customer','ambassador')),
+  ambassador_id uuid references public.jb_ambassadors(id) on delete cascade,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists jb_ref_codes_one_customer on public.jb_ref_codes (user_id) where kind = 'customer';
+create table if not exists public.jb_ref_clicks (code text not null, day date not null default current_date, n int not null default 0, primary key (code, day));
+create table if not exists public.jb_referrals (
+  id uuid primary key default gen_random_uuid(),
+  code text not null references public.jb_ref_codes(code),
+  kind text not null check (kind in ('customer','ambassador')),
+  referrer_user uuid not null references auth.users(id) on delete cascade,
+  ambassador_id uuid references public.jb_ambassadors(id),
+  referred_user uuid not null unique references auth.users(id) on delete cascade,
+  referred_team uuid,
+  source text not null default 'link' check (source in ('link','code')),
+  clicked_at timestamptz, signup_at timestamptz not null default now(),
+  status text not null default 'signed_up' check (status in ('signed_up','paid','rewarded','review','rejected','reversed')),
+  plan_interval text, first_paid_at timestamptz, first_invoice text, first_amount_cents int, second_paid_at timestamptz, hold_until timestamptz,
+  flags text[] not null default '{}', decided_by text, note text
+);
+create index if not exists jb_referrals_referrer on public.jb_referrals (referrer_user);
+create index if not exists jb_referrals_team on public.jb_referrals (referred_team);
+create table if not exists public.jb_credit_ledger (
+  id bigint generated always as identity primary key,
+  team_id uuid not null, user_id uuid not null,
+  referral_id uuid references public.jb_referrals(id),
+  kind text not null check (kind in ('reward','reversal','adjustment')),
+  amount_cents int not null,                                     -- + is credit for the coach
+  state text not null check (state in ('pending','available','applied','reversed')),
+  available_at timestamptz, stripe_ref text,
+  idem text not null unique, note text, created_at timestamptz not null default now()
+);
+create index if not exists jb_credit_ledger_user on public.jb_credit_ledger (user_id);
+create table if not exists public.jb_payouts (
+  id bigint generated always as identity primary key,
+  ambassador_id uuid not null references public.jb_ambassadors(id),
+  period text not null, amount_cents int not null,
+  state text not null default 'pending' check (state in ('pending','paid','void')),
+  method text, reference text, created_at timestamptz not null default now(), paid_at timestamptz,
+  unique (ambassador_id, period)
+);
+create table if not exists public.jb_commissions (
+  id bigint generated always as identity primary key,
+  ambassador_id uuid not null references public.jb_ambassadors(id),
+  referral_id uuid not null references public.jb_referrals(id),
+  invoice_id text not null, revenue_cents int not null, rate numeric(5,4) not null, amount_cents int not null,
+  state text not null default 'pending' check (state in ('pending','approved','paid','reversed')),
+  hold_until timestamptz not null, payout_id bigint references public.jb_payouts(id),
+  idem text not null unique, created_at timestamptz not null default now(), reversed_at timestamptz, note text
+);
+create table if not exists public.jb_rw_cards (team_id uuid not null, fingerprint text not null, primary key (team_id, fingerprint));
+create table if not exists public.jb_rw_events (id text primary key, type text, at timestamptz not null default now());
+create table if not exists public.jb_rw_audit (id bigint generated always as identity primary key, at timestamptz not null default now(), actor text, action text not null, target text, detail jsonb);
+alter table public.jb_ambassadors enable row level security;
+alter table public.jb_ref_codes enable row level security;
+alter table public.jb_ref_clicks enable row level security;
+alter table public.jb_referrals enable row level security;
+alter table public.jb_credit_ledger enable row level security;
+alter table public.jb_payouts enable row level security;
+alter table public.jb_commissions enable row level security;
+alter table public.jb_rw_cards enable row level security;
+alter table public.jb_rw_events enable row level security;
+alter table public.jb_rw_audit enable row level security;
+
+-- ---------- helpers ----------
+-- One person, one address: gmail ignores dots and anything after a plus.
+create or replace function public.jb_norm_email(e text) returns text language sql immutable as $$
+  select case when split_part(lower(trim(e)), '@', 2) in ('gmail.com','googlemail.com')
+    then replace(split_part(split_part(lower(trim(e)), '@', 1), '+', 1), '.', '') || '@gmail.com'
+    else split_part(split_part(lower(trim(e)), '@', 1), '+', 1) || '@' || split_part(lower(trim(e)), '@', 2) end $$;
+create or replace function public.jb_rw_log(p_action text, p_target text, p_detail jsonb) returns void
+language sql security definer set search_path = public as $$
+  insert into public.jb_rw_audit (actor, action, target, detail) values (coalesce(auth.jwt() ->> 'email', 'system'), p_action, p_target, p_detail) $$;
+
+-- ---------- a coach's own code ----------
+create or replace function public.jb_rw_my_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); c text; base text; i int := 0;
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  select code into c from public.jb_ref_codes where user_id = uid and kind = 'customer';
+  if c is not null then return c; end if;
+  select upper(regexp_replace(coalesce(nullif((select name from public.teams where owner = uid), ''), split_part(coalesce(auth.jwt() ->> 'email', 'COACH'), '@', 1)), '[^A-Za-z0-9]', '', 'g')) into base;
+  base := left(coalesce(nullif(base, ''), 'COACH'), 10);
+  if length(base) < 3 then base := base || 'COACH'; end if;
+  loop
+    c := base || lpad((floor(random() * 900) + 100)::int::text, 3, '0');
+    begin
+      insert into public.jb_ref_codes (code, user_id, kind) values (c, uid, 'customer');
+      return c;
+    exception when unique_violation then
+      select code into c from public.jb_ref_codes where user_id = uid and kind = 'customer';
+      if c is not null then return c; end if;
+      i := i + 1; if i > 20 then raise exception 'Could not make a code'; end if;
+    end;
+  end loop;
+end $$;
+
+-- A visit through a referral link. Counts only: no address, no device, nothing about the visitor.
+create or replace function public.jb_rw_click(p_code text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare c text := upper(trim(coalesce(p_code, '')));
+begin
+  if not exists (select 1 from public.jb_ref_codes where code = c and active) then return false; end if;
+  insert into public.jb_ref_clicks (code, day, n) values (c, current_date, 1)
+    on conflict (code, day) do update set n = public.jb_ref_clicks.n + 1;
+  return true;
+end $$;
+
+-- Attach the signed-in NEW account to a code. Called once, right after registration.
+create or replace function public.jb_rw_attach(p_code text, p_source text default 'link', p_clicked_at timestamptz default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); em text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  c public.jb_ref_codes; me auth.users; rem text; mine public.teams; fl text[] := '{}'; pub text[] := array['gmail.com','googlemail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','aol.com','live.com','msn.com','me.com','comcast.net','proton.me','protonmail.com'];
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  if exists (select 1 from public.jb_referrals where referred_user = uid) then return json_build_object('ok', true, 'already', true); end if;
+  select * into c from public.jb_ref_codes where code = upper(trim(coalesce(p_code, ''))) and active;
+  if c.code is null then return json_build_object('ok', false, 'reason', 'That code was not found.'); end if;
+  if c.kind = 'customer' and not public.jb_rw_on('customer_enabled') then return json_build_object('ok', false, 'reason', 'Referrals are paused.'); end if;
+  if c.kind = 'ambassador' and (not public.jb_rw_on('ambassador_enabled') or not exists (select 1 from public.jb_ambassadors a where a.id = c.ambassador_id and a.status = 'approved')) then
+    return json_build_object('ok', false, 'reason', 'That code is not active.'); end if;
+  select * into me from auth.users where id = uid;
+  select email into rem from auth.users where id = c.user_id;
+  if c.user_id = uid or public.jb_norm_email(em) = public.jb_norm_email(coalesce(rem, '')) then return json_build_object('ok', false, 'reason', 'You cannot use your own code.'); end if;
+  -- new accounts only: registered in the last 7 days and never subscribed
+  select * into mine from public.teams where owner = uid;
+  if me.created_at < now() - interval '7 days' or mine.stripe_subscription_id is not null or coalesce(mine.status, 'trialing') not in ('trialing') then
+    return json_build_object('ok', false, 'reason', 'Referral codes are for new accounts.'); end if;
+  -- a coach already on the referrer's staff is a seat, not a new customer
+  if exists (select 1 from public.team_members m join public.teams t on t.id = m.team_id where t.owner = c.user_id and (m.user_id = uid or lower(m.email) = em)) then
+    return json_build_object('ok', false, 'reason', 'You are already on that coach''s staff.'); end if;
+  if p_clicked_at is not null and (p_clicked_at > now() + interval '1 day' or p_clicked_at < me.created_at - make_interval(days => public.jb_rw_num('attribution_days')::int)) then
+    return json_build_object('ok', false, 'reason', 'That referral link has expired.'); end if;
+  if split_part(em, '@', 2) = split_part(lower(coalesce(rem, '')), '@', 2) and not (split_part(em, '@', 2) = any (pub)) then fl := array_append(fl, 'same_domain'); end if;
+  if (select count(*) from public.jb_referrals where referrer_user = c.user_id and signup_at > now() - interval '1 day') >= 10 then fl := array_append(fl, 'burst'); end if;
+  insert into public.jb_referrals (code, kind, referrer_user, ambassador_id, referred_user, referred_team, source, clicked_at, flags)
+    values (c.code, c.kind, c.user_id, c.ambassador_id, uid, mine.id, case when p_source = 'code' then 'code' else 'link' end, p_clicked_at, fl)
+    on conflict (referred_user) do nothing;
+  return json_build_object('ok', true, 'kind', c.kind, 'annual_cents', public.jb_rw_num('annual_cents'), 'monthly_cents', public.jb_rw_num('monthly_cents'));
+end $$;
+
+-- What the checkout should take off a first payment for this team (0 when none). Service role.
+create or replace function public.jb_rw_discount(p_team uuid, p_interval text) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when p_interval = 'month' then public.jb_rw_num('monthly_cents') else public.jb_rw_num('annual_cents') end::int
+    from public.jb_referrals r join public.teams t on t.id = p_team
+    where (r.referred_team = p_team or r.referred_user = t.owner) and r.first_paid_at is null and r.status in ('signed_up','review')
+      and t.stripe_subscription_id is null limit 1), 0) $$;
+
+-- ---------- payment events (called by the stripe-webhook function, service role only) ----------
+-- p_amount_cents: what was actually collected for the subscription on this invoice, after discounts,
+-- before tax. p_event: the Stripe event id, used so a repeated delivery does nothing.
+create or replace function public.jb_rw_payment(p_event text, p_team uuid, p_invoice text, p_amount_cents int, p_interval text, p_paid_at timestamptz default now(), p_card_fp text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.jb_referrals; t public.teams; ref_team public.teams; amb public.jb_ambassadors; hold int := public.jb_rw_num('hold_days')::int; rate numeric; months int; first boolean := false;
+begin
+  insert into public.jb_rw_events (id, type) values (p_event, 'payment') on conflict do nothing;
+  if not found then return 'duplicate'; end if;
+  select * into t from public.teams where id = p_team;
+  if t.id is null then return 'no_team'; end if;
+  if p_card_fp is not null then insert into public.jb_rw_cards (team_id, fingerprint) values (p_team, p_card_fp) on conflict do nothing; end if;
+  select * into r from public.jb_referrals where referred_team = p_team or referred_user = t.owner order by signup_at limit 1;
+  if r.id is null then return 'no_referral'; end if;
+  if r.status in ('rejected','reversed') or coalesce(p_amount_cents, 0) <= 0 then return 'skipped'; end if;
+  select * into ref_team from public.teams where owner = r.referrer_user;
+  if r.first_paid_at is null then
+    first := true;
+    update public.jb_referrals set first_paid_at = p_paid_at, first_invoice = p_invoice, first_amount_cents = p_amount_cents, plan_interval = p_interval, referred_team = p_team,
+      hold_until = p_paid_at + make_interval(days => hold), status = case when status = 'review' then 'review' else 'paid' end where id = r.id returning * into r;
+    -- the same card paying for both accounts is one person, not a referral
+    if p_card_fp is not null and ref_team.id is not null and exists (select 1 from public.jb_rw_cards where team_id = ref_team.id and fingerprint = p_card_fp) then
+      update public.jb_referrals set status = 'review', flags = array_append(flags, 'same_card') where id = r.id and not ('same_card' = any (flags)) returning * into r;
+    end if;
+    if r.kind = 'customer' and ref_team.id is not null then
+      insert into public.jb_credit_ledger (team_id, user_id, referral_id, kind, amount_cents, state, available_at, idem, note)
+        values (ref_team.id, r.referrer_user, r.id, 'reward', case when p_interval = 'month' then public.jb_rw_num('monthly_cents') else public.jb_rw_num('annual_cents') end::int,
+          'pending', r.hold_until, 'reward:' || r.id, 'Referral reward') on conflict (idem) do nothing;
+    end if;
+  elsif r.second_paid_at is null and p_invoice is distinct from r.first_invoice then
+    update public.jb_referrals set second_paid_at = p_paid_at where id = r.id returning * into r;
+  end if;
+  if r.kind = 'ambassador' and r.ambassador_id is not null then
+    select * into amb from public.jb_ambassadors where id = r.ambassador_id;
+    rate := coalesce(amb.commission_rate, public.jb_rw_num('commission_rate')); months := coalesce(amb.commission_months, public.jb_rw_num('commission_months')::int);
+    if p_paid_at < r.first_paid_at + make_interval(months => months) then
+      insert into public.jb_commissions (ambassador_id, referral_id, invoice_id, revenue_cents, rate, amount_cents, hold_until, idem)
+        values (amb.id, r.id, p_invoice, p_amount_cents, rate, round(p_amount_cents * rate)::int, p_paid_at + make_interval(days => hold), 'comm:' || p_invoice) on conflict (idem) do nothing;
+    end if;
+  end if;
+  return case when first then 'first_payment' else 'payment' end;
+end $$;
+
+-- A refund or a chargeback on an invoice. p_refund_cents is the total refunded so far on that invoice.
+create or replace function public.jb_rw_refund(p_event text, p_invoice text, p_refund_cents int, p_reason text default 'refund') returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.jb_referrals; cm public.jb_commissions; l public.jb_credit_ledger; left_cents int;
+begin
+  insert into public.jb_rw_events (id, type) values (p_event, p_reason) on conflict do nothing;
+  if not found then return 'duplicate'; end if;
+  select * into cm from public.jb_commissions where invoice_id = p_invoice;
+  if cm.id is not null and cm.state <> 'reversed' then
+    left_cents := greatest(0, cm.revenue_cents - coalesce(p_refund_cents, 0));
+    if left_cents = 0 or p_reason = 'dispute' then
+      update public.jb_commissions set state = 'reversed', reversed_at = now(), note = coalesce(note || '; ', '') || p_reason || case when cm.state = 'paid' then ' after payout: recover from next payout' else '' end where id = cm.id;
+    elsif cm.state in ('pending','approved') then
+      update public.jb_commissions set amount_cents = round(left_cents * rate)::int, note = coalesce(note || '; ', '') || 'partial ' || p_reason where id = cm.id;
+    end if;
+    perform public.jb_rw_log('commission_' || p_reason, cm.id::text, json_build_object('invoice', p_invoice, 'refund_cents', p_refund_cents)::jsonb);
+  end if;
+  select * into r from public.jb_referrals where first_invoice = p_invoice;
+  -- the referral itself falls only when the first payment is fully refunded or charged back
+  if r.id is not null and r.status <> 'reversed' and (p_reason = 'dispute' or coalesce(p_refund_cents, 0) >= coalesce(r.first_amount_cents, 0)) then
+    update public.jb_referrals set status = 'reversed', note = coalesce(note || '; ', '') || p_reason where id = r.id;
+    select * into l from public.jb_credit_ledger where idem = 'reward:' || r.id;
+    if l.id is not null then
+      if l.state in ('pending','available') then update public.jb_credit_ledger set state = 'reversed', note = coalesce(note || '; ', '') || p_reason where id = l.id;
+      elsif l.state = 'applied' then
+        insert into public.jb_credit_ledger (team_id, user_id, referral_id, kind, amount_cents, state, idem, note)
+          values (l.team_id, l.user_id, r.id, 'reversal', -l.amount_cents, 'available', 'reversal:' || r.id, 'Reward reversed: ' || p_reason) on conflict (idem) do nothing;
+      end if;
+    end if;
+    perform public.jb_rw_log('reward_' || p_reason, r.id::text, json_build_object('invoice', p_invoice)::jsonb);
+    return 'reversed';
+  end if;
+  return case when cm.id is not null then 'commission_adjusted' else 'nothing' end;
+end $$;
+
+-- Daily: release what has cleared its holding period.
+create or replace function public.jb_rw_release(p_now timestamptz default now()) returns json
+language plpgsql security definer set search_path = public as $$
+declare n_r int; n_c int;
+begin
+  with ok as (
+    select l.id, l.referral_id from public.jb_credit_ledger l join public.jb_referrals r on r.id = l.referral_id
+      join public.teams t on t.id = r.referred_team
+    where l.kind = 'reward' and l.state = 'pending' and l.available_at <= p_now and r.status = 'paid'
+      and (r.plan_interval = 'year' or r.second_paid_at is not null) and t.status in ('active','past_due')
+  ), up as (update public.jb_credit_ledger l set state = 'available' from ok where l.id = ok.id returning ok.referral_id)
+  update public.jb_referrals r set status = 'rewarded' from up where r.id = up.referral_id;
+  get diagnostics n_r = row_count;
+  update public.jb_commissions c set state = 'approved' from public.jb_referrals r, public.jb_ambassadors a
+    where c.state = 'pending' and c.hold_until <= p_now and r.id = c.referral_id and r.status in ('paid','rewarded') and a.id = c.ambassador_id and a.status = 'approved';
+  get diagnostics n_c = row_count;
+  return json_build_object('rewards_released', n_r, 'commissions_approved', n_c);
+end $$;
+
+-- Mark a released credit as sent to the billing provider (its balance transaction id).
+create or replace function public.jb_rw_applied(p_ledger bigint, p_stripe_ref text) returns void
+language sql security definer set search_path = public as $$
+  update public.jb_credit_ledger set state = 'applied', stripe_ref = p_stripe_ref where id = p_ledger and state = 'available' $$;
+
+-- Monthly: one payout per ambassador who is owed at least the minimum.
+create or replace function public.jb_rw_payouts_build(p_period text) returns int
+language plpgsql security definer set search_path = public as $$
+declare a record; pid bigint; n int := 0; minc int := public.jb_rw_num('payout_min_cents')::int;
+begin
+  for a in select ambassador_id, sum(amount_cents)::int as owed from public.jb_commissions where state = 'approved' and payout_id is null group by ambassador_id having sum(amount_cents) >= minc loop
+    insert into public.jb_payouts (ambassador_id, period, amount_cents) values (a.ambassador_id, p_period, a.owed) on conflict (ambassador_id, period) do nothing returning id into pid;
+    if pid is not null then update public.jb_commissions set payout_id = pid where ambassador_id = a.ambassador_id and state = 'approved' and payout_id is null; n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+
+-- ---------- what a coach sees ----------
+create or replace function public.jb_rw_dashboard() returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); c text; paid int;
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  c := public.jb_rw_my_code();
+  select count(*) into paid from public.jb_referrals where referrer_user = uid and kind = 'customer' and status in ('paid','rewarded');
+  return json_build_object(
+    'enabled', public.jb_rw_on('customer_enabled'), 'code', c,
+    'annual_cents', public.jb_rw_num('annual_cents'), 'monthly_cents', public.jb_rw_num('monthly_cents'), 'hold_days', public.jb_rw_num('hold_days'), 'terms_version', (select value from public.jb_rw_settings where key = 'terms_version'),
+    'clicks', coalesce((select sum(n) from public.jb_ref_clicks where code = c), 0),
+    'signups', (select count(*) from public.jb_referrals where referrer_user = uid and kind = 'customer'),
+    'paid', paid,
+    'pending_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and kind = 'reward' and state = 'pending'), 0),
+    'available_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and state in ('available','applied')), 0),
+    'lifetime_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and kind = 'reward' and state in ('available','applied')), 0),
+    'milestones', json_build_array(1, 3, 5, 10),
+    -- referred coaches are never named: a number, a month and a status only
+    'history', coalesce((select json_agg(h order by h.at desc) from (
+      select r.signup_at as at, 'Coach ' || row_number() over (order by r.signup_at) as who,
+        case r.status when 'signed_up' then 'On trial' when 'paid' then 'Paid, reward pending' when 'rewarded' then 'Reward earned' when 'review' then 'Under review' when 'reversed' then 'Refunded' else 'Not eligible' end as status,
+        coalesce((select l.amount_cents from public.jb_credit_ledger l where l.idem = 'reward:' || r.id and l.state <> 'reversed'), 0) as cents
+      from public.jb_referrals r where r.referrer_user = uid and r.kind = 'customer') h), '[]'::json));
+end $$;
+
+-- ---------- ambassadors ----------
+create or replace function public.jb_amb_apply(p_name text, p_org text, p_audience text, p_pitch text, p_payout text default '') returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  if not public.jb_rw_on('ambassador_enabled') then raise exception 'Applications are closed right now'; end if;
+  insert into public.jb_ambassadors (user_id, display_name, org, audience, pitch, payout_method) values (uid, left(coalesce(p_name, ''), 80), left(coalesce(p_org, ''), 120), left(coalesce(p_audience, ''), 300), left(coalesce(p_pitch, ''), 1000), left(coalesce(p_payout, ''), 120))
+    on conflict (user_id) do update set display_name = excluded.display_name, org = excluded.org, audience = excluded.audience, pitch = excluded.pitch, payout_method = excluded.payout_method
+      where public.jb_ambassadors.status in ('applied','rejected');
+  return (select json_build_object('status', status) from public.jb_ambassadors where user_id = uid);
+end $$;
+create or replace function public.jb_amb_dashboard() returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); a public.jb_ambassadors;
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  select * into a from public.jb_ambassadors where user_id = uid;
+  if a.id is null then return json_build_object('status', 'none', 'open', public.jb_rw_on('ambassador_enabled')); end if;
+  if a.status <> 'approved' then return json_build_object('status', a.status); end if;
+  return json_build_object('status', 'approved', 'name', a.display_name,
+    'rate', coalesce(a.commission_rate, public.jb_rw_num('commission_rate')), 'months', coalesce(a.commission_months, public.jb_rw_num('commission_months')), 'payout_min_cents', public.jb_rw_num('payout_min_cents'),
+    'codes', coalesce((select json_agg(json_build_object('code', code, 'active', active, 'clicks', coalesce((select sum(n) from public.jb_ref_clicks k where k.code = jb_ref_codes.code), 0))) from public.jb_ref_codes where ambassador_id = a.id), '[]'::json),
+    'signups', (select count(*) from public.jb_referrals where ambassador_id = a.id),
+    'customers', (select count(*) from public.jb_referrals where ambassador_id = a.id and first_paid_at is not null and status <> 'reversed'),
+    'pending_cents', coalesce((select sum(amount_cents) from public.jb_commissions where ambassador_id = a.id and state = 'pending'), 0),
+    'approved_cents', coalesce((select sum(amount_cents) from public.jb_commissions where ambassador_id = a.id and state = 'approved'), 0),
+    'paid_cents', coalesce((select sum(amount_cents) from public.jb_commissions where ambassador_id = a.id and state = 'paid'), 0),
+    'reversed_cents', coalesce((select sum(amount_cents) from public.jb_commissions where ambassador_id = a.id and state = 'reversed'), 0),
+    'payouts', coalesce((select json_agg(json_build_object('period', period, 'cents', amount_cents, 'state', state, 'paid_at', paid_at) order by created_at desc) from public.jb_payouts where ambassador_id = a.id), '[]'::json));
+end $$;
+
+-- ---------- who may call what ----------
+revoke all on function public.jb_rw_payment(text, uuid, text, int, text, timestamptz, text) from public, anon, authenticated;
+revoke all on function public.jb_rw_refund(text, text, int, text) from public, anon, authenticated;
+revoke all on function public.jb_rw_release(timestamptz) from public, anon, authenticated;
+revoke all on function public.jb_rw_applied(bigint, text) from public, anon, authenticated;
+revoke all on function public.jb_rw_payouts_build(text) from public, anon, authenticated;
+revoke all on function public.jb_rw_discount(uuid, text) from public, anon, authenticated;
+revoke all on function public.jb_rw_log(text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.jb_rw_payment(text, uuid, text, int, text, timestamptz, text), public.jb_rw_refund(text, text, int, text), public.jb_rw_release(timestamptz), public.jb_rw_applied(bigint, text), public.jb_rw_payouts_build(text), public.jb_rw_discount(uuid, text) to service_role;
+revoke all on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() from public, anon;
+grant execute on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() to authenticated;
+grant execute on function public.jb_rw_click(text) to anon, authenticated;

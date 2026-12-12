@@ -1,0 +1,10 @@
+# Rewards database tests
+
+Runs the billing and rewards migrations on a throwaway local Postgres and checks every money and
+fraud rule (43 checks). Nothing here touches Supabase.
+
+```
+initdb -D /tmp/rwdb -A trust && pg_ctl -D /tmp/rwdb -o '-p 5546' -w start
+psql -p 5546 -d postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/rewards_setup.sql -f supabase/billing.sql -f supabase/rewards.sql
+psql -p 5546 -d postgres -At -f supabase/tests/rewards_test.sql   # ends with ALL PASSED
+```
