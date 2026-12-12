@@ -1503,6 +1503,22 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .lib-sr-empty{font-family:'JetBrains Mono',monospace;font-size:9px;line-height:1.5;color:var(--c-ink-faint);padding:10px 4px}
 .lib-sec{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.12em;
   text-transform:uppercase;color:var(--c-ink-faint);margin:12px 0 6px}
+.lib-sec-row{display:flex;align-items:center;justify-content:space-between}
+.lib-mini{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 8px;background:var(--c-raised);border:1px solid var(--c-line);border-radius:6px;color:var(--c-ink-dim);cursor:pointer}
+.lib-mini:hover{color:var(--c-ink);background:var(--c-raised-2)}
+.lib-folder{display:flex;align-items:center;gap:2px}
+.lib-folder-h{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 9px;background:transparent;border:1px solid transparent;
+  border-radius:8px;color:var(--c-ink);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;text-align:left;touch-action:manipulation}
+.lib-folder-h:hover{background:var(--c-raised)}
+.lib-folder-h .lib-count{margin-left:auto;color:var(--c-ink-faint);font-weight:400;font-size:9px}
+.lib-chev{width:13px;flex-shrink:0;text-align:center;font-size:10px;color:var(--c-ink-dim)}
+.lib-folder-ren{width:26px;height:26px;flex-shrink:0;background:transparent;border:0;border-radius:6px;color:var(--c-ink-faint);cursor:pointer;font-size:11px}
+.lib-folder-ren:hover{color:var(--c-ink);background:var(--c-raised)}
+.lib-file.in-folder{margin-left:16px;width:calc(100% - 16px)}
+.lib-check{width:13px;height:13px;flex-shrink:0;border:1.5px solid currentColor;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1}
+.lib-check.on{background:var(--c-accent);border-color:var(--c-accent);color:#fff}
+.lib-abtn:disabled{opacity:.4;cursor:default}
 .lib-file{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;background:transparent;border:1px solid transparent;
   border-radius:8px;color:var(--c-ink-dim);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;
   cursor:pointer;text-align:left;transition:.12s;touch-action:manipulation}
