@@ -45,6 +45,9 @@ create table if not exists public.jb_ambassadors (
   commission_rate numeric(5,4), commission_months int,          -- null = program default
   applied_at timestamptz not null default now(), decided_at timestamptz, decided_by text, note text
 );
+-- Ambassadors are paid by hand each month (Venmo, PayPal, check): payout_method holds where to send it,
+-- and w9_on_file must be ticked before the first payout.
+alter table public.jb_ambassadors add column if not exists w9_on_file boolean not null default false;
 create table if not exists public.jb_ref_codes (
   code text primary key check (code = upper(code) and code ~ '^[A-Z0-9]{4,20}$'),
   user_id uuid not null references auth.users(id) on delete cascade,

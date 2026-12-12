@@ -64,6 +64,7 @@ function initAuth(){
     if(hd)hd.innerHTML=m==='up'?'<b>Start your 7-day free trial</b><span>No card needed. Every feature.</span>':m==='in'?'<b>Welcome back, Coach</b><span>Sign in to your cards and playbook.</span>':'';
     authPassEl.autocomplete=m==='in'?'current-password':'new-password';
     authSubmit.textContent={in:'Sign In',up:'Start Free Trial',forgot:'Send reset link',newpass:'Save new password'}[m];
+    var rf=document.getElementById('authRef');if(rf){show(rf,m==='up');if(m==='up'&&!rf.value){var rr=jbRefGet();if(rr)rf.value=rr.c}}
     show(authForgot,m==='in');
     show(authToggle,m!=='newpass');
     authToggle.textContent=m==='in'?"Don't have an account? Start your free trial":m==='up'?'Already have an account? Sign In':'Back to sign in';
@@ -97,6 +98,7 @@ function initAuth(){
         showToast('Password updated. You’re signed in.');
       },function(){done();authErr.textContent='Could not save it. Try again.'});
     }else if(mode==='up'){
+      var rfv=jbRefClean((document.getElementById('authRef')||{}).value),rf0=jbRefGet();if(rfv&&(!rf0||rf0.c!==rfv))jbRefSet(rfv,true);
       supabase.auth.signUp({email:email,password:pass,options:{emailRedirectTo:location.origin+'/'}}).then(function(res){
         done();
         if(res.error){authErr.textContent=res.error.message;return}
@@ -125,6 +127,7 @@ function initAuth(){
   // Landing page buttons — Demo
   // The public demo is gone (the 7-day trial replaced it). juiceboxfootball.cc/?demo still opens
   // the sample-card editor without an account, for screenshots and showing the app in person.
+  jbRefCapture();
   if(/[?&]demo\b/.test(location.search))setTimeout(function(){if(!currentUser)enterDemoMode()},0);
 
   // "Try it" links (none on the page right now) open the sample editor without an account
@@ -199,7 +202,7 @@ function initAuth(){
       hideLanding();
       if(!initialLoadDone){initialLoadDone=true;loadFromCloud();loadAccess();jbHandleReturn()}
     }else{
-      currentUser=null;jbAccess=null;jbPaywallSeen=false;
+      currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
       if(window.JBPlaybook)window.JBPlaybook.close();
@@ -234,6 +237,93 @@ function jbQuote(n,per){n=Math.max(1,n|0);
 function jbMonthly(t){return Math.round(15*(100-t.save))/100}
 function jbMoney(v){v=Math.round(v*100)/100;return v%1?v.toFixed(2):String(v)}
 function jbQuoteHtml(q,saveWord){return q.n+' &times; $'+q.each+' = <b>$'+q.total+q.unit+'</b>'+(q.save?'<em>'+(saveWord||'Save')+' $'+q.save+(saveWord?'':' ('+q.pct+'%)')+'</em>':'')}
+/* ---------- Juice Box Rewards: referral links, signup codes, the Earn Rewards page ----------
+   A visit through juiceboxfootball.cc/?ref=CODE is remembered on this device for 60 days (first-party
+   storage only: no cookie, nothing about the visitor is sent, the server just counts the visit).
+   When a NEW account registers, the code is attached to it once; the server decides if it counts.
+   Everything here is silent when the rewards tables are not set up yet. */
+var jbRw=null; // the signed-in coach's rewards numbers, or null when the program is off / not set up
+var JB_REF_DAYS=60,jbRefBusy=false;
+function jbRefClean(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length>=4&&c.length<=20?c:''}
+function jbRefGet(){try{var r=JSON.parse(localStorage.getItem('jbRef')||'null');if(!r||!r.c)return null;
+  if(r.t&&Date.now()-r.t>JB_REF_DAYS*86400000){localStorage.removeItem('jbRef');return null}return r}catch(e){return null}}
+function jbRefSet(code,typed){try{localStorage.setItem('jbRef',JSON.stringify({c:code,t:typed?null:Date.now(),typed:!!typed}))}catch(e){}}
+function jbRefCapture(){
+  var m=/[?&]ref=([^&#]+)/i.exec(location.search);if(!m)return;
+  var code=jbRefClean(decodeURIComponent(m[1]));
+  try{var q=location.search.replace(/([?&])ref=[^&#]*(&|$)/i,function(_,a,b){return b?a:''}).replace(/[?&]$/,'');history.replaceState(history.state,'',location.pathname+q+location.hash)}catch(_){}
+  if(!code)return;
+  var had=jbRefGet();if(!had||had.c!==code)jbRefSet(code,false); // the first link clicked keeps its date
+  try{var day=new Date().toISOString().slice(0,10),k='jbRefClick_'+code;if(localStorage.getItem(k)===day)return;localStorage.setItem(k,day);
+    if(supabase)supabase.rpc('jb_rw_click',{p_code:code}).then(function(){},function(){})}catch(_){}
+}
+// Once per account: hand the remembered code to the server right after registration.
+function jbRefAttach(){
+  if(!supabase||!currentUser||demoMode)return;var r=jbRefGet();if(!r)return;
+  var k='jbRefDone_'+currentUser.id;try{if(localStorage.getItem(k))return}catch(_){}
+  if(jbRefBusy)return;jbRefBusy=true;setTimeout(function(){jbRefBusy=false},8000); // sign-in checks the plan twice
+  supabase.rpc('jb_rw_attach',{p_code:r.c,p_source:r.typed?'code':'link',p_clicked_at:r.t?new Date(r.t).toISOString():null}).then(function(res){
+    if(res.error)return; // rewards not set up yet: keep the code and try again next time
+    try{localStorage.setItem(k,'1');localStorage.removeItem('jbRef')}catch(_){}
+    var d=res.data||{};
+    if(d.ok&&!d.already){showToast('Referral code applied: $'+jbMoney((d.annual_cents||0)/100)+' off your first year, or $'+jbMoney((d.monthly_cents||0)/100)+' off your first month.');try{jbTrack('referral_attached',{source:r.typed?'code':'link'})}catch(_){}}
+    else if(!d.ok&&r.typed&&d.reason)showToast('Referral code not applied. '+d.reason);
+  },function(){});
+}
+function jbRwLoad(then){
+  if(!supabase||!currentUser||demoMode){jbRw=null;return}
+  supabase.rpc('jb_rw_dashboard').then(function(res){var was=!!jbRw;jbRw=(res&&!res.error&&res.data&&res.data.enabled)?res.data:null;
+    if(typeof then==='function')then();else if(was!==!!jbRw)render()},function(){jbRw=null});
+}
+function jbRwLink(){return jbRw?location.origin+'/?ref='+jbRw.code:''}
+function jbUsd(cents){return '$'+jbMoney((cents||0)/100)}
+function openRewards(){
+  if(!jbRw)return;var old=document.getElementById('jbRwOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbRwOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Earn rewards');
+  function body(){var d=jbRw,link=jbRwLink(),paid=d.paid||0,ms=d.milestones||[1,3,5,10],next=ms.filter(function(n){return n>paid})[0],top=ms[ms.length-1];
+    var stat=function(l,v,good){return '<div class="jb-rw-stat'+(good?' good':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'};
+    var h='<div class="jb-acct jb-rw"><div class="jb-acct-h"><h2>Earn rewards</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
+      '<p class="jb-rw-lead">Give a coach <b>'+jbUsd(d.annual_cents)+' off</b> their first year. Get <b>'+jbUsd(d.annual_cents)+' in credit</b> when they start a yearly plan ('+jbUsd(d.monthly_cents)+' each way on monthly).</p>'+
+      '<div class="jb-rw-link"><input id="jbRwLink" readonly value="'+esc(link)+'" aria-label="Your referral link"/><button class="jb-btn jb-pri" data-a="copy">Copy link</button><button class="jb-btn" data-a="share">Share</button></div>'+
+      '<div class="jb-sub">Or tell them your code: <b class="jb-rw-code">'+esc(d.code)+'</b>. They can type it when they sign up.</div>'+
+      '<div class="jb-rw-stats">'+stat('Link visits',d.clicks||0)+stat('Trial signups',d.signups||0)+stat('Paid referrals',paid)+stat('Pending rewards',jbUsd(d.pending_cents))+stat('Available credit',jbUsd(d.available_cents),true)+stat('Lifetime rewards',jbUsd(d.lifetime_cents))+'</div>'+
+      '<div class="jb-rw-ms"><div class="jb-plan-h">Milestones <span>'+(next?(next-paid)+' more paid referral'+(next-paid===1?'':'s')+' to reach '+next:'All '+top+' reached')+'</span></div>'+
+        '<div class="jb-rw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+top+'" aria-valuenow="'+Math.min(paid,top)+'"><i style="width:'+Math.min(100,Math.round(paid/top*100))+'%"></i></div>'+
+        '<div class="jb-rw-marks">'+ms.map(function(n){return '<span class="'+(paid>=n?'on':'')+'">'+n+'</span>'}).join('')+'</div></div>'+
+      '<div class="jb-staff"><div class="jb-plan-h">Activity <span>Coaches you referred are never named here.</span></div>'+
+        ((d.history||[]).length?(d.history||[]).map(function(r){return '<div class="jb-member"><span>'+esc(r.who)+' &middot; joined '+esc(jbFmtDate(r.at))+'</span><em>'+esc(r.status)+(r.cents?' &middot; '+jbUsd(r.cents):'')+'</em></div>'}).join(''):'<div class="jb-sub" style="margin:0">No referrals yet. Send your link to a coach you scout with or swap film with.</div>')+'</div>'+
+      '<details class="jb-rw-terms"><summary>How it works and program terms</summary>'+
+        '<ul><li>Rewards are for new Juice Box customers. Coaches added as seats on a plan you already pay for don&rsquo;t count.</li>'+
+        '<li>One reward per new paying account, however many seats they buy.</li>'+
+        '<li>A reward is pending for '+(d.hold_days||30)+' days after their first payment. On a monthly plan they also need to make their second payment.</li>'+
+        '<li>Credit comes off your next Juice Box bills automatically. It has no cash value and can&rsquo;t be transferred.</li>'+
+        '<li>A refund or chargeback on the referred account cancels the reward.</li>'+
+        '<li>You can&rsquo;t refer yourself or an account you pay for. Rewards that look like misuse can be held or reversed.</li>'+
+        '<li>Juice Box can change or end the program. Rewards already earned stay earned.</li></ul></details>'+
+      '<p class="jb-msg" id="jbRwMsg" role="status"></p></div>';
+    return h}
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  ov.innerHTML=body();
+  ov.addEventListener('click',function(e){if(e.target===ov)return close();var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a'),msg=ov.querySelector('#jbRwMsg'),link=jbRwLink();
+    if(a==='close')return close();
+    if(a==='copy'){(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(function(){msg.textContent='Link copied.'},function(){var i=ov.querySelector('#jbRwLink');i.focus();i.select();msg.textContent='Press Cmd+C to copy.'});try{jbTrack('referral_link_copied')}catch(_){}return}
+    if(a==='share'){var text='I build my scout cards and call sheets in Juice Box Football. This link gets you '+jbUsd(jbRw.annual_cents)+' off your first year: '+link;
+      if(navigator.share){navigator.share({title:'Juice Box Football',text:text}).catch(function(){})}else{location.href='mailto:?subject='+encodeURIComponent('Juice Box Football')+'&body='+encodeURIComponent(text)}
+      try{jbTrack('referral_link_shared')}catch(_){}return}});
+  document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);
+  jbRwLoad(function(){if(document.body.contains(ov)&&jbRw)ov.innerHTML=body()}); // fresh numbers
+  try{jbTrack('rewards_opened')}catch(_){}
+}
+// A quiet nudge after a coach gets something useful out of the app, at most once every two weeks.
+function jbRwNudge(){
+  if(!jbRw||demoMode||document.getElementById('jbRwNudge'))return;
+  try{var last=+localStorage.getItem('jbRwNudgeT')||0;if(Date.now()-last<14*86400000)return;localStorage.setItem('jbRwNudgeT',String(Date.now()))}catch(_){return}
+  var n=document.createElement('div');n.id='jbRwNudge';n.className='jb-rw-nudge';n.setAttribute('role','status');
+  n.innerHTML='<span>Know a coach who&rsquo;d use this? Give '+jbUsd(jbRw.annual_cents)+', get '+jbUsd(jbRw.annual_cents)+'.</span><button class="jb-btn jb-pri" data-n="open">Earn rewards</button><button class="jb-x" data-n="x" aria-label="Dismiss">&times;</button>';
+  n.addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;n.remove();if(b.getAttribute('data-n')==='open')openRewards()});
+  document.body.appendChild(n);setTimeout(function(){if(n.parentNode)n.remove()},12000);
+}
 var jbAccess=null; // null = unknown / billing not set up (full access)
 window.JBAccess={canEdit:function(){return !jbAccess||jbAccess.active!==false}};
 function jbDaysLeft(a){if(!a||!a.trialEnds)return 0;return Math.max(0,Math.ceil((Date.parse(a.trialEnds)-Date.now())/86400000))}
@@ -245,6 +335,7 @@ function loadAccess(then){
     else jbAccess=r.data;
     if(typeof then==='function')then();
     render();
+    if(jbAccess){jbRefAttach();jbRwLoad()}
     if(jbAccess&&jbAccess.active===false&&!jbPaywallSeen){jbPaywallSeen=true;openAccount(true)}
     // Links in the trial emails (?plan) open the plan picker.
     if(jbAccess&&!jbPlanLinkDone&&/[?&]plan\b/.test(location.search)){jbPlanLinkDone=true;try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}if(!document.getElementById('jbAcct'))openAccount(false)}
@@ -4664,7 +4755,7 @@ function render0(){
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
   if(demoMode){h+='<span class="v2-user" style="color:#b69cfb">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
-  else if(currentUser){h+='<button class="v2-iconbtn v2-acct" id="btnAccount" title="Account &amp; billing"><span class="v2-user">'+esc(currentUser.email)+'</span>Account</button>';}
+  else if(currentUser){if(jbRw)h+='<button class="v2-iconbtn v2-rw" id="btnRewards" title="Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)+'">Earn rewards</button>';h+='<button class="v2-iconbtn v2-acct" id="btnAccount" title="Account &amp; billing"><span class="v2-user">'+esc(currentUser.email)+'</span>Account</button>';}
   // Three menus by job: finish the drawing (Build), turn it into something for practice or game day
   // (Create), get it out of the app (Export). Playbook is a split button: open it, or add this card.
   var tmI=function(id,name,sub,extra){return '<button class="v2-menu-item tm-item" role="menuitem" id="'+id+'"'+(extra||'')+'><span class="tm-n">'+name+'</span>'+(sub?'<span class="tm-s">'+sub+'</span>':'')+'</button>'};
@@ -7238,6 +7329,7 @@ function bind(){
 
   var btnAccount=document.getElementById('btnAccount');
   if(btnAccount)btnAccount.addEventListener('click',function(){openAccount(false)});
+  var btnRewards=document.getElementById('btnRewards');if(btnRewards)btnRewards.addEventListener('click',openRewards);
   var jbBB=document.getElementById('jbBannerBtn');
   if(jbBB)jbBB.addEventListener('click',function(){if(jbAccess&&jbAccess.status==='past_due'&&jbAccess.role==='owner')jbBilling({action:'portal'},jbBB,null);else openAccount(true)});
   var btnSignOut=document.getElementById('btnSignOut');
@@ -12738,7 +12830,7 @@ function csOpen(side){
       var nm=psFileName(csBare((cs.title||'call_sheet')+(cs.opp?'_vs_'+cs.opp:'')));
       if(pp){if(a==='png'){for(var qi=0;qi<pp.length;qi++)await jbDownloadCanvas(pp[qi],nm+'_p'+(qi+1)+'.png')}else{psDownload(psPDF(pp.map(function(pc){var q=psJpeg(pc);q.pw=792;q.ph=612;return q})),nm+'.pdf')}}
       else if(a==='png'){await jbDownloadCanvas(c,nm+'.png')}else{var j=psJpeg(c);j.pw=792;j.ph=612;psDownload(psPDF([j]),nm+'.pdf')}
-      msg.textContent='';try{jbTrack('call_sheet_export',PG?{kind:a,side:side,style:'pers'}:CB?{kind:a,side:side,style:'bands'}:{kind:a,side:side})}catch(_){}}
+      msg.textContent='';jbRwNudge();try{jbTrack('call_sheet_export',PG?{kind:a,side:side,style:'pers'}:CB?{kind:a,side:side,style:'bands'}:{kind:a,side:side})}catch(_){}}
   });
   csRtFields(ov);paint();setTimeout(function(){var f=ov.querySelector('#csTitle');if(f)(f._rt||f).focus()},50);
   try{jbTrack('call_sheet_opened',{side:side})}catch(_){}
