@@ -4643,7 +4643,7 @@ function render0(){
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+
-    tmI('btnPacket','Scout packet','Filter and group scout cards')+tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
+    tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     tmI('btnExportPDF','Print / PDF','Every card in this file')+tmI('btnExportPNG','PNG','Picture of this card')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
@@ -12361,6 +12361,9 @@ function csRtFields(root){
 function csRtSync(root){root.querySelectorAll('.ps-rt-src').forEach(function(inp){var ed=inp._rt;if(!ed||document.activeElement===ed)return;
   if(inp._rtv!==inp.value&&psRtText(ed)!==inp.value)ed.innerHTML=inp.value?psRtHtml(inp.value,true):'';inp._rtv=inp.value})}
 // ===== TENDENCY REPORT =====
+// Hidden for now. Opening the site once with ?tendency turns the menu entry on for that browser;
+// ?tendency=off hides it again.
+function jbTendencyOn(){try{var m=/[?&]tendency(?:=(\w+))?/.exec(location.search);if(m)localStorage.setItem('jbTendency',m[1]==='off'?'0':'1');return localStorage.getItem('jbTendency')==='1'}catch(_){return false}}
 // A formation-by-formation scouting deck: the stats come from a table pasted out of an analytics tool
 // (Cover Zero), the drawings from the cards in the open file. One landscape page per formation.
 var TR_PASS='#1F4E79',TR_RUN='#C8781A',TR_G='#1E7B34',TR_R='#C0202A';
