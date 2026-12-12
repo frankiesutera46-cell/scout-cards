@@ -13,6 +13,8 @@
 // Rewards: payments, refunds and chargebacks are passed to jb_rw_payment / jb_rw_refund with the
 // Stripe event id, so a repeated delivery changes nothing. A problem in the rewards step is logged and
 // never fails the webhook: keeping the coach's plan in step always comes first.
+//
+// Refunds: a full refund or a chargeback of the plan's current payment cancels the plan right away.
 
 const enc = new TextEncoder();
 
@@ -43,6 +45,30 @@ async function sget(key: string, path: string) {
   return r.json();
 }
 const getSub = (key: string, id: string) => sget(key, "/subscriptions/" + id);
+
+// A full refund or a chargeback of the plan's current payment ends the plan: money back means no
+// access. Partial refunds, and refunds of an older invoice, leave the plan alone.
+async function cancelOnRefund(ev: any, key: string, test: boolean) {
+  const o = ev.data.object;
+  const dispute = ev.type === "charge.dispute.created";
+  const ch = dispute ? await sget(key, "/charges/" + (typeof o.charge === "string" ? o.charge : o.charge?.id)) : o;
+  if (!dispute && !(ch?.refunded === true || (ch?.amount > 0 && ch?.amount_refunded >= ch?.amount))) return "partial";
+  const invId = typeof ch?.invoice === "string" ? ch.invoice : ch?.invoice?.id;
+  if (!invId) return "no_invoice";
+  const team = await teamFor(typeof ch.customer === "string" ? ch.customer : ch.customer?.id, test);
+  if (!team?.stripe_subscription_id) return "no_plan";
+  const sub = await getSub(key, team.stripe_subscription_id);
+  const latest = typeof sub.latest_invoice === "string" ? sub.latest_invoice : sub.latest_invoice?.id;
+  if (latest !== invId) return "older_invoice";
+  if (sub.status === "canceled" || sub.status === "incomplete_expired") return "already";
+  const r = await fetch("https://api.stripe.com/v1/subscriptions/" + sub.id, {
+    method: "DELETE",
+    headers: { Authorization: "Bearer " + key, "Stripe-Version": "2024-06-20", "Idempotency-Key": "jb-refund-cancel-" + ev.id },
+  });
+  if (!r.ok) throw new Error("Could not cancel the plan after a refund: " + (await r.text()).slice(0, 200));
+  await applySub(await r.json(), test);
+  return "canceled";
+}
 
 async function dbGet(path: string) {
   const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -139,6 +165,8 @@ Deno.serve(async (req) => {
       try {
         if (ev.type === "invoice.paid") await rewardsPayment(ev, key, test); else await rewardsRefund(ev, key, test);
       } catch (e) { console.error("rewards:", (e as Error).message); }
+      // Not inside the catch above: if ending the plan fails, answer 500 so Stripe sends the event again.
+      if (ev.type !== "invoice.paid") console.log("refund:", await cancelOnRefund(ev, key, test));
     }
     return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
