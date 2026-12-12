@@ -1611,6 +1611,7 @@ var JB_HELP_QA=[
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
+  {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, put <b>**two stars**</b> around the words you want bold, like <b>CORNER - **Squat** - funnel #1 in</b>. One star on each side (<b>*Squat*</b>) prints the words in red instead.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Create &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
@@ -9476,9 +9477,14 @@ function psSegments(line){
   var out=[];
   segs.forEach(function(s){
     if(s[1]){out.push(s);return}
-    var parts=s[0].split('*');
-    if(parts.length<3){out.push([s[0].replace(/\*/g,''),false]);return}
-    parts.forEach(function(p,i){if(p)out.push([p,i%2===1])});
+    // **two stars** around words makes them bold; *one star* makes them red.
+    var bold=s[0].split('**');if(bold.length<3)bold=[s[0].replace(/\*\*/g,'')];
+    bold.forEach(function(bp,bi){
+      if(bi%2===1){if(bp)out.push([bp.replace(/\*/g,''),'b']);return}
+      var parts=bp.split('*');
+      if(parts.length<3){out.push([bp.replace(/\*/g,''),false]);return}
+      parts.forEach(function(p,i){if(p)out.push([p,i%2===1])});
+    });
   });
   return out.filter(function(s){return s[0]!==''});
 }
@@ -9493,7 +9499,7 @@ function psLayout(ctx,text,width,size,lh){
     psSegments(raw).forEach(function(s){s[0].split(/(\s+)/).forEach(function(w){if(w!=='')words.push([w,s[1]])})});
     var cur=[],curW=0;
     words.forEach(function(w){
-      var ww=ctx.measureText(w[0]).width;
+      ctx.font=psFont(size,w[1]==='b');var ww=ctx.measureText(w[0]).width;
       if(curW+ww>width&&cur.length&&!/^\s+$/.test(w[0])){lines.push({runs:cur});cur=[];curW=0}
       if(!cur.length&&/^\s+$/.test(w[0]))return;
       if(ww>width){ // a single very long word: break it
@@ -9512,7 +9518,7 @@ function psDrawLines(ctx,lay,x,y,size,lh){
   lay.lines.forEach(function(l){
     if(l.gap){y+=size*0.4;return}
     var xx=x;y+=size*lh;
-    l.runs.forEach(function(r){ctx.fillStyle=r[1]?PS_RED:'#000';ctx.fillText(r[0],xx,y-size*(lh-1)/2-size*0.22);xx+=ctx.measureText(r[0]).width});
+    l.runs.forEach(function(r){ctx.font=psFont(size,r[1]==='b');ctx.fillStyle=r[1]===true?PS_RED:'#000';ctx.fillText(r[0],xx,y-size*(lh-1)/2-size*0.22);xx+=ctx.measureText(r[0]).width});
   });
 }
 function psFitText(ctx,a,b,width,height){
@@ -9703,7 +9709,7 @@ async function openPlaySheet(){
       '<label class="ps-f"><span>Right box</span><textarea id="psCN" rows="7" placeholder="-Read- #2 attached to the formation&#10;-Mix -#2 detached from the formation">'+esc(sh.coverageNotes)+'</textarea></label>'+
       '</div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
-      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Put <b>*stars*</b> around any other words you want red. Text shrinks to fit the boxes.</p>'+
+      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Put <b>*stars*</b> around any other words you want red, and <b>**two stars**</b> around words you want bold. Text shrinks to fit the boxes.</p>'+
     '</div><div class="ps-prev"><canvas id="psCanvas"></canvas><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
@@ -9731,7 +9737,7 @@ async function openPlaySheet(){
         (asg.capOn&&!four?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>')+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
     if(two){h+='<p class="ps-hint">Each play prints under its own bar. Type over the bar title to change it (the Title above is only used for the file name). Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
-    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
+    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Put **two stars** around words to bold them, *one star* for red. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
     h+='<div class="ps-f"><span>Print for</span><div class="ps-row" style="gap:8px;align-items:center"><select id="psOnly" aria-label="Which positions to print">'+
