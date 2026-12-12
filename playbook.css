@@ -123,3 +123,6 @@
 .pbk-card.pbk-on .pbk-check{background:var(--c-accent);border-color:var(--c-accent)}
 .pbk-guide .pbk-guide-side{font-size:12px}
 .pbk-linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--c-accent-ink);text-decoration:underline;cursor:pointer}
+
+.pbk-tocard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--c-line)}
+.pbk-tocard span{font-size:10px;color:var(--c-ink-dim)}
