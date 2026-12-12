@@ -7,6 +7,14 @@ var supabase=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_
 var currentUser=null;
 var savingToCloud=false;
 var autoSaveTimer=null;
+// Safeguards against a small or blank library replacing a full one (see saveToCloud / loadFromCloud).
+var jbCloudCount=0;          // cards in the cloud copy as this session last saw it
+function jbCountCards(gs){var n=0;(gs||[]).forEach(function(g){if(!g)return;n+=(Array.isArray(g.cards)?g.cards.length:0)+(Array.isArray(g.playDesigns)?g.playDesigns.length:0)});return n}
+function jbBigDrop(was,now){return was>=10&&now<was*0.5}
+// One spare copy of the library on this device, refreshed at most once a day and before any big drop.
+function jbKeepBackup(force){try{var k=lsKey('scoutCards2'),old=localStorage.getItem(k);if(!old||old.length<200)return;
+  var day=new Date().toISOString().slice(0,10);if(!force&&localStorage.getItem(lsKey('jbBakDay'))===day)return;
+  localStorage.setItem(lsKey('scoutCards2_bak'),old);localStorage.setItem(lsKey('jbBakDay'),day)}catch(e){}}
 var cloudLoaded=false;      // true once this session has applied the cloud copy (or confirmed there is none)
 var cloudStamp=0;           // updated_at (ms) of the cloud copy this device last loaded or wrote
 var skipNextAutoSave=false; // set around the render that follows a cloud load
@@ -472,9 +480,15 @@ function loadFromCloud(keepPlace){
       console.warn('Cloud load failed:',res.error);
       ensureRenderableData();
       render();
+      try{showToast('Could not load your files. Refresh to try again. Nothing will be saved until they load.')}catch(_){}
     }else if(res.data&&res.data.length>0){
       var row=res.data[0],cd=row.cards_data;
       var rec=keepPlace?null:jbUnsavedLocal(Date.parse(row.updated_at)||0);if(rec)cd=rec; // work this device never got to the cloud
+      // Another device (or tab) saved a far smaller library than the one open here: ask before taking it.
+      if(keepPlace&&cloudLoaded){var mine=jbCountCards(games),theirs=jbCountCards(cd&&cd.games);
+        if(jbBigDrop(mine,theirs)&&confirm('The saved copy of your library has '+theirs+' card'+(theirs===1?'':'s')+', but this window has '+mine+'.\n\nOK: keep the '+mine+' cards open here and save them.\nCancel: load the smaller saved copy.')){
+          cloudStamp=Date.parse(row.updated_at)||0;jbCloudCount=theirs;jbDropBlocked=false;saveToCloud();return}}
+      jbCloudCount=jbCountCards(cd&&cd.games);jbDropBlocked=false;
       loadGamesFromData(cd);
       if(keepName!==null){
         for(var kgi=0;kgi<games.length;kgi++){if(games[kgi]&&games[kgi].name===keepName){activeGameIdx=kgi;activeIdx=keepIdx;break}}
@@ -562,17 +576,27 @@ function jbSaveNow(){if(skipNextAutoSave)return;if(autoSaveTimer){clearTimeout(a
 // The backup copy from this device, if it holds work the cloud copy (stamped cloudT) never got.
 function jbUnsavedLocal(cloudT){try{var t=+localStorage.getItem(lsKey('jbUnsaved'))||0;if(!t)return null;if(t<=cloudT){jbMarkUnsaved(false);return null}
   var r=localStorage.getItem(lsKey('scoutCards2'));var d=r?JSON.parse(r):null;return d&&Array.isArray(d.games)&&d.games.length?d:null}catch(e){return null}}
+var jbDropBlocked=false;
 function saveToCloud(){
   if(!supabase||!currentUser)return;
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
+  if(!cloudLoaded)return; // never save over the cloud copy before it has been read
   if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}return} // view only after the trial
+  var payload=buildSavePayload(),nowCount=jbCountCards(payload.games);
+  // A save that would drop most of the library is never silent.
+  if(jbBigDrop(jbCloudCount,nowCount)){
+    if(jbDropBlocked)return;
+    jbKeepBackup(true);
+    if(!confirm('This would replace your saved library of '+jbCloudCount+' cards with '+nowCount+'.\n\nOK: yes, I deleted those on purpose. Save it.\nCancel: do not save. Refresh the page to get your library back.')){
+      jbDropBlocked=true;try{showToast('Not saved. Refresh the page to load your full library.')}catch(_){}return}
+  }
+  jbKeepBackup(false);
   savingToCloud=true;
   if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
-  var payload=buildSavePayload();
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
-  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
   function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
@@ -587,6 +611,9 @@ function saveToCloud(){
 
 function autoSave(){
   if(skipNextAutoSave)return;
+  // Signed in but the library has not loaded yet: what is on screen is the blank starting file, and
+  // saving it would replace the real library in the cloud.
+  if(supabase&&currentUser&&!demoMode&&!cloudLoaded)return;
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
   if(supabase&&currentUser&&!demoMode)jbMarkUnsaved(true);
   autoSaveTimer=setTimeout(function(){
