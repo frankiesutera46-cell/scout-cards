@@ -1612,6 +1612,7 @@ var JB_HELP_QA=[
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
   {q:'What play sheet layouts are there?',k:'play sheet layouts styles notes assignments four formations package two plays concept table technique coaching point route notes protection quarterback',a:'Seven, under <b>Create &rarr; Play sheet &rarr; Layout</b>: Notes boxes; Assignments with 4 or 2 plays and a rules table (turn on <b>Three text columns</b> for rules, technique and coaching point); 4 formations on a full page; Package with 6 plays; 2 plays on a full page; and Concept, with one play, a facts table, a route notes table and two boxes for protection and quarterback notes.'},
+  {q:'Can I change the color or size of a title or table cell on a play sheet?',k:'color colour size bold italic underline title caption tag label table cell heading style format play sheet',a:'Yes. Every text field on a play sheet takes the same styling. Click into the field in the form, or tap the text on the preview, highlight the words and use the toolbar: <b>B</b>, <i>I</i>, <u>U</u>, the colour dots, and <b>A&minus;</b> / <b>A+</b> for size.'},
   {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, highlight the words and tap <b>B</b> (or press Cmd+B) for bold, or <b>Red</b> for red. <b>Plain</b> takes the styling off. The box shows the styling as you type and the preview updates beside it.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
@@ -9311,12 +9312,11 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     drawField(it.f,cx,cy,cw,ch-capH,it);
     if(capOn){ctx.fillStyle='#d9d9d6';ctx.fillRect(cx,cy+ch-capH,cw,capH);ctx.strokeRect(cx,cy+ch-capH,cw,capH);
       if(it.c){psHit('cap',it.slot,cx,cy+ch-capH,cw,capH);var cap=capOf(it);
-        if(cap){var fs=20;ctx.font=psFont(fs,false);while(ctx.measureText(cap).width>cw-20&&fs>11){fs--;ctx.font=psFont(fs,false)}
-          ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(cap,cx+cw/2,cy+ch-capH/2+1);ctx.textAlign='left'}}}
-    if(it.c){var tag=it.p&&it.p.tag||'';ctx.font=psFont(18,false);var tw=Math.max(90,(tag?ctx.measureText(tag).width:0)+28);
+        if(cap)psRunLine(ctx,cap,cx+cw/2,cy+ch-capH/2+1,cw-20,{max:20,min:11,align:'center'})}}
+    if(it.c){var tag=it.p&&it.p.tag||'',tw=Math.max(90,(tag?psRunLine(ctx,tag,0,0,cw-40,{max:18,min:11},true).width:0)+28);
       psHit('tag',it.slot,cx,cy,tw+6,36);
       if(tag){ctx.fillStyle=B&&B.color?B.color:'#8b5cf6';ctx.globalAlpha=.35;ctx.fillRect(cx+2,cy+2,tw,32);ctx.globalAlpha=1;
-        ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.fillText(tag,cx+14,cy+19)}}
+        psRunLine(ctx,tag,cx+14,cy+19,cw-40,{max:18,min:11})}}
   }
   if(sh.layout==='grid'){
     var cols=n===1?1:2,rows=n<=2?1:2,cw=W/cols,chH=(daH-m)/rows;
@@ -9332,14 +9332,14 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
   var rows=rowIx.map(function(i){return allRows[i]}),rH=Math.min(c3?96:54,(th-headH)/rows.length);
   ctx.fillStyle=frame;ctx.fillRect(m,ty,W,headH);
   ctx.fillStyle='#fff';ctx.font=psFont(21,true);ctx.textBaseline='middle';ctx.textAlign='center';
-  var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES',t:'TECHNIQUE'},fitHead=function(t,w){var f=21;ctx.font=psFont(f,true);while(ctx.measureText(t).width>w-14&&f>10){f--;ctx.font=psFont(f,true)}};
-  if(hd.pos){fitHead(hd.pos,posW);ctx.fillText(hd.pos,m+posW/2,ty+headH/2+1)}
-  if(hd.a){fitHead(hd.a,asgW);ctx.fillText(hd.a,m+posW+asgW/2,ty+headH/2+1)}
-  if(c3){if(hd.t){fitHead(hd.t,techW);ctx.fillText(hd.t,m+posW+asgW+techW/2,ty+headH/2+1)}psHit('head',3,m+posW+asgW,ty,techW,headH)}
+  var hd=sh.heads||{pos:'POS',a:'RULES AND ASSIGNMENT',n:'NOTES',t:'TECHNIQUE'},headAt=function(t,x,w){psRunLine(ctx,t,x+w/2,ty+headH/2+1,w-14,{max:21,min:10,bold:true,color:'#fff',align:'center'})};
+  if(hd.pos)headAt(hd.pos,m,posW);
+  if(hd.a)headAt(hd.a,m+posW,asgW);
+  if(c3){if(hd.t)headAt(hd.t,m+posW+asgW,techW);psHit('head',3,m+posW+asgW,ty,techW,headH)}
   psHit('head',0,m,ty,posW,headH);psHit('head',1,m+posW,ty,asgW,headH);if(!hideN)psHit('head',2,m+posW+asgW+techW,ty,noteW,headH);
   // Player copy: the Notes column and the side box are the coach's, so neither is drawn (or put in the PDF text).
   var sideTitle=hideN?'':side?(sh.side.title||''):hd.n;
-  if(sideTitle){var stf=21;ctx.font=psFont(stf,true);while(ctx.measureText(sideTitle).width>noteW-16&&stf>11){stf--;ctx.font=psFont(stf,true)}ctx.fillText(sideTitle,m+posW+asgW+techW+noteW/2,ty+headH/2+1)}
+  if(sideTitle)headAt(sideTitle,m+posW+asgW+techW,noteW);
   ctx.textAlign='left';
   ctx.fillStyle='#fff';ctx.fillRect(m+posW-1,ty,2,headH);if(c3)ctx.fillRect(m+posW+asgW-1,ty,2,headH);if(!hideN)ctx.fillRect(m+posW+asgW+techW-1,ty,2,headH);
   var ry=ty+headH,noN=side||hideN;
@@ -9348,8 +9348,7 @@ function psDrawAssign(ctx,fields,sh,B,ink,footH){
     psHit('pos',oi,m,yy,posW,rH);psHit('a',oi,m+posW,yy,asgW,rH);if(c3)psHit('t',oi,m+posW+asgW,yy,techW,rH);if(!noN)psHit('n',oi,m+posW+asgW+techW,yy,noteW,rH);
     ctx.fillStyle=shade;ctx.fillRect(m,yy,posW+asgW+techW+(noN?0:noteW),rH);
     ctx.fillStyle='#fff';ctx.fillRect(m,yy+rH-2,posW+asgW+techW+(noN?0:noteW),2);ctx.fillRect(m+posW-1,yy,2,rH);if(c3)ctx.fillRect(m+posW+asgW-1,yy,2,rH);if(!noN)ctx.fillRect(m+posW+asgW+techW-1,yy,2,rH);
-    if(r.pos){var ps=21;ctx.font=psFont(ps,true);while(ctx.measureText(r.pos).width>posW-12&&ps>10){ps--;ctx.font=psFont(ps,true)}
-      ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(r.pos,m+posW/2,yy+rH/2);ctx.textAlign='left'}
+    if(r.pos)psRunLine(ctx,r.pos,m+posW/2,yy+rH/2,posW-12,{max:21,min:10,bold:true,align:'center'});
     if(r.a){var fa=psFitCell(ctx,r.a,asgW-20,rH-8,18,10);psDrawLines(ctx,fa.lay,m+posW+10,yy+(rH-fa.lay.height)/2-1,fa.size,1.15)}
     if(c3&&r.t){var ft3=psFitCell(ctx,r.t,techW-20,rH-8,17,10);psDrawLines(ctx,ft3.lay,m+posW+asgW+10,yy+(rH-ft3.lay.height)/2-1,ft3.size,1.15)}
     if(!noN&&r.n){var fn=psFitCell(ctx,r.n,noteW-20,rH-8,17,10);psDrawLines(ctx,fn.lay,m+posW+asgW+techW+10,yy+(rH-fn.lay.height)/2-1,fn.size,1.15)}
@@ -9376,7 +9375,7 @@ function psCxForm(cx){
   h+='<div class="ps-f"><span>Table (blank columns and rows are left off)</span><div class="ps-cxgrid"><input id="psCxCorner" value="'+esc(cx.corner)+'" aria-label="Table corner title"/>'+
     cx.cols.map(function(c,j){return '<input data-cxc="'+j+'" value="'+esc(c)+'" placeholder="'+['X','H','Y','Z','RB'][j]+'" aria-label="Column '+(j+1)+' title"/>'}).join('')+
     cx.rows.map(function(r,i){return '<input class="ps-cxh" data-cxr="'+i+'" value="'+esc(r.h)+'" placeholder="Row" aria-label="Row '+(i+1)+' title"/>'+r.c.map(function(v,j){return '<input data-cxcell="'+i+','+j+'" value="'+esc(v)+'" aria-label="Row '+(i+1)+', column '+(j+1)+'"/>'}).join('')}).join('')+'</div></div>';
-  return h+'<p class="ps-hint">Put *stars* around a table cell to print it red. The two boxes below print under the table (for example protection notes and quarterback notes). Drag the play in the preview to move it; scroll or pinch on it to zoom.</p>';
+  return h+'<p class="ps-hint">Every box on this sheet takes bold, colour and size. The two boxes below print under the table (for example protection notes and quarterback notes). Drag the play in the preview to move it; scroll or pinch on it to zoom.</p>';
 }
 function psCxRead(ov,asg){
   if(asg.layout!=='concept'||!asg.cx)return;var q=function(s){return ov.querySelector(s)},d=q('#psCxDesc');if(!d)return;
@@ -9387,10 +9386,8 @@ function psCxRead(ov,asg){
 }
 function psDrawConcept(ctx,fields,sh,B,ink,footH){
   var H0=PS_H-PS_BAR-footH,m=12,W=PS_W-2*m,frame=B?ink:'#111',cx=sh.cx||psCxNorm(null),y=m;
-  // one line of text centred in a cell, shrunk to fit; *stars* print it red
-  function cell(t,x,yy,w,h,bold,col,max){t=String(t||'');var red=/^\*[^*].*\*$/.test(t.trim());if(red)t=t.trim().slice(1,-1);t=t.replace(/\*/g,'');if(!t)return;
-    var fs=max||20;ctx.font=psFont(fs,bold);while(ctx.measureText(t).width>w-12&&fs>9){fs--;ctx.font=psFont(fs,bold)}
-    ctx.fillStyle=red?PS_RED:(col||'#111');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x+w/2,yy+h/2+1);ctx.textAlign='left'}
+  // one line of text centred in a cell, shrunk to fit
+  function cell(t,x,yy,w,h,bold,col,max){if(String(t||'').trim())psRunLine(ctx,t,x+w/2,yy+h/2+1,w-12,{max:max||20,min:9,bold:bold,color:col||'#111',align:'center'});ctx.textAlign='left'}
   function box(x,yy,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,yy,w,h);ctx.strokeRect(x,yy,w,h)}
   ctx.lineWidth=2.5;ctx.strokeStyle=frame;
   // description + facts
@@ -9440,8 +9437,7 @@ function psSixName(p,c){return (p&&p.cap)||(c&&c.play)||''}
 function psDrawSix(ctx,fields,sh,B,ink,footH){
   var H0=PS_H-PS_BAR-footH,bar=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626',frame=B?ink:'#111',bandH=48,m=14,pk=sh.pkg||{head:'COACHING POINTS',sec:''};
   function band(t,y){ctx.fillStyle='#fff';ctx.fillRect(0,y,PS_W,bandH);ctx.globalAlpha=.86;ctx.fillStyle=bar;ctx.fillRect(0,y+2,PS_W,bandH-2);ctx.globalAlpha=1;
-    if(t){var fs=26;ctx.font='italic '+psFont(fs,true);while(ctx.measureText(t).width>PS_W-60&&fs>14){fs--;ctx.font='italic '+psFont(fs,true)}
-      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,PS_W/2,y+bandH/2+2);ctx.textAlign='left'}}
+    if(t)psRunLine(ctx,t,PS_W/2,y+bandH/2+2,PS_W-60,{max:26,min:14,bold:true,italic:true,color:'#fff',align:'center'})}
   var y=0;band(pk.head||'',y);psHit('pkg',0,0,y,PS_W,bandH);y+=bandH;
   var ptsH=Math.round(H0*.25),colW=(PS_W-3*36)/2;
   ctx.fillStyle='#e3e3e3';ctx.fillRect(0,y,PS_W,ptsH);
@@ -9458,9 +9454,8 @@ function psDrawSix(ctx,fields,sh,B,ink,footH){
     else{ctx.fillStyle='#9a9a96';ctx.font=psFont(16,false);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Pick a play',x+cw/2,yy+ch/2+10);ctx.textAlign='left'}
     ctx.lineWidth=3;ctx.strokeStyle=frame;ctx.strokeRect(x,yy,cw,ch);
     psHit('cap',i,x,yy,cw-40,nameH);
-    var nm=c?psSixName(p,c).toUpperCase():'';
-    if(nm){var fs=19;ctx.font=psFont(fs,true);while(ctx.measureText(nm).width>cw-64&&fs>11){fs--;ctx.font=psFont(fs,true)}
-      ctx.fillStyle=frame;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(nm,x+12,yy+nameH/2+3)}
+    var nm=c?psSixName(p,c):'';
+    if(nm)psRunLine(ctx,nm,x+12,yy+nameH/2+3,cw-64,{max:19,min:11,bold:true,color:frame,upper:true});
     ctx.font=psFont(21,true);ctx.fillStyle=PS_RED;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(String(i+1),x+cw-12,yy+nameH/2+3);ctx.textAlign='left';
   }
   return fit;
@@ -9475,8 +9470,7 @@ function psDrawFour(ctx,fields,sh,B,ink,footH){
     if(c&&f&&f.canvas){var r=psDrawZoomed(ctx,f.canvas,x+8,y+labH,cw-16,ch-labH-8,p,0);psHit('play',i,x+8,y+labH,cw-16,ch-labH-8,{dw:r.dw,dh:r.dh})}
     else{ctx.fillStyle='#9a9a96';ctx.font=psFont(18,false);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Pick a play',x+cw/2,y+ch/2);ctx.textAlign='left'}
     var lab=c?psFourLabel(p,c):'';psHit('tag',i,x,y,cw,labH);
-    if(lab){var fs=26;ctx.font=psFont(fs,true);while(ctx.measureText(lab).width>cw-32&&fs>13){fs--;ctx.font=psFont(fs,true)}
-      ctx.fillStyle='#111';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(lab,x+16,y+labH/2+3)}
+    if(lab)psRunLine(ctx,lab,x+16,y+labH/2+3,cw-32,{max:26,min:13,bold:true});
   }
   ctx.fillStyle=frame;ctx.fillRect(cw-2,0,4,H0);ctx.fillRect(0,ch-2,PS_W,4);
 }
@@ -9557,6 +9551,22 @@ function psInlineRuns(text){
 }
 function psRunSt(f){return f===true?{c:PS_RED}:f==='b'?{b:1}:(f&&typeof f==='object')?f:{}}
 function psRunFont(size,f){var st=psRunSt(f);return (st.i?'italic ':'')+psFont(size*(st.s||1),!!st.b)}
+// The words only, with every style mark taken out (file names, PDF titles, defaults).
+function psPlain(t){return psInlineRuns(String(t==null?'':t)).map(function(r){return r[0]}).join('')}
+// One styled line (title, caption, label, table cell): shrinks to fit w, then draws left / centre / right
+// around x with the baseline at the middle of y. o: {max,min,bold,italic,color,align,upper}. A run's own
+// colour, bold, italic, underline and size sit on top of the field's defaults. Returns {size,width}.
+function psRunLine(ctx,text,x,y,w,o,measureOnly){
+  o=o||{};var runs=psInlineRuns(String(text||''));if(o.upper)runs.forEach(function(r){r[0]=r[0].toUpperCase()});
+  var font=function(sz,st){return ((o.italic||st.i)?'italic ':'')+psFont(sz*(st.s||1),!!(o.bold||st.b))};
+  var width=function(sz){var t=0;runs.forEach(function(r){ctx.font=font(sz,psRunSt(r[1]));t+=ctx.measureText(r[0]).width});return t};
+  var size=o.max||20,min=o.min||9,tw=width(size);while(tw>w&&size>min){size--;tw=width(size)}
+  if(measureOnly||!runs.length)return {size:size,width:tw};
+  var xx=o.align==='center'?x-tw/2:o.align==='right'?x-tw:x;ctx.textAlign='left';ctx.textBaseline='middle';
+  runs.forEach(function(r){var st=psRunSt(r[1]);ctx.font=font(size,st);ctx.fillStyle=st.c||o.color||'#111';ctx.fillText(r[0],xx,y);var rw=ctx.measureText(r[0]).width;
+    if(st.u)ctx.fillRect(xx,y+size*(st.s||1)*.5,rw,Math.max(1,size*(st.s||1)*.07));xx+=rw});
+  return {size:size,width:tw};
+}
 function psSegments(line){
   // A dash with a space on either side ends the term first, so hyphenated terms like Pre-snap stay
   // whole; with no spaced dash nearby, the first dash ends it (-Lock Hammer-Safety matches...).
@@ -9586,7 +9596,7 @@ function psRtHtml(text){
 }
 function psRtText(ed){
   var lines=[[]],fresh=true; // fresh: the current line has nothing on it yet
-  var base=getComputedStyle(ed),basePx=parseFloat(base.fontSize)||13;
+  var base=getComputedStyle(ed),basePx=parseFloat(base.fontSize)||13,baseBold=(parseInt(base.fontWeight,10)||400)>=600;
   var rgb=function(c){var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c||'');return m?[+m[1],+m[2],+m[3]]:null},b0=rgb(base.color)||[0,0,0];
   var hex=function(v){return v.map(function(q){return ('0'+q.toString(16)).slice(-2)}).join('')};
   (function walk(n){
@@ -9595,7 +9605,7 @@ function psRtText(ed){
         var el=c.parentNode,cs=getComputedStyle(el),w=parseInt(cs.fontWeight,10)||(cs.fontWeight==='bold'?700:400),col=rgb(cs.color),u=false;
         for(var p=el;p&&p!==ed;p=p.parentNode){if(/underline/.test(getComputedStyle(p).textDecorationLine||'')){u=true;break}}
         var ratio=(parseFloat(cs.fontSize)||basePx)/basePx,sz=1;PS_RT_SIZES.forEach(function(q){if(Math.abs(q-ratio)<Math.abs(sz-ratio))sz=q});
-        var st={};if(w>=600)st.b=1;if(cs.fontStyle==='italic')st.i=1;if(u)st.u=1;if(sz!==1)st.s=sz;
+        var st={};if(w>=600&&!baseBold)st.b=1;if(cs.fontStyle==='italic')st.i=1;if(u)st.u=1;if(sz!==1)st.s=sz;
         if(col&&Math.abs(col[0]-b0[0])+Math.abs(col[1]-b0[1])+Math.abs(col[2]-b0[2])>40)st.c=hex(col);
         lines[lines.length-1].push({t:t,k:JSON.stringify(st),st:st});fresh=false}
       else if(c.nodeType===1){
@@ -9633,6 +9643,26 @@ function psRtBox(id,label,ph,value){
     '<div class="ps-rt-ed" id="'+id+'ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+esc(label)+'" data-ph="'+esc(ph)+'"></div>'+
     '<textarea id="'+id+'" class="ps-rt-src" tabindex="-1" aria-hidden="true">'+esc(value)+'</textarea></div>';
 }
+// Apply one toolbar button to the selection in a box.
+function psRtCmd(ed,b){
+  var k=b.getAttribute('data-rt');ed.focus();
+    try{document.execCommand('styleWithCSS',false,true)}catch(_){}
+    if(k==='b')document.execCommand('bold');else if(k==='i')document.execCommand('italic');else if(k==='u')document.execCommand('underline');
+    else if(k==='c')document.execCommand('foreColor',false,b.getAttribute('data-c')||getComputedStyle(ed).color);
+    else if(k==='s-'||k==='s+'){
+      var sel=window.getSelection(),nd=sel&&sel.anchorNode,el=nd&&(nd.nodeType===3?nd.parentNode:nd),basePx=parseFloat(getComputedStyle(ed).fontSize)||13;
+      var ratio=el&&ed.contains(el)?(parseFloat(getComputedStyle(el).fontSize)||basePx)/basePx:1,ix=1;PS_RT_SIZES.forEach(function(q,i){if(Math.abs(q-ratio)<Math.abs(PS_RT_SIZES[ix]-ratio))ix=i});
+      ix=Math.max(0,Math.min(PS_RT_SIZES.length-1,ix+(k==='s+'?1:-1)));
+      document.execCommand('fontSize',false,'7');
+      // Sizes are stored relative to the box (em), never in pixels: on the sheet the box's own size changes
+      // as text shrinks to fit, and a pixel size would then read back as a bigger and bigger step.
+      ed.querySelectorAll('font[size="7"],span').forEach(function(n){if(n.tagName==='FONT'||/xxx-large/.test(n.style.fontSize)){n.removeAttribute('size');
+        var parentPx=parseFloat(getComputedStyle(n.parentNode).fontSize)||basePx;n.style.fontSize=(Math.round(PS_RT_SIZES[ix]*basePx/parentPx*1000)/1000)+'em';
+        n.querySelectorAll('[style*="font-size"]').forEach(function(q){q.style.fontSize=''})}});
+    }
+    else document.execCommand('removeFormat');
+  if(ed._rtPush)ed._rtPush();
+}
 // Tie one formatted box (and its toolbar) to the textarea that holds the marked text. Several boxes can
 // share a textarea (the one in the form and the one opened on the sheet); each redraws when another edits.
 function psRtAttach(ed,bar,ta){
@@ -9642,23 +9672,42 @@ function psRtAttach(ed,bar,ta){
   show();ta.addEventListener('input',onTa);
   ed.addEventListener('input',function(e){e.stopPropagation();push()});
   ed.addEventListener('paste',function(e){e.preventDefault();var t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
-  bar.addEventListener('mousedown',function(e){e.preventDefault()}); // keep the selection
-  bar.addEventListener('click',function(e){
-    var b=e.target.closest('[data-rt]');if(!b)return;var k=b.getAttribute('data-rt');ed.focus();
-    try{document.execCommand('styleWithCSS',false,true)}catch(_){}
-    if(k==='b')document.execCommand('bold');else if(k==='i')document.execCommand('italic');else if(k==='u')document.execCommand('underline');
-    else if(k==='c')document.execCommand('foreColor',false,b.getAttribute('data-c')||getComputedStyle(ed).color);
-    else if(k==='s-'||k==='s+'){
-      var sel=window.getSelection(),nd=sel&&sel.anchorNode,el=nd&&(nd.nodeType===3?nd.parentNode:nd),basePx=parseFloat(getComputedStyle(ed).fontSize)||13;
-      var ratio=el&&ed.contains(el)?(parseFloat(getComputedStyle(el).fontSize)||basePx)/basePx:1,ix=1;PS_RT_SIZES.forEach(function(q,i){if(Math.abs(q-ratio)<Math.abs(PS_RT_SIZES[ix]-ratio))ix=i});
-      ix=Math.max(0,Math.min(PS_RT_SIZES.length-1,ix+(k==='s+'?1:-1)));
-      document.execCommand('fontSize',false,'7');
-      ed.querySelectorAll('font[size="7"],span').forEach(function(n){if(n.tagName==='FONT'||/xxx-large/.test(n.style.fontSize)){n.removeAttribute('size');n.style.fontSize=(PS_RT_SIZES[ix]*basePx)+'px'}});
-    }
-    else document.execCommand('removeFormat');
-    push();
-  });
+  ed._rtPush=push;
+  if(bar){bar.addEventListener('mousedown',function(e){e.preventDefault()}); // keep the selection
+    bar.addEventListener('click',function(e){var b=e.target.closest('[data-rt]');if(b)psRtCmd(ed,b)})}
   return function(){ta.removeEventListener('input',onTa)};
+}
+// Every text field on the sheet's form gets the same styling. The original input stays in the page as
+// the value (visually hidden), with a one-line formatted box beside it and a toolbar that shows on focus.
+var PS_RT_FIELDS='#psTitle,#psFT,#psCT,#psHead0,#psHead1,#psHead2,#psHead3,#psPkgHead,#psPkgSec,#psSideT,#psSideX,#psCxDesc,#psCxCorner,[data-pscap],[data-pstag],[data-psr],[data-cxk],[data-cxv],[data-cxc],[data-cxr],[data-cxcell]';
+function psRtFields(root){
+  // One toolbar docked at the top of the form styles whichever field the cursor is in. (A toolbar per
+  // field would pop up over the row above it and block those buttons.)
+  var form=root.classList&&root.classList.contains('ps-ov')?root.querySelector('.ps-form'):null;
+  if(form&&!form.querySelector('#psRtDock')){
+    var dock=document.createElement('div');dock.id='psRtDock';dock.className='ps-rt-dock';dock.innerHTML='<span class="ps-rt-dock-l">Text style</span>'+psRtBarHtml();
+    form.insertBefore(dock,form.firstChild);var curEd=null;
+    root.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('ps-rt-ed')&&form.contains(t)){curEd=t;dock.classList.add('on')}});
+    dock.addEventListener('mousedown',function(e){e.preventDefault()});
+    dock.addEventListener('click',function(e){var b=e.target.closest('[data-rt]');if(b&&curEd&&document.body.contains(curEd))psRtCmd(curEd,b)});
+  }
+  root.querySelectorAll(PS_RT_FIELDS).forEach(function(inp){
+    if(inp._rt||inp.closest('.ps-rt'))return;
+    var wrap=document.createElement('span');wrap.className='ps-rt1'+(inp.tagName==='TEXTAREA'?' ps-rt1-area':'')+(inp.classList.contains('ps-pos')?' ps-rt1-pos':'');
+    inp.parentNode.insertBefore(wrap,inp);
+    wrap.innerHTML='<div class="ps-rt-ed" contenteditable="true" role="textbox" aria-label="'+esc(inp.getAttribute('aria-label')||(inp.closest('label')&&inp.closest('label').querySelector('span')?inp.closest('label').querySelector('span').textContent:'Text'))+'" data-ph="'+esc(inp.getAttribute('placeholder')||'')+'"></div>';
+    wrap.appendChild(inp);inp.classList.add('ps-rt-src');inp.tabIndex=-1;inp.setAttribute('aria-hidden','true');
+    var ed=wrap.querySelector('.ps-rt-ed'),one=inp.tagName!=='TEXTAREA';
+    psRtAttach(ed,null,inp);inp._rt=ed;inp._rtv=inp.value;
+    if(one)ed.addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault()});
+    // a label would send clicks to the hidden input; send them to the box
+    var lab=inp.closest('label');if(lab)lab.addEventListener('click',function(e){if(!wrap.contains(e.target)){e.preventDefault();ed.focus()}});
+  });
+}
+// Fields the code filled in directly (a template, a new default) are redrawn in their boxes.
+function psRtSync(root){
+  root.querySelectorAll('.ps-rt-src').forEach(function(inp){var ed=inp._rt;if(!ed||document.activeElement===ed)return;
+    if(inp._rtv!==inp.value&&psRtText(ed)!==inp.value)ed.innerHTML=inp.value?psRtHtml(inp.value):'';inp._rtv=inp.value});
 }
 function psRtBind(root){
   root.querySelectorAll('.ps-rt').forEach(function(box){psRtAttach(box.querySelector('.ps-rt-ed'),box.querySelector('.ps-rt-bar'),box.querySelector('textarea'))});
@@ -9725,11 +9774,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     var lh=PS_BAR-22,lw=0,lx;
     if(logo){lw=Math.min(220,logo.width*lh/Math.max(1,logo.height));lx=PS_W-24-lw;ctx.drawImage(logo,lx,y+(PS_BAR-lh)/2,lw,lh)}
     else if(juice){var ih=PS_BAR-16;lw=ih*.5/.84;lx=PS_W-26-lw;ctx.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,lx,y+(PS_BAR-ih)/2,lw,ih)}
-    if(title&&title.trim()){
-      var room=PS_W-40-(lw?lw+48:24),ts=40;ctx.font=psFont(ts,true);
-      while(ctx.measureText(title).width>room&&ts>20){ts--;ctx.font=psFont(ts,true)}
-      ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(title,40,y+PS_BAR/2+1);
-    }
+    if(title&&title.trim())psRunLine(ctx,title,40,y+PS_BAR/2+1,PS_W-40-(lw?lw+48:24),{max:40,min:20,bold:true,color:'#fff'});
     ctx.textAlign='left';
   }
   // Two plays, full page: each play gets its own bar, so the top bar carries play 1's name.
@@ -9757,11 +9802,8 @@ function psDrawSheet(canvas,field,sh,scale,brand){
   psHit('ft',0,gx,gy,gw,headH);psHit('fn',0,gx,gy+headH,gw,gh-headH);psHit('ct',0,gx+gw+3,gy,gw,headH);psHit('cn',0,gx+gw+3,gy+headH,gw,gh-headH);
   [[sh.frontTitle,gx],[sh.covTitle,gx+gw+3]].forEach(function(p){
     if(!p[0])return;
-    var size=28;ctx.font=psFont(size,true);
-    while(ctx.measureText(p[0]).width>gw-2*pad&&size>16){size--;ctx.font=psFont(size,true)}
-    var w=ctx.measureText(p[0]).width,cx=p[1]+gw/2;
-    ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(p[0],cx,gy+headH-16);
-    ctx.fillRect(cx-w/2,gy+headH-12,w,2.4);ctx.textAlign='left';
+    var cx=p[1]+gw/2,bt=psRunLine(ctx,p[0],cx,gy+headH-26,gw-2*pad,{max:28,min:16,bold:true,color:ink,align:'center'});
+    ctx.fillStyle=ink;ctx.fillRect(cx-bt.width/2,gy+headH-12,bt.width,2.4);ctx.textAlign='left';
   });
   var fit=psFitText(ctx,sh.frontNotes,sh.coverageNotes,gw-2*pad,gh-headH-pad);
   psDrawLines(ctx,fit.a,gx+pad,gy+headH-4,fit.size,fit.lh);
@@ -9782,7 +9824,7 @@ async function psRenderPage(card,brand){
   var texts=[],ctx=c.getContext('2d'),ft=ctx.fillText;
   ctx.fillText=function(t,x,y){try{var m=ctx.getTransform(),px=m.a*x+m.c*y+m.e,py=m.b*x+m.d*y+m.f,sz=(parseFloat((/(\d+(?:\.\d+)?)px/.exec(ctx.font)||[])[1])||16)*Math.abs(m.d||1),w=ctx.measureText(t).width*Math.abs(m.a||1);
     if(String(t).trim())texts.push({t:String(t),x:px,y:py,s:sz,w:w,al:ctx.textAlign,bl:ctx.textBaseline})}catch(_){}return ft.apply(ctx,arguments)};
-  psDrawSheet(c,f,sh,PS_PX,brand);ctx.fillText=ft;c._texts=texts;c._title=sh.title||card.play||'Play sheet';return c;
+  psDrawSheet(c,f,sh,PS_PX,brand);ctx.fillText=ft;c._texts=texts;c._title=psPlain(sh.title)||card.play||'Play sheet';return c;
 }
 // Minimal PDF: one JPEG per page, 7.5 x 10 in (540 x 720 pt). Built as bytes so the images stay binary.
 // Latin-1 bytes for PDF strings (Helvetica, WinAnsi); curly quotes and dashes become plain ones.
@@ -9827,7 +9869,7 @@ function psJpeg(canvas){
   var land=canvas.width>canvas.height;
   return {bytes:b,w:canvas.width,h:canvas.height,pw:land?720:540,ph:land?540:720,texts:canvas._texts||[],title:canvas._title||''};
 }
-function psFileName(s){return (String(s||'play_sheet').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'')||'play_sheet')}
+function psFileName(s){return (String(psPlain(s)||'play_sheet').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'')||'play_sheet')}
 function psDownload(blob,name){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
@@ -9837,7 +9879,7 @@ async function psExport(kind,msgEl){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   try{
     if(kind==='png'){
-      var card=cards[activeIdx],c=await psRenderPage(card,await jbBrandFor('sheet')),name=psFileName(psSheet(card).title||card.play)+'.png';
+      var card=cards[activeIdx],c=await psRenderPage(card,await jbBrandFor('sheet')),name=psFileName(psPlain(psSheet(card).title)||card.play)+'.png';
       if(await sharePngFileNative(c,name,card.play||'Play sheet')){say('');return}
       c.toBlob(function(b){psDownload(b,name)},'image/png');say('');return;
     }
@@ -9859,7 +9901,7 @@ async function psToPlaybook(card,msgEl,closeEditor){
     var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
     var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
     var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
-    var name=(sh.title||card.play||'').trim(),front='',coverage=''; // the coach picks these in the Playbook
+    var name=(psPlain(sh.title)||card.play||'').trim(),front='',coverage=''; // the coach picks these in the Playbook
     say('');closeEditor();
     window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:jbCardSrc(card)});
   }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}
@@ -9895,7 +9937,7 @@ async function openPlaySheet(){
       '<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>'+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
-  document.body.appendChild(ov);psRtBind(ov);
+  document.body.appendChild(ov);psRtBind(ov);psRtFields(ov);
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
   var asg={layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,pkg:sh.pkg,col3:!!sh.col3,cx:sh.cx,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
@@ -9915,10 +9957,10 @@ async function openPlaySheet(){
         (cxL?'':two?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psTwoName(p))+'" placeholder="PLAY: Load Mug Dog vs 2x2" aria-label="Bar title for play '+(i+1)+'"/></div>':six?'<div class="ps-slot ps-slot2"><input data-pscap="'+i+'" value="'+esc(psSixName(p,pc))+'" placeholder="Play name" aria-label="Name for play '+(i+1)+'"/></div>':'<div class="ps-slot ps-slot2"><input data-pstag="'+i+'" value="'+esc(p.tag||'')+'" placeholder="'+(four?esc(psFourLabel(null,pc)||'Label, e.g. DOUBLES'):'Corner tag, e.g. Even')+'" aria-label="'+(four?'Label':'Corner tag')+' for play '+(i+1)+'"/>'+
         (asg.capOn&&!four?'<input data-pscap="'+i+'" value="'+esc(capV)+'" placeholder="Caption" aria-label="Caption for play '+(i+1)+'"/>':'')+'</div>')+
         (p.id!=null?'<div class="ps-zoom"><span>Zoom</span><input type="range" min="50" max="300" step="5" value="'+Math.round((p.z||1)*100)+'" data-pszoom="'+i+'" aria-label="Zoom play '+(i+1)+'"/><b data-pszv="'+i+'">'+Math.round((p.z||1)*100)+'%</b><button class="ps-mini" data-pszr="'+i+'">Reset</button></div>':'')+'</div>'}
-    if(cxL){h+='</div>'+psCxForm(asg.cx);box.innerHTML=h;return}
-    if(two){h+='<p class="ps-hint">Each play prints under its own bar. Type over the bar title to change it (the Title above is only used for the file name). Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
-    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Highlight words and tap B or Red to style them. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
-    if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;return}
+    if(cxL){h+='</div>'+psCxForm(asg.cx);box.innerHTML=h;psRtFields(box);return}
+    if(two){h+='<p class="ps-hint">Each play prints under its own bar. Type over the bar title to change it (the Title above is only used for the file name). Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;psRtFields(box);return}
+    if(six){h+='<p class="ps-hint">The two boxes below are the coaching points, left and right. Highlight words and tap B or Red to style them. Plays are numbered 1 to 6 across, then down. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;psRtFields(box);return}
+    if(four){h+='<p class="ps-hint">Each corner is labeled with the card\'s formation. Type a label to change it. The page prints landscape. Drag a play in the preview to move it; scroll or pinch on it to zoom.</p></div>';box.innerHTML=h;psRtFields(box);return}
     h+='<label class="ps-chk"><input type="checkbox" id="psCapOn"'+(asg.capOn?' checked':'')+'/> Caption bar under each play</label>';
     if(asg.layout==='grid')h+='<label class="ps-chk"><input type="checkbox" id="psCol3"'+(asg.col3?' checked':'')+'/> Three text columns (rules, technique, coaching point)</label>';
     var c3=asg.layout==='grid'&&asg.col3;
@@ -9936,7 +9978,7 @@ async function openPlaySheet(){
         '<button class="ps-mini ps-rm" data-psrm="'+i+'" aria-label="Remove row '+(i+1)+'">&#x2715;</button></div>'});
     h+='<button class="ps-mini" data-psadd="1">+ Add row</button></div>';
     if(asg.layout==='stack')h+='<label class="ps-f"><span>Side box title</span><input id="psSideT" value="'+esc(asg.side.title)+'" placeholder="NOTES"/></label><label class="ps-f"><span>Side box</span><textarea id="psSideX" rows="5" placeholder="-X/Z- Stalk the corner&#10;-H- Crack the force player">'+esc(asg.side.text)+'</textarea></label>';
-    box.innerHTML=h;
+    box.innerHTML=h;psRtFields(box);
   }
   function asgRead(){
     if(asg.layout==='notes')return;
@@ -9982,7 +10024,7 @@ async function openPlaySheet(){
   }
   var raf=0;
   function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
-    _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,cur(),1,brand);hitsLast=_psHits;_psHits=null;lastFit=fit;inlPlace();
+    _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,cur(),1,brand);hitsLast=_psHits;_psHits=null;lastFit=fit;inlPlace();psRtSync(ov);
     var nzv=ov.querySelector('#psNZ');if(nzv){nzv.value=Math.round(asg.zoom.z*100);ov.querySelector('#psNZv').textContent=nzv.value+'%'}
     asg.plays.forEach(function(p,i){var zi=ov.querySelector('[data-pszoom="'+i+'"]');if(zi){zi.value=Math.round((p.z||1)*100);ov.querySelector('[data-pszv="'+i+'"]').textContent=zi.value+'%'}});
     // Print-size check: the page prints at 7.5in wide, so design units -> points is 72*7.5/PS_W
@@ -10007,29 +10049,26 @@ async function openPlaySheet(){
     if(!inl)return;var r=cv.getBoundingClientRect(),k=r.width/(cv._pw||PS_W),h=inl.h;
     inl.el.style.left=(h.x*k)+'px';inl.el.style.top=(h.y*k)+'px';inl.el.style.width=Math.max(70,h.w*k)+'px';
     // keep the toolbar on the sheet: hang it from the right edge for a box on the right half
-    var tb=inl.el.querySelector('.ps-rt-bar');if(tb){var rightHalf=h.x+h.w/2>(cv._pw||PS_W)/2;tb.style.left=rightHalf?'auto':'0';tb.style.right=rightHalf?'0':'auto'}
-    if(inl.rich){inl.f.style.minHeight=(h.h*k)+'px';inl.f.style.fontSize=(((lastFit&&lastFit.size)||16)*k)+'px';inl.f.style.padding=(4*k)+'px '+(14*k)+'px'}
-    else{inl.f.style.height=Math.max(26,h.h*k)+'px';inl.f.style.fontSize=Math.max(12,Math.min(h.h*k*.5,30))+'px'}
+    var tb=inl.el.querySelector('.ps-rt-bar');if(tb){var rightHalf=h.x+h.w/2>(cv._pw||PS_W)/2;tb.style.left=rightHalf?'auto':'0';tb.style.right=rightHalf?'0':'auto';
+      // near the top of the sheet there is no room above, so the toolbar hangs below the field
+      var below=h.y*k<96;tb.style.bottom=below?'auto':'100%';tb.style.top=below?'100%':'auto';tb.style.margin=below?'6px 0 0':'0 0 6px'}
+    if(inl.multi&&(h.kind==='fn'||h.kind==='cn')){inl.f.style.minHeight=(h.h*k)+'px';inl.f.style.fontSize=(((lastFit&&lastFit.size)||16)*k)+'px';inl.f.style.padding=(4*k)+'px '+(14*k)+'px'}
+    else{inl.f.style.minHeight=Math.max(26,h.h*k)+'px';inl.f.style.fontSize=Math.max(12,Math.min(h.h*k*.5,30))+'px';inl.f.style.lineHeight=inl.multi?'1.25':Math.max(22,h.h*k-4)+'px'}
   }
   function inlOpen(h,el,sel){
     inlClose();var stage=ov.querySelector('#psStage'),box=document.createElement('div');box.className='ps-inl';
-    var rich=el.classList.contains('ps-rt-ed'),lab=esc(el.getAttribute('aria-label')||'Text'),f;
-    if(rich){
-      box.innerHTML=psRtBarHtml()+'<div class="ps-rt-ed ps-inl-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+lab+'"></div>';
-      stage.appendChild(box);f=box.querySelector('.ps-inl-ed');
-      inl={el:box,h:h,rich:true,f:f,off:psRtAttach(f,box.querySelector('.ps-rt-bar'),el.parentNode.querySelector('textarea'))};
-    }else{
-      var area=el.tagName==='TEXTAREA';box.innerHTML=area?'<textarea class="ps-inl-in" aria-label="'+lab+'"></textarea>':'<input class="ps-inl-in" aria-label="'+lab+'"/>';
-      stage.appendChild(box);f=box.firstChild;f.value=el.value;if(el.maxLength>0)f.maxLength=el.maxLength;
-      f.addEventListener('input',function(ev){ev.stopPropagation();el.value=f.value;el.dispatchEvent(new Event('input',{bubbles:true}))});
-      inl={el:box,h:h,f:f};
-    }
+    // el is the form's box or its hidden field; either way edit the field's value with the full toolbar
+    var src=el.classList.contains('ps-rt-ed')?el.parentNode.querySelector('.ps-rt-src'):el,multi=src.tagName==='TEXTAREA',lab=esc((src._rt&&src._rt.getAttribute('aria-label'))||el.getAttribute('aria-label')||'Text'),f;
+    box.innerHTML=psRtBarHtml()+'<div class="ps-rt-ed ps-inl-ed'+(multi?'':' ps-inl-one')+'" contenteditable="true" role="textbox"'+(multi?' aria-multiline="true"':'')+' aria-label="'+lab+'"></div>';
+    stage.appendChild(box);f=box.querySelector('.ps-inl-ed');
+    inl={el:box,h:h,rich:true,multi:multi,f:f,off:psRtAttach(f,box.querySelector('.ps-rt-bar'),src)};
+    var rich=true;
     f.setAttribute('data-for',sel);inlPlace();
-    f.addEventListener('keydown',function(ev){if(ev.key==='Escape'||(ev.key==='Enter'&&f.tagName==='INPUT')){ev.preventDefault();ev.stopPropagation();inlClose()}});
+    f.addEventListener('keydown',function(ev){if(ev.key==='Escape'||(ev.key==='Enter'&&!multi)){ev.preventDefault();ev.stopPropagation();inlClose()}});
     box.addEventListener('pointerdown',function(ev){ev.stopPropagation()});
     box.addEventListener('focusout',function(){var b=box;setTimeout(function(){if(inl&&inl.el===b&&!b.contains(document.activeElement))inlClose()},0)});
     setTimeout(function(){f.focus({preventScroll:true});
-      if(rich){var rg=document.createRange();rg.selectNodeContents(f);rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}else if(f.select)f.select()},0);
+      var rg=document.createRange();rg.selectNodeContents(f);if(multi)rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)},0);
   }
   cv.addEventListener('pointerdown',function(e){var t=hitAt(e);if(!t)return;
     if(t.h.kind==='play'){pdrag={t:t,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
