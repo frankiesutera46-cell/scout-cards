@@ -4667,6 +4667,7 @@ function buildLibPanelHtml(){
   h+='<div class="lib-scroll">';
   h+='<div id="libResults"'+(_lq?'':' hidden')+'>'+(_lq?libSearchHtml(_lq):'')+'</div>';
   h+='<div id="libBrowse"'+(_lq?' hidden':'')+'>';
+  h+=jbLibPanelHTML();
   h+='<div class="lib-sec lib-sec-row"><span>Files</span><button class="lib-mini" id="libFileSel" title="Select files to put in a folder">'+(fileSelMode?'Done':'Select')+'</button></div>';
   var rows=[];for(var gi=0;gi<games.length;gi++)rows.push({i:gi,g:games[gi]});
   if(filesSort==='az')rows.sort(function(a,b){return String(a.g.name).toLowerCase()<String(b.g.name).toLowerCase()?-1:1});
@@ -5845,6 +5846,7 @@ function bind(){
     });
   });
   document.querySelectorAll('[data-fbrowse]').forEach(function(b){b.addEventListener('click',function(){jbFileBrowse(parseInt(this.getAttribute('data-fbrowse')))})});
+  document.querySelectorAll('[data-jblib]').forEach(function(b){b.addEventListener('click',function(){jbLibBrowse(this.getAttribute('data-jblib'))})});
   var libFileSel=document.getElementById('libFileSel');
   if(libFileSel)libFileSel.addEventListener('click',function(){fileSelMode=!fileSelMode;fileSel=[];render()});
   document.querySelectorAll('[data-fsel]').forEach(function(b){b.addEventListener('click',function(){
@@ -11655,6 +11657,173 @@ function openFilePickerModal(title,excludeIdx,cb){
 // ===== FILE BROWSER =====
 // Clicking a file in the Library opens this pop-up: a drawn preview of every play in the file. Pick
 // plays to open, or to copy / move to another file, without opening the file first.
+// ===== Juice Box Library: starter plays a coach can copy into a file and make their own =====
+// Hidden until the drawings have been checked: open the site with ?library to switch it on for this
+// browser, ?library=off to switch it off. Plays are built when a coach opens the library, from the
+// same formations and preset routes the editor uses, so they are ordinary cards once added.
+// Custom paths are written in yards: x toward the right of the formation as drawn, y downfield for
+// the offense and toward the ball for a defender.
+function jbLibraryOn(){try{var m=/[?&]library(?:=(\w+))?/.exec(location.search);if(m)localStorage.setItem('jbLibrary',m[1]==='off'?'0':'1');return localStorage.getItem('jbLibrary')==='1'}catch(_){return false}}
+var JB_LIB_CATS=[['Offense',['Run','Pass','RPO','Play Action','Screens']],['Defense',['Coverages','Pressures']]];
+var JB_LIB=(function(){
+  var L=[],U=0.75; // offense x is written in the editor's route units (0.75 yd), like the preset routes
+  var seg=function(s){return s.map(function(q){return [q[0]*U,q[1]]})};
+  var B=function(s){return {s:seg(s),e:'block'}},R=function(s){return {s:seg(s),e:'arrow'}},F=function(s){return {s:seg(s),e:'arrow',d:'dashed'}};
+  var zr=function(d){return B([[1.5*d,0.4],[0.6*d,1.8]])},rch=function(d){return B([[2*d,0.3],[1.2*d,1.2]])},dn=function(d){return B([[2.2*d,0.5],[1.2*d,0.7]])};
+  var base=function(){return B([[0,1.4]])},stalk=function(){return B([[0,2.2]])},hinge=function(d){return B([[0.6*d,-0.9]])};
+  var kick=function(d,n){return B([[0.8*d,-1.1],[n*d,0.1],[1.2*d,0.9]])},wrap=function(d,n){return B([[0.8*d,-1.1],[n*d,0],[0.6*d,2.6]])};
+  var OLK=['LT','LG','C','RG','RT'];
+  var ol=function(fn,more){var o={};OLK.forEach(function(k){o[k]=typeof fn==='string'?fn:fn(k)});for(var k in more)o[k]=more[k];return o};
+  var add=function(cat,n,fk,o,notes,x){var p={id:cat.replace(/\W/g,'')+'-'+n.replace(/\W+/g,'-').toLowerCase(),cat:cat,n:n,fk:fk,o:o,notes:notes||''};for(var k in x)p[k]=x[k];L.push(p)};
+  // ---------- Run ----------
+  add('Run','Inside Zone','treyR',ol(function(){return zr(1)},{Y:zr(1),H:B([[1,1.5]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Everyone steps playside and takes the man in his zone. Back aims at the playside guard and makes one cut.');
+  add('Run','Split Zone','treyR',ol(function(){return zr(1)},{Y:zr(1),H:B([[-5,-0.6],[-15,0],[-2,0.8]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Inside zone, with the wing coming back across to kick out the backside end.');
+  add('Run','Outside Zone','treyR',ol(function(){return rch(1)},{Y:rch(1),H:B([[2.5,0.8],[2,1.5]]),X:stalk(),Z:stalk(),RB:R([[5,0.2],[4,0.8],[1,4.5]])}),'Everyone reaches playside. Back presses the edge, then bounces, bangs or bends.');
+  add('Run','Power','treyR',{Y:dn(-1),RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),X:stalk(),Z:stalk(),RB:R([[2,0.3],[3,0.8],[0.8,5]])},'Playside blocks down, the wing kicks out, the backside guard pulls and wraps for the linebacker.');
+  add('Run','Counter','deuceR',{LT:dn(1),LG:dn(1),C:dn(1),RG:kick(-1,7.5),RT:wrap(-1,9),Y:hinge(-1),H:stalk(),X:stalk(),Z:stalk(),RB:R([[1,-0.2],[-3,0.4],[-4,1],[-0.8,5]])},'Guard kicks, tackle wraps. Back takes a counter step away, then follows the pullers.');
+  add('Run','Duo','treyR',{LT:base(),LG:base(),C:B([[0.6,1],[0.4,1.8]]),RG:B([[-0.4,1],[-0.2,1.8]]),RT:B([[0.6,1],[0.4,1.8]]),Y:B([[-0.6,1],[-0.4,1.8]]),H:B([[1.2,1.2],[1,1.2]]),X:stalk(),Z:stalk(),RB:R([[1.5,0.5],[1,1.5],[0.2,4.5]])},'Two double teams straight ahead. Back reads the Mike and runs downhill.');
+  add('Run','Trap','doubR',{LT:B([[-0.6,1.3]]),LG:B([[-0.3,1.2],[0.6,2]]),C:dn(1),RG:B([[-1,-0.9],[-3.2,0.2],[-1,0.7]]),RT:B([[-1,1],[-1,1.6]]),X:stalk(),H:stalk(),Y:stalk(),Z:stalk(),RB:R([[-2,0.3],[-1.6,1.2],[-0.3,5]])},'Let the defensive tackle come upfield, then trap him with the pulling guard. Back hits it tight off the trap.');
+  add('Run','Jet Sweep','doubR',ol(function(){return rch(1)},{H:R([[12,-1.2],[9,-0.2],[5,1.2],[1.5,4]]),Y:B([[-1,1.2],[-1.5,1.5]]),Z:stalk(),X:stalk(),RB:B([[4,0.3],[5,1.2],[1.5,2]])}),'Slot comes in jet motion and takes it on the run. Line reaches, the back leads to the edge.');
+  // ---------- Pass ----------
+  var PP=function(more){return ol('bpass',more)};
+  add('Pass','Mesh','doubR',PP({X:'drag',Y:'drag',H:'hitch',Z:'corner',RB:'swing'}),'Two shallow crossers rub at about 5 yards. Sit over the ball, corner behind it, swing as the outlet.');
+  add('Pass','Smash','doubR',PP({X:'hitch',Z:'hitch',H:'corner',Y:'corner',RB:'bpass'}),'Hitch outside, corner from the slot. Throw the corner when the cornerback squats on the hitch.');
+  add('Pass','Four Verticals','doubR',PP({X:'go',Z:'go',H:'seam',Y:'seam',RB:'arrow'}),'Four receivers stretch the deep coverage. Seams stay on the hashes; the back is the check-down.');
+  add('Pass','Stick','3x1R',PP({Z:'go',H:'flat',Y:R([[0,5.5],[1.2,-0.8]]),X:'slant',RB:'bpass'}),'Number 3 sticks at 5 to 6 yards and turns out. Number 2 runs to the flat, number 1 clears.');
+  add('Pass','Flood','3x1R',PP({Z:'go',H:'corner',Y:'flat',X:'dig',RB:'bpass'}),'Three levels to one side: go, corner and flat. Read high to low.');
+  add('Pass','Y-Cross','doubR',PP({Y:'over',X:'post',Z:'comeback',H:'drag',RB:'swing'}),'Y crosses the field at 15 or more. Post takes the top off, the drag sits under the linebackers.');
+  add('Pass','Slant-Flat','doubR',PP({X:'slant',H:'flat',Z:'slant',Y:'flat',RB:'bpass'}),'Quick game on both sides. Read the flat defender: he widens, throw the slant.');
+  add('Pass','Curl-Flat','doubR',PP({X:R([[0,12],[1.2,-1.8]]),Z:R([[0,12],[-1.2,-1.8]]),H:'flat',Y:'flat',RB:'bpass'}),'Curl at 12 outside, flat from the slot. Read the flat defender.');
+  add('Pass','Drive','3x1R',PP({Z:'drag',H:'dig',Y:'seam',X:'post',RB:'swing'}),'Shallow cross with a dig right behind it. The linebacker cannot cover both.');
+  add('Pass','Dagger','3x1R',PP({H:'seam',Z:R([[0,14],[-9,0.5]]),Y:'drag',X:'go',RB:'bpass'}),'Seam from the slot clears the safety. Deep dig comes in behind it at 15.');
+  // ---------- RPO ----------
+  add('RPO','Inside Zone + Bubble','3x1R',ol(function(){return zr(1)},{RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch'}),'Count the box. With numbers outside, throw the bubble. Otherwise hand it off.');
+  add('RPO','Inside Zone + Glance','doubR',ol(function(){return zr(-1)},{RB:R([[-2.5,0.6],[-1.5,1.2],[-0.3,5]]),Z:R([[0,3.5],[-3.5,6]]),Y:stalk(),X:stalk(),H:stalk()}),'Read the backside safety or linebacker. If he fits the run, throw the glance behind him.');
+  add('RPO','Zone Read + Arrow','treyR',ol(function(){return zr(1)},{Y:zr(1),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),QB:F([[-1.5,0.2],[-3,1.2],[-1,3]]),H:'arrow',X:stalk(),Z:stalk()}),'Quarterback reads the backside end: give or keep. On a keep, the arrow is the pitch.');
+  // ---------- Play Action ----------
+  add('Play Action','Boot','deuceR',ol(function(){return zr(-1)},{RB:F([[-2.5,0.6],[-1.5,1.2],[-0.3,3]]),QB:R([[-1.5,-0.6],[2,-2],[6,-0.5],[4,1.2]]),Y:R([[-0.6,0.6],[3,0.8],[4,1.2]]),H:'over',X:'post',Z:'comeback'}),'Zone fake one way, quarterback boots the other. Flat, crosser and comeback are all on his side.');
+  add('Play Action','Yankee','treyR',ol(function(){return zr(1)},{Y:'bpass',H:'bpass',RB:F([[2.5,0.6],[1.5,1.2],[0.3,3]]),X:'post',Z:R([[0,12],[-14,3]])}),'Max protection, two-man shot. Post over the top, deep crosser underneath it.');
+  add('Play Action','Pop Pass','treyR',{Y:'seam',RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),RB:F([[2,0.3],[3,0.8],[0.8,3]]),X:'slant',Z:'go'},'Looks like power. Tight end slips up the seam behind the linebackers.');
+  // ---------- Screens ----------
+  add('Screens','Running Back Screen','doubR',{LT:'bpass',RT:'bpass',LG:B([[0,-1.2],[5,0.6],[3,2.5]]),C:B([[0,-1.2],[5,0.6],[3,2.5]]),RG:B([[0,-1.2],[5,0.6],[3,2.5]]),RB:R([[0.5,-0.5],[3,0.4],[4,0.6]]),QB:F([[0,-2.5]]),X:'go',H:'go',Y:stalk(),Z:stalk()},'Line sets for a two count, then three release. Back slips out behind them.');
+  add('Screens','Bubble Screen','3x1R',ol(function(){return B([[0,0.8]])},{H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch',RB:'bpass'}),'Quick throw to number 2 with number 1 and number 3 blocking for him.');
+  add('Screens','Tunnel Screen','doubR',{X:R([[1.5,-0.8],[4,0.3]]),H:B([[-2,1.2],[-2,0.6]]),LT:B([[-1,-0.5],[-5,1],[-1,2]]),LG:B([[0,-0.8],[-3,1.2],[0,2.5]]),C:'bpass',RG:'bpass',RT:'bpass',Z:'hitch',Y:'hitch',RB:'swing'},'Outside receiver comes back inside behind the line. Slot kicks out the corner, tackle and guard lead.');
+  // ---------- Defense (all drawn against Doubles Rt from a 4-3 Over) ----------
+  var DEEP='#3b82f6',UND='#eab308';
+  var Z=function(x1,x2,d1,d2,c){return {x1:x1,x2:x2,d1:d1,d2:d2,color:c}};
+  var drop=function(k,x,d){return {key:k,pts:[[x,d]],style:'line',dashed:true}},man=function(k,x,d){return {key:k,pts:[[x,d]],style:'line',dashed:true,man:1}};
+  var REC={X:[-21.3,0.9],H:[-13.3,0.9],Y:[13.3,0.9],Z:[21.3,0.9],RB:[3.2,-4]};
+  var M=function(k,r){return man(k,REC[r][0],REC[r][1])};
+  var rush=function(){return {s:[[0,1.6]],e:'arrow'}},P=function(s){return {s:s,e:'arrow'}},A=function(s){return {to:s,e:'arrow'}}; // A: points given from the ball (x yards right, depth yards off the line; negative is the backfield)
+  var DL={E1:rush(),N:rush(),T:rush(),E2:rush()};
+  var mix=function(a,b){var o={};for(var k in a)o[k]=a[k];for(k in b)o[k]=b[k];return o};
+  var def=function(cat,n,cv,d,notes){L.push({id:cat+'-'+n.replace(/\W+/g,'-').toLowerCase(),cat:cat,n:n,fk:'doubR',dfk:'43over',o:{},d:d||{},cv:cv,notes:notes||''})};
+  def('Coverages','Cover 3 Sky',{zones:[Z(-26,-9,13,22,DEEP),Z(-8,8,14,22,DEEP),Z(9,26,13,22,DEEP),Z(-24,-13,5,10,UND),Z(-10,-2,5,10,UND),Z(2,10,5,10,UND),Z(13,24,5,10,UND)],
+    drops:[drop('CB1',-19,16),drop('CB2',19,16),drop('FS',0,17),drop('BS',-18,7),drop('W',-6,7),drop('M',5,7),drop('S',18,7)],
+    rules:{C:'Deep outside third',FS:'Deep middle third',BS:'Rotate down, curl to flat',$:'Curl to flat',M:'Strong hook',W:'Weak hook'}},null,'Three deep, four under. One safety rotates down, the other takes the middle of the field.');
+  def('Coverages','Cover 1',{zones:[Z(-10,10,14,22,DEEP),Z(-4,4,6,10,UND)],drops:[M('CB1','X'),M('CB2','Z'),M('W','H'),M('S','Y'),M('M','RB'),drop('FS',0,17),drop('BS',0,8)],
+    rules:{C:'Man on number 1',W:'Man on the weak slot',$:'Man on the strong slot',M:'Man on the back',FS:'Deep middle',BS:'Robber: sit in the low hole'}},null,'Man across the board with a deep safety and a robber underneath.');
+  def('Coverages','Cover 2',{zones:[Z(-26,-1,13,22,DEEP),Z(1,26,13,22,DEEP),Z(-26,-16,3,8,UND),Z(16,26,3,8,UND),Z(-13,-5,5,10,UND),Z(5,13,5,10,UND),Z(-4,4,6,11,UND)],
+    drops:[drop('CB1',-21,5),drop('CB2',21,5),drop('BS',-13,16),drop('FS',13,16),drop('W',-9,7),drop('S',9,7),drop('M',0,8)],
+    rules:{C:'Flat: jam and sink',BS:'Deep half',FS:'Deep half',W:'Hook to curl',$:'Hook to curl',M:'Middle hook'}},null,'Two deep halves, five under. Corners jam number 1 and squat in the flat.');
+  def('Coverages','Tampa 2',{zones:[Z(-26,-6,13,22,DEEP),Z(6,26,13,22,DEEP),Z(-5,5,12,19,DEEP),Z(-26,-16,3,8,UND),Z(16,26,3,8,UND),Z(-13,-5,5,10,UND),Z(5,13,5,10,UND)],
+    drops:[drop('CB1',-21,5),drop('CB2',21,5),drop('BS',-14,16),drop('FS',14,16),drop('W',-9,7),drop('S',9,7),drop('M',0,15)],
+    rules:{C:'Flat: jam and sink',BS:'Deep half',FS:'Deep half',W:'Hook to curl',$:'Hook to curl',M:'Run the deep middle'}},null,'Cover 2 with the Mike carrying the deep middle to close the hole between the safeties.');
+  def('Coverages','Quarters',{zones:[Z(-26,-13.5,12,22,DEEP),Z(-13,-0.5,12,22,DEEP),Z(0.5,13,12,22,DEEP),Z(13.5,26,12,22,DEEP),Z(-18,-8,5,10,UND),Z(-4,4,5,10,UND),Z(8,18,5,10,UND)],
+    drops:[drop('CB1',-20,14),drop('BS',-7,13),drop('FS',7,13),drop('CB2',20,14),drop('W',-12,7),drop('M',0,7),drop('S',12,7)],
+    rules:{C:'Deep quarter on number 1',BS:'Deep quarter: read number 2',FS:'Deep quarter: read number 2',W:'Curl to flat',$:'Curl to flat',M:'Middle hook'}},null,'Four deep, three under. Safeties read number 2 and fit the run when he blocks.');
+  def('Coverages','Cover 6',{zones:[Z(-26,-1,13,22,DEEP),Z(0.5,13,12,22,DEEP),Z(13.5,26,12,22,DEEP),Z(-26,-16,3,8,UND),Z(-13,-5,5,10,UND),Z(-4,4,5,10,UND),Z(9,19,5,10,UND)],
+    drops:[drop('CB1',-21,5),drop('BS',-13,16),drop('FS',7,13),drop('CB2',20,14),drop('W',-9,7),drop('M',0,7),drop('S',14,7)],
+    rules:{'C weak':'Flat: jam and sink',BS:'Deep half',FS:'Deep quarter: read number 2','C strong':'Deep quarter on number 1',W:'Hook to curl',M:'Middle hook',$:'Curl to flat'}},null,'Quarters to one side, Cover 2 to the other.');
+  def('Pressures','Mike A-Gap, Cover 1',{zones:[Z(-10,10,14,22,DEEP)],drops:[M('CB1','X'),M('CB2','Z'),M('W','H'),M('S','Y'),M('BS','RB'),drop('FS',0,17)],
+    rules:{M:'Blitz the A gap',C:'Man on number 1',W:'Man on the weak slot',$:'Man on the strong slot',BS:'Down on the back',FS:'Deep middle'}},mix(DL,{M:A([[1,0.5],[1,-1.2]])}),'Five-man pressure with man behind it and a free safety deep.');
+  def('Pressures','Sam Edge Fire Zone',{zones:[Z(-26,-9,13,22,DEEP),Z(-8,8,14,22,DEEP),Z(9,26,13,22,DEEP),Z(-18,-9,4,9,UND),Z(-3,7,5,10,UND),Z(10,19,4,9,UND)],
+    drops:[drop('CB1',-19,16),drop('CB2',19,16),drop('BS',0,17),drop('FS',14,6),drop('M',2,7),drop('W',-13,6)],
+    rules:{$:'Blitz off the edge',E:'Strong end: slant inside',FS:'Down: seam to flat',BS:'Deep middle third',C:'Deep outside third',M:'Middle hook',W:'Seam to flat'}},
+    mix(DL,{S:A([[7.5,1],[6.5,-1.5]]),E2:P([[-1.5,1.6]]),T:P([[-1.2,1.6]])}),'Five rush, three under, three deep. The line slants away from the blitz.');
+  def('Pressures','Double A, Cover 0',{drops:[M('CB1','X'),M('CB2','Z'),M('BS','H'),M('FS','Y'),M('S','RB')],
+    rules:{M:'Blitz the strong A gap',W:'Blitz the weak A gap',C:'Man on number 1, no help',BS:'Man on the weak slot',FS:'Man on the strong slot',$:'Man on the back'}},mix(DL,{W:A([[-1,0.5],[-1,-1.2]]),M:A([[1,0.5],[1,-1.2]])}),'Six rush, five in man, nobody deep. The ball has to come out now.');
+  def('Pressures','Corner Blitz Fire Zone',{zones:[Z(-26,-9,13,22,DEEP),Z(-8,8,14,22,DEEP),Z(9,26,13,22,DEEP),Z(-18,-9,4,9,UND),Z(-4,4,5,10,UND),Z(10,19,4,9,UND)],
+    drops:[drop('BS',-19,16),drop('FS',0,17),drop('CB2',19,16),drop('W',-14,6),drop('M',0,7),drop('S',14,6)],
+    rules:{'C weak':'Blitz off the edge','E weak':'Slant inside',BS:'Roll to the deep third behind the blitz',FS:'Deep middle third','C strong':'Deep outside third',W:'Seam to flat',M:'Middle hook',$:'Seam to flat'}},
+    mix(DL,{CB1:A([[-12,1.5],[-5,-2.5]]),E1:P([[1.3,1.6]])}),'Corner comes off the edge. The safety rolls over the top to replace him.');
+  def('Pressures','Cross Dog, Cover 1',{zones:[Z(-10,10,14,22,DEEP)],drops:[M('CB1','X'),M('CB2','Z'),M('BS','H'),M('S','Y'),drop('FS',0,17)],
+    rules:{M:'Go first: weak A gap',W:'Loop behind: strong A gap',C:'Man on number 1',BS:'Down on the weak slot',$:'Man on the strong slot',FS:'Deep middle','Back':'First linebacker through peels with him'}},
+    mix(DL,{M:A([[-1,0.5],[-1,-1.2]]),W:A([[1.2,1],[1.2,-1.4]])}),'Mike and Will cross through the A gaps. Man coverage with a free safety.');
+  def('Pressures','Will Insert Sim',{zones:[Z(-26,-9,13,22,DEEP),Z(-8,8,14,22,DEEP),Z(9,26,13,22,DEEP),Z(-21,-12,4,9,UND),Z(-8,0,5,10,UND),Z(2,10,5,10,UND),Z(10,18,2,7,UND)],
+    drops:[drop('CB1',-19,16),drop('FS',0,17),drop('CB2',19,16),drop('BS',-16,6),drop('M',-4,7),drop('S',6,7),drop('E2',13,4)],
+    rules:{W:'Insert the weak B gap','E strong':'Drop to the flat',BS:'Down: curl to flat',M:'Weak hook',$:'Strong hook',FS:'Deep middle third',C:'Deep outside third'}},
+    {E1:rush(),N:rush(),T:rush(),W:A([[-3.1,0.5],[-3.1,-1.2]])},'Looks like five, rushes four. The Will inserts and the strong end drops out.');
+  return L})();
+function jbLibCard(def){
+  var c=appMode==='playdesign'?mkPlayCard():mkCard();
+  c.fk=def.fk;c.dfk=def.dfk||'none';c.play=def.n;c.tags=[def.cat];c.notes=def.notes||'';c.routeStyle={};c.rpFlipped=routeFlipActive();c.libId=def.id;
+  var off=getCurOffPlayers(c)||{},df=getCurDefPlayers(c)||{};if(!off.C||!off.QB)return c;
+  var fwd=off.QB.y>off.C.y?-1:1,ref=off.Z||off.Y,ps=ref&&ref.x<CX?-1:1,XY=(SR-SL)/53.33;
+  var put=function(k,p,a,isDef){if(!p||!a)return;
+    if(typeof a==='string'){c.asgn[k]=a;c.routePts[k]=routePath(a,p.x,p.y,p.x>CX,fwd>0);return}
+    var x=p.x,y=p.y,pts=[{x:x,y:y}],dy=isDef?-fwd:fwd;
+    if(a.to)a.to.forEach(function(q){pts.push({x:CX+q[0]*XY*ps,y:off.C.y+q[1]*YPX*fwd})});
+    else a.s.forEach(function(q){x+=q[0]*XY*ps;y+=q[1]*YPX*dy;pts.push({x:x,y:y})});
+    c.asgn[k]='custom';c.routePts[k]=pts;c.routeStyle[k]={style:a.d||'solid',end:a.e||'arrow'}};
+  Object.keys(def.o||{}).forEach(function(k){put(k,off[k],def.o[k],false)});
+  Object.keys(def.d||{}).forEach(function(k){put(k,df[k],def.d[k],true)});
+  if(def.cv){var lk=getCurLinesKey();if(!c[lk])c[lk]=[];var los=off.C.y,X=function(x){return CX+x*XY*ps},Y=function(d){return los+d*YPX*fwd};
+    (def.cv.zones||[]).forEach(function(z){c[lk].push({shape:'circle',zone:1,lock:0,cov:1,x1:X(z.x1),x2:X(z.x2),y1:Y(z.d1),y2:Y(z.d2),color:z.color})});
+    (def.cv.drops||[]).forEach(function(d){var p=df[d.key];if(!p)return;c[lk].push({pts:[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}})),color:d.man?'#dc2626':'#000000',width:2,style:d.style||'line',dashed:!!d.dashed,cov:1})});
+    c.covName=def.n;c.covRules=def.cv.rules||null}
+  return c}
+function jbLibPanelHTML(){
+  if(!jbLibraryOn())return '';
+  var h='<div class="lib-sec lib-sec-row"><span>Juice Box Library</span></div><div class="jbl-cats">';
+  JB_LIB_CATS.forEach(function(g){h+='<em>'+g[0]+'</em>';g[1].forEach(function(cat){var n=JB_LIB.filter(function(p){return p.cat===cat}).length;
+    h+='<button class="jbl-cat" data-jblib="'+esc(cat)+'" title="See the '+esc(cat)+' plays"><span>'+esc(cat)+'</span><i>'+n+'</i></button>'})});
+  return h+'</div>'}
+function jbLibBrowse(cat){
+  var old=document.getElementById('fbOv');if(old)old.remove();
+  var pd=appMode==='playdesign',built={},sel=[];
+  var cardOf=function(id){if(!built[id]){var d=JB_LIB.filter(function(p){return p.id===id})[0];if(d)built[id]=jbLibCard(d)}return built[id]};
+  var ov=document.createElement('div');ov.id='fbOv';ov.className='fb-ov jbl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Juice Box Library');
+  ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2>Juice Box Library</h2><span id="fbCount"></span></div><div class="jbl-tabs" id="jblTabs" role="tablist"></div><button class="fb-x" data-fb="close" aria-label="Close">&times;</button></div>'+
+    '<div class="fb-grid" id="fbGrid"></div>'+
+    '<div class="fb-bar"><span id="fbSel" aria-live="polite"></span><button data-fb="all">Select all</button><button data-fb="none">Clear</button><span class="fb-sp"></span><button data-fb="copy">Copy to file&hellip;</button><button class="fb-pri" data-fb="add">Add to this file</button></div></div>';
+  document.body.appendChild(ov);
+  var grid=ov.querySelector('#fbGrid');
+  var thumb=function(c){try{var cr=psCrop(c);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,560,Math.round(560*cr.h/cr.w)))}catch(_){return ''}};
+  var bar=function(){var n=sel.length;ov.querySelector('#fbSel').textContent=n?n+' selected':'Click plays to select them. They are copied into your file, so you can change anything.';
+    ov.querySelector('[data-fb="add"]').disabled=!n;ov.querySelector('[data-fb="copy"]').disabled=!n;ov.querySelector('[data-fb="none"]').disabled=!n;
+    ov.querySelector('[data-fb="add"]').textContent=n>1?'Add '+n+' to this file':'Add to this file'};
+  var draw=function(){var list=JB_LIB.filter(function(p){return p.cat===cat});
+    ov.querySelector('#fbCount').textContent=list.length+' play'+(list.length===1?'':'s');
+    ov.querySelector('#jblTabs').innerHTML=JB_LIB_CATS.map(function(g){return g[1].map(function(k){return '<button role="tab" aria-selected="'+(k===cat)+'" class="'+(k===cat?'on':'')+'" data-jbltab="'+esc(k)+'">'+esc(k)+'</button>'}).join('')}).join('<i></i>');
+    grid.innerHTML=list.map(function(p){var on=sel.indexOf(p.id)>=0;
+      return '<button class="fb-tile'+(on?' on':'')+'" data-id="'+esc(p.id)+'" aria-pressed="'+on+'" aria-label="'+esc(p.n)+'"><span class="fb-img"><img alt="" src="'+thumb(cardOf(p.id))+'"/></span><span class="fb-name">'+esc(p.n)+'</span><span class="fb-meta">'+esc(p.notes)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('');
+    bar()};
+  var close=function(){document.removeEventListener('keydown',onKey,true);ov.remove()};
+  var copies=function(){return sel.map(function(id){var d=JB_LIB.filter(function(p){return p.id===id})[0];return d?jbLibCard(d):null}).filter(Boolean)};
+  var blank=function(c){return c&&!(c.play||'').trim()&&!Object.keys(c.asgn||{}).length&&!(c.lines||[]).length&&!(c.notes||'').trim()};
+  var into=function(tIdx){var cs=copies(),n=cs.length;if(!n)return;syncActiveFile();var target=games[tIdx];if(!target)return;
+    var dst=pd?(target.playDesigns||(target.playDesigns=[])):(target.cards||(target.cards=[]));
+    if(dst.length===1&&blank(dst[0]))dst.splice(0,1); // an untouched starter card makes way for the first library play
+    var at=dst.length;cs.forEach(function(c){dst.push(c)});target.updatedAt=Date.now();
+    if(tIdx===activeGameIdx){cards=dst;activeIdx=at}
+    close();exitSelectMode();autoSave();render();
+    showToast(n+' play'+(n>1?'s':'')+' added to “'+target.name+'”. Change anything you like.');
+    try{jbTrack('library_added',{n:n,cat:cat})}catch(_){}};
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  ov.addEventListener('click',function(e){if(e.target===ov){close();return}
+    var tb=e.target.closest('[data-jbltab]');if(tb){cat=tb.getAttribute('data-jbltab');draw();return}
+    var t=e.target.closest('.fb-tile');
+    if(t){var id=t.getAttribute('data-id'),at=sel.indexOf(id);if(at>=0)sel.splice(at,1);else sel.push(id);t.classList.toggle('on',at<0);t.setAttribute('aria-pressed',at<0);bar();return}
+    var b=e.target.closest('[data-fb]');if(!b)return;var a=b.getAttribute('data-fb');
+    if(a==='close')close();
+    else if(a==='all'){JB_LIB.forEach(function(p){if(p.cat===cat&&sel.indexOf(p.id)<0)sel.push(p.id)});draw()}
+    else if(a==='none'){sel=[];draw()}
+    else if(a==='add')into(activeGameIdx);
+    else if(a==='copy'){var n=sel.length;openFilePickerModal('Copy '+n+' play'+(n>1?'s':'')+' to file',null,function(tIdx){into(tIdx)})}});
+  document.addEventListener('keydown',onKey,true);
+  draw();try{jbTrack('library_opened',{cat:cat})}catch(_){}
+}
 function jbFileBrowse(idx){
   syncActiveFile();var g=games[idx];if(!g)return;
   var pd=appMode==='playdesign',arr=function(q){return pd?(q.playDesigns||(q.playDesigns=[])):(q.cards||(q.cards=[]))};
