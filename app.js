@@ -1609,7 +1609,6 @@ var JB_HELP_QA=[
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
-  {q:'Can I turn a page of my PDF playbook into a card?',k:'pdf import read page playbook powerpoint keynote trace letters players scan screenshot convert open in editor',a:'<b>Create &rarr; Card from a PDF page</b>. Choose the PDF and the page. A box marks the part with the players; drag on the page to move it. Players, linemen, lines and arrows inside the box are redrawn on a new card in the same spots. This works on PDFs made in PowerPoint or Keynote. A scan or screenshot is only a picture, so it opens faded behind the field to trace.'},
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
@@ -4637,7 +4636,7 @@ function render0(){
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+
-    tmI('btnFromPdf','Card from a PDF page','Read the players off a playbook page')+tmI('btnPacket','Scout packet','Filter and group scout cards')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
+    tmI('btnPacket','Scout packet','Filter and group scout cards')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     tmI('btnExportPDF','Print / PDF','Every card in this file')+tmI('btnExportPNG','PNG','Picture of this card')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
@@ -5051,7 +5050,7 @@ function render0(){
   // them DOWN to fill the container — the field still grows to fill the space, never capped at 720.
   var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+FH);
   h+='<div class="field-wrap"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(FH*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+'>';
-  h+=buildField(card);h+=jbTraceSVG(card);h+=buildZones(getCurLines(card));
+  h+=buildField(card);h+=buildZones(getCurLines(card));
   var rOff=getCurOffPlayers(card);
   var rDef=getCurDefPlayers(card);
   if(appMode==='playdesign'&&viewPerspective==='def'){
@@ -6925,9 +6924,6 @@ function bind(){
   var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
-  var btnFP=document.getElementById('btnFromPdf');
-  if(btnFP)btnFP.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';jbPdfOpen()});
-  jbTraceBind();
   var btnPS=document.getElementById('btnPlaySheet');
   if(btnPS)btnPS.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openPlaySheet()});
 
@@ -8864,242 +8860,6 @@ function sharePngFileNative(canvas,name,title){
   });
 }
 
-// ===== CARD FROM A PDF PAGE =====
-// Reads the lettered players off a playbook page and opens them as a card, with the page faded behind
-// the field to trace the rest. Only the part of the page inside the box is read, so titles, notes and
-// rules tables are ignored. A PDF made in PowerPoint or Keynote keeps its letters as text, which gives
-// exact positions; a scan or screenshot has no text, so it opens as a trace with no players placed.
-var JB_OFF_LABELS={X:1,Z:1,H:1,Y:1,Q:1,QB:1,RB:1,F:1,A:1,U:1,TB:1,FB:1,HB:1,WR:1,TE:1};
-var JB_NOT_LABELS={TO:1,IS:1,OF:1,VS:1,ON:1,IN:1,AT:1,IT:1,BE:1,BY:1,NO:1,OR:1,UP:1,AS:1,IF:1,WE:1,MY:1,AN:1,SO:1,GO:1,DO:1};
-function jbIsLabel(t){return /^(\$|[A-Z]{1,2}\d?)$/.test(t)&&!JB_NOT_LABELS[t]}
-// Player letters on a rendered page, in canvas pixels. A text run counts only when every word in it is a
-// position label ("E", "FS", "E N T E"); anything with ordinary words in it is skipped.
-function jbPdfTokens(items,viewport){
-  var out=[];
-  (items||[]).forEach(function(it){
-    var str=String(it.str||'').trim();if(!str)return;var words=str.split(/\s+/);
-    if(words.length>8||!words.every(jbIsLabel))return;
-    var p=viewport.convertToViewportPoint(it.transform[4],it.transform[5]),sc=viewport.scale,w=(it.width||0)*sc,h=(it.height||Math.abs(it.transform[3])||10)*sc,raw=String(it.str),pos=0;
-    words.forEach(function(wd){var at=raw.indexOf(wd,pos);if(at<0)at=pos;pos=at+wd.length;
-      out.push({l:wd,x:p[0]+w*((at+wd.length/2)/Math.max(1,raw.length)),y:p[1]-h*.38})});
-  });
-  return out;
-}
-// Every painted shape on the page (PowerPoint and Keynote keep them as geometry), in canvas pixels.
-async function jbPdfShapes(page,vp){
-  var ol=await page.getOperatorList(),O=pdfjsLib.OPS,out=[],ctm=[1,0,0,1,0,0],stack=[],g={fill:[0,0,0],stroke:[0,0,0],dash:false,lw:1},cur=null;
-  var mul=function(m,n){return [m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]};
-  var tp=function(x,y){var p=vp.convertToViewportPoint(ctm[0]*x+ctm[2]*y+ctm[4],ctm[1]*x+ctm[3]*y+ctm[5]);return {x:p[0],y:p[1]}};
-  var rgb=function(a){var v=[+a[0]||0,+a[1]||0,+a[2]||0];if(Math.max(v[0],v[1],v[2])<=1)v=v.map(function(q){return q*255});return v.map(Math.round)};
-  var gray=function(a){var q=+a[0]||0;q=Math.round(q<=1?q*255:q);return [q,q,q]};
-  for(var i=0;i<ol.fnArray.length;i++){
-    var f=ol.fnArray[i],a=ol.argsArray[i];
-    if(f===O.save)stack.push({ctm:ctm,g:{fill:g.fill,stroke:g.stroke,dash:g.dash,lw:g.lw}});
-    else if(f===O.restore){var s0=stack.pop();if(s0){ctm=s0.ctm;g=s0.g}}
-    else if(f===O.transform)ctm=mul(ctm,a);
-    else if(f===O.setFillRGBColor)g.fill=rgb(a);else if(f===O.setStrokeRGBColor)g.stroke=rgb(a);
-    else if(f===O.setFillGray)g.fill=gray(a);else if(f===O.setStrokeGray)g.stroke=gray(a);
-    else if(f===O.setDash)g.dash=!!(a&&a[0]&&a[0].length);
-    else if(f===O.setLineWidth)g.lw=+a[0]||1;
-    else if(f===O.constructPath){
-      var ops=a[0],co=a[1],j=0,sub=null;cur=[];
-      for(var k=0;k<ops.length;k++){var op=ops[k];
-        if(op===O.moveTo){sub={pts:[tp(co[j],co[j+1])],curves:0,closed:false,raw:[co[j],co[j+1]]};cur.push(sub);j+=2}
-        else if(op===O.lineTo){if(sub){sub.pts.push(tp(co[j],co[j+1]));sub.raw=[co[j],co[j+1]]}j+=2}
-        else if(op===O.curveTo){if(sub){var p0=sub.raw,c=co.slice(j,j+6);[.34,.67,1].forEach(function(t){var u=1-t;
-            sub.pts.push(tp(u*u*u*p0[0]+3*u*u*t*c[0]+3*u*t*t*c[2]+t*t*t*c[4],u*u*u*p0[1]+3*u*u*t*c[1]+3*u*t*t*c[3]+t*t*t*c[5]))});sub.curves++;sub.raw=[c[4],c[5]]}j+=6}
-        else if(op===O.curveTo2||op===O.curveTo3){if(sub){sub.pts.push(tp(co[j+2],co[j+3]));sub.curves++;sub.raw=[co[j+2],co[j+3]]}j+=4}
-        else if(op===O.closePath){if(sub)sub.closed=true}
-        else if(op===O.rectangle){var x=co[j],y=co[j+1],w=co[j+2],h=co[j+3];sub={pts:[tp(x,y),tp(x+w,y),tp(x+w,y+h),tp(x,y+h)],curves:0,closed:true,raw:[x,y]};cur.push(sub);j+=4}
-      }
-    }
-    else if(f===O.endPath)cur=null;
-    else if(cur&&(f===O.stroke||f===O.closeStroke||f===O.fill||f===O.eoFill||f===O.fillStroke||f===O.eoFillStroke||f===O.closeFillStroke||f===O.closeEOFillStroke)){
-      var st=f===O.stroke||f===O.closeStroke||f===O.fillStroke||f===O.eoFillStroke||f===O.closeFillStroke||f===O.closeEOFillStroke,fl=!(f===O.stroke||f===O.closeStroke);
-      cur.forEach(function(sb){if(sb.pts.length>1)out.push({pts:sb.pts,curves:sb.curves,closed:sb.closed||f===O.closeStroke||f===O.closeFillStroke||f===O.closeEOFillStroke,stroked:st,filled:fl,fill:g.fill,stroke:g.stroke,dash:g.dash,lw:g.lw})});
-      cur=null;
-    }
-  }
-  return out;
-}
-// Turn letters and shapes into players and lines. W is the page width in pixels (sizes scale with it).
-//  - a small oval or square is a player: with a letter inside it is that player, without one it is a
-//    lineman (oval) or the center (square)
-//  - a small filled triangle is an arrowhead, and puts an arrow on the line that ends at it
-//  - any other stroked path is a line (route, rush, man coverage when dashed); a larger oval is a zone bubble
-//  - letters not inside a shape are players by their label, as before
-// Page frames, title bars, table boxes and long ruled lines are skipped.
-function jbPdfRead(toks,shapes,W){
-  var hex=function(c){var dark=(c[0]+c[1]+c[2])/3>225?[0,0,0]:c;return '#'+dark.map(function(v){return ('0'+v.toString(16)).slice(-2)}).join('')};
-  var marks=[],heads=[],lines=[],free=toks.slice(),minM=W*.006,maxM=W*.05;
-  (shapes||[]).forEach(function(sh){
-    var xs=sh.pts.map(function(p){return p.x}),ys=sh.pts.map(function(p){return p.y}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),w=x1-x0,h=y1-y0;
-    var first=sh.pts[0],last=sh.pts[sh.pts.length-1],closed=sh.closed||(Math.abs(first.x-last.x)<1&&Math.abs(first.y-last.y)<1&&sh.pts.length>3);
-    var uniq=[];sh.pts.forEach(function(p){if(!uniq.some(function(q){return Math.abs(q.x-p.x)<.8&&Math.abs(q.y-p.y)<.8}))uniq.push(p)});
-    var B={x:x0,y:y0,w:w,h:h,cx:(x0+x1)/2,cy:(y0+y1)/2};
-    // a square: every side runs straight across or straight up (the path may start mid-side)
-    var boxy=sh.pts.every(function(p,i){if(!i)return true;var q=sh.pts[i-1];return Math.abs(p.x-q.x)<1||Math.abs(p.y-q.y)<1});
-    if(w>W*.45&&h>W*.12)return; // page frame, title bar, table box
-    if(closed&&sh.filled&&!sh.curves&&uniq.length<=4&&uniq.length>=3&&Math.max(w,h)<W*.022){heads.push(B);return} // arrowhead
-    if(closed&&w>=minM&&h>=minM&&w<=maxM&&h<=maxM&&w/h>.45&&w/h<2.3&&(sh.curves>=4||(!sh.curves&&uniq.length>=4&&uniq.length<=6&&boxy))){
-      var m=marks.filter(function(q){return Math.abs(q.cx-B.cx)<w*.4&&Math.abs(q.cy-B.cy)<h*.4})[0];
-      if(!m){m=B;m.oval=sh.curves>=4;m.fill=null;marks.push(m)}
-      if(sh.filled&&(sh.fill[0]+sh.fill[1]+sh.fill[2])/3<235)m.fill=sh.fill;return}
-    if(closed&&sh.curves>=4&&sh.stroked&&w<W*.45){lines.push({shape:'circle',x1:x0,y1:y0,x2:x1,y2:y1,color:hex(sh.stroke),width:2});return}
-    if(!sh.stroked||closed)return;
-    var len=0;for(var i=1;i<sh.pts.length;i++)len+=Math.hypot(sh.pts[i].x-sh.pts[i-1].x,sh.pts[i].y-sh.pts[i-1].y);
-    if(len<W*.012)return;
-    if((h<2&&w>W*.4)||(w<2&&h>W*.4))return; // ruled line or border
-    lines.push({pts:sh.pts.map(function(p){return {x:p.x,y:p.y}}),color:hex(sh.stroke),width:2,style:'solid',dashed:!!sh.dash});
-  });
-  // arrowheads: the line end nearest each one gets the arrow (flip the line if that end is its start)
-  heads.forEach(function(hd){var best=null,bd=W*.02;lines.forEach(function(ln){if(!ln.pts)return;[0,ln.pts.length-1].forEach(function(ix){var d=Math.hypot(ln.pts[ix].x-hd.cx,ln.pts[ix].y-hd.cy);if(d<bd){bd=d;best={ln:ln,start:ix===0}}})});
-    if(best){if(best.start)best.ln.pts.reverse();best.ln.style='arrow'}});
-  var players=[];
-  marks.forEach(function(m){var ti=-1;free.forEach(function(t,i){if(ti<0&&t.x>=m.x-2&&t.x<=m.x+m.w+2&&t.y>=m.y-2&&t.y<=m.y+m.h+2)ti=i});
-    var lab=ti>=0?free.splice(ti,1)[0].l:'';
-    players.push({x:m.cx,y:m.cy,l:lab,off:true,side:lab?(/^(Q|QB)$/.test(lab)?'qb':/^(RB|TB|FB|HB|F)$/.test(lab)?'rb':'wr'):(m.oval?'ol':'c')})});
-  free.forEach(function(t){var off=!!JB_OFF_LABELS[t.l];players.push({x:t.x,y:t.y,l:t.l,off:off,side:off?'wr':'lb'})});
-  return {players:players,lines:lines};
-}
-// The box that holds the players: around every label found, with a little room. Whole page if none.
-function jbPdfAutoBox(toks,W,H){toks=toks.slice();
-  if(!toks.length)return {x:0,y:0,w:W,h:H};
-  // Letters far below or above the rest (a stray row in the notes) are left out of the first guess:
-  // split the letters into bands wherever there is a tall empty gap, and keep the band with the most.
-  var srt=toks.slice().sort(function(p,q){return p.y-q.y}),bands=[[srt[0]]];
-  for(var i=1;i<srt.length;i++){if(srt[i].y-srt[i-1].y>H*.16)bands.push([]);bands[bands.length-1].push(srt[i])}
-  toks=bands.sort(function(p,q){return q.length-p.length})[0];
-  var xs=toks.map(function(t){return t.x}),ys=toks.map(function(t){return t.y}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
-  var px=Math.max(40,(x1-x0)*.08),py=Math.max(40,(y1-y0)*.12);x0=Math.max(0,x0-px);y0=Math.max(0,y0-py);x1=Math.min(W,x1+px);y1=Math.min(H,y1+py);
-  return {x:x0,y:y0,w:x1-x0,h:y1-y0};
-}
-// Build the card: players inside the box land on the field where they sit on the page.
-function jbPdfMakeCard(read,box,name,traceKey){
-  var AW=FW-60,AH=FH-40,k=Math.min(AW/box.w,AH/box.h),dw=box.w*k,dh=box.h*k,ox=(FW-dw)/2,oy=(FH-dh)/2;
-  var inb=function(x,y){return x>=box.x&&x<=box.x+box.w&&y>=box.y&&y<=box.y+box.h},mx=function(x){return Math.round(ox+(x-box.x)*k)},my=function(y){return Math.round(oy+(y-box.y)*k)};
-  var c=mkCard();c.play=String(name||'From PDF').slice(0,60);c.dfk='none';c.hash='M';
-  c.hideP={};Object.keys(FORMATIONS[c.fk].p()).forEach(function(key){c.hideP['o_'+key]=1});
-  c.xOff={};c.xDef={};c.lines=[];var no=0,nd=0;
-  read.players.forEach(function(p){if(!inb(p.x,p.y))return;
-    if(p.off)c.xOff['P'+(++no)]={x:mx(p.x),y:my(p.y),l:p.l,side:p.side};else c.xDef['D'+(++nd)]={x:mx(p.x),y:my(p.y),l:p.l,side:p.side}});
-  read.lines.forEach(function(ln){
-    if(ln.shape){if(inb((ln.x1+ln.x2)/2,(ln.y1+ln.y2)/2))c.lines.push({shape:'circle',x1:mx(ln.x1),y1:my(ln.y1),x2:mx(ln.x2),y2:my(ln.y2),color:ln.color,width:ln.width});return}
-    var a=ln.pts[0],b=ln.pts[ln.pts.length-1];if(!inb(a.x,a.y)&&!inb(b.x,b.y))return;
-    c.lines.push({pts:ln.pts.map(function(p){return {x:mx(p.x),y:my(p.y)}}),color:ln.color,width:ln.width,style:ln.style,dashed:ln.dashed})});
-  // With players read off the page the picture starts hidden (Show brings it back to check against).
-  if(traceKey)c.trace={k:traceKey,x:Math.round(ox),y:Math.round(oy),w:Math.round(dw),h:Math.round(dh),op:.4,off:(no+nd)>0};
-  return {card:c,off:no,def:nd,lines:c.lines.length};
-}
-// The faded page behind the field. On screen only: exports, sheets and shares never draw it.
-function jbTraceSVG(card){
-  var t=card&&card.trace;if(!t||t.off||appMode!=='scout'||viewPerspective!=='def'||!window.JBPlaybook||!window.JBPlaybook.traceUrl)return '';
-  var u=window.JBPlaybook.traceUrl(t.k,function(){render()});if(!u)return '';
-  return '<image href="'+esc(u)+'" x="'+t.x+'" y="'+t.y+'" width="'+t.w+'" height="'+t.h+'" opacity="'+(t.op==null?.4:t.op)+'" preserveAspectRatio="none" style="pointer-events:none"/>';
-}
-function jbTraceBind(){
-  var old=document.getElementById('jbTraceBar');if(old)old.remove();
-  var card=cards[activeIdx],t=card&&card.trace,wrap=document.querySelector('.field-wrap');if(!t||!wrap||appMode!=='scout')return;
-  var bar=document.createElement('div');bar.id='jbTraceBar';bar.className='trace-bar';
-  bar.innerHTML='<span>Trace</span><input type="range" min="10" max="90" step="5" value="'+Math.round((t.op==null?.4:t.op)*100)+'" aria-label="How dark the traced page is"'+(t.off?' disabled':'')+'/>'+
-    '<button data-tr="toggle">'+(t.off?'Show':'Hide')+'</button><button data-tr="remove" title="Take the traced page off this card">Remove</button>'+
-    (viewPerspective!=='def'?'<em>Shown in the defense view</em>':'');
-  wrap.appendChild(bar);
-  bar.querySelector('input').addEventListener('input',function(){t.op=this.value/100;var im=document.querySelector('#fSvg image');if(im)im.setAttribute('opacity',t.op)});
-  bar.querySelector('input').addEventListener('change',function(){autoSave()});
-  bar.addEventListener('click',function(e){var b=e.target.closest('[data-tr]');if(!b)return;
-    if(b.getAttribute('data-tr')==='toggle'){t.off=!t.off;autoSave();render()}
-    else if(b.getAttribute('data-tr')!=='sure'){b.setAttribute('data-tr','sure');b.textContent='Tap again to remove'}
-    else{delete card.trace;autoSave();render()}});
-}
-async function jbPdfOpen(){
-  var ov=document.createElement('div');ov.id='jbPdfOv';ov.className='ps-ov';
-  ov.innerHTML='<div class="ps-dlg" role="dialog" aria-modal="true" aria-label="Card from a PDF page" style="width:min(980px,100%)">'+
-    '<div class="ps-head"><h2>Card from a PDF page</h2><button class="ps-btn" data-fp="close">Close</button></div>'+
-    '<div class="ps-body"><div class="ps-form">'+
-      '<label class="ps-f"><span>Playbook file (PDF, or a picture)</span><input id="fpFile" type="file" accept="application/pdf,.pdf,image/png,image/jpeg"/></label>'+
-      '<div class="ps-row"><label class="ps-f"><span>Page</span><input id="fpPage" type="number" min="1" value="1" style="width:90px" disabled/></label><span class="ps-hint" id="fpOf" style="align-self:flex-end;padding-bottom:10px"></span></div>'+
-      '<label class="ps-f"><span>Card name</span><input id="fpName" placeholder="Okie 51 Dbl Hole vs Trips"/></label>'+
-      '<p class="ps-hint" id="fpFound">Choose the PDF your playbook came from. The box on the page marks the part with the players; only that part is read.</p>'+
-      '<p class="ps-hint">Drag on the page to draw a new box. Players, linemen, lines and arrows inside it are redrawn in the same spots. The page picture stays on the card, hidden: tap Show on the Trace bar to check the card against it.</p>'+
-    '</div><div class="ps-prev" style="width:min(520px,52vw)"><div class="fp-stage" id="fpStage"><canvas id="fpCanvas"></canvas><div class="fp-box" id="fpBox" hidden></div></div></div></div>'+
-    '<div class="ps-foot"><span class="ps-msg" id="fpMsg"></span><button class="ps-btn" data-fp="whole">Use the whole page</button><button class="ps-btn ps-primary" data-fp="go" disabled>Open in editor</button></div></div>';
-  document.body.appendChild(ov);
-  var $=function(q){return ov.querySelector(q)},cv=$('#fpCanvas'),boxEl=$('#fpBox'),st={pdf:null,img:null,toks:[],shapes:[],read:{players:[],lines:[]},box:null,W:0,H:0,file:''};
-  var say=function(t){$('#fpMsg').textContent=t||''};
-  function close(){ov.remove()}
-  function inBox(){return st.read.players.filter(function(t){return t.x>=st.box.x&&t.x<=st.box.x+st.box.w&&t.y>=st.box.y&&t.y<=st.box.y+st.box.h})}
-  function linesIn(){var b=st.box,inb=function(p){return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h};return st.read.lines.filter(function(l){return l.shape?inb({x:(l.x1+l.x2)/2,y:(l.y1+l.y2)/2}):(inb(l.pts[0])||inb(l.pts[l.pts.length-1]))}).length}
-  function showBox(){
-    if(!st.box){boxEl.hidden=true;return}
-    boxEl.hidden=false;boxEl.style.left=(st.box.x/st.W*100)+'%';boxEl.style.top=(st.box.y/st.H*100)+'%';boxEl.style.width=(st.box.w/st.W*100)+'%';boxEl.style.height=(st.box.h/st.H*100)+'%';
-    var n=inBox(),nd=n.filter(function(t){return !t.off}).length,nl=linesIn();
-    $('#fpFound').textContent=st.read.players.length?('Found '+n.length+' player'+(n.length!==1?'s':'')+' in the box ('+(n.length-nd)+' offense, '+nd+' defense) and '+nl+' line'+(nl!==1?'s':'')+': '+n.map(function(t){return t.l||'o'}).join(' ')+'.')
-      :'This page has nothing to read (it is a picture, like a scan or a screenshot). It will open as a faded page to trace, with no players placed.';
-    $('[data-fp="go"]').disabled=false;
-  }
-  async function showPage(){
-    say('Reading the page…');$('[data-fp="go"]').disabled=true;
-    try{
-      if(st.pdf){
-        var n=Math.max(1,Math.min(st.pdf.numPages,parseInt($('#fpPage').value,10)||1));$('#fpPage').value=n;
-        var page=await st.pdf.getPage(n),v1=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(3,1600/v1.width)});
-        cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
-        var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
-        await page.render({canvasContext:cx,viewport:vp}).promise;
-        var tc=await page.getTextContent();st.toks=jbPdfTokens(tc.items,vp);
-        try{st.shapes=await jbPdfShapes(page,vp)}catch(es){console.error(es);st.shapes=[]}
-      }else if(st.img){
-        var k=Math.min(1,1600/st.img.width);cv.width=Math.round(st.img.width*k);cv.height=Math.round(st.img.height*k);
-        var c2=cv.getContext('2d');c2.fillStyle='#fff';c2.fillRect(0,0,cv.width,cv.height);c2.drawImage(st.img,0,0,cv.width,cv.height);st.toks=[];st.shapes=[];
-      }
-      st.W=cv.width;st.H=cv.height;st.read=jbPdfRead(st.toks,st.shapes,st.W);st.box=jbPdfAutoBox(st.read.players,st.W,st.H);showBox();say('');
-    }catch(e){console.error(e);say('That page could not be read: '+(e.message||e))}
-  }
-  $('#fpFile').addEventListener('change',async function(){
-    var f=this.files&&this.files[0];if(!f)return;st.pdf=null;st.img=null;st.file=f.name.replace(/\.[a-z0-9]+$/i,'');
-    if(!$('#fpName').value)$('#fpName').value=st.file.slice(0,60);
-    try{
-      if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
-        if(!window.pdfjsLib){say('The PDF reader did not load. Check your connection and try again.');return}
-        try{if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(_){}
-        say('Opening the PDF…');st.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
-        $('#fpPage').disabled=false;$('#fpPage').max=st.pdf.numPages;$('#fpPage').value=1;$('#fpOf').textContent='of '+st.pdf.numPages;
-      }else{
-        st.img=await new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){no(new Error('not a picture'))};im.src=URL.createObjectURL(f)});
-        $('#fpPage').disabled=true;$('#fpOf').textContent='';
-      }
-      await showPage();
-    }catch(e){console.error(e);say('That file could not be opened: '+(e.message||e))}
-  });
-  $('#fpPage').addEventListener('change',function(){if(st.pdf)showPage()});
-  // Draw a new box by dragging on the page.
-  var drag=null,stage=$('#fpStage');
-  function pt(e){var r=cv.getBoundingClientRect();return {x:Math.max(0,Math.min(st.W,(e.clientX-r.left)*st.W/r.width)),y:Math.max(0,Math.min(st.H,(e.clientY-r.top)*st.H/r.height))}}
-  stage.addEventListener('pointerdown',function(e){if(!st.W)return;drag=pt(e);try{stage.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-  stage.addEventListener('pointermove',function(e){if(!drag)return;var p=pt(e);st.box={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};if(st.box.w>4&&st.box.h>4)showBox()});
-  stage.addEventListener('pointerup',function(){if(!drag)return;drag=null;if(!st.box||st.box.w<30||st.box.h<30){st.box=jbPdfAutoBox(st.read.players,st.W,st.H)}showBox()});
-  ov.addEventListener('click',async function(e){
-    var b=e.target.closest('[data-fp]');if(!b)return;var a=b.getAttribute('data-fp');
-    if(a==='close')return close();
-    if(a==='whole'){if(st.W){st.box={x:0,y:0,w:st.W,h:st.H};showBox()}return}
-    if(a==='go'){
-      if(!st.box||!st.W)return;b.disabled=true;say('Building the card…');
-      try{
-        var bx=st.box,cut=document.createElement('canvas'),k=Math.min(1,1400/bx.w);cut.width=Math.round(bx.w*k);cut.height=Math.round(bx.h*k);
-        cut.getContext('2d').drawImage(cv,bx.x,bx.y,bx.w,bx.h,0,0,cut.width,cut.height);
-        var blob=await new Promise(function(ok){cut.toBlob(ok,'image/jpeg',.82)}),key='';
-        try{if(window.JBPlaybook&&window.JBPlaybook.tracePut)key=await window.JBPlaybook.tracePut(blob)}catch(err){console.error(err)}
-        var made=jbPdfMakeCard(st.read,bx,$('#fpName').value.trim()||st.file,key);
-        if(appMode!=='scout')switchMode('scout');
-        viewPerspective='def';cards.push(made.card);activeIdx=cards.length-1;selPlayer=null;popupCat=null;
-        games[activeGameIdx].updatedAt=Date.now();autoSave();close();render();
-        try{showToast((made.off+made.def)?'Drew '+(made.off+made.def)+' players and '+made.lines+' line'+(made.lines!==1?'s':'')+' from the page':'Opened the page to trace')}catch(_){}
-        try{jbTrack('pdf_card',{players:made.off+made.def})}catch(_){}
-      }catch(e2){console.error(e2);b.disabled=false;say('Could not build the card: '+(e2.message||e2))}
-    }
-  });
-}
 // Where a Playbook picture came from, saved with it so the call can offer "Open in editor".
 // Card ids are only unique inside one file, so the file name, mode and play name go along.
 function jbCardSrc(card){return {id:card.id,file:gameTitle,mode:appMode==='playdesign'?'pd':'sc',play:String(card.play||'')}}
