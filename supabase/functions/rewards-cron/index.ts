@@ -47,7 +47,13 @@ Deno.serve(async () => {
       const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
       payouts = await rpc("jb_rw_payouts_build", { p_period: prev.toISOString().slice(0, 7) });
     }
-    return json({ released, applied, failed, payouts });
+    // send any emails the steps above queued (reward earned, and so on); never fails the job
+    let mailed: unknown = null;
+    try {
+      const m = await fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/rewards-emails", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      mailed = m.ok ? await m.json() : "error " + m.status;
+    } catch (e) { mailed = "error " + (e as Error).message; }
+    return json({ released, applied, failed, payouts, mailed });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }

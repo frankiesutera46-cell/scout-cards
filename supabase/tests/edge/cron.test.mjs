@@ -6,6 +6,7 @@ route('/rpc/jb_rw_to_apply', () => ({ body: [{ ledger_id: 7, amount_cents: 1500,
 route('/rpc/jb_rw_applied', () => ({ body: '' }));
 route('/rpc/jb_rw_set_balance', () => ({ body: '' }));
 route('/rpc/jb_rw_payouts_build', () => ({ body: 0 }));
+route('/functions/v1/rewards-emails', () => ({ body: { sent: 2, failed: [] } }));
 route('/balance_transactions', (c) => (c.url.includes('cus_bad') ? { status: 400, body: { error: { message: 'No such customer' } } } : { body: { id: 'cbtxn_' + c.url.split('/')[5], ending_balance: -Number(c.body.amount) * -1 } }));
 const r = await (await run(new Request('https://fn.test/rewards-cron', { method: 'POST' }))).json();
 const tx = calls.filter((c) => c.url.includes('/balance_transactions'));
@@ -15,4 +16,5 @@ ok(tx[1].body.amount === '-500' && tx[1].auth === 'Bearer sk_test_x', 'a test te
 ok(tx[2].body.amount === '1500', 'a reversal is sent as a debit');
 const applied = calls.filter((c) => c.url.endsWith('/rpc/jb_rw_applied')).map((c) => c.body.p_ledger);
 ok(JSON.stringify(applied) === '[7,8]', 'only credits Stripe accepted are marked applied', applied);
+ok(r.mailed && r.mailed.sent === 2 && calls.filter((c) => c.url.endsWith('/functions/v1/rewards-emails')).length === 1, 'the daily job asks for waiting emails to be sent, once', r.mailed);
 done();

@@ -14,5 +14,5 @@ psql -p 5546 -d postgres -At -f supabase/tests/rewards_test.sql   # ends with AL
 The billing, webhook and daily-job functions run offline against a mocked Stripe and database:
 
 ```
-cd supabase/tests/edge && for f in billing webhook cron; do node --experimental-strip-types $f.test.mjs; done
+cd supabase/tests/edge && for f in billing webhook cron emails; do node --experimental-strip-types $f.test.mjs; done
 ```

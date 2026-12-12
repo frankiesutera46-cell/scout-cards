@@ -138,6 +138,14 @@ function initAuth(){
   document.querySelectorAll('.lp-trial').forEach(function(b){b.addEventListener('click',function(e){
     e.preventDefault();try{jbTrack('trial_cta_clicked',{button:'product-link'})}catch(_){}showSignIn('up');
   })});
+  // Links from /referrals and /ambassadors: /?rewards opens Earn rewards, /?ambassador opens the
+  // ambassador page. Remembered through sign-in or sign-up, then opened once the account has loaded.
+  (function(){var m=/[?&](rewards|ambassador)\b/.exec(location.search);if(!m)return;
+    try{sessionStorage.setItem('jbIntent',m[1]==='ambassador'?'amb':'rw')}catch(_){}
+    try{history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])(rewards|ambassador)(=[^&#]*)?(&|$)/,function(_,a,b,c,d){return d?a:''}).replace(/[?&]$/,'')+location.hash)}catch(_){}
+    supabase.auth.getSession().catch(function(){return{}}).then(function(r){if(currentUser||(r&&r.data&&r.data.session))return;
+      try{window.jbTrack(m[1]==='ambassador'?'ambassador_link_opened':'rewards_link_opened')}catch(x){}showSignIn(m[1]==='ambassador'?'up':'in')});
+  })();
   // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup
   (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q);if(!t&&!su)return;
     try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}
@@ -300,7 +308,7 @@ function openRewards(){
         '<li>Credit comes off your next Juice Box bills automatically. It has no cash value and can&rsquo;t be transferred.</li>'+
         '<li>A refund or chargeback on the referred account cancels the reward.</li>'+
         '<li>You can&rsquo;t refer yourself or an account you pay for. Rewards that look like misuse can be held or reversed.</li>'+
-        '<li>Juice Box can change or end the program. Rewards already earned stay earned.</li></ul></details>'+
+        '<li>Juice Box can change or end the program. Rewards already earned stay earned.</li></ul><p><a href="/rewards-terms/" target="_blank" rel="noopener">Read the full program terms</a></p></details>'+
       '<div class="jb-rw-foot"><button class="jb-btn" data-a="amb">Ambassador program</button>'+(d.admin?'<button class="jb-btn" data-a="admin">Admin</button>':'')+'</div>'+
       '<p class="jb-msg" id="jbRwMsg" role="status"></p></div>';
     return h}
@@ -325,6 +333,8 @@ function jbRwOverlay(id,label){var old=document.getElementById(id);if(old)old.re
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);ov.jbClose=close;return ov}
+// Ask the server to send any rewards emails that are waiting (it sends each one once). Quiet on failure.
+function jbRwMailKick(){try{supabase.functions.invoke('rewards-emails',{body:{}}).catch(function(){})}catch(_){}}
 function jbRwErr(res){var m=res&&res.error&&res.error.message||'';return m?m.replace(/^.*?:\s*(?=[A-Z])/,''):''}
 function jbCopy(text,msg,done){(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){msg.textContent=done||'Copied.'},function(){msg.textContent='Could not copy. Select the text and press Cmd+C.'})}
 function openAmbassador(){
@@ -347,7 +357,7 @@ function openAmbassador(){
     '<li>Payouts are sent by Venmo or PayPal. We need a W-9 from you before the first one.</li>'+
     '<li>Say that you earn a commission whenever you share your link or code. No paid search ads on the Juice Box name, no spam, no coupon sites.</li>'+
     '<li>You can&rsquo;t earn commission on your own account or one you pay for.</li>'+
-    '<li>Juice Box can change or end the program, or remove an ambassador who breaks these terms. Approved commission is still paid.</li></ul></details>'}
+    '<li>Juice Box can change or end the program, or remove an ambassador who breaks these terms. Approved commission is still paid.</li></ul><p><a href="/rewards-terms/" target="_blank" rel="noopener">Read the full program terms</a></p></details>'}
   function body(){var d=D;if(!d)return '<div class="jb-acct jb-rw">'+head+'<p class="jb-sub">Loading&hellip;</p></div>';
     var h='<div class="jb-acct jb-rw">'+head;
     if(d.preview)h+='<div class="jb-rw-preview" role="note"><b>Preview.</b> The ambassador program is switched off, so only you can see this page.</div>';
@@ -383,7 +393,7 @@ function openAmbassador(){
       if(!ov.querySelector('#ambAgree').checked){msg.textContent='Tick the box to agree to the terms.';return}
       busy=true;b.disabled=true;supabase.rpc('jb_amb_apply',{p_name:v('ambName'),p_org:v('ambOrg'),p_audience:v('ambAud'),p_pitch:v('ambPitch'),p_payout:v('ambPay')}).then(function(res){busy=false;
         if(res&&res.error){b.disabled=false;msg.textContent=jbRwErr(res)||'Could not send that. Try again.';return}
-        msg.textContent='Application sent.';try{jbTrack('ambassador_applied')}catch(_){}load(true)},function(){busy=false;b.disabled=false;msg.textContent='Could not send that. Check your connection.'});return}
+        msg.textContent='Application sent.';try{jbTrack('ambassador_applied')}catch(_){}jbRwMailKick();load(true)},function(){busy=false;b.disabled=false;msg.textContent='Could not send that. Check your connection.'});return}
     if(a==='savepay'){busy=true;supabase.rpc('jb_amb_set_payout',{p_method:v('ambPay2')}).then(function(res){busy=false;msg.textContent=res&&res.error?(jbRwErr(res)||'Could not save.'):'Payout details saved.'},function(){busy=false;msg.textContent='Could not save. Check your connection.'});return}});
 }
 var JB_AMB_POSTS=[
@@ -430,7 +440,7 @@ function openRwAdmin(){
     if(r[0].error||r[1].error){err=jbRwErr(r[0].error?r[0]:r[1])||'Could not load the admin page.';ov.innerHTML=body();return}
     A=r[0].data||[];P=r[1].data||{payouts:[]};P.payouts=P.payouts||[];ov.innerHTML=body();if(note){var m=ov.querySelector('#jbAdmMsg');if(m)m.textContent=note}},function(){err='Could not load the admin page. Check your connection.';ov.innerHTML=body()})}
   function run(name,args,okNote){busy=true;var msg=ov.querySelector('#jbAdmMsg');if(msg)msg.textContent='Saving…';
-    supabase.rpc(name,args).then(function(res){busy=false;if(res&&res.error){load(jbRwErr(res)||'That did not save.');return}load(okNote)},function(){busy=false;load('That did not save. Check your connection.')})}
+    supabase.rpc(name,args).then(function(res){busy=false;if(res&&res.error){load(jbRwErr(res)||'That did not save.');return}if(name==='jb_admin_amb_decide'||name==='jb_admin_payout_paid')jbRwMailKick();load(okNote)},function(){busy=false;load('That did not save. Check your connection.')})}
   ov.innerHTML=body();load();
   ov.addEventListener('click',function(e){if(e.target===ov)return ov.jbClose();var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
     if(a==='close')return ov.jbClose();if(busy){if(a==='w9')e.preventDefault();return}
@@ -461,8 +471,13 @@ function loadAccess(then){
     else jbAccess=r.data;
     if(typeof then==='function')then();
     render();
-    if(jbAccess){jbRefAttach();jbRwLoad()}
+    var jbIntent=null;try{jbIntent=sessionStorage.getItem('jbIntent');if(jbAccess&&jbIntent)sessionStorage.removeItem('jbIntent')}catch(_){}
+    if(jbAccess){jbRefAttach();
+      if(jbIntent==='rw')jbRwLoad(function(){render();if(jbRw)openRewards();else showToast('Juice Box Rewards isn\u2019t open yet. Check back soon.')});else jbRwLoad()}
     if(jbAccess&&jbAccess.active===false&&!jbPaywallSeen){jbPaywallSeen=true;openAccount(true)}
+    // An ambassador does not need a paid plan: their page opens on top of the plan screen, which is
+    // still there when they close it.
+    if(jbAccess&&jbIntent==='amb')openAmbassador();
     // Links in the trial emails (?plan) open the plan picker.
     if(jbAccess&&!jbPlanLinkDone&&/[?&]plan\b/.test(location.search)){jbPlanLinkDone=true;try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}if(!document.getElementById('jbAcct'))openAccount(false)}
     // New trial: send the welcome email (the function sends it only once per account).

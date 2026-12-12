@@ -462,7 +462,6 @@ begin
   if a.id is null then raise exception 'Ambassador not found'; end if;
   st := case p_action when 'approve' then 'approved' when 'reject' then 'rejected' when 'suspend' then 'suspended' else null end;
   if st is null then raise exception 'Unknown action'; end if;
-  update public.jb_ambassadors set status = st, decided_at = now(), decided_by = lower(auth.jwt() ->> 'email'), note = coalesce(nullif(trim(coalesce(p_note, '')), ''), note) where id = p_id;
   if st = 'approved' then
     update public.jb_ref_codes set active = true where ambassador_id = p_id;
     if not exists (select 1 from public.jb_ref_codes where ambassador_id = p_id) then
@@ -480,6 +479,8 @@ begin
   else
     update public.jb_ref_codes set active = false where ambassador_id = p_id;
   end if;
+  -- after the code exists, so the approval email can carry it
+  update public.jb_ambassadors set status = st, decided_at = now(), decided_by = lower(auth.jwt() ->> 'email'), note = coalesce(nullif(trim(coalesce(p_note, '')), ''), note) where id = p_id;
   perform public.jb_rw_log('ambassador_' || p_action, p_id::text, json_build_object('note', p_note)::jsonb);
   return json_build_object('status', st);
 end $$;
@@ -545,6 +546,83 @@ end $$;
 
 revoke all on function public.jb_rw_preview(), public.jb_amb_set_payout(text), public.jb_admin_ambassadors(), public.jb_admin_amb_decide(uuid, text, text), public.jb_admin_amb_w9(uuid, boolean), public.jb_admin_payouts(), public.jb_admin_payouts_build(), public.jb_admin_payout_paid(bigint, text, text) from public, anon;
 grant execute on function public.jb_rw_preview(), public.jb_amb_set_payout(text), public.jb_admin_ambassadors(), public.jb_admin_amb_decide(uuid, text, text), public.jb_admin_amb_w9(uuid, boolean), public.jb_admin_payouts(), public.jb_admin_payouts_build(), public.jb_admin_payout_paid(bigint, text, text) to authenticated;
+
+-- ---------- emails ----------
+-- Nothing here sends anything. Events put a row in jb_rw_outbox; the rewards-emails function sends
+-- the rows and marks them. Switched off until the setting emails_enabled is true: while it is off,
+-- nothing is queued, so turning it on later never sends a backlog.
+insert into public.jb_rw_settings (key, value) values ('emails_enabled', 'false') on conflict (key) do nothing;
+create table if not exists public.jb_rw_outbox (
+  id bigint generated always as identity primary key,
+  user_id uuid, to_email text,                                   -- one or the other
+  kind text not null, data jsonb not null default '{}',
+  idem text not null unique, created_at timestamptz not null default now(), sent_at timestamptz, error text
+);
+alter table public.jb_rw_outbox enable row level security;
+create or replace function public.jb_rw_mail(p_user uuid, p_email text, p_kind text, p_data jsonb, p_idem text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.jb_rw_on('emails_enabled') then return; end if;
+  insert into public.jb_rw_outbox (user_id, to_email, kind, data, idem) values (p_user, p_email, p_kind, coalesce(p_data, '{}'), p_idem) on conflict (idem) do nothing;
+exception when others then null;                                 -- an email must never break a payment or a payout
+end $$;
+
+create or replace function public.jb_rw_mail_ledger() returns trigger language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if new.kind <> 'reward' then return new; end if;
+  if tg_op = 'INSERT' and new.state = 'pending' then
+    perform public.jb_rw_mail(new.user_id, null, 'reward_pending', jsonb_build_object('cents', new.amount_cents, 'available_at', new.available_at), 'reward_pending:' || new.id);
+  elsif tg_op = 'UPDATE' and old.state = 'pending' and new.state = 'available' then
+    select count(*) into n from public.jb_credit_ledger where user_id = new.user_id and kind = 'reward' and state in ('available','applied');
+    perform public.jb_rw_mail(new.user_id, null, 'reward_earned', jsonb_build_object('cents', new.amount_cents, 'count', n, 'milestone', n in (1, 3, 5, 10)), 'reward_earned:' || new.id);
+  elsif tg_op = 'UPDATE' and old.state in ('pending','available') and new.state = 'reversed' then
+    perform public.jb_rw_mail(new.user_id, null, 'reward_reversed', jsonb_build_object('cents', new.amount_cents), 'reward_reversed:' || new.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists jb_rw_mail_ledger on public.jb_credit_ledger;
+create trigger jb_rw_mail_ledger after insert or update of state on public.jb_credit_ledger for each row execute function public.jb_rw_mail_ledger();
+
+create or replace function public.jb_rw_mail_amb() returns trigger language plpgsql security definer set search_path = public as $$
+declare ad record; stamp text := to_char(now(), 'YYYYMMDDHH24MISS');
+begin
+  if tg_op = 'INSERT' or (tg_op = 'UPDATE' and old.status = 'rejected' and new.status = 'applied') then
+    perform public.jb_rw_mail(new.user_id, null, 'amb_applied', jsonb_build_object('name', new.display_name), 'amb_applied:' || new.id || ':' || stamp);
+    for ad in select email from public.jb_admins loop
+      perform public.jb_rw_mail(null, ad.email, 'admin_new_application', jsonb_build_object('name', new.display_name, 'org', new.org, 'audience', new.audience), 'admin_app:' || new.id || ':' || ad.email || ':' || stamp);
+    end loop;
+  elsif tg_op = 'UPDATE' and old.status is distinct from new.status and new.status in ('approved','rejected') then
+    perform public.jb_rw_mail(new.user_id, null, 'amb_' || new.status,
+      jsonb_build_object('name', new.display_name, 'code', (select code from public.jb_ref_codes where ambassador_id = new.id order by created_at limit 1)), 'amb_' || new.status || ':' || new.id || ':' || stamp);
+  end if;
+  return new;
+end $$;
+drop trigger if exists jb_rw_mail_amb on public.jb_ambassadors;
+create trigger jb_rw_mail_amb after insert or update of status on public.jb_ambassadors for each row execute function public.jb_rw_mail_amb();
+
+create or replace function public.jb_rw_mail_payout() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.state = 'pending' and new.state = 'paid' then
+    perform public.jb_rw_mail((select user_id from public.jb_ambassadors where id = new.ambassador_id), null, 'payout_sent',
+      jsonb_build_object('cents', new.amount_cents, 'method', new.method, 'period', new.period), 'payout_sent:' || new.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists jb_rw_mail_payout on public.jb_payouts;
+create trigger jb_rw_mail_payout after update of state on public.jb_payouts for each row execute function public.jb_rw_mail_payout();
+
+-- For the rewards-emails function (service role): what to send, and marking it sent. Rows older
+-- than three days are left alone, so a long outage never ends in a burst of stale emails.
+create or replace function public.jb_rw_outbox_next() returns table (id bigint, email text, kind text, data jsonb)
+language sql stable security definer set search_path = public as $$
+  select o.id, coalesce(o.to_email, u.email::text), o.kind, o.data from public.jb_rw_outbox o left join auth.users u on u.id = o.user_id
+  where o.sent_at is null and o.error is null and o.created_at > now() - interval '3 days' and coalesce(o.to_email, u.email::text) is not null order by o.id limit 50 $$;
+create or replace function public.jb_rw_outbox_done(p_id bigint, p_error text default null) returns void
+language sql security definer set search_path = public as $$
+  update public.jb_rw_outbox set sent_at = case when p_error is null then now() end, error = p_error where id = p_id and sent_at is null $$;
+revoke all on function public.jb_rw_mail(uuid, text, text, jsonb, text), public.jb_rw_mail_ledger(), public.jb_rw_mail_amb(), public.jb_rw_mail_payout(), public.jb_rw_outbox_next(), public.jb_rw_outbox_done(bigint, text) from public, anon, authenticated;
+grant execute on function public.jb_rw_outbox_next(), public.jb_rw_outbox_done(bigint, text) to service_role;
 
 -- ---------- the daily job ----------
 -- Every day at 09:10 UTC: release what has cleared, send credits to billing, build payouts on the 1st.
