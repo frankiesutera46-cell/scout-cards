@@ -1608,6 +1608,7 @@ var JB_HELP_QA=[
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
+  {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Create &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
   {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Create &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a notes box). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
   {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Create &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
@@ -4366,6 +4367,20 @@ function buildSetupPanelHtml(card){
   return h;
 }
 
+// ===== FOLDERS =====
+// A folder groups files in the library (2026 Scout Cards > Skyridge Scout > plays). It is only a
+// name stored on each file (game.folder), so it saves with the files and needs nothing new in the cloud.
+// A folder exists while at least one file is in it.
+var fileSelMode=false,fileSel=[];
+var folderShut=(function(){try{return JSON.parse(localStorage.getItem('jbFolderShut')||'{}')||{}}catch(_){return{}}})();
+function jbFolderShutSave(){try{localStorage.setItem('jbFolderShut',JSON.stringify(folderShut))}catch(_){}}
+function jbFolderNames(){var seen={};for(var i=0;i<games.length;i++){if(games[i]&&games[i].folder)seen[games[i].folder]=1}
+  return Object.keys(seen).sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1})}
+function libFileRow(fidx,fg,inFolder){
+  var picked=fileSel.indexOf(fidx)>=0;
+  var lead=fileSelMode?'<span class="lib-check'+(picked?' on':'')+'" aria-hidden="true">'+(picked?'&#10003;':'')+'</span>':'<svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+  return '<button class="lib-file'+(fidx===activeGameIdx?' on':'')+(inFolder?' in-folder':'')+'" '+(fileSelMode?'data-fsel="'+fidx+'" aria-pressed="'+picked+'"':'data-fopen2="'+fidx+'"')+'>'+lead+'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fg.name)+'</span><span class="lib-count">'+(fg.cards||[]).length+'</span></button>';
+}
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
   h+='<div class="lib-head"><span class="lib-title">Library <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
@@ -4377,14 +4392,24 @@ function buildLibPanelHtml(){
   h+='<div class="lib-scroll">';
   h+='<div id="libResults"'+(_lq?'':' hidden')+'>'+(_lq?libSearchHtml(_lq):'')+'</div>';
   h+='<div id="libBrowse"'+(_lq?' hidden':'')+'>';
-  h+='<div class="lib-sec">Files</div>';
+  h+='<div class="lib-sec lib-sec-row"><span>Files</span><button class="lib-mini" id="libFileSel" title="Select files to put in a folder">'+(fileSelMode?'Done':'Select')+'</button></div>';
   var rows=[];for(var gi=0;gi<games.length;gi++)rows.push({i:gi,g:games[gi]});
   if(filesSort==='az')rows.sort(function(a,b){return String(a.g.name).toLowerCase()<String(b.g.name).toLowerCase()?-1:1});
   else rows.sort(function(a,b){return (b.g.updatedAt||0)-(a.g.updatedAt||0)});
-  for(var ri=0;ri<rows.length;ri++){
-    var fidx=rows[ri].i,fg=rows[ri].g;
-    h+='<button class="lib-file'+(fidx===activeGameIdx?' on':'')+'" data-fopen2="'+fidx+'"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fg.name)+'</span><span class="lib-count">'+(fg.cards||[]).length+'</span></button>';
+  if(fileSelMode){
+    var inF=fileSel.some(function(i){return games[i]&&games[i].folder});
+    h+='<div class="lib-actions"><span style="flex-basis:100%;font-family:\'JetBrains Mono\',monospace;font-size:8px;font-weight:700;letter-spacing:.08em;color:var(--c-accent-ink)">'+fileSel.length+' FILE'+(fileSel.length!==1?'S':'')+' SELECTED</span>';
+    h+='<button class="lib-abtn primary" id="fsGroup"'+(fileSel.length?'':' disabled')+'>Move to folder&hellip;</button>';
+    h+='<button class="lib-abtn" id="fsUngroup"'+(inF?'':' disabled')+'>Take out of folder</button></div>';
   }
+  var fNames=jbFolderNames();
+  for(var fi=0;fi<fNames.length;fi++){
+    var fn=fNames[fi],inside=rows.filter(function(r){return r.g.folder===fn}),shut=!!folderShut[fn];
+    h+='<div class="lib-folder"><button class="lib-folder-h" data-ftog="'+esc(fn)+'" aria-expanded="'+(shut?'false':'true')+'"><span class="lib-chev">'+(shut?'&#9656;':'&#9662;')+'</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fn)+'</span><span class="lib-count">'+inside.length+'</span></button>';
+    h+='<button class="lib-folder-ren" data-fren2="'+esc(fn)+'" title="Rename folder" aria-label="Rename folder '+esc(fn)+'">&#9998;</button></div>';
+    if(!shut)for(var ii=0;ii<inside.length;ii++)h+=libFileRow(inside[ii].i,inside[ii].g,true);
+  }
+  for(var ri=0;ri<rows.length;ri++){if(!rows[ri].g.folder)h+=libFileRow(rows[ri].i,rows[ri].g,false)}
   h+='<div class="lib-sec">Plays &middot; '+esc(gameTitle)+'</div>';
   h+='<div class="sp-pills" style="margin-bottom:6px">';
   h+='<button class="lib-abtn" id="btnD" title="Duplicate card">&#x29C9; Dup</button>';
@@ -5540,6 +5565,34 @@ function bind(){
       switchGame(idx);
     });
   });
+  var libFileSel=document.getElementById('libFileSel');
+  if(libFileSel)libFileSel.addEventListener('click',function(){fileSelMode=!fileSelMode;fileSel=[];render()});
+  document.querySelectorAll('[data-fsel]').forEach(function(b){b.addEventListener('click',function(){
+    var idx=parseInt(this.getAttribute('data-fsel')),at=fileSel.indexOf(idx);if(at>=0)fileSel.splice(at,1);else fileSel.push(idx);render()})});
+  var fsGroup=document.getElementById('fsGroup');
+  if(fsGroup)fsGroup.addEventListener('click',function(){
+    if(!fileSel.length)return;var have=jbFolderNames();
+    jbAsk({title:'Move '+fileSel.length+' file'+(fileSel.length!==1?'s':'')+' to a folder',label:'Folder name',placeholder:'2026 Scout Cards',
+      hint:have.length?'Type a new name, or one of your folders to add to it: '+have.join(', ')+'.':'A folder groups files, like one season of scout cards.',ok:'Move'}).then(function(nm){
+      if(!nm||!nm.trim())return;nm=nm.trim().slice(0,60);
+      var same=have.filter(function(x){return x.toLowerCase()===nm.toLowerCase()})[0];if(same)nm=same;
+      fileSel.forEach(function(i){if(games[i])games[i].folder=nm});
+      delete folderShut[nm];jbFolderShutSave();fileSelMode=false;fileSel=[];autoSave();render();
+    });
+  });
+  var fsUngroup=document.getElementById('fsUngroup');
+  if(fsUngroup)fsUngroup.addEventListener('click',function(){
+    fileSel.forEach(function(i){if(games[i])delete games[i].folder});fileSelMode=false;fileSel=[];autoSave();render()});
+  document.querySelectorAll('[data-ftog]').forEach(function(b){b.addEventListener('click',function(){
+    var fn=this.getAttribute('data-ftog');if(folderShut[fn])delete folderShut[fn];else folderShut[fn]=1;jbFolderShutSave();render()})});
+  document.querySelectorAll('[data-fren2]').forEach(function(b){b.addEventListener('click',function(){
+    var old=this.getAttribute('data-fren2');
+    jbAsk({title:'Rename folder',label:'Folder name',value:old,ok:'Rename'}).then(function(nv){
+      if(!nv||!nv.trim()||nv.trim()===old)return;nv=nv.trim().slice(0,60);
+      games.forEach(function(g){if(g&&g.folder===old)g.folder=nv});
+      if(folderShut[old]){delete folderShut[old];folderShut[nv]=1;jbFolderShutSave()}
+      autoSave();render();
+    })})});
   var libRen=document.getElementById('libRen');
   if(libRen)libRen.addEventListener('click',function(){
     jbAsk({title:'Rename file',label:'File name',value:gameTitle,ok:'Rename'}).then(function(nv){
