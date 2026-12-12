@@ -698,6 +698,10 @@ var FORMATIONS={
 // _dp(xPct, yardsOffLOS, label, side) — xPct is 0-100 field width, yards is depth above LOS
 function _dp(px,yds,l,s){return{x:_rx(px),y:Math.round(LOS_Y-yds*YPX-6),l:l,side:s}}
 // Standard depths: DL=1yd, LB=5yd, CB=3yd, Safety=12yd
+// _dl: a defensive lineman by technique, measured from the offensive line itself (px left/right of
+// the center) so the front sits on the linemen instead of floating wide of them. 4-3 strength is right.
+var DL_T={0:0,1:10,'2i':20,2:OL_SP,3:34,'4i':46,4:OL_SP*2,5:66,7:74};
+function _dl(tech,sideSign,l){return{x:Math.round(CX+sideSign*DL_T[tech]),y:Math.round(LOS_Y-0.5*YPX-6),l:l,side:'dl'}}
 // A flipped card should name the formation it now shows: Trips Rt flipped is Trips Lt. When the
 // mirrored formation exists, switch to it and drop the mirror flag (the Lt set is already mirrored);
 // the flipped player positions stay as stored overrides, so the picture does not move.
@@ -709,37 +713,37 @@ function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.
 var DEF_FRONTS={
 'none':{name:'No Defense',p:function(){return{}}},
 '43over':{name:'4-3 Over',p:function(){return{
-  E1:_dp(35,0.5,'E','dl'),N:_dp(47,0.5,'N','dl'),T:_dp(57,0.5,'T','dl'),E2:_dp(65,0.5,'E','dl'),
+  E1:_dl(5,-1,'E'),N:_dl(1,-1,'N'),T:_dl(3,1,'T'),E2:_dl(5,1,'E'),
   W:_dp(38,5,'W','lb'),M:_dp(50,5,'M','lb'),S:_dp(60,5,'$','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 '43under':{name:'4-3 Under',p:function(){return{
-  E1:_dp(35,0.5,'E','dl'),N:_dp(43,0.5,'N','dl'),T:_dp(53,0.5,'T','dl'),E2:_dp(65,0.5,'E','dl'),
+  E1:_dl(5,-1,'E'),T:_dl(3,-1,'T'),N:_dl(1,1,'N'),E2:_dl(5,1,'E'),
   W:_dp(35,5,'W','lb'),M:_dp(50,5,'M','lb'),S:_dp(62,5,'$','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'tite':{name:'Tite',p:function(){return{
-  E1:_dp(38,0.5,'E','dl'),N:_dp(50,0.5,'N','dl'),E2:_dp(62,0.5,'E','dl'),
+  E1:_dl('4i',-1,'E'),N:_dl(0,1,'N'),E2:_dl('4i',1,'E'),
   W:_dp(33,5,'W','lb'),M:_dp(50,5,'M','lb'),S:_dp(67,5,'$','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'odd':{name:'3-4 / Odd',p:function(){return{
-  E1:_dp(37,0.5,'E','dl'),N:_dp(50,0.5,'N','dl'),E2:_dp(63,0.5,'E','dl'),
+  E1:_dl(4,-1,'E'),N:_dl(0,1,'N'),E2:_dl(4,1,'E'),
   OLB1:_dp(32,3,'S','lb'),OLB2:_dp(68,3,'J','lb'),M1:_dp(45,5,'M','lb'),M2:_dp(55,5,'W','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'bear':{name:'Bear',p:function(){return{
-  E1:_dp(35,0.5,'E','dl'),T1:_dp(43,0.5,'T','dl'),N:_dp(50,0.5,'N','dl'),T2:_dp(57,0.5,'T','dl'),E2:_dp(65,0.5,'E','dl'),
+  E1:_dl(7,-1,'E'),T1:_dl(3,-1,'T'),N:_dl(0,1,'N'),T2:_dl(3,1,'T'),E2:_dl(7,1,'E'),
   S:_dp(70,3,'$','lb'),M:_dp(50,5,'M','lb'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'nickel':{name:'Nickel 4-2-5',p:function(){return{
-  E1:_dp(35,0.5,'E','dl'),T:_dp(57,0.5,'T','dl'),N:_dp(47,0.5,'N','dl'),E2:_dp(65,0.5,'E','dl'),
+  E1:_dl(5,-1,'E'),T:_dl(3,1,'T'),N:_dl(1,-1,'N'),E2:_dl(5,1,'E'),
   M:_dp(50,5,'M','lb'),W:_dp(40,5,'W','lb'),NB:_dp(25,5,'NB','db'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
 'dime':{name:'Dime 4-1-6',p:function(){return{
-  E1:_dp(35,0.5,'E','dl'),T:_dp(57,0.5,'T','dl'),N:_dp(47,0.5,'N','dl'),E2:_dp(65,0.5,'E','dl'),
+  E1:_dl(5,-1,'E'),T:_dl(3,1,'T'),N:_dl(1,-1,'N'),E2:_dl(5,1,'E'),
   M:_dp(50,5,'M','lb'),NB:_dp(25,5,'NB','db'),DB:_dp(75,5,'DB','db'),
   CB1:_dp(10,3,'C','db'),CB2:_dp(90,3,'C','db'),BS:_dp(40,12,'BS','db'),FS:_dp(60,12,'FS','db')
 }}},
