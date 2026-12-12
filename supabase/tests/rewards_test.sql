@@ -51,6 +51,9 @@ select (public.jb_rw_release(now() + interval '31 days') ->> 'rewards_released')
 select ok(:v = 1 and (select state from public.jb_credit_ledger) = 'available', 'released after 30 days');
 reset role; select act('alice@westhigh.org');
 select public.jb_rw_dashboard() as d \gset
+set role service_role;
+select ok((select count(*) from public.jb_rw_to_apply()) = 1 and (select amount_cents from public.jb_rw_to_apply()) = 1500 and (select customer from public.jb_rw_to_apply()) = 'cus_alice', 'the released credit is queued for billing');
+reset role; select act('alice@westhigh.org');
 select ok((:'d'::json ->> 'clicks')::int = 2 and (:'d'::json ->> 'signups')::int = 3 and (:'d'::json ->> 'paid')::int = 1 and (:'d'::json ->> 'available_cents')::int = 1500 and (:'d'::json ->> 'lifetime_cents')::int = 1500 and (:'d'::json ->> 'pending_cents')::int = 0, 'dashboard numbers: ' || left(:'d', 120));
 select ok(:'d' not like '%eastprep%' and :'d' not like '%bob%' and :'d' like '%Coach 1%' and :'d' like '%Reward earned%', 'history never names the referred coach');
 -- 7. monthly needs the second payment
@@ -67,6 +70,11 @@ select public.jb_rw_applied((select id from public.jb_credit_ledger where idem l
 select public.jb_rw_refund('evt_r1', 'in_bob1', 13500) as v \gset
 select ok(:'v' = 'reversed' and (select count(*) from public.jb_credit_ledger where kind = 'reversal' and amount_cents = -1500) = 1, 'refund after the credit was applied books a -$15 reversal');
 select ok(public.jb_rw_refund('evt_r1', 'in_bob1', 13500) = 'duplicate', 'refund webhook twice does nothing');
+select public.jb_rw_set_balance(team_of('alice@westhigh.org'), 700);
+select ok((select count(*) from public.jb_rw_to_apply() where amount_cents = -1500) = 1, 'the reversal is queued for billing as a debit');
+reset role; select act('alice@westhigh.org');
+select ok((public.jb_rw_dashboard() ->> 'available_cents')::int = 0, 'available credit never shows below zero after a reversal');
+set role service_role;
 select public.jb_rw_refund('evt_r2', 'in_c1', 1000, 'dispute') as v \gset
 select ok(:'v' = 'reversed' and (select state from public.jb_credit_ledger where amount_cents = 500) = 'reversed', 'chargeback reverses a released reward');
 -- 9. same card

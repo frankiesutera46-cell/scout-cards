@@ -1,0 +1,18 @@
+import { calls, state, route, reset, load, ok, done } from './harness.mjs';
+const run = await load('../../functions/rewards-cron/index.ts');
+reset();
+route('/rpc/jb_rw_release', () => ({ body: { rewards_released: 2, commissions_approved: 0 } }));
+route('/rpc/jb_rw_to_apply', () => ({ body: [{ ledger_id: 7, amount_cents: 1500, customer: 'cus_a', team_id: 'ta', test_mode: false }, { ledger_id: 8, amount_cents: 500, customer: 'cus_b', team_id: 'tb', test_mode: true }, { ledger_id: 9, amount_cents: -1500, customer: 'cus_bad', team_id: 'tc', test_mode: false }] }));
+route('/rpc/jb_rw_applied', () => ({ body: '' }));
+route('/rpc/jb_rw_set_balance', () => ({ body: '' }));
+route('/rpc/jb_rw_payouts_build', () => ({ body: 0 }));
+route('/balance_transactions', (c) => (c.url.includes('cus_bad') ? { status: 400, body: { error: { message: 'No such customer' } } } : { body: { id: 'cbtxn_' + c.url.split('/')[5], ending_balance: -Number(c.body.amount) * -1 } }));
+const r = await (await run(new Request('https://fn.test/rewards-cron', { method: 'POST' }))).json();
+const tx = calls.filter((c) => c.url.includes('/balance_transactions'));
+ok(r.applied === 2 && JSON.stringify(r.failed) === '[9]' && r.released.rewards_released === 2, 'two credits sent, one failure reported', r);
+ok(tx[0].body.amount === '-1500' && tx[0].auth === 'Bearer sk_live_x' && tx[0].headers['Idempotency-Key'] === 'jb-rewards-ledger-7', 'a $15 credit goes to the live customer balance, with an idempotency key', tx[0]);
+ok(tx[1].body.amount === '-500' && tx[1].auth === 'Bearer sk_test_x', 'a test team is credited with the test key');
+ok(tx[2].body.amount === '1500', 'a reversal is sent as a debit');
+const applied = calls.filter((c) => c.url.endsWith('/rpc/jb_rw_applied')).map((c) => c.body.p_ledger);
+ok(JSON.stringify(applied) === '[7,8]', 'only credits Stripe accepted are marked applied', applied);
+done();

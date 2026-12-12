@@ -116,6 +116,11 @@ alter table public.jb_rw_cards enable row level security;
 alter table public.jb_rw_events enable row level security;
 alter table public.jb_rw_audit enable row level security;
 
+-- Testing: a team marked test_mode is billed with Stripe's test keys and is the only kind of team the
+-- test webhook may touch. rw_credit_cents mirrors the credit left on the coach's Stripe balance.
+alter table public.teams add column if not exists test_mode boolean not null default false;
+alter table public.teams add column if not exists rw_credit_cents int not null default 0;
+
 -- ---------- helpers ----------
 -- One person, one address: gmail ignores dots and anything after a plus.
 create or replace function public.jb_norm_email(e text) returns text language sql immutable as $$
@@ -304,6 +309,16 @@ create or replace function public.jb_rw_applied(p_ledger bigint, p_stripe_ref te
 language sql security definer set search_path = public as $$
   update public.jb_credit_ledger set state = 'applied', stripe_ref = p_stripe_ref where id = p_ledger and state = 'available' $$;
 
+-- Released credits (and reversals) waiting to be sent to the billing provider. A coach with no billing
+-- account yet keeps the credit here until they have one.
+create or replace function public.jb_rw_to_apply() returns table (ledger_id bigint, amount_cents int, customer text, team_id uuid, test_mode boolean)
+language sql stable security definer set search_path = public as $$
+  select l.id, l.amount_cents, t.stripe_customer_id, t.id, t.test_mode from public.jb_credit_ledger l join public.teams t on t.id = l.team_id
+  where l.state = 'available' and t.stripe_customer_id is not null order by l.id $$;
+create or replace function public.jb_rw_set_balance(p_team uuid, p_cents int) returns void
+language sql security definer set search_path = public as $$
+  update public.teams set rw_credit_cents = greatest(0, coalesce(p_cents, 0)) where id = p_team $$;
+
 -- Monthly: one payout per ambassador who is owed at least the minimum.
 create or replace function public.jb_rw_payouts_build(p_period text) returns int
 language plpgsql security definer set search_path = public as $$
@@ -331,7 +346,8 @@ begin
     'signups', (select count(*) from public.jb_referrals where referrer_user = uid and kind = 'customer'),
     'paid', paid,
     'pending_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and kind = 'reward' and state = 'pending'), 0),
-    'available_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and state in ('available','applied')), 0),
+    -- credit not yet sent to billing, plus what is left of the credit already there
+    'available_cents', greatest(0, coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and state = 'available'), 0) + coalesce((select rw_credit_cents from public.teams where owner = uid), 0)),
     'lifetime_cents', coalesce((select sum(amount_cents) from public.jb_credit_ledger where user_id = uid and kind = 'reward' and state in ('available','applied')), 0),
     'milestones', json_build_array(1, 3, 5, 10),
     -- referred coaches are never named: a number, a month and a status only
@@ -382,7 +398,21 @@ revoke all on function public.jb_rw_applied(bigint, text) from public, anon, aut
 revoke all on function public.jb_rw_payouts_build(text) from public, anon, authenticated;
 revoke all on function public.jb_rw_discount(uuid, text) from public, anon, authenticated;
 revoke all on function public.jb_rw_log(text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.jb_rw_to_apply(), public.jb_rw_set_balance(uuid, int) from public, anon, authenticated;
+grant execute on function public.jb_rw_to_apply(), public.jb_rw_set_balance(uuid, int) to service_role;
 grant execute on function public.jb_rw_payment(text, uuid, text, int, text, timestamptz, text), public.jb_rw_refund(text, text, int, text), public.jb_rw_release(timestamptz), public.jb_rw_applied(bigint, text), public.jb_rw_payouts_build(text), public.jb_rw_discount(uuid, text) to service_role;
 revoke all on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() from public, anon;
 grant execute on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() to authenticated;
 grant execute on function public.jb_rw_click(text) to anon, authenticated;
+
+-- ---------- the daily job ----------
+-- Every day at 09:10 UTC: release what has cleared, send credits to billing, build payouts on the 1st.
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net') then
+    perform cron.unschedule('jb-rewards') where exists (select 1 from cron.job where jobname = 'jb-rewards');
+    perform cron.schedule('jb-rewards', '10 9 * * *', $job$
+      select net.http_post(url := 'https://lstjgirrhyweokamvcid.supabase.co/functions/v1/rewards-cron',
+        headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb);
+    $job$);
+  end if;
+end $$;

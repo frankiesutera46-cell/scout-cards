@@ -8,3 +8,11 @@ initdb -D /tmp/rwdb -A trust && pg_ctl -D /tmp/rwdb -o '-p 5546' -w start
 psql -p 5546 -d postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/rewards_setup.sql -f supabase/billing.sql -f supabase/rewards.sql
 psql -p 5546 -d postgres -At -f supabase/tests/rewards_test.sql   # ends with ALL PASSED
 ```
+
+# Server function tests
+
+The billing, webhook and daily-job functions run offline against a mocked Stripe and database:
+
+```
+cd supabase/tests/edge && for f in billing webhook cron; do node --experimental-strip-types $f.test.mjs; done
+```

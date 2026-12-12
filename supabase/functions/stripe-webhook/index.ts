@@ -3,7 +3,16 @@
 // Deploy with "Verify JWT" turned OFF (Stripe has no Supabase sign-in); the Stripe signature is checked instead.
 // Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
 // Stripe events to send: checkout.session.completed, customer.subscription.created,
-// customer.subscription.updated, customer.subscription.deleted.
+// customer.subscription.updated, customer.subscription.deleted, and for Juice Box Rewards:
+// invoice.paid, charge.refunded, charge.dispute.created.
+//
+// Testing: a second endpoint in Stripe's test mode / sandbox points at this function with ?mode=test.
+// It checks the signature with STRIPE_TEST_WEBHOOK_SECRET, reads Stripe with STRIPE_TEST_SECRET_KEY and
+// only ever touches teams marked test_mode. The live endpoint never touches those teams.
+//
+// Rewards: payments, refunds and chargebacks are passed to jb_rw_payment / jb_rw_refund with the
+// Stripe event id, so a repeated delivery changes nothing. A problem in the rewards step is logged and
+// never fails the webhook: keeping the coach's plan in step always comes first.
 
 const enc = new TextEncoder();
 
@@ -28,12 +37,61 @@ async function db(path: string, init: RequestInit = {}) {
   if (!r.ok) throw new Error("Database error " + r.status + " " + (await r.text()));
 }
 
-async function getSub(id: string) {
-  const r = await fetch("https://api.stripe.com/v1/subscriptions/" + id, {
-    headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": "2024-06-20" },
-  });
-  if (!r.ok) throw new Error("Could not read subscription " + id);
+async function sget(key: string, path: string) {
+  const r = await fetch("https://api.stripe.com/v1" + path, { headers: { Authorization: "Bearer " + key, "Stripe-Version": "2024-06-20" } });
+  if (!r.ok) throw new Error("Could not read " + path.split("?")[0]);
   return r.json();
+}
+const getSub = (key: string, id: string) => sget(key, "/subscriptions/" + id);
+
+async function dbGet(path: string) {
+  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const r = await fetch(Deno.env.get("SUPABASE_URL") + "/rest/v1/" + path, { headers: { apikey: k, Authorization: "Bearer " + k } });
+  if (!r.ok) throw new Error("Database error " + r.status);
+  return r.json();
+}
+async function rpc(fn: string, args: Record<string, unknown>) {
+  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const r = await fetch(Deno.env.get("SUPABASE_URL") + "/rest/v1/rpc/" + fn, {
+    method: "POST", headers: { apikey: k, Authorization: "Bearer " + k, "Content-Type": "application/json" }, body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(fn + " " + r.status + " " + (await r.text()));
+  return r.json();
+}
+
+// The team a Stripe customer belongs to, but only if it is on this endpoint's side of the test wall.
+async function teamFor(customer: string, test: boolean) {
+  if (!customer) return null;
+  const rows = await dbGet("teams?stripe_customer_id=eq." + encodeURIComponent(customer) + "&select=*");
+  const t = rows[0];
+  return t && !!t.test_mode === test ? t : null;
+}
+
+// ----- Juice Box Rewards -----
+async function rewardsPayment(ev: any, key: string, test: boolean) {
+  const inv = ev.data.object;
+  if (!inv.subscription && inv.billing_reason !== "subscription_create" && inv.billing_reason !== "subscription_cycle" && inv.billing_reason !== "subscription_update") return;
+  const team = await teamFor(typeof inv.customer === "string" ? inv.customer : inv.customer?.id, test);
+  if (!team) return;
+  // what was actually collected for the plan: after discounts, before tax
+  const amount = inv.total_excluding_tax ?? ((inv.total ?? 0) - (inv.tax ?? 0));
+  const line = inv.lines?.data?.[0];
+  const interval = line?.price?.recurring?.interval || line?.plan?.interval || team.billing_interval || "year";
+  const paidAt = inv.status_transitions?.paid_at ? new Date(inv.status_transitions.paid_at * 1000).toISOString() : new Date().toISOString();
+  let fp: string | null = null;
+  try {
+    const ch = typeof inv.charge === "string" ? await sget(key, "/charges/" + inv.charge) : inv.charge;
+    fp = ch?.payment_method_details?.card?.fingerprint || null;
+  } catch (_) { /* the fingerprint is a fraud check, not a requirement */ }
+  await rpc("jb_rw_payment", { p_event: ev.id, p_team: team.id, p_invoice: inv.id, p_amount_cents: amount, p_interval: interval, p_paid_at: paidAt, p_card_fp: fp });
+}
+async function rewardsRefund(ev: any, key: string, test: boolean) {
+  const o = ev.data.object;
+  const dispute = ev.type === "charge.dispute.created";
+  const ch = dispute ? await sget(key, "/charges/" + (typeof o.charge === "string" ? o.charge : o.charge?.id)) : o;
+  if (!ch?.invoice) return;
+  if (!(await teamFor(typeof ch.customer === "string" ? ch.customer : ch.customer?.id, test))) return;
+  await rpc("jb_rw_refund", { p_event: ev.id, p_invoice: typeof ch.invoice === "string" ? ch.invoice : ch.invoice.id, p_refund_cents: dispute ? o.amount : ch.amount_refunded, p_reason: dispute ? "dispute" : "refund" });
 }
 
 const STATUS: Record<string, string> = {
@@ -41,7 +99,7 @@ const STATUS: Record<string, string> = {
   canceled: "canceled", incomplete_expired: "canceled", incomplete: "past_due", paused: "canceled",
 };
 
-async function applySub(sub: any, teamHint?: string) {
+async function applySub(sub: any, test: boolean, teamHint?: string) {
   const teamId = sub.metadata?.team_id || teamHint;
   const item = sub.items?.data?.[0];
   const end = sub.current_period_end ?? item?.current_period_end;
@@ -54,22 +112,33 @@ async function applySub(sub: any, teamHint?: string) {
     stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
   };
   const where = teamId ? "id=eq." + teamId : "stripe_customer_id=eq." + patch.stripe_customer_id;
-  await db("teams?" + where, { method: "PATCH", body: JSON.stringify(patch) });
+  // The test endpoint can only write to test teams. (The live path is unchanged, so it keeps working
+  // whether or not the rewards migration that adds test_mode has been run.)
+  await db("teams?" + where + (test ? "&test_mode=eq.true" : ""), { method: "PATCH", body: JSON.stringify(patch) });
 }
 
 Deno.serve(async (req) => {
   const raw = await req.text();
-  const ok = await verify(raw, req.headers.get("stripe-signature") || "", Deno.env.get("STRIPE_WEBHOOK_SECRET") || "");
+  const test = new URL(req.url).searchParams.get("mode") === "test";
+  const secret = Deno.env.get(test ? "STRIPE_TEST_WEBHOOK_SECRET" : "STRIPE_WEBHOOK_SECRET") || "";
+  const key = Deno.env.get(test ? "STRIPE_TEST_SECRET_KEY" : "STRIPE_SECRET_KEY") || "";
+  const ok = !!secret && await verify(raw, req.headers.get("stripe-signature") || "", secret);
   if (!ok) return new Response("Bad signature", { status: 400 });
   const ev = JSON.parse(raw);
+  // A test event on the live endpoint (or the reverse) is acknowledged and ignored.
+  if (!!ev.livemode === test) return new Response(JSON.stringify({ received: true, ignored: "mode" }), { headers: { "Content-Type": "application/json" } });
   try {
     const o = ev.data.object;
     if (ev.type === "checkout.session.completed" && o.subscription) { // (older API versions send no "mode")
-      await applySub(await getSub(o.subscription), o.client_reference_id);
+      await applySub(await getSub(key, o.subscription), test, o.client_reference_id);
     } else if (ev.type.startsWith("customer.subscription.")) {
       // Stripe can deliver these out of order (an "incomplete" event after the "active" one), so
       // always read the subscription as it stands now instead of trusting the event's copy.
-      await applySub(await getSub(o.id));
+      await applySub(await getSub(key, o.id), test);
+    } else if (ev.type === "invoice.paid" || ev.type === "charge.refunded" || ev.type === "charge.dispute.created") {
+      try {
+        if (ev.type === "invoice.paid") await rewardsPayment(ev, key, test); else await rewardsRefund(ev, key, test);
+      } catch (e) { console.error("rewards:", (e as Error).message); }
     }
     return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {

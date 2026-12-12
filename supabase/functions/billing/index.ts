@@ -1,6 +1,9 @@
 // Juice Box Football billing: starts Stripe Checkout for N coach seats, or opens the Stripe
 // billing portal (change seats, update card, invoices, cancel).
-// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, SITE_URL (optional).
+// Secrets (Supabase > Edge Functions > Secrets): STRIPE_SECRET_KEY, SITE_URL (optional), and
+// STRIPE_TEST_SECRET_KEY for accounts marked teams.test_mode (testing only; real coaches never use it).
+// A new customer who signed up with a referral code gets the first-payment discount from
+// jb_rw_discount() as a one-time Stripe coupon.
 // Prices are found by lookup key, so test and live mode need no ID changes:
 //   juicebox_yearly  - volume tiers per coach per year  ($150 / $135 / $120 / $105)
 //   juicebox_monthly - volume tiers per coach per month ($15 / $13.50 / $12 / $10.50)
@@ -18,11 +21,19 @@ const cors = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-async function stripe(path: string, params: Record<string, string>) {
+// Which Stripe key a request uses is decided once per request from the team (never a module-level
+// switch: two requests can be in flight at the same time).
+function keyFor(team: any): string {
+  const k = team?.test_mode ? Deno.env.get("STRIPE_TEST_SECRET_KEY") : Deno.env.get("STRIPE_SECRET_KEY");
+  if (!k) throw new Error(team?.test_mode ? "Test billing is not set up" : "Billing is not set up yet");
+  return k;
+}
+
+async function stripe(key: string, path: string, params: Record<string, string>) {
   const r = await fetch(STRIPE + path, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"),
+      Authorization: "Bearer " + key,
       "Stripe-Version": SV,
       "Content-Type": "application/x-www-form-urlencoded",
     },
@@ -41,26 +52,26 @@ const PLANS: Record<string, { interval: string; tiers: number[]; nickname: strin
 
 // Find the price by lookup key. If it is missing (first use in live mode), create the product and
 // price exactly as they exist in test mode, so test and live always match.
-async function priceFor(interval: string) {
-  const key = interval === "month" ? "juicebox_monthly" : "juicebox_yearly";
-  const found = await stripeGet("/prices?active=true&lookup_keys[]=" + key);
+async function priceFor(key: string, interval: string) {
+  const lk = interval === "month" ? "juicebox_monthly" : "juicebox_yearly";
+  const found = await stripeGet(key, "/prices?active=true&lookup_keys[]=" + lk);
   if (found.data?.length) return found.data[0].id as string;
   const pr = await fetch(STRIPE + "/products/juicebox_coach_seat", {
-    headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": SV },
+    headers: { Authorization: "Bearer " + key, "Stripe-Version": SV },
   });
   if (pr.status === 404) {
-    await stripe("/products", {
+    await stripe(key, "/products", {
       id: "juicebox_coach_seat",
       name: "Juice Box Football - Coach seat",
       description: "Full access to Juice Box Football for one coach",
       statement_descriptor: "JUICEBOX FOOTBALL",
     });
   }
-  const plan = PLANS[key];
+  const plan = PLANS[lk];
   const t = plan.tiers;
-  const p = await stripe("/prices", {
+  const p = await stripe(key, "/prices", {
     product: "juicebox_coach_seat", currency: "usd", "recurring[interval]": plan.interval,
-    billing_scheme: "tiered", tiers_mode: "volume", lookup_key: key, nickname: plan.nickname, tax_behavior: "exclusive",
+    billing_scheme: "tiered", tiers_mode: "volume", lookup_key: lk, nickname: plan.nickname, tax_behavior: "exclusive",
     "tiers[0][up_to]": "1", "tiers[0][unit_amount]": String(t[0]),
     "tiers[1][up_to]": "4", "tiers[1][unit_amount]": String(t[1]),
     "tiers[2][up_to]": "9", "tiers[2][unit_amount]": String(t[2]),
@@ -69,8 +80,8 @@ async function priceFor(interval: string) {
   return p.id as string;
 }
 
-async function stripeGet(path: string) {
-  const r = await fetch(STRIPE + path, { headers: { Authorization: "Bearer " + Deno.env.get("STRIPE_SECRET_KEY"), "Stripe-Version": SV } });
+async function stripeGet(key: string, path: string) {
+  const r = await fetch(STRIPE + path, { headers: { Authorization: "Bearer " + key, "Stripe-Version": SV } });
   const b = await r.json();
   if (!r.ok) throw new Error(b?.error?.message || "Stripe error");
   return b;
@@ -78,12 +89,12 @@ async function stripeGet(path: string) {
 
 // The billing portal (change seats or yearly/monthly, update card, invoices, cancel). Made once and
 // reused: found by metadata, so it works the same in test and live mode with nothing set up by hand.
-async function portalConfig() {
-  const list = await stripeGet("/billing_portal/configurations?active=true&limit=100");
+async function portalConfig(key: string) {
+  const list = await stripeGet(key, "/billing_portal/configurations?active=true&limit=100");
   const found = list.data.find((c: any) => c.metadata?.app === "juicebox" && c.metadata?.v === "1");
   if (found) return found.id as string;
-  const yearly = await priceFor("year"), monthly = await priceFor("month");
-  const c = await stripe("/billing_portal/configurations", {
+  const yearly = await priceFor(key, "year"), monthly = await priceFor(key, "month");
+  const c = await stripe(key, "/billing_portal/configurations", {
     "metadata[app]": "juicebox", "metadata[v]": "1",
     "business_profile[headline]": "Juice Box Football: manage your plan",
     "business_profile[privacy_policy_url]": SITE + "/privacy.html",
@@ -112,6 +123,33 @@ async function portalConfig() {
   return c.id as string;
 }
 
+// The referral discount in cents for this team's first payment (0 when none, or when Rewards is not set up).
+async function referralDiscount(teamId: string, interval: string): Promise<number> {
+  try {
+    const skey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const r = await fetch(Deno.env.get("SUPABASE_URL") + "/rest/v1/rpc/jb_rw_discount", {
+      method: "POST",
+      headers: { apikey: skey, Authorization: "Bearer " + skey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_team: teamId, p_interval: interval }),
+    });
+    if (!r.ok) return 0;
+    const n = Number(await r.json());
+    return Number.isFinite(n) && n > 0 && n <= 5000 ? Math.round(n) : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+// One reusable "amount off, once" coupon per amount, made the first time it is needed.
+async function couponFor(key: string, cents: number): Promise<string> {
+  const id = "jb_referral_" + cents;
+  const r = await fetch(STRIPE + "/coupons/" + id, { headers: { Authorization: "Bearer " + key, "Stripe-Version": SV } });
+  if (r.status === 404) {
+    await stripe(key, "/coupons", { id, amount_off: String(cents), currency: "usd", duration: "once", name: "Referral: $" + (cents / 100) + " off" });
+  } else if (!r.ok) throw new Error("Could not read the referral discount");
+  return id;
+}
+
 async function db(path: string, init: RequestInit = {}) {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const r = await fetch(Deno.env.get("SUPABASE_URL") + "/rest/v1/" + path, {
@@ -138,10 +176,12 @@ Deno.serve(async (req) => {
     let team = teams[0];
     if (!team) team = (await db("teams", { method: "POST", body: JSON.stringify({ owner: user.id }) }))[0];
 
+    const key = keyFor(team);
+
     // Reuse one Stripe customer per team.
     let customer = team.stripe_customer_id;
     if (!customer) {
-      const c = await stripe("/customers", {
+      const c = await stripe(key, "/customers", {
         email: user.email || "",
         "metadata[team_id]": team.id,
         "metadata[user_id]": user.id,
@@ -152,19 +192,26 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "portal") {
-      const p = await stripe("/billing_portal/sessions", { customer, configuration: await portalConfig(), return_url: SITE + "/?billing=portal" });
+      const p = await stripe(key, "/billing_portal/sessions", { customer, configuration: await portalConfig(key), return_url: SITE + "/?billing=portal" });
       return json({ url: p.url });
     }
 
     if (team.stripe_subscription_id && team.status !== "canceled") {
       // Already subscribed: seat changes happen in the portal.
-      const p = await stripe("/billing_portal/sessions", { customer, configuration: await portalConfig(), return_url: SITE + "/?billing=portal" });
+      const p = await stripe(key, "/billing_portal/sessions", { customer, configuration: await portalConfig(key), return_url: SITE + "/?billing=portal" });
       return json({ url: p.url });
     }
 
     const seats = Math.max(1, Math.min(200, parseInt(body.seats, 10) || 1));
-    const price = await priceFor(body.interval);
-    const s = await stripe("/checkout/sessions", {
+    const interval = body.interval === "month" ? "month" : "year";
+    const price = await priceFor(key, interval);
+    // Referred new customer: a one-time amount off the first payment. Stripe does not allow a preset
+    // discount together with the promotion-code box, so the box is shown only when there is none.
+    const off = await referralDiscount(team.id, interval);
+    const promo: Record<string, string> = off > 0
+      ? { "discounts[0][coupon]": await couponFor(key, off) }
+      : { allow_promotion_codes: "true" };
+    const s = await stripe(key, "/checkout/sessions", {
       mode: "subscription",
       customer,
       client_reference_id: team.id,
@@ -174,7 +221,7 @@ Deno.serve(async (req) => {
       "line_items[0][adjustable_quantity][minimum]": "1",
       "line_items[0][adjustable_quantity][maximum]": "200",
       "subscription_data[metadata][team_id]": team.id,
-      allow_promotion_codes: "true",
+      ...promo,
       billing_address_collection: "auto",
       success_url: SITE + "/?billing=success",
       cancel_url: SITE + "/?billing=cancel",
