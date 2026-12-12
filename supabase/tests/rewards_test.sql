@@ -126,4 +126,18 @@ do $$ declare n int; begin begin select count(*) into n from public.jb_referrals
 set role anon;
 do $$ begin begin perform public.jb_rw_dashboard(); raise exception 'FAIL: signed-out dashboard'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: signed-out visitors get no dashboard'; end; end $$;
 reset role;
+-- preview while the program is off
+update public.jb_rw_settings set value = 'false' where key = 'customer_enabled';
+select act('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean is false and public.jb_rw_dashboard() ->> 'code' is null, 'program off: an ordinary coach gets nothing, not even a code');
+update public.teams set test_mode = true where id = team_of('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean and (public.jb_rw_dashboard() ->> 'preview')::boolean and public.jb_rw_dashboard() ->> 'code' is not null, 'program off: a test account can preview the page');
+update public.teams set test_mode = false where id = team_of('carl@northridge.org');
+insert into public.jb_admins values ('carl@northridge.org') on conflict do nothing;
+select ok((public.jb_rw_dashboard() ->> 'preview')::boolean, 'program off: the admin can preview the page');
+delete from public.jb_admins where email = 'carl@northridge.org';
+select act('hank@ridge.org'); select ok(public.jb_rw_attach((select code from public.jb_ref_codes limit 1)) ->> 'reason' like '%paused%' or public.jb_rw_attach((select code from public.jb_ref_codes limit 1)) ->> 'reason' is not null, 'program off: codes are still refused at signup');
+update public.jb_rw_settings set value = 'true' where key = 'customer_enabled';
+select act('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean and (public.jb_rw_dashboard() ->> 'preview')::boolean is false, 'program on: no preview flag');
 select 'ALL PASSED' as result;

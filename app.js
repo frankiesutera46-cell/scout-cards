@@ -283,6 +283,7 @@ function openRewards(){
   function body(){var d=jbRw,link=jbRwLink(),paid=d.paid||0,ms=d.milestones||[1,3,5,10],next=ms.filter(function(n){return n>paid})[0],top=ms[ms.length-1];
     var stat=function(l,v,good){return '<div class="jb-rw-stat'+(good?' good':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'};
     var h='<div class="jb-acct jb-rw"><div class="jb-acct-h"><h2>Earn rewards</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
+      (d.preview?'<div class="jb-rw-preview" role="note"><b>Preview.</b> The program is switched off, so only you can see this page. Your code won&rsquo;t work for new signups until it&rsquo;s turned on.</div>':'')+
       '<p class="jb-rw-lead">Give a coach <b>'+jbUsd(d.annual_cents)+' off</b> their first year. Get <b>'+jbUsd(d.annual_cents)+' in credit</b> when they start a yearly plan ('+jbUsd(d.monthly_cents)+' each way on monthly).</p>'+
       '<div class="jb-rw-link"><input id="jbRwLink" readonly value="'+esc(link)+'" aria-label="Your referral link"/><button class="jb-btn jb-pri" data-a="copy">Copy link</button><button class="jb-btn" data-a="share">Share</button></div>'+
       '<div class="jb-sub">Or tell them your code: <b class="jb-rw-code">'+esc(d.code)+'</b>. They can type it when they sign up.</div>'+

@@ -334,13 +334,17 @@ end $$;
 -- ---------- what a coach sees ----------
 create or replace function public.jb_rw_dashboard() returns json
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); c text; paid int;
+declare uid uuid := auth.uid(); c text; paid int; live boolean := public.jb_rw_on('customer_enabled'); pv boolean;
 begin
   if uid is null then raise exception 'Sign in first'; end if;
+  -- While the program is switched off, the admin and accounts marked as test can still open the page
+  -- to look at it ("preview"). Nobody else sees it, and codes are still refused at signup.
+  pv := not live and (public.jb_is_admin() or coalesce((select test_mode from public.teams where owner = uid), false));
+  if not live and not pv then return json_build_object('enabled', false); end if;
   c := public.jb_rw_my_code();
   select count(*) into paid from public.jb_referrals where referrer_user = uid and kind = 'customer' and status in ('paid','rewarded');
   return json_build_object(
-    'enabled', public.jb_rw_on('customer_enabled'), 'code', c,
+    'enabled', true, 'preview', pv, 'code', c,
     'annual_cents', public.jb_rw_num('annual_cents'), 'monthly_cents', public.jb_rw_num('monthly_cents'), 'hold_days', public.jb_rw_num('hold_days'), 'terms_version', (select value from public.jb_rw_settings where key = 'terms_version'),
     'clicks', coalesce((select sum(n) from public.jb_ref_clicks where code = c), 0),
     'signups', (select count(*) from public.jb_referrals where referrer_user = uid and kind = 'customer'),
