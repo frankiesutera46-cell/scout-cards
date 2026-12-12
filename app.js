@@ -1609,6 +1609,7 @@ var JB_HELP_QA=[
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
+  {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
@@ -8859,6 +8860,26 @@ function sharePngFileNative(canvas,name,title){
   });
 }
 
+// Where a Playbook picture came from, saved with it so the call can offer "Open in editor".
+// Card ids are only unique inside one file, so the file name, mode and play name go along.
+function jbCardSrc(card){return {id:card.id,file:gameTitle,mode:appMode==='playdesign'?'pd':'sc',play:String(card.play||'')}}
+// Open that card in the editor. Looks in the file it came from first; if the file was renamed, a card
+// with the same id and play name in another file. Returns false when the card is gone.
+function jbOpenCardSrc(src){
+  if(!src||typeof src.id!=='number')return false;
+  jbSyncActive();
+  var key=src.mode==='pd'?'playDesigns':'cards',hit=null;
+  var look=function(test){for(var gi=0;gi<games.length&&!hit;gi++){var L=games[gi][key]||[];for(var ci=0;ci<L.length;ci++){if(L[ci]&&L[ci].id===src.id&&test(games[gi],L[ci])){hit={g:gi,c:ci};break}}}};
+  look(function(g){return g.name===src.file});
+  if(!hit&&src.play)look(function(g,c){return String(c.play||'')===src.play});
+  if(!hit)return false;
+  var mode=src.mode==='pd'?'playdesign':'scout';
+  if(appMode!==mode)switchMode(mode);
+  if(hit.g!==activeGameIdx)switchGame(hit.g);
+  activeIdx=hit.c;selPlayer=null;selLabel=null;selLine=null;selTextBox=null;exitSelectMode();render();
+  return true;
+}
+window.jbOpenCardSrc=jbOpenCardSrc;
 // The card itself (same picture as PNG export) onto a call in the Playbook. It goes on the side the
 // Playbook was last on; the form lets the coach switch sides.
 async function cardToPlaybook(){
@@ -8876,7 +8897,7 @@ async function cardToPlaybook(){
   var fN=card.fk&&card.fk!=='none'?((FORMATIONS[card.fk]||{}).name||''):'';
   var dN=card.dfk&&card.dfk!=='none'?((DEF_FRONTS[card.dfk]||{}).name||''):'';
   var alt={off:{front:fN,coverage:(card.play||'').trim(),type:tg?offT[tg]:''},def:{front:dN,coverage:'',type:''}};
-  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt});
+  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt,src:jbCardSrc(card)});
   try{jbObMark('pb')}catch(_){}
 }
 async function exportPNG(){
@@ -9656,7 +9677,7 @@ async function psToPlaybook(card,msgEl,closeEditor){
     var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
     var name=(sh.title||card.play||'').trim(),front='',coverage=''; // the coach picks these in the Playbook
     say('');closeEditor();
-    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):''});
+    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:jbCardSrc(card)});
   }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}
 }
 async function openPlaySheet(){

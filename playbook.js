@@ -82,8 +82,10 @@ function normalize(list,side){
   return (Array.isArray(list)?list:[]).filter(function(c){return c&&c.name}).map(function(c){
     var pages=Array.isArray(c.pages)&&c.pages.length?nums(c.pages.join(',')):nums(c.page);
     var imgs=Array.isArray(c.imgs)&&c.imgs.length?c.imgs.filter(Boolean):(c.img?[c.img]:[]);
+    // src: for a picture made from a Juice Box card, which card (so the call can open it in the editor)
+    var src={};if(c.src&&typeof c.src==='object')imgs.forEach(function(p){var s=c.src[p];if(s&&typeof s.id==='number')src[p]={id:s.id,file:String(s.file||''),mode:s.mode==='pd'?'pd':'sc',play:String(s.play||'')}});
     return {id:c.id||newId(),name:String(c.name),front:c.front||'',coverage:c.coverage||'',type:c.type||dt,who:c.who||'',
-      snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||''};
+      snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||'',src:src};
   });
 }
 // Sample book for demo mode, so a coach trying the app without an account sees the finder working.
@@ -451,7 +453,8 @@ function openCard(id){
   var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None'],['Snaps',c.snaps||0]];
   if(c.tag)rows.push(['Tag',c.tag]);
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
-    (src?imgSrcs(c).map(function(u,i,a){return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
+    (src?c.imgs.map(function(q,j){return {u:srcOf(q),j:j}}).filter(function(x){return x.u}).map(function(x,i,a){var u=x.u,j=x.j;return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'+
+      (!S.view&&c.src&&c.src[c.imgs[j]]?'<div class="pbk-tocard"><button class="pbk-btn" data-act="tocard" data-v="'+esc(c.id)+'|'+j+'">Open in editor</button><span>Opens the card this was made from'+(c.src[c.imgs[j]].file?', in '+esc(c.src[c.imgs[j]].file):'')+'.</span></div>':'')}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
     '<div class="pbk-db"><dl>'+rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd></div>'}).join('')+'</dl>'+
     (c.notes?'<p class="pbk-notes">'+esc(c.notes)+'</p>':'')+
     (/^https?:\/\//i.test(c.link)?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Open the slide</a>':'')+'</div>');
@@ -520,10 +523,11 @@ async function saveForm(f){
       if(c&&how&&how.value==='add'){o.imgs=o.imgs.concat([path])}
       else{var gone=o.imgs.slice();o.imgs=[path];removeImages(gone.filter(function(p){return !used(p,o)}))}
       o.img=o.imgs[0];
+      var keepSrc={};o.imgs.forEach(function(p){if(o.src&&o.src[p])keepSrc[p]=o.src[p]});if(P.src)keepSrc[path]=P.src;o.src=keepSrc;
     }else if(files.length){
       var old=o.imgs.slice(),next=[];
       for(var i=0;i<files.length;i++)next.push(await putImage(await shrink(files[i],1400),name+'-'+(i+1)));
-      o.imgs=next;o.img=next[0];
+      o.imgs=next;o.img=next[0];o.src={};
       removeImages(old.filter(function(p){return !used(p,o)}));
     }
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
@@ -733,6 +737,9 @@ function onClick(e){
   if(act==='shareoff')return shareOff(t);
   if(act==='sharecopy')return shareCopy();
   if(act==='edit')return openForm(v);
+  if(act==='tocard'){var tc=find(v.split('|')[0]),ts=tc&&tc.src&&tc.src[tc.imgs[+v.split('|')[1]]];
+    if(ts&&window.jbOpenCardSrc&&window.jbOpenCardSrc(ts)){closeModal();api.close();return}
+    return toast('That card is not in your files any more. It may have been deleted.')}
   if(act==='add')return openForm(null);
   if(act==='pick'){var row=t.parentNode,inp=root.querySelector('#'+row.getAttribute('data-for'));
     if(inp){inp.value=v;inp.classList.remove('pbk-need');row.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)})}return}
@@ -760,7 +767,7 @@ var api={
     if(S.view)return;
     api.open();await load();
     if(o.side&&o.side!==S.side)setSide(o.side);
-    S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||'',label:o.label||'play sheet'};
+    S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||'',label:o.label||'play sheet',src:o.src||null};
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
