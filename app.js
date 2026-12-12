@@ -301,6 +301,7 @@ function openRewards(){
         '<li>A refund or chargeback on the referred account cancels the reward.</li>'+
         '<li>You can&rsquo;t refer yourself or an account you pay for. Rewards that look like misuse can be held or reversed.</li>'+
         '<li>Juice Box can change or end the program. Rewards already earned stay earned.</li></ul></details>'+
+      '<div class="jb-rw-foot"><button class="jb-btn" data-a="amb">Ambassador program</button>'+(d.admin?'<button class="jb-btn" data-a="admin">Admin</button>':'')+'</div>'+
       '<p class="jb-msg" id="jbRwMsg" role="status"></p></div>';
     return h}
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
@@ -308,6 +309,8 @@ function openRewards(){
   ov.innerHTML=body();
   ov.addEventListener('click',function(e){if(e.target===ov)return close();var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a'),msg=ov.querySelector('#jbRwMsg'),link=jbRwLink();
     if(a==='close')return close();
+    if(a==='amb'){close();return openAmbassador()}
+    if(a==='admin'){close();return openRwAdmin()}
     if(a==='copy'){(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(function(){msg.textContent='Link copied.'},function(){var i=ov.querySelector('#jbRwLink');i.focus();i.select();msg.textContent='Press Cmd+C to copy.'});try{jbTrack('referral_link_copied')}catch(_){}return}
     if(a==='share'){var text='I build my scout cards and call sheets in Juice Box Football. This link gets you '+jbUsd(jbRw.annual_cents)+' off your first year: '+link;
       if(navigator.share){navigator.share({title:'Juice Box Football',text:text}).catch(function(){})}else{location.href='mailto:?subject='+encodeURIComponent('Juice Box Football')+'&body='+encodeURIComponent(text)}
@@ -315,6 +318,128 @@ function openRewards(){
   document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);
   jbRwLoad(function(){if(document.body.contains(ov)&&jbRw)ov.innerHTML=body()}); // fresh numbers
   try{jbTrack('rewards_opened')}catch(_){}
+}
+// ----- Juice Box Ambassadors: apply, then (once approved) a link, the numbers and payout details -----
+function jbRwOverlay(id,label){var old=document.getElementById(id);if(old)old.remove();
+  var ov=document.createElement('div');ov.id=id;ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',label);
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);ov.jbClose=close;return ov}
+function jbRwErr(res){var m=res&&res.error&&res.error.message||'';return m?m.replace(/^.*?:\s*(?=[A-Z])/,''):''}
+function jbCopy(text,msg,done){(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){msg.textContent=done||'Copied.'},function(){msg.textContent='Could not copy. Select the text and press Cmd+C.'})}
+function openAmbassador(){
+  if(!supabase||!currentUser)return;
+  var ov=jbRwOverlay('jbAmbOv','Ambassador program'),D=null,busy=false;
+  var head='<div class="jb-acct-h"><h2>Ambassador program</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
+  var pct=function(r){return Math.round((+r||0)*100)+'%'};
+  function form(d,title,note){return '<p class="jb-rw-lead">'+note+'</p>'+
+    '<div class="jb-amb-form"><label>Your name<input id="ambName" maxlength="80" value="'+esc(d.name||'')+'" placeholder="Coach Rivera"/></label>'+
+    '<label>School, camp or business<input id="ambOrg" maxlength="120" value="'+esc(d.org||'')+'" placeholder="Rivera QB Camps"/></label>'+
+    '<label>Where do coaches follow you?<input id="ambAud" maxlength="300" value="'+esc(d.audience||'')+'" placeholder="X @coachrivera (4k), clinics, a newsletter"/></label>'+
+    '<label>How would you share Juice Box?<textarea id="ambPitch" maxlength="1000" rows="3" placeholder="A sentence or two is plenty.">'+esc(d.pitch||'')+'</textarea></label>'+
+    '<label>Where should we send payouts?<input id="ambPay" maxlength="120" value="'+esc(d.payout_method||'')+'" placeholder="Venmo @name or PayPal email"/></label></div>'+
+    '<label class="jb-amb-agree"><input type="checkbox" id="ambAgree"/> I&rsquo;ll tell people I earn a commission when I share my link, and I agree to the program terms below.</label>'+
+    '<button class="jb-btn jb-pri" data-a="apply">'+title+'</button>'}
+  function terms(d){return '<details class="jb-rw-terms"><summary>Program terms</summary><ul>'+
+    '<li>You earn '+pct(d.rate)+' of what a coach you referred pays Juice Box, for their first '+(d.months||12)+' months. Tax is not counted.</li>'+
+    '<li>A commission is pending for '+(d.hold_days||30)+' days after each payment, then approved. A refund or chargeback cancels it.</li>'+
+    '<li>Approved commission is paid monthly once it reaches '+jbUsd(d.payout_min_cents)+'. Smaller amounts roll over.</li>'+
+    '<li>Payouts are sent by Venmo or PayPal. We need a W-9 from you before the first one.</li>'+
+    '<li>Say that you earn a commission whenever you share your link or code. No paid search ads on the Juice Box name, no spam, no coupon sites.</li>'+
+    '<li>You can&rsquo;t earn commission on your own account or one you pay for.</li>'+
+    '<li>Juice Box can change or end the program, or remove an ambassador who breaks these terms. Approved commission is still paid.</li></ul></details>'}
+  function body(){var d=D;if(!d)return '<div class="jb-acct jb-rw">'+head+'<p class="jb-sub">Loading&hellip;</p></div>';
+    var h='<div class="jb-acct jb-rw">'+head;
+    if(d.preview)h+='<div class="jb-rw-preview" role="note"><b>Preview.</b> The ambassador program is switched off, so only you can see this page.</div>';
+    if(d.status==='none'&&!d.open)h+='<p class="jb-rw-lead">Applications are closed right now.</p>';
+    else if(d.status==='none')h+=form(d,'Apply','Coaches, trainers and creators earn <b>'+pct(d.rate)+'</b> of what the coaches they bring in pay, for <b>'+(d.months||12)+' months</b>. Tell us a little about you.')+terms(d);
+    else if(d.status==='applied')h+='<div class="jb-amb-state"><b>Application received.</b> We review every one by hand and will email you. You can update it below.</div>'+form(d,'Update application','')+terms(d);
+    else if(d.status==='rejected')h+='<div class="jb-amb-state"><b>Not approved this time.</b> If something has changed, update your details and apply again.</div>'+form(d,'Apply again','')+terms(d);
+    else if(d.status==='suspended')h+='<div class="jb-amb-state"><b>Your ambassador account is paused.</b> Your link is switched off. Email support if you think this is a mistake.</div>';
+    else{var codes=d.codes||[],stat=function(l,v,good){return '<div class="jb-rw-stat'+(good?' good':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'};
+      h+='<p class="jb-rw-lead">You earn <b>'+pct(d.rate)+'</b> of what your coaches pay for their first <b>'+d.months+' months</b>.</p>';
+      codes.forEach(function(c,i){var link=location.origin+'/?ref='+c.code;h+='<div class="jb-rw-link"><input readonly value="'+esc(link)+'" aria-label="Your ambassador link"/><button class="jb-btn jb-pri" data-a="copylink" data-v="'+esc(link)+'"'+(c.active?'':' disabled')+'>Copy link</button></div><div class="jb-sub">Code <b class="jb-rw-code">'+esc(c.code)+'</b> &middot; '+(c.clicks||0)+' link visits'+(c.active?'':' &middot; switched off')+'</div>'});
+      h+='<div class="jb-rw-stats">'+stat('Trial signups',d.signups||0)+stat('Paying coaches',d.customers||0)+stat('Pending',jbUsd(d.pending_cents))+stat('Approved, not yet paid',jbUsd(d.approved_cents),true)+stat('Paid out',jbUsd(d.paid_cents))+stat('Reversed',jbUsd(d.reversed_cents))+'</div>'+
+        '<div class="jb-staff"><div class="jb-plan-h">Payout details <span>Paid monthly once you reach '+jbUsd(d.payout_min_cents)+'</span></div>'+
+          '<div class="jb-inline"><input id="ambPay2" maxlength="120" value="'+esc(d.payout_method||'')+'" placeholder="Venmo @name or PayPal email" aria-label="Where to send payouts"/><button class="jb-btn" data-a="savepay">Save</button></div>'+
+          '<div class="jb-sub">'+(d.w9?'W-9 on file.':'<b>We need a W-9 before your first payout.</b> We&rsquo;ll email you for it.')+'</div></div>'+
+        '<div class="jb-staff"><div class="jb-plan-h">Recent commissions <span>Coaches are never named here.</span></div>'+
+          ((d.recent||[]).length?d.recent.map(function(r){return '<div class="jb-member"><span>'+esc(jbFmtDate(r.at))+' &middot; '+jbUsd(r.cents)+' on a '+jbUsd(r.revenue)+' payment</span><em>'+esc(r.state)+'</em></div>'}).join(''):'<div class="jb-sub">Nothing yet. Your first commission shows up here when a coach you referred pays.</div>')+'</div>'+
+        ((d.payouts||[]).length?'<div class="jb-staff"><div class="jb-plan-h">Payouts</div>'+d.payouts.map(function(p){return '<div class="jb-member"><span>'+esc(p.period)+' &middot; '+jbUsd(p.cents)+'</span><em>'+(p.state==='paid'?'Paid '+esc(jbFmtDate(p.paid_at)):p.state==='void'?'Canceled':'Coming')+'</em></div>'}).join('')+'</div>':'')+
+        '<div class="jb-staff"><div class="jb-plan-h">Ready to post <span>Edit these to sound like you.</span></div>'+
+          JB_AMB_POSTS.map(function(t,i){var link=codes[0]?location.origin+'/?ref='+codes[0].code:location.origin;var txt=t.replace('{link}',link);return '<div class="jb-amb-post"><p>'+esc(txt)+'</p><button class="jb-btn" data-a="copypost" data-v="'+esc(txt)+'">Copy</button></div>'}).join('')+'</div>'+
+        terms(d)}
+    return h+'<p class="jb-msg" id="jbAmbMsg" role="status"></p></div>'}
+  function load(keep){supabase.rpc('jb_amb_dashboard').then(function(res){if(!document.body.contains(ov))return;
+    if(!res||res.error||!res.data){ov.innerHTML='<div class="jb-acct jb-rw">'+head+'<p class="jb-msg">The ambassador program isn&rsquo;t available yet.</p></div>';return}
+    D=res.data;var m=keep&&ov.querySelector('#jbAmbMsg')?ov.querySelector('#jbAmbMsg').textContent:'';ov.innerHTML=body();if(m)ov.querySelector('#jbAmbMsg').textContent=m})}
+  ov.innerHTML=body();load();
+  ov.addEventListener('click',function(e){if(e.target===ov)return ov.jbClose();var b=e.target.closest('[data-a]');if(!b||busy)return;var a=b.getAttribute('data-a'),msg=ov.querySelector('#jbAmbMsg'),v=function(id){var el=ov.querySelector('#'+id);return el?el.value.trim():''};
+    if(a==='close')return ov.jbClose();
+    if(a==='copylink')return jbCopy(b.getAttribute('data-v'),msg,'Link copied.');
+    if(a==='copypost')return jbCopy(b.getAttribute('data-v'),msg,'Post copied.');
+    if(a==='apply'){
+      if(!v('ambName')||!v('ambAud')){msg.textContent='Add your name and where coaches follow you.';return}
+      if(!ov.querySelector('#ambAgree').checked){msg.textContent='Tick the box to agree to the terms.';return}
+      busy=true;b.disabled=true;supabase.rpc('jb_amb_apply',{p_name:v('ambName'),p_org:v('ambOrg'),p_audience:v('ambAud'),p_pitch:v('ambPitch'),p_payout:v('ambPay')}).then(function(res){busy=false;
+        if(res&&res.error){b.disabled=false;msg.textContent=jbRwErr(res)||'Could not send that. Try again.';return}
+        msg.textContent='Application sent.';try{jbTrack('ambassador_applied')}catch(_){}load(true)},function(){busy=false;b.disabled=false;msg.textContent='Could not send that. Check your connection.'});return}
+    if(a==='savepay'){busy=true;supabase.rpc('jb_amb_set_payout',{p_method:v('ambPay2')}).then(function(res){busy=false;msg.textContent=res&&res.error?(jbRwErr(res)||'Could not save.'):'Payout details saved.'},function(){busy=false;msg.textContent='Could not save. Check your connection.'});return}});
+}
+var JB_AMB_POSTS=[
+  'I draw my scout cards, play sheets and call sheets in Juice Box Football. It cut my card prep to minutes. Try it free: {link} (I earn a commission if you subscribe.)',
+  'Coaches: if you are still drawing scout cards by hand or in PowerPoint, look at Juice Box Football. Formations, fronts and coverages are preset and it prints clean. {link} #ad',
+  'What I use for game week: Juice Box Football for scout cards and call sheets. Free trial here: {link} (affiliate link)'];
+// ----- Rewards admin (only accounts in jb_admins): approve ambassadors, track W-9s, record payouts sent by hand -----
+function openRwAdmin(){
+  if(!supabase||!currentUser)return;
+  var ov=jbRwOverlay('jbAdmOv','Rewards admin'),A=null,P=null,tab='amb',busy=false,err='';
+  var head='<div class="jb-acct-h"><h2>Rewards admin</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
+  function body(){var h='<div class="jb-acct jb-rw jb-adm">'+head;
+    if(err)return h+'<p class="jb-msg">'+esc(err)+'</p></div>';
+    if(!A||!P)return h+'<p class="jb-sub">Loading&hellip;</p></div>';
+    var due=P.payouts.filter(function(p){return p.state==='pending'}),wait=A.filter(function(a){return a.status==='applied'}).length;
+    h+='<div class="jb-adm-tabs" role="tablist"><button role="tab" aria-selected="'+(tab==='amb')+'" class="'+(tab==='amb'?'on':'')+'" data-a="tab" data-v="amb">Ambassadors'+(wait?' <i>'+wait+'</i>':'')+'</button><button role="tab" aria-selected="'+(tab==='pay')+'" class="'+(tab==='pay'?'on':'')+'" data-a="tab" data-v="pay">Payouts'+(due.length?' <i>'+due.length+'</i>':'')+'</button></div>';
+    if(tab==='amb'){
+      if(!A.length)h+='<p class="jb-sub">No applications yet.</p>';
+      A.forEach(function(a){var codes=(a.codes||[]).map(function(c){return c.code+(c.active?'':' (off)')}).join(', ');
+        h+='<div class="jb-adm-card" data-id="'+esc(a.id)+'"><div class="jb-adm-top"><b>'+esc(a.name||a.email)+'</b><em class="st-'+esc(a.status)+'">'+esc(a.status)+'</em></div>'+
+          '<div class="jb-sub">'+esc(a.email)+(a.org?' &middot; '+esc(a.org):'')+' &middot; applied '+esc(jbFmtDate(a.applied_at))+'</div>'+
+          (a.audience?'<div class="jb-adm-q"><span>Audience</span>'+esc(a.audience)+'</div>':'')+(a.pitch?'<div class="jb-adm-q"><span>Pitch</span>'+esc(a.pitch)+'</div>':'')+
+          '<div class="jb-adm-q"><span>Pay to</span>'+(a.payout_method?esc(a.payout_method):'<i>not given yet</i>')+'</div>'+
+          (a.status==='approved'||a.status==='suspended'?'<div class="jb-adm-q"><span>Code</span>'+esc(codes||'none')+' &middot; '+a.signups+' signups &middot; '+a.customers+' paying &middot; '+jbUsd(a.pending_cents)+' pending &middot; '+jbUsd(a.approved_cents)+' approved &middot; '+jbUsd(a.paid_cents)+' paid</div>':'')+
+          '<div class="jb-adm-act"><label><input type="checkbox" data-a="w9"'+(a.w9?' checked':'')+'/> W-9 on file</label><span></span>'+
+            (a.status!=='approved'?'<button class="jb-btn jb-pri" data-a="decide" data-v="approve">Approve</button>':'')+
+            (a.status==='applied'?'<button class="jb-btn" data-a="decide" data-v="reject">Reject</button>':'')+
+            (a.status==='approved'?'<button class="jb-btn" data-a="decide" data-v="suspend">Suspend</button>':'')+'</div></div>'});
+    }else{
+      h+='<p class="jb-sub">You send these yourself (Venmo, PayPal). This page keeps the list and records what you sent. It never moves money.</p>';
+      if(!due.length)h+='<p class="jb-sub"><b>Nothing to pay right now.</b></p>';
+      due.forEach(function(p){h+='<div class="jb-adm-card" data-pid="'+p.id+'" data-amb="'+esc(p.ambassador_id)+'"><div class="jb-adm-top"><b>'+esc(p.name||p.email)+'</b><em class="amt">'+jbUsd(p.cents)+'</em></div>'+
+        '<div class="jb-sub">'+esc(p.email)+' &middot; '+esc(p.period)+'</div><div class="jb-adm-q"><span>Pay to</span>'+(p.payout_method?esc(p.payout_method):'<i>not given yet. Ask them.</i>')+'</div>'+
+        (p.w9?'':'<div class="jb-adm-warn">No W-9 on file. Get one before you pay, then tick the box.</div>')+
+        '<div class="jb-adm-act"><label><input type="checkbox" data-a="w9"'+(p.w9?' checked':'')+'/> W-9 on file</label><span></span><select aria-label="How you paid"><option>Venmo</option><option>PayPal</option><option>Check</option><option>Other</option></select><input placeholder="Reference (optional)" maxlength="120" aria-label="Payment reference"/><button class="jb-btn jb-pri" data-a="paid"'+(p.w9?'':' disabled title="Needs a W-9 first"')+'>Mark paid</button></div></div>'});
+      var build=P.building||[],rec=P.recover||[];
+      if(build.length)h+='<div class="jb-staff"><div class="jb-plan-h">Approved, not on the list yet <span>Joins the list on the 1st once it reaches '+jbUsd(P.min_cents)+'</span></div>'+build.map(function(b){return '<div class="jb-member"><span>'+esc(b.name)+'</span><em>'+jbUsd(b.cents)+'</em></div>'}).join('')+'<button class="jb-btn" data-a="build">Add what has reached '+jbUsd(P.min_cents)+' to the list now</button></div>';
+      if(rec.length)h+='<div class="jb-staff"><div class="jb-plan-h">Take off their next payout <span>Refunded after you had already paid</span></div>'+rec.map(function(b){return '<div class="jb-member"><span>'+esc(b.name)+'</span><em>'+jbUsd(b.cents)+'</em></div>'}).join('')+'</div>';
+      var hist=P.payouts.filter(function(p){return p.state!=='pending'});
+      if(hist.length)h+='<div class="jb-staff"><div class="jb-plan-h">History</div>'+hist.map(function(p){return '<div class="jb-member"><span>'+esc(p.name||p.email)+' &middot; '+esc(p.period)+' &middot; '+jbUsd(p.cents)+'</span><em>'+(p.state==='paid'?esc((p.method||'Paid')+(p.reference?' '+p.reference:'')+' · '+jbFmtDate(p.paid_at)):'Canceled')+'</em></div>'}).join('')+'</div>';
+    }
+    return h+'<p class="jb-msg" id="jbAdmMsg" role="status"></p></div>'}
+  function load(note){Promise.all([supabase.rpc('jb_admin_ambassadors'),supabase.rpc('jb_admin_payouts')]).then(function(r){if(!document.body.contains(ov))return;
+    if(r[0].error||r[1].error){err=jbRwErr(r[0].error?r[0]:r[1])||'Could not load the admin page.';ov.innerHTML=body();return}
+    A=r[0].data||[];P=r[1].data||{payouts:[]};P.payouts=P.payouts||[];ov.innerHTML=body();if(note){var m=ov.querySelector('#jbAdmMsg');if(m)m.textContent=note}},function(){err='Could not load the admin page. Check your connection.';ov.innerHTML=body()})}
+  function run(name,args,okNote){busy=true;var msg=ov.querySelector('#jbAdmMsg');if(msg)msg.textContent='Saving…';
+    supabase.rpc(name,args).then(function(res){busy=false;if(res&&res.error){load(jbRwErr(res)||'That did not save.');return}load(okNote)},function(){busy=false;load('That did not save. Check your connection.')})}
+  ov.innerHTML=body();load();
+  ov.addEventListener('click',function(e){if(e.target===ov)return ov.jbClose();var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
+    if(a==='close')return ov.jbClose();if(busy){if(a==='w9')e.preventDefault();return}
+    if(a==='tab'){tab=b.getAttribute('data-v');ov.innerHTML=body();return}
+    var card=b.closest('.jb-adm-card'),id=card&&(card.getAttribute('data-id')||card.getAttribute('data-amb'));
+    if(a==='w9')return run('jb_admin_amb_w9',{p_id:id,p_on:b.checked},b.checked?'W-9 marked on file.':'W-9 unticked.');
+    if(a==='decide'){var act=b.getAttribute('data-v');return run('jb_admin_amb_decide',{p_id:id,p_action:act},act==='approve'?'Approved. Their link is live.':act==='reject'?'Rejected.':'Suspended. Their link is off.')}
+    if(a==='paid'){var pid=+card.getAttribute('data-pid');return run('jb_admin_payout_paid',{p_id:pid,p_method:card.querySelector('select').value,p_reference:card.querySelector('.jb-adm-act input:not([type=checkbox])').value},'Recorded as paid.')}
+    if(a==='build')return run('jb_admin_payouts_build',{},'List updated.')});
 }
 // A quiet nudge after a coach gets something useful out of the app, at most once every two weeks.
 function jbRwNudge(){
