@@ -2486,3 +2486,32 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 #csOv .cs-inl .ps-inl-ed{white-space:pre-wrap}
 #csOv .cs-inl .ps-inl-one{white-space:nowrap}
 #csOv .cs-rt1 .ps-rt-ed span{display:inline;font:inherit;letter-spacing:normal;text-transform:none;margin:0;color:inherit}
+
+/* File browser: previews of every play in a library file */
+.fb-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.fb-card{display:flex;flex-direction:column;width:min(1280px,100%);height:min(900px,100%);background:var(--c-panel,#1f1f1e);color:var(--c-ink,#eee);border:1px solid var(--c-line,#3a3a39);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
+.fb-top{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--c-line,#3a3a39)}
+.fb-title{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.fb-title h2{margin:0;color:var(--c-ink,#eee) !important;font:700 18px 'Space Grotesk',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-title span,#fbSel{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--c-ink-dim,#a9a8a2);white-space:nowrap}
+#fbSel{text-transform:none;letter-spacing:0;font:13px 'Inter Tight',system-ui,sans-serif}
+.fb-top input{flex:0 1 280px;min-width:120px;padding:8px 12px;background:var(--c-raised,#2a2a29) !important;color:var(--c-ink,#eee) !important;border:1px solid var(--c-line,#3a3a39) !important;border-radius:8px !important;font:13px 'Inter Tight',system-ui,sans-serif !important}
+.fb-x{background:none;border:0;color:var(--c-ink-dim,#a9a8a2);font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
+.fb-grid{flex:1;overflow:auto;padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+.fb-tile{position:relative;display:flex;flex-direction:column;gap:4px;padding:8px;text-align:left;background:var(--c-raised,#2a2a29);border:2px solid var(--c-line,#3a3a39);border-radius:10px;color:inherit;cursor:pointer;min-width:0}
+.fb-tile:hover{border-color:var(--c-line-strong,#666)}
+.fb-tile.on{border-color:var(--c-accent,#8b5cf6);background:rgba(139,92,246,.14)}
+.fb-img{display:block;aspect-ratio:4/3;background:#fff;border-radius:6px;overflow:hidden}
+.fb-img img{display:block;width:100%;height:100%;object-fit:contain}
+.fb-name{font:600 13px 'Inter Tight',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-name b{font:700 10px 'JetBrains Mono',monospace;color:var(--c-ink-dim,#a9a8a2);margin-right:4px}
+.fb-meta{min-height:13px;font:10px 'JetBrains Mono',monospace;color:var(--c-ink-dim,#a9a8a2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-check{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;background:var(--c-accent,#8b5cf6);color:#fff;font-size:13px;font-weight:700}
+.fb-tile.on .fb-check{display:flex}
+.fb-empty{grid-column:1/-1;color:var(--c-ink-dim,#a9a8a2);font:14px 'Inter Tight',system-ui,sans-serif}
+.fb-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--c-line,#3a3a39)}
+.fb-sp{flex:1}
+.fb-bar button{padding:9px 14px;background:var(--c-raised,#2a2a29);border:1px solid var(--c-line,#3a3a39);border-radius:8px;color:var(--c-ink,#eee);font:700 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.fb-bar button:hover:not(:disabled){border-color:var(--c-accent,#8b5cf6)}
+.fb-bar button:disabled{opacity:.4;cursor:default}
+.fb-bar .fb-pri{background:var(--c-accent,#8b5cf6);border-color:var(--c-accent,#8b5cf6);color:#fff}
