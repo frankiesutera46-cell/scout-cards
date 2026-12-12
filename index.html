@@ -329,6 +329,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
     <form id="authForm">
       <input type="email" id="authEmail" placeholder="Email" required/>
       <input type="password" id="authPass" placeholder="Password" required minlength="6"/>
+      <input type="text" id="authRef" placeholder="Referral code (optional)" autocomplete="off" autocapitalize="characters" maxlength="20" style="display:none" aria-label="Referral code, optional"/>
       <button type="submit" class="auth-btn" id="authSubmit">Sign In</button>
     </form>
     <button class="auth-toggle auth-forgot" id="authForgot" type="button">Forgot password?</button>
