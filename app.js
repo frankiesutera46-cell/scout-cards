@@ -9932,7 +9932,7 @@ async function openPlaySheet(){
     '<div class="ps-head"><h2>Play sheet</h2><button class="ps-btn" data-ps="close">Close</button></div>'+
     '<div class="ps-body"><div class="ps-form">'+
       '<div class="ps-f"><span>Template</span><div class="ps-seg" id="psTpl">'+
-        PS_TEMPLATES.map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
+        PS_TEMPLATES.slice().sort(function(a,b){return (/^def/i.test(a.name)?1:0)-(/^def/i.test(b.name)?1:0)}).map(function(t){return '<button data-v="'+t.k+'">'+t.name+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-f"><span>Layout</span><div class="ps-lay" id="psLay">'+
         PS_LAYOUTS.map(function(g){return '<div class="ps-lay-g"><em>'+g[0]+'</em><div class="ps-lay-r" style="grid-template-columns:repeat('+g[1].length+',minmax(0,1fr))">'+g[1].map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(sh.layout===o[0]?'on':'')+'" aria-pressed="'+(sh.layout===o[0])+'" title="'+o[2]+'">'+psLayIcon(o[0])+'<b>'+o[1]+'</b><small>'+o[2]+'</small></button>'}).join('')+'</div></div>'}).join('')+'</div><button type="button" class="ps-mini ps-fitbtn" data-psfitall="1" title="Set every play back to 100% zoom, centered in its box">Fit all plays</button></div>'+
       '<div class="ps-row"><label class="ps-f ps-grow"><span>Title</span><input id="psTitle" value="'+esc(sh.title)+'" placeholder="BASE 4"/></label>'+
