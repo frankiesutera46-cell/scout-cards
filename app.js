@@ -4643,7 +4643,7 @@ function render0(){
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+
-    tmI('btnPacket','Scout packet','Filter and group scout cards')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
+    tmI('btnPacket','Scout packet','Filter and group scout cards')+tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     tmI('btnExportPDF','Print / PDF','Every card in this file')+tmI('btnExportPNG','PNG','Picture of this card')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
@@ -7746,6 +7746,8 @@ function bind(){
   if(btnPrintScript)btnPrintScript.addEventListener('click',function(){exportScript()});
 
   // === INSTALL SHEET BUILDER ===
+  var btnTendency=document.getElementById('btnTendency');
+  if(btnTendency)btnTendency.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';trOpen()});
   var btnCallSheet=document.getElementById('btnCallSheet');
   if(btnCallSheet)btnCallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';csOpen()});
   var btnPacket=document.getElementById('btnPacket');
@@ -12358,6 +12360,166 @@ function csRtFields(root){
 }
 function csRtSync(root){root.querySelectorAll('.ps-rt-src').forEach(function(inp){var ed=inp._rt;if(!ed||document.activeElement===ed)return;
   if(inp._rtv!==inp.value&&psRtText(ed)!==inp.value)ed.innerHTML=inp.value?psRtHtml(inp.value,true):'';inp._rtv=inp.value})}
+// ===== TENDENCY REPORT =====
+// A formation-by-formation scouting deck: the stats come from a table pasted out of an analytics tool
+// (Cover Zero), the drawings from the cards in the open file. One landscape page per formation.
+var TR_PASS='#1F4E79',TR_RUN='#C8781A',TR_G='#1E7B34',TR_R='#C0202A';
+function trNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'')}
+function trTokens(text){return String(text||'').replace(/\r/g,'').replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g,'$1/$2/$3').split(/\s+/).filter(Boolean)}
+// Rows out of pasted text: a name, then count, freq %, direction L/M/R, then the numbers. Works whether
+// the paste came through with tabs, one cell per line, or plain spaces. Pass / Run rows join the
+// formation above them.
+function trParseRows(text){
+  var T=trTokens(text),rows=[],name=[],i=0;
+  var isInt=function(t){return /^\d+$/.test(t||'')},isPct=function(t){return /^\d+(\.\d+)?%$/.test(t||'')},isDir=function(t){return /^\d+(\.\d+)?\/\d+(\.\d+)?\/\d+(\.\d+)?$/.test(t||'')};
+  var start=function(k){return isInt(T[k])&&isPct(T[k+1])&&isDir(T[k+2])};
+  while(i<T.length){
+    if(start(i)){
+      var nm=name.join(' '),hd=/^.*(?:confidence|isoexp|effex|yds\/play)\b\.?/i.exec(nm);if(hd)nm=nm.slice(hd[0].length);
+      nm=nm.replace(/^[^A-Za-z0-9]+/,'').replace(/\s+/g,' ').trim();
+      var r={name:nm,count:+T[i],freq:T[i+1],dir:T[i+2].split('/').map(function(v){return String(Math.round(+v))}).join(' / ')};i+=3;var nums=[];
+      while(i<T.length&&/^(-?\d+(\.\d+)?%?|-|—|–|n\/a)$/i.test(T[i])&&!start(i)){nums.push(T[i]);i++}
+      if(/^(low|medium|med|high)$/i.test(T[i]||'')){r.conf=T[i].toUpperCase().replace(/^MED$/,'MEDIUM');i++;if(/^confidence$/i.test(T[i]||''))i++}
+      var e=-1;for(var k=nums.length-1;k>=0;k--){if(/%$/.test(nums[k])){e=k;break}}
+      if(e>=2&&nums.length>=e+3){r.eff=nums[e];r.effEx=nums[e+1];r.isoExp=nums[e+2];r.exp=nums[e-1];r.yds=nums[e-2];var pre=nums.slice(0,e-2).filter(function(v){return /\d/.test(v)});if(pre.length>=2){r.passPct=parseFloat(pre[0]);r.runPct=parseFloat(pre[1])}}
+      else if(nums.length>=7){r.passPct=parseFloat(nums[0]);r.runPct=parseFloat(nums[1]);r.yds=nums[2];r.exp=nums[3];r.eff=nums[4];r.effEx=nums[5];r.isoExp=nums[6]}
+      else if(nums.length>=5){r.yds=nums[0];r.exp=nums[1];r.eff=nums[2];r.effEx=nums[3];r.isoExp=nums[4]}
+      if(r.name)rows.push(r);name=[];
+    }else{name.push(T[i]);i++}
+  }
+  return rows;
+}
+function trGroup(rows){
+  var out=[],cur=null;
+  rows.forEach(function(r){if(/^(pass|run)$/i.test(r.name)){if(cur){r.call=r.name.toUpperCase();cur.subs.push(r)}return}cur=r;r.subs=[];out.push(r)});
+  out.forEach(function(f){var p=f.subs.filter(function(q){return q.call==='PASS'})[0],r=f.subs.filter(function(q){return q.call==='RUN'})[0];
+    f.passN=p?p.count:null;f.runN=r?r.count:null;if(f.subs.length){if(p&&!r)f.runN=Math.max(0,f.count-p.count);if(r&&!p)f.passN=Math.max(0,f.count-r.count)}
+    if(f.passPct==null||isNaN(f.passPct)){if(f.subs.length&&f.count){f.passPct=Math.round(f.passN/f.count*1000)/10;f.runPct=Math.round(f.runN/f.count*1000)/10}}
+    if(f.passN==null&&f.passPct!=null)f.passN=Math.round(f.count*f.passPct/100);if(f.runN==null&&f.runPct!=null)f.runN=Math.round(f.count*f.runPct/100)});
+  return out.filter(function(f){return f.count>0});
+}
+// Colour of a pasted cell: green, red or plain. Copying a table out of a web page carries each cell's colour.
+function trColorCode(css){var m=/rgba?\(\s*(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(css||'');if(!m){var h=/#([0-9a-f]{6})\b/i.exec(css||'');if(!h)return '';var n=parseInt(h[1],16);m=[0,n>>16,(n>>8)&255,n&255]}
+  var r=+m[1],g=+m[2],b=+m[3];if(g>r+35&&g>b+15)return 'g';if(r>g+60&&r>b+50)return 'r';return ''}
+function trFromHtml(html){
+  var doc;try{doc=new DOMParser().parseFromString(html,'text/html')}catch(_){return null}
+  var trs=doc.querySelectorAll('tr');if(!trs.length)return null;var lines=[],colors={};
+  var codeOf=function(el){var c='';[el].concat([].slice.call(el.querySelectorAll('*'))).forEach(function(n){if(c)return;var st=n.getAttribute('style')||'';var m=/(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(st),b=/background(?:-color)?\s*:\s*([^;]+)/i.exec(st);c=trColorCode(m&&m[1])||trColorCode(b&&b[1])||trColorCode(n.getAttribute('color')||'')});return c};
+  [].forEach.call(trs,function(tr){var cells=[].slice.call(tr.querySelectorAll('th,td')),txt=cells.map(function(c){return c.textContent.replace(/\s+/g,' ').trim()});
+    lines.push(txt.join('\t'));var rr=trParseRows(txt.join('\t'))[0];if(!rr)return;var cc={};
+    ['isoExp','effEx','eff','exp'].forEach(function(k){for(var j=cells.length-1;j>=0;j--){if(txt[j]===rr[k]&&!cells[j]._used){cells[j]._used=1;cc[k]=codeOf(cells[j]);break}}});
+    colors[trNorm(rr.name)+'|'+rr.count+'|'+rr.exp+'|'+rr.eff+'|'+rr.isoExp+'|'+lines.length]=cc});
+  return {text:lines.join('\n'),colors:colors};
+}
+function trGet(){var g=games[activeGameIdx];if(!g.tendency)g.tendency={opp:'',sub:'',text:'',colors:{},plays:{},cards:{}};var t=g.tendency;t.colors=t.colors||{};t.plays=t.plays||{};t.cards=t.cards||{};return t}
+function trColorsFor(T,r,seq){var want=trNorm(r.name)+'|'+r.count+'|'+r.exp+'|'+r.eff+'|'+r.isoExp+'|',best=null;Object.keys(T.colors).forEach(function(k){if(k.indexOf(want)===0&&(!best||Math.abs(+k.slice(want.length)-seq)<Math.abs(+best.slice(want.length)-seq)))best=k});return best?T.colors[best]:{}}
+// The card that draws a formation: the coach's pick, else the card whose name matches best.
+function trCardFor(T,f){var list=(games[activeGameIdx].cards||[]),pick=T.cards[trNorm(f.name)];
+  if(pick==='none')return null;if(pick!=null){var hit=list.filter(function(c){return String(c.id)===String(pick)})[0];if(hit)return hit}
+  var parts=String(f.name).split('/').map(trNorm).filter(Boolean),best=null,bs=0;
+  list.forEach(function(c){var n=trNorm(String(c.play||'').replace(/^[^|]*\|/,''));if(!n)return;parts.forEach(function(p){var s=n===p?1000:(n.indexOf(p)>=0||p.indexOf(n)>=0)?500-Math.abs(n.length-p.length):0;if(s>bs){bs=s;best=c}})});
+  return best}
+function trPlays(text){var rows=trParseRows(text).filter(function(r){return !/^(pass|run)$/i.test(r.name)});
+  if(rows.length)return rows.sort(function(a,b){return b.count-a.count}).map(function(r){return {n:r.name,c:r.count,eff:r.eff,exp:r.exp}});
+  return String(text||'').split('\n').map(function(l){l=l.trim();if(!l)return null;var m=/^(.*?)[\s,x×(]+(\d+)\)?$/.exec(l);return m?{n:m[1].trim(),c:+m[2]}:{n:l,c:null}}).filter(Boolean)}
+async function trRender(T,brand){
+  var W=1650,H=1275,S=1.5,rowsAll=trParseRows(T.text),seq=0;rowsAll.forEach(function(r){r._seq=++seq});var F=trGroup(rowsAll),pages=[];
+  var navy=(brand&&brand.on&&brand.color)||'#12233F',onNavy=jbOnColor(navy),lg=brand&&(brand.img||brand.juice);
+  var team=((brand&&brand.on&&brand.name)||(typeof teamBranding!=='undefined'&&teamBranding&&teamBranding.teamName)||'').toUpperCase(),opp=String(T.opp||'').toUpperCase();
+  var total=F.reduce(function(s,f){return s+f.count},0),title=(team?team+' vs ':'')+(T.opp||'Opponent')+' formation tendencies';
+  var mk=function(){var c=document.createElement('canvas');c.width=W;c.height=H;var x=csCtx(c);c._title=csBare(title);x.fillStyle='#fff';x.fillRect(0,0,W,H);pages.push(c);return x};
+  var tx=function(x,t,px,py,size,bold,color,align,base){x.font=psFont(size*S,bold);x.fillStyle=color;x.textAlign=align||'left';x.textBaseline=base||'alphabetic';x.fillText(String(t),px*S,py*S)};
+  var col=function(code,dflt){return code==='g'?TR_G:code==='r'?TR_R:(dflt||'#1B2430')};
+  // cover
+  var x=mk();x.fillStyle=navy;x.fillRect(0,0,W,H);
+  if(lg&&lg.width){try{var lr=Math.min(150*S/lg.height,260*S/lg.width);x.drawImage(lg,W/2-lg.width*lr/2,120*S,lg.width*lr,lg.height*lr)}catch(_){}}
+  if(team)tx(x,team,550,372,46,true,onNavy,'center');
+  x.globalAlpha=.6;tx(x,'VS.',550,410,17,true,onNavy,'center');x.globalAlpha=1;
+  tx(x,opp||'OPPONENT',550,468,46,true,onNavy,'center');
+  x.fillStyle=onNavy;x.globalAlpha=.35;x.fillRect(W/2-90*S,500*S,180*S,2);x.globalAlpha=.85;
+  tx(x,String(T.sub||((opp||'OPPONENT')+' OFFENSIVE TENDENCIES')).toUpperCase().split('').join(' '),550,540,15,true,onNavy,'center');
+  x.globalAlpha=.6;tx(x,'FORMATION BREAKDOWN  |  '+total+' PLAYS CHARTED  |  '+F.length+' FORMATION'+(F.length===1?'':'S'),550,790,11,false,onNavy,'center');x.globalAlpha=1;
+  // one page per formation
+  for(var fi=0;fi<F.length;fi++){var f=F[fi];x=mk();var C=pages[pages.length-1];C._form=f.name;
+    x.fillStyle=navy;x.fillRect(0,0,W,56*S);
+    psRunLine(x,String(f.name).toUpperCase(),33*S,29*S,620*S,{max:30*S,min:14*S,bold:true,color:onNavy});
+    x.globalAlpha=.8;tx(x,f.count+' PLAY'+(f.count===1?'':'S')+'   |   '+f.freq+' OF SNAPS'+(f.conf?'   |   '+f.conf+' CONFIDENCE':''),1067,34,13,false,onNavy,'right');x.globalAlpha=1;
+    var lab=function(t,px,py,al){tx(x,t,px,py,9.5,true,'#5A6B80',al)};
+    lab('PASS / RUN SPLIT',33,77);
+    var bx=33,bw=439,by=88,bh=29,pp=Math.max(0,Math.min(100,f.passPct==null?0:f.passPct)),rp=Math.max(0,Math.min(100,f.runPct==null?100-pp:f.runPct)),pw2=bw*pp/((pp+rp)||1);
+    x.fillStyle=TR_PASS;x.fillRect(bx*S,by*S,pw2*S,bh*S);x.fillStyle=TR_RUN;x.fillRect((bx+pw2)*S,by*S,(bw-pw2)*S,bh*S);
+    if(pw2>95)tx(x,'PASS  '+pp.toFixed(1)+'%',bx+10,by+19.5,12.5,true,'#fff');if(bw-pw2>95)tx(x,'RUN  '+rp.toFixed(1)+'%',bx+pw2+10,by+19.5,12.5,true,'#fff');
+    x.fillStyle=TR_PASS;x.fillRect(33*S,128*S,10*S,10*S);tx(x,'PASS  '+pp.toFixed(1)+'%'+(f.passN!=null?'  ('+f.passN+')':''),50,137,10.5,true,'#1B2430');
+    x.fillStyle=TR_RUN;x.fillRect(203*S,128*S,10*S,10*S);tx(x,'RUN  '+rp.toFixed(1)+'%'+(f.runN!=null?'  ('+f.runN+')':''),220,137,10.5,true,'#1B2430');
+    lab('PLAY DIRECTION   L / M / R',33,172);tx(x,f.dir,33,199,21,true,'#1B2430');lab('YARDS / PLAY',300,172);tx(x,f.yds==null?'-':f.yds,300,199,21,true,'#1B2430');
+    var fc=trColorsFor(T,f,f._seq),tiles=[['EFFICIENCY',f.eff,fc.eff,'success rate'],['EXPLOSIVE  (Exp)',f.exp,fc.exp,'explosive index'],['EFF + EXP',f.effEx,fc.effEx,'combined'],['ISO EXPLOSIVE',f.isoExp,fc.isoExp,'isolated']],tw=134,tg=10.3,t0=500;
+    tiles.forEach(function(t,k){var px=t0+k*(tw+tg);x.fillStyle='#EEF1F5';x.fillRect(px*S,77*S,tw*S,104*S);x.strokeStyle='#C9D2DD';x.lineWidth=1;x.strokeRect(px*S+.5,77*S+.5,tw*S-1,104*S-1);
+      tx(x,t[0],px+tw/2,97,9,true,'#5A6B80','center');tx(x,t[1]==null?'-':t[1],px+tw/2,144,33,true,col(t[2]),'center');tx(x,t[3],px+tw/2,163,8,false,'#8A97A6','center')});
+    var cols=[['CALL',33,'left'],['N',160,'center'],['FREQ',244,'right'],['DIR  L/M/R',403,'right'],['YDS/PLAY',536,'right'],['EXP',666,'right'],['EFF',786,'right'],['EFFEX',922,'right'],['ISOEXP',1067,'right']],ty=233;
+    cols.forEach(function(c){lab(c[0],c[1],ty,c[2])});x.fillStyle='#C9D2DD';x.fillRect(33*S,(ty+8)*S,1034*S,1.5);
+    var subs=f.subs.slice(0,3);
+    subs.forEach(function(q,k){var ry=ty+29+k*30,qc=trColorsFor(T,q,q._seq);if(k%2===0){x.fillStyle='#F5F8FB';x.fillRect(33*S,(ry-18)*S,1034*S,27*S)}
+      x.fillStyle=q.call==='PASS'?TR_PASS:TR_RUN;x.fillRect(33*S,(ry-14)*S,5*S,19*S);
+      tx(x,q.call,50,ry,13.5,true,'#1B2430');tx(x,q.count,160,ry,13,false,'#1B2430','center');tx(x,q.freq,244,ry,13,false,'#1B2430','right');tx(x,q.dir,403,ry,13,false,'#1B2430','right');tx(x,q.yds==null?'-':q.yds,536,ry,13,true,'#1B2430','right');
+      tx(x,q.exp==null?'-':q.exp,666,ry,13,true,col(qc.exp),'right');tx(x,q.eff==null?'-':q.eff,786,ry,13,true,col(qc.eff),'right');tx(x,q.effEx==null?'-':q.effEx,922,ry,13,true,col(qc.effEx),'right');tx(x,q.isoExp==null?'-':q.isoExp,1067,ry,13,true,col(qc.isoExp),'right')});
+    var dy=(ty+22+Math.max(1,subs.length)*30);x.fillStyle=navy;x.fillRect(0,dy*S,W,2*S);dy+=12;
+    // favourite plays down the right, drawing fills the rest
+    var plays=trPlays(T.plays[trNorm(f.name)]||'').slice(0,10),pwid=plays.length?270:0,ax=24,aw=1100-48-pwid-(pwid?14:0),ah=850-dy-14;
+    if(plays.length){var px0=1100-24-pwid;x.fillStyle='#EEF1F5';x.fillRect(px0*S,dy*S,pwid*S,ah*S);x.fillStyle=navy;x.fillRect(px0*S,dy*S,pwid*S,30*S);tx(x,'FAVORITE PLAYS',px0+12,dy+20,12,true,onNavy);
+      plays.forEach(function(p,k){var py=dy+56+k*Math.min(34,(ah-50)/plays.length);psRunLine(x,(k+1)+'.  '+p.n,(px0+12)*S,(py-5)*S,(pwid-70)*S,{max:14*S,min:9*S,bold:true,color:'#1B2430'});
+        if(p.c!=null)tx(x,'×'+p.c,px0+pwid-12,py,14,true,navy==='#12233F'?TR_PASS:'#1B2430','right');
+        if(p.eff||p.exp)tx(x,[p.eff?'Eff '+p.eff:'',p.exp?'Exp '+p.exp:''].filter(Boolean).join('   '),px0+12,py+13,8.5,false,'#5A6B80')})}
+    var card=trCardFor(T,f);C._card=card?card.id:null;
+    if(card){try{var cr=psCrop(card),k2=Math.min(aw/cr.w,ah/cr.h),dw=cr.w*k2,dh=cr.h*k2,cv2=await svgToCanvas(psCardSVG(card,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,Math.round(dw*S*1.5),Math.round(dh*S*1.5)),Math.round(dw*S*1.5),Math.round(dh*S*1.5));
+        x.drawImage(cv2,(ax+(aw-dw)/2)*S,(dy+(ah-dh)/2)*S,dw*S,dh*S)}catch(_){card=null}}
+    if(!card){x.strokeStyle='#C9D2DD';x.lineWidth=2;x.setLineDash([10,8]);x.strokeRect(ax*S,dy*S,aw*S,ah*S);x.setLineDash([]);tx(x,'No card named '+f.name+' in this file',ax+aw/2,dy+ah/2,15,true,'#8A97A6','center');tx(x,'Draw the formation on a card, name it '+f.name+', and it shows here.',ax+aw/2,dy+ah/2+24,11,false,'#8A97A6','center')}
+  }
+  pages._forms=F;return pages;
+}
+function trOpen(){
+  syncActiveFile();var T=trGet(),old=document.getElementById('trOv');if(old)old.remove();if(!T.opp)T.opp=String(gameTitle||'').replace(/^.*\bvs\.?\s+/i,'');
+  var ov=document.createElement('div');ov.id='trOv';ov.className='tr-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Tendency report');
+  ov.innerHTML='<div class="tr-card"><div class="tr-top"><h2>Tendency report</h2><span class="tr-sub">One page per formation: the stats you paste, on top of the formation drawn on your card.</span><button class="tr-x" data-tr="close" aria-label="Close">&times;</button></div>'+
+    '<div class="tr-body"><div class="tr-left"><div class="tr-row"><label><span>Opponent</span><input id="trOpp" value="'+esc(T.opp||'')+'" placeholder="Timpview"/></label><label><span>Subtitle</span><input id="trSub" value="'+esc(T.sub||'')+'" placeholder="Opponent offensive tendencies"/></label></div>'+
+    jbBrandPickerHTML('sheet')+
+    '<label class="tr-lab"><span>Formation table</span><textarea id="trText" rows="7" placeholder="In Cover Zero, open every formation so the Pass and Run rows show, select the whole table, copy, and paste it here." spellcheck="false">'+esc(T.text||'')+'</textarea></label>'+
+    '<p class="tr-msg" id="trRead" role="status"></p><div id="trForms"></div></div>'+
+    '<div class="tr-right"><div class="tr-nav"><button data-tr="prev" aria-label="Previous page">&larr;</button><span id="trPg"></span><button data-tr="next" aria-label="Next page">&rarr;</button></div><canvas id="trCv"></canvas><div class="tr-dl"><button class="tr-pri" data-tr="pdf">Download PDF</button><button data-tr="png">PNG of this page</button></div><div class="tr-msg" id="trMsg"></div></div></div></div>';
+  document.body.appendChild(ov);
+  var cv=ov.querySelector('#trCv'),pg=0,pages=[],t=null,brand=null,gen=0;
+  var forms=function(F){var list=(games[activeGameIdx].cards||[]),h='';
+    F.forEach(function(f,i){var k=trNorm(f.name),auto=trCardFor({cards:{}},f),pick=T.cards[k];
+      h+='<div class="tr-form" data-f="'+i+'"><div class="tr-form-h"><b>'+esc(f.name)+'</b><span>'+f.count+' play'+(f.count===1?'':'s')+' &middot; '+esc(f.freq)+'</span><button class="tr-go" data-tr="go" data-i="'+i+'">View page</button></div>'+
+        '<label><span>Drawing</span><select data-trc="'+esc(k)+'" aria-label="Card for '+esc(f.name)+'"><option value="">'+(auto?'Auto: '+esc(auto.play||'card'):'Auto: no card matches')+'</option>'+list.map(function(c,ci){return '<option value="'+esc(String(c.id))+'"'+(String(pick)===String(c.id)?' selected':'')+'>#'+(ci+1)+' '+esc(c.play||'Untitled')+'</option>'}).join('')+'<option value="none"'+(pick==='none'?' selected':'')+'>No drawing</option></select></label>'+
+        '<label><span>Favorite plays</span><textarea data-trp="'+esc(k)+'" rows="2" placeholder="Paste this formation&rsquo;s play table from Cover Zero, or type one play per line (Inside Zone 4)." aria-label="Favorite plays from '+esc(f.name)+'">'+esc(T.plays[k]||'')+'</textarea></label></div>'});
+    ov.querySelector('#trForms').innerHTML=h};
+  var show=function(){if(!pages.length)return;pg=Math.max(0,Math.min(pg,pages.length-1));var c=pages[pg];cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);ov.querySelector('#trPg').textContent='Page '+(pg+1)+' of '+pages.length};
+  var paint=async function(rebuild){var my=++gen;if(!brand)brand=await jbBrandFor('sheet');var p=await trRender(T,brand);if(my!==gen)return;pages=p;var F=p._forms;
+    if(rebuild)forms(F);
+    var noCard=p.filter(function(c){return c._form&&c._card==null&&T.cards[trNorm(c._form)]!=='none'}).length,anyC=function(r){var c=trColorsFor(T,r,r._seq);return !!(c.exp||c.eff||c.effEx||c.isoExp)},hasCol=F.some(function(f){return anyC(f)||f.subs.some(anyC)});
+    ov.querySelector('#trRead').textContent=!T.text.trim()?'':!F.length?'I could not find any formation rows in that. Each row needs a name, a count, a frequency % and a direction like 50 / 0 / 50.':
+      'Read '+F.length+' formation'+(F.length===1?'':'s')+', '+F.reduce(function(s,f){return s+f.count},0)+' plays.'+(F.some(function(f){return !f.subs.length})?' Some have no Pass / Run rows: open each formation in Cover Zero before you copy.':'')+(hasCol?'':' No green or red came through with the paste, so the numbers print black.')+(noCard?' '+noCard+' formation'+(noCard===1?' has':'s have')+' no matching card.':'');
+    show()};
+  var save=function(){T.opp=ov.querySelector('#trOpp').value;T.sub=ov.querySelector('#trSub').value;T.text=ov.querySelector('#trText').value;
+    ov.querySelectorAll('[data-trp]').forEach(function(e){var k=e.getAttribute('data-trp');if(e.value.trim())T.plays[k]=e.value;else delete T.plays[k]});
+    games[activeGameIdx].updatedAt=Date.now();autoSave()};
+  ov.querySelector('#trText').addEventListener('paste',function(e){var cd=e.clipboardData;if(!cd)return;var html=cd.getData('text/html'),got=html&&/<tr[\s>]/i.test(html)?trFromHtml(html):null;
+    if(got&&trParseRows(got.text).length){e.preventDefault();this.value=got.text;T.colors=got.colors;save();pg=1;paint(true)}});
+  ov.addEventListener('input',function(e){e.stopPropagation();var isText=e.target.id==='trText';clearTimeout(t);t=setTimeout(function(){save();paint(isText)},isText?350:250)});
+  ov.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('[data-trc]');if(s){var k=s.getAttribute('data-trc');if(s.value)T.cards[k]=s.value;else delete T.cards[k];save();paint(false)}});
+  ov.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')close()});
+  var close=function(){save();ov.remove()};
+  ov.addEventListener('click',async function(e){if(e.target===ov){close();return}
+    if(e.target.closest('.jb-bp')){setTimeout(function(){brand=null;paint(false)},60);return}
+    var b=e.target.closest('[data-tr]');if(!b)return;var a=b.getAttribute('data-tr'),msg=ov.querySelector('#trMsg');
+    if(a==='close')close();else if(a==='prev'){pg--;show()}else if(a==='next'){pg++;show()}
+    else if(a==='go'){pg=+b.getAttribute('data-i')+1;show()}
+    else if(a==='pdf'||a==='png'){save();if(!pages._forms||!pages._forms.length){msg.textContent='Paste the formation table first.';return}
+      msg.textContent='Building…';var nm=psFileName((T.opp||'Opponent')+'_Formation_Tendencies');
+      if(a==='png')await jbDownloadCanvas(pages[pg],nm+'_p'+(pg+1)+'.png');else psDownload(psPDF(pages.map(function(pc){var j=psJpeg(pc);j.pw=792;j.ph=612;return j})),nm+'.pdf');
+      msg.textContent='';try{jbTrack('tendency_report_export',{kind:a,formations:pages._forms.length})}catch(_){}}});
+  paint(true);try{jbTrack('tendency_report_opened')}catch(_){}
+}
 function csGet(side){var g=games[activeGameIdx];if(!g.callSheets)g.callSheets={};
   if(g.callSheet&&!g.callSheets.off){g.callSheets.off=g.callSheet;if(!g.callSheet.title||g.callSheet.title==='CALL SHEET')g.callSheet.title=CS_SIDES.off.title}delete g.callSheet;
   if(!g.callSheets[side])g.callSheets[side]={title:CS_SIDES[side].title,opp:gameTitle||'',sections:CS_SIDES[side].sections.map(function(n){return {n:n,calls:''}})};
