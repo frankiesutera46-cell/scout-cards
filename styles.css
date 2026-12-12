@@ -2452,3 +2452,26 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .ps-rt-dock-l{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c-ink-dim,#aaa)}
 .ps-rt1 .ps-rt-src,.ps-f .ps-rt1 input.ps-rt-src,.ps-arow .ps-rt1 input.ps-rt-src,.ps-heads .ps-rt1 input.ps-rt-src,.ps-cxgrid .ps-rt1 input.ps-rt-src{position:absolute !important;left:0;bottom:0;width:2px !important;height:2px !important;min-height:0 !important;min-width:0 !important;padding:0 !important;border:0 !important;opacity:0;pointer-events:none;flex:none !important}
 .ps-inl .ps-inl-one{white-space:nowrap;overflow:hidden;padding:0 8px}
+
+/* Call sheet editor follows the app theme (it was fixed white) */
+#csOv .cs-card{background:var(--c-panel,#1f1f1e);color:var(--c-ink,#eee);border:1px solid var(--c-line-strong,#444)}
+#csOv .cs-top{border-bottom-color:var(--c-line,#3a3a39)}
+#csOv .cs-sub,#csOv .cs-x,#csOv .cs-row label span,#csOv .cs-msg,#csOv .gp-help,#csOv .pg-row-h span,#csOv .cs-sec-h span{color:var(--c-ink-dim,#a9a8a2)}
+#csOv .cs-row input,#csOv .cs-scope select,#csOv .cs-sec textarea,#csOv .pg-cell textarea,#csOv .pg-run,#csOv .pg-names input,#csOv .gp-keys textarea,#csOv .gp-wide textarea,#csOv textarea,#csOv select{background:var(--c-raised,#2a2a29) !important;color:var(--c-ink,#eee) !important;border-color:var(--c-line,#3a3a39) !important}
+#csOv .cs-sec-h input,#csOv .pg-row-h input{background:transparent;color:var(--c-ink,#eee);border-bottom-color:var(--c-line-strong,#555)}
+#csOv .cs-sec,#csOv .pg-row{border-color:var(--c-line,#3a3a39)}
+#csOv .cs-acts button,#csOv .cs-dl button,#csOv .cs-ask button{background:var(--c-raised,#2a2a29);color:var(--c-ink,#eee);border-color:var(--c-line,#3a3a39)}
+#csOv .cs-dl .cs-pri,#csOv .cs-ask button.cs-pri{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+#csOv .cs-side{border-color:var(--c-line,#3a3a39)}
+#csOv .cs-side button{background:var(--c-raised,#2a2a29);color:var(--c-ink-dim,#a9a8a2)}
+#csOv .cs-side button.on{background:#8b5cf6;color:#fff}
+#csOv .cs-right canvas{border-color:var(--c-line,#3a3a39);box-shadow:0 4px 20px rgba(0,0,0,.4)}
+#csOv .pg-cell-h b,#csOv .gp-keys summary{color:var(--c-ink,#eee)}
+#csOv input::placeholder,#csOv textarea::placeholder{color:var(--c-ink-faint,#777)}
+/* Color bands editor */
+.cb-dot{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.35)}
+.cb-two{grid-template-columns:repeat(2,1fr) !important}
+.cb-sec select{flex:none;font:12px 'Inter Tight',sans-serif;padding:4px 6px;border:1px solid;border-radius:6px}
+.cb-btn{flex:none;width:28px;height:28px;border-radius:6px;border:1px solid var(--c-line,#3a3a39);background:var(--c-raised,#2a2a29);color:var(--c-ink,#eee);cursor:pointer}
+.cb-btn:disabled{opacity:.35;cursor:default}
+.cb-add{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:9px 12px;border-radius:8px;border:1px dashed var(--c-line-strong,#555);background:transparent;color:var(--c-ink,#eee);cursor:pointer;width:100%}
