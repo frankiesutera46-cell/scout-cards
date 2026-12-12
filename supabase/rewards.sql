@@ -265,6 +265,11 @@ begin
     elsif cm.state in ('pending','approved') then
       update public.jb_commissions set amount_cents = round(left_cents * rate)::int, note = coalesce(note || '; ', '') || 'partial ' || p_reason where id = cm.id;
     end if;
+    -- a payout that has not been sent yet shrinks with it (and is voided if nothing is left)
+    if cm.payout_id is not null then
+      update public.jb_payouts p set amount_cents = coalesce((select sum(c2.amount_cents) from public.jb_commissions c2 where c2.payout_id = p.id and c2.state = 'approved'), 0)::int where p.id = cm.payout_id and p.state = 'pending';
+      update public.jb_payouts set state = 'void' where id = cm.payout_id and state = 'pending' and amount_cents <= 0;
+    end if;
     perform public.jb_rw_log('commission_' || p_reason, cm.id::text, json_build_object('invoice', p_invoice, 'refund_cents', p_refund_cents)::jsonb);
   end if;
   select * into r from public.jb_referrals where first_invoice = p_invoice;
@@ -332,15 +337,22 @@ begin
 end $$;
 
 -- ---------- what a coach sees ----------
+-- Preview: while a program is switched off, the admin and accounts marked as test can still use it.
+create or replace function public.jb_rw_preview() returns boolean language sql stable security definer set search_path = public as $$
+  select public.jb_is_admin() or coalesce((select test_mode from public.teams where owner = auth.uid()), false) $$;
 create or replace function public.jb_rw_dashboard() returns json
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); c text; paid int;
+declare uid uuid := auth.uid(); c text; paid int; live boolean := public.jb_rw_on('customer_enabled'); pv boolean;
 begin
   if uid is null then raise exception 'Sign in first'; end if;
+  -- While the program is switched off, the admin and accounts marked as test can still open the page
+  -- to look at it ("preview"). Nobody else sees it, and codes are still refused at signup.
+  pv := not live and (public.jb_is_admin() or coalesce((select test_mode from public.teams where owner = uid), false));
+  if not live and not pv then return json_build_object('enabled', false); end if;
   c := public.jb_rw_my_code();
   select count(*) into paid from public.jb_referrals where referrer_user = uid and kind = 'customer' and status in ('paid','rewarded');
   return json_build_object(
-    'enabled', public.jb_rw_on('customer_enabled'), 'code', c,
+    'enabled', true, 'preview', pv, 'admin', public.jb_is_admin(), 'code', c,
     'annual_cents', public.jb_rw_num('annual_cents'), 'monthly_cents', public.jb_rw_num('monthly_cents'), 'hold_days', public.jb_rw_num('hold_days'), 'terms_version', (select value from public.jb_rw_settings where key = 'terms_version'),
     'clicks', coalesce((select sum(n) from public.jb_ref_clicks where code = c), 0),
     'signups', (select count(*) from public.jb_referrals where referrer_user = uid and kind = 'customer'),
@@ -364,9 +376,9 @@ language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'Sign in first'; end if;
-  if not public.jb_rw_on('ambassador_enabled') then raise exception 'Applications are closed right now'; end if;
+  if not public.jb_rw_on('ambassador_enabled') and not public.jb_rw_preview() then raise exception 'Applications are closed right now'; end if;
   insert into public.jb_ambassadors (user_id, display_name, org, audience, pitch, payout_method) values (uid, left(coalesce(p_name, ''), 80), left(coalesce(p_org, ''), 120), left(coalesce(p_audience, ''), 300), left(coalesce(p_pitch, ''), 1000), left(coalesce(p_payout, ''), 120))
-    on conflict (user_id) do update set display_name = excluded.display_name, org = excluded.org, audience = excluded.audience, pitch = excluded.pitch, payout_method = excluded.payout_method
+    on conflict (user_id) do update set display_name = excluded.display_name, org = excluded.org, audience = excluded.audience, pitch = excluded.pitch, payout_method = excluded.payout_method, status = 'applied', applied_at = now()
       where public.jb_ambassadors.status in ('applied','rejected');
   return (select json_build_object('status', status) from public.jb_ambassadors where user_id = uid);
 end $$;
@@ -376,9 +388,13 @@ declare uid uuid := auth.uid(); a public.jb_ambassadors;
 begin
   if uid is null then raise exception 'Sign in first'; end if;
   select * into a from public.jb_ambassadors where user_id = uid;
-  if a.id is null then return json_build_object('status', 'none', 'open', public.jb_rw_on('ambassador_enabled')); end if;
-  if a.status <> 'approved' then return json_build_object('status', a.status); end if;
-  return json_build_object('status', 'approved', 'name', a.display_name,
+  if a.id is null then return json_build_object('status', 'none', 'open', public.jb_rw_on('ambassador_enabled') or public.jb_rw_preview(), 'preview', not public.jb_rw_on('ambassador_enabled'),
+    'rate', public.jb_rw_num('commission_rate'), 'months', public.jb_rw_num('commission_months'), 'payout_min_cents', public.jb_rw_num('payout_min_cents')); end if;
+  if a.status <> 'approved' then return json_build_object('status', a.status, 'name', a.display_name, 'org', a.org, 'audience', a.audience, 'pitch', a.pitch, 'payout_method', a.payout_method,
+    'rate', public.jb_rw_num('commission_rate'), 'months', public.jb_rw_num('commission_months'), 'payout_min_cents', public.jb_rw_num('payout_min_cents')); end if;
+  return json_build_object('status', 'approved', 'name', a.display_name, 'payout_method', a.payout_method, 'w9', a.w9_on_file, 'hold_days', public.jb_rw_num('hold_days'),
+    'preview', not public.jb_rw_on('ambassador_enabled'),
+    'recent', coalesce((select json_agg(x order by x.at desc) from (select cm.created_at as at, cm.amount_cents as cents, cm.revenue_cents as revenue, cm.state from public.jb_commissions cm where cm.ambassador_id = a.id order by cm.created_at desc limit 12) x), '[]'::json),
     'rate', coalesce(a.commission_rate, public.jb_rw_num('commission_rate')), 'months', coalesce(a.commission_months, public.jb_rw_num('commission_months')), 'payout_min_cents', public.jb_rw_num('payout_min_cents'),
     'codes', coalesce((select json_agg(json_build_object('code', code, 'active', active, 'clicks', coalesce((select sum(n) from public.jb_ref_clicks k where k.code = jb_ref_codes.code), 0))) from public.jb_ref_codes where ambassador_id = a.id), '[]'::json),
     'signups', (select count(*) from public.jb_referrals where ambassador_id = a.id),
@@ -404,6 +420,131 @@ grant execute on function public.jb_rw_payment(text, uuid, text, int, text, time
 revoke all on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() from public, anon;
 grant execute on function public.jb_rw_my_code(), public.jb_rw_attach(text, text, timestamptz), public.jb_rw_dashboard(), public.jb_amb_apply(text, text, text, text, text), public.jb_amb_dashboard() to authenticated;
 grant execute on function public.jb_rw_click(text) to anon, authenticated;
+
+-- ---------- ambassadors: their own settings ----------
+create or replace function public.jb_amb_set_payout(p_method text) returns json
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Sign in first'; end if;
+  update public.jb_ambassadors set payout_method = left(trim(coalesce(p_method, '')), 120) where user_id = uid;
+  if not found then raise exception 'No ambassador application found'; end if;
+  return json_build_object('ok', true);
+end $$;
+
+-- ---------- admin (jb_admins only) ----------
+-- Payouts are made by hand (Venmo, PayPal, check). These functions keep the list of who is owed what,
+-- and record that a payout was sent. Nothing here moves money.
+create or replace function public.jb_admin_ambassadors() returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  return coalesce((select json_agg(x order by (x.status = 'applied') desc, x.applied_at desc) from (
+    select a.id, a.status, a.display_name as name, u.email, a.org, a.audience, a.pitch, a.payout_method, a.w9_on_file as w9, a.applied_at, a.decided_at, a.note,
+      coalesce(a.commission_rate, public.jb_rw_num('commission_rate')) as rate,
+      coalesce((select json_agg(json_build_object('code', c.code, 'active', c.active)) from public.jb_ref_codes c where c.ambassador_id = a.id), '[]'::json) as codes,
+      (select count(*) from public.jb_referrals r where r.ambassador_id = a.id) as signups,
+      (select count(*) from public.jb_referrals r where r.ambassador_id = a.id and r.first_paid_at is not null and r.status <> 'reversed') as customers,
+      coalesce((select sum(amount_cents) from public.jb_commissions cm where cm.ambassador_id = a.id and cm.state = 'pending'), 0) as pending_cents,
+      coalesce((select sum(amount_cents) from public.jb_commissions cm where cm.ambassador_id = a.id and cm.state = 'approved'), 0) as approved_cents,
+      coalesce((select sum(amount_cents) from public.jb_commissions cm where cm.ambassador_id = a.id and cm.state = 'paid'), 0) as paid_cents
+    from public.jb_ambassadors a join auth.users u on u.id = a.user_id) x), '[]'::json);
+end $$;
+
+-- approve | reject | suspend. Approving makes the ambassador's code (once) and switches it on;
+-- suspending switches their codes off. Commissions already earned are not touched.
+create or replace function public.jb_admin_amb_decide(p_id uuid, p_action text, p_note text default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare a public.jb_ambassadors; base text; c text; i int := 0; st text;
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  select * into a from public.jb_ambassadors where id = p_id;
+  if a.id is null then raise exception 'Ambassador not found'; end if;
+  st := case p_action when 'approve' then 'approved' when 'reject' then 'rejected' when 'suspend' then 'suspended' else null end;
+  if st is null then raise exception 'Unknown action'; end if;
+  update public.jb_ambassadors set status = st, decided_at = now(), decided_by = lower(auth.jwt() ->> 'email'), note = coalesce(nullif(trim(coalesce(p_note, '')), ''), note) where id = p_id;
+  if st = 'approved' then
+    update public.jb_ref_codes set active = true where ambassador_id = p_id;
+    if not exists (select 1 from public.jb_ref_codes where ambassador_id = p_id) then
+      base := left(upper(regexp_replace(coalesce(nullif(a.display_name, ''), 'AMB'), '[^A-Za-z0-9]', '', 'g')), 10);
+      if length(base) < 3 then base := base || 'AMB'; end if;
+      loop
+        c := base || lpad((floor(random() * 90) + 10)::int::text, 2, '0');
+        begin
+          insert into public.jb_ref_codes (code, user_id, kind, ambassador_id) values (c, a.user_id, 'ambassador', p_id);
+          exit;
+        exception when unique_violation then i := i + 1; if i > 30 then raise exception 'Could not make a code'; end if;
+        end;
+      end loop;
+    end if;
+  else
+    update public.jb_ref_codes set active = false where ambassador_id = p_id;
+  end if;
+  perform public.jb_rw_log('ambassador_' || p_action, p_id::text, json_build_object('note', p_note)::jsonb);
+  return json_build_object('status', st);
+end $$;
+
+create or replace function public.jb_admin_amb_w9(p_id uuid, p_on boolean) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  update public.jb_ambassadors set w9_on_file = coalesce(p_on, false) where id = p_id;
+  if not found then raise exception 'Ambassador not found'; end if;
+  perform public.jb_rw_log('ambassador_w9', p_id::text, json_build_object('on', coalesce(p_on, false))::jsonb);
+  return json_build_object('w9', coalesce(p_on, false));
+end $$;
+
+-- What is owed. "payouts" are the monthly amounts already put on the list; "building" is approved
+-- commission not on the list yet (it joins the list once it reaches the minimum).
+create or replace function public.jb_admin_payouts() returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  return json_build_object('min_cents', public.jb_rw_num('payout_min_cents'),
+    'payouts', coalesce((select json_agg(x order by (x.state = 'pending') desc, x.created_at desc) from (
+      select p.id, p.period, p.amount_cents as cents, p.state, p.method, p.reference, p.created_at, p.paid_at, a.id as ambassador_id, a.display_name as name, u.email, a.payout_method, a.w9_on_file as w9
+      from public.jb_payouts p join public.jb_ambassadors a on a.id = p.ambassador_id join auth.users u on u.id = a.user_id) x), '[]'::json),
+    'building', coalesce((select json_agg(y order by y.cents desc) from (
+      select a.id as ambassador_id, a.display_name as name, sum(cm.amount_cents)::int as cents
+      from public.jb_commissions cm join public.jb_ambassadors a on a.id = cm.ambassador_id where cm.state = 'approved' and cm.payout_id is null group by a.id, a.display_name) y), '[]'::json),
+    -- commission that was refunded or charged back after it had already been paid out: take it off their next payout
+    'recover', coalesce((select json_agg(z) from (
+      select a.id as ambassador_id, a.display_name as name, sum(cm.amount_cents)::int as cents
+      from public.jb_commissions cm join public.jb_payouts p on p.id = cm.payout_id and p.state = 'paid' join public.jb_ambassadors a on a.id = cm.ambassador_id where cm.state = 'reversed' and cm.reversed_at > p.paid_at group by a.id, a.display_name) z), '[]'::json));
+end $$;
+
+-- Put approved commission on the payout list now, without waiting for the 1st of the month.
+create or replace function public.jb_admin_payouts_build() returns json
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  n := public.jb_rw_payouts_build(to_char(now(), 'YYYY-MM'));
+  perform public.jb_rw_log('payouts_build', to_char(now(), 'YYYY-MM'), json_build_object('made', n)::jsonb);
+  return json_build_object('made', n);
+end $$;
+
+-- Record that a payout was sent by hand. Refused until the ambassador's W-9 is on file.
+create or replace function public.jb_admin_payout_paid(p_id bigint, p_method text, p_reference text default null) returns json
+language plpgsql security definer set search_path = public as $$
+declare p public.jb_payouts; a public.jb_ambassadors;
+begin
+  if not public.jb_is_admin() then raise exception 'Admins only'; end if;
+  select * into p from public.jb_payouts where id = p_id for update;
+  if p.id is null then raise exception 'Payout not found'; end if;
+  if p.state = 'paid' then return json_build_object('ok', true, 'already', true); end if;
+  if p.state <> 'pending' then raise exception 'This payout was voided'; end if;
+  select * into a from public.jb_ambassadors where id = p.ambassador_id;
+  if not a.w9_on_file then raise exception 'Get a W-9 from this ambassador first, then tick W-9 on file'; end if;
+  if nullif(trim(coalesce(p_method, '')), '') is null then raise exception 'Say how it was paid (Venmo, PayPal, check)'; end if;
+  update public.jb_payouts set state = 'paid', paid_at = now(), method = left(trim(p_method), 40), reference = left(nullif(trim(coalesce(p_reference, '')), ''), 120) where id = p_id;
+  update public.jb_commissions set state = 'paid' where payout_id = p_id and state = 'approved';
+  perform public.jb_rw_log('payout_paid', p_id::text, json_build_object('cents', p.amount_cents, 'method', p_method, 'reference', p_reference)::jsonb);
+  return json_build_object('ok', true);
+end $$;
+
+revoke all on function public.jb_rw_preview(), public.jb_amb_set_payout(text), public.jb_admin_ambassadors(), public.jb_admin_amb_decide(uuid, text, text), public.jb_admin_amb_w9(uuid, boolean), public.jb_admin_payouts(), public.jb_admin_payouts_build(), public.jb_admin_payout_paid(bigint, text, text) from public, anon;
+grant execute on function public.jb_rw_preview(), public.jb_amb_set_payout(text), public.jb_admin_ambassadors(), public.jb_admin_amb_decide(uuid, text, text), public.jb_admin_amb_w9(uuid, boolean), public.jb_admin_payouts(), public.jb_admin_payouts_build(), public.jb_admin_payout_paid(bigint, text, text) to authenticated;
 
 -- ---------- the daily job ----------
 -- Every day at 09:10 UTC: release what has cleared, send credits to billing, build payouts on the 1st.

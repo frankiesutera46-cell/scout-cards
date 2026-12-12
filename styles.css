@@ -2586,3 +2586,37 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .v2-rw{color:var(--c-accent-ink,#c4b5fd) !important}
 .jb-rw-nudge{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9400;display:flex;align-items:center;gap:12px;max-width:92vw;padding:10px 12px 10px 16px;background:#1c1c1a;color:#f2f1ed;border:1px solid rgba(242,241,237,.18);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);font:13px 'Inter Tight',system-ui,sans-serif}
 @media(max-width:520px){.jb-rw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.jb-rw-link{flex-wrap:wrap}}
+.jb-rw-preview{margin:10px 0 0;padding:9px 12px;border:1px dashed rgba(253,224,71,.55);border-radius:8px;background:rgba(253,224,71,.08);font-family:'Inter Tight',system-ui,sans-serif;font-size:13px;line-height:1.45;color:rgba(242,241,237,.9)}
+.jb-rw-preview b{color:#fde047}
+
+/* Ambassadors and rewards admin */
+.jb-rw-foot{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(242,241,237,.1)}
+.jb-amb-form{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.jb-amb-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:rgba(242,241,237,.7)}
+.jb-amb-form input,.jb-amb-form textarea,.jb-adm select{width:100%;box-sizing:border-box;font:13px 'Inter Tight',system-ui,sans-serif !important;padding:8px 10px;border-radius:8px !important;border:1px solid rgba(242,241,237,.18) !important;background:#262624 !important;color:#f2f1ed !important}
+.jb-amb-form textarea{resize:vertical}
+.jb-amb-agree{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font:12.5px/1.45 'Inter Tight',system-ui,sans-serif;color:rgba(242,241,237,.85)}
+.jb-amb-agree input,.jb-adm-act label input{flex:none;width:auto;margin-top:2px;accent-color:#8b5cf6}
+.jb-amb-state{margin:10px 0 14px;padding:10px 12px;border-radius:8px;background:#262624;font:13px/1.5 'Inter Tight',system-ui,sans-serif}
+.jb-amb-post{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed rgba(242,241,237,.1)}
+.jb-amb-post p{flex:1;margin:0;font:12.5px/1.5 'Inter Tight',system-ui,sans-serif;color:rgba(242,241,237,.85)}
+.jb-adm{max-width:680px}
+.jb-adm-tabs{display:flex;gap:6px;margin:12px 0}
+.jb-adm-tabs button{font:inherit;font-weight:700;padding:7px 12px;border-radius:8px;border:1px solid rgba(242,241,237,.18);background:transparent;color:rgba(242,241,237,.7);cursor:pointer}
+.jb-adm-tabs button.on{background:#262624;color:#f2f1ed;border-color:#8b5cf6}
+.jb-adm-tabs i{font-style:normal;margin-left:4px;padding:1px 6px;border-radius:9px;background:#8b5cf6;color:#fff;font-size:10px}
+.jb-adm-card{padding:12px;margin:0 0 10px;border:1px solid rgba(242,241,237,.14);border-radius:10px}
+.jb-adm-top{display:flex;align-items:baseline;gap:10px}
+.jb-adm-top b{flex:1;font:700 15px 'Inter Tight',system-ui,sans-serif}
+.jb-adm-top em{font-style:normal;font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:9px;background:#262624;color:rgba(242,241,237,.75)}
+.jb-adm-top em.st-applied{background:rgba(253,224,71,.16);color:#fde047}.jb-adm-top em.st-approved{background:rgba(34,197,94,.16);color:#86efac}.jb-adm-top em.st-suspended,.jb-adm-top em.st-rejected{background:rgba(248,113,113,.16);color:#fca5a5}
+.jb-adm-top em.amt{font:700 18px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;background:none;color:#86efac;padding:0}
+.jb-adm-q{margin-top:6px;font:12.5px/1.45 'Inter Tight',system-ui,sans-serif;color:rgba(242,241,237,.85);overflow-wrap:anywhere}
+.jb-adm-q span{display:inline-block;min-width:62px;font:10px 'JetBrains Mono',monospace;color:rgba(242,241,237,.5);text-transform:uppercase}
+.jb-adm-q i{color:rgba(242,241,237,.5)}
+.jb-adm-warn{margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(248,113,113,.12);color:#fca5a5;font:12.5px 'Inter Tight',system-ui,sans-serif}
+.jb-adm-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.jb-adm-act label{display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer}
+.jb-adm-act span{flex:1}
+.jb-adm-act select{width:auto}.jb-adm-act input:not([type=checkbox]){flex:1 1 140px;min-width:0}
+.jb-adm .jb-staff .jb-btn{margin-top:8px}

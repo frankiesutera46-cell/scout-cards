@@ -117,6 +117,44 @@ select ok(:'v' = 'reversed' and (select state from public.jb_commissions where i
 reset role; select act('amb@clinic.com');
 select public.jb_amb_dashboard() as ad \gset
 select ok((:'ad'::json ->> 'customers')::int = 1 and (:'ad'::json ->> 'reversed_cents')::int = 3750 and :'ad' not like '%southside%', 'ambassador dashboard totals, no customer emails: ' || left(:'ad', 100));
+select ok((select amount_cents from public.jb_payouts) = 2500 and (select state from public.jb_payouts) = 'pending', 'a chargeback before the payout is sent shrinks the payout: $62.50 -> $25');
+-- 10b. admin: approve, W-9, pay by hand
+select act('bob@eastprep.org');
+do $$ begin begin perform public.jb_admin_ambassadors(); raise exception 'FAIL: a coach read the admin list'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: admin list is admins only'; end; end $$;
+do $$ begin begin perform public.jb_admin_payout_paid(1, 'Venmo'); raise exception 'FAIL: a coach marked a payout paid'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: mark paid is admins only'; end; end $$;
+do $$ begin begin perform public.jb_admin_amb_decide((select id from public.jb_ambassadors limit 1), 'approve'); raise exception 'FAIL: a coach approved an ambassador'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: approving is admins only'; end; end $$;
+select mk('newamb@camps.com'), mk('boss@juice.test');
+insert into public.jb_admins values ('boss@juice.test');
+select act('newamb@camps.com');
+select public.jb_amb_apply('Coach Rivera Camps', 'Rivera QB Camps', '4k followers', 'I run camps', '@rivera-venmo');
+select ok(public.jb_amb_dashboard() ->> 'status' = 'applied' and public.jb_amb_dashboard() ->> 'payout_method' = '@rivera-venmo', 'applicant sees their own application back');
+select public.jb_amb_set_payout('paypal: rivera@camps.com');
+select act('boss@juice.test');
+select public.jb_admin_ambassadors() as al \gset
+select ok(json_array_length(:'al'::json) = 2 and (:'al'::json -> 0 ->> 'status') = 'applied' and (:'al'::json -> 0 ->> 'email') = 'newamb@camps.com' and (:'al'::json -> 0 ->> 'payout_method') = 'paypal: rivera@camps.com', 'admin list: new applications first, with the payout handle');
+select (public.jb_admin_amb_decide((select a.id from public.jb_ambassadors a join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com'), 'approve') ->> 'status') as v \gset
+select ok(:'v' = 'approved' and (select count(*) from public.jb_ref_codes c join public.jb_ambassadors a on a.id = c.ambassador_id join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com' and c.kind = 'ambassador' and c.active and c.code ~ '^COACHRIVER[0-9]{2}$') = 1, 'approving makes one ambassador code from their name');
+select public.jb_admin_amb_decide((select a.id from public.jb_ambassadors a join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com'), 'approve');
+select ok((select count(*) from public.jb_ref_codes c join public.jb_ambassadors a on a.id = c.ambassador_id join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com') = 1, 'approving twice does not make a second code');
+select public.jb_admin_amb_decide((select a.id from public.jb_ambassadors a join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com'), 'suspend', 'spam');
+select ok((select not c.active from public.jb_ref_codes c join public.jb_ambassadors a on a.id = c.ambassador_id join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com'), 'suspending switches their code off');
+select act('newamb@camps.com'); select ok(public.jb_amb_dashboard() ->> 'status' = 'suspended', 'a suspended ambassador sees the status, not the dashboard');
+select act('boss@juice.test');
+select public.jb_admin_payouts() as pl \gset
+select ok(json_array_length(:'pl'::json -> 'payouts') = 1 and (:'pl'::json -> 'payouts' -> 0 ->> 'cents')::int = 2500 and (:'pl'::json -> 'payouts' -> 0 ->> 'email') = 'amb@clinic.com' and (:'pl'::json -> 'payouts' -> 0 ->> 'w9')::boolean is false, 'payout list: who, how much, W-9 not on file yet');
+select (select id from public.jb_payouts limit 1) as pid \gset
+do $$ begin begin perform public.jb_admin_payout_paid((select id from public.jb_payouts limit 1), 'Venmo', 'x'); raise exception 'FAIL: paid without a W-9'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; if sqlerrm not like '%W-9%' then raise exception 'FAIL: wrong error %', sqlerrm; end if; raise notice 'pass: no payout can be marked paid without a W-9'; end; end $$;
+select public.jb_admin_amb_w9((select ambassador_id from public.jb_payouts limit 1), true);
+do $$ begin begin perform public.jb_admin_payout_paid((select id from public.jb_payouts limit 1), ' '); raise exception 'FAIL: paid with no method'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: the method is required'; end; end $$;
+select public.jb_admin_payout_paid(:pid, 'Venmo', 'txn 8841');
+select ok((select state = 'paid' and method = 'Venmo' and reference = 'txn 8841' and paid_at is not null from public.jb_payouts where id = :pid) and (select count(*) from public.jb_commissions where payout_id = :pid and state = 'paid') = 1 and (select count(*) from public.jb_commissions where payout_id = :pid and state = 'reversed') = 1, 'mark paid: payout and its live commission are paid, the reversed one stays reversed');
+select ok((public.jb_admin_payout_paid(:pid, 'Venmo') ->> 'already')::boolean, 'marking paid twice changes nothing');
+select ok((select count(*) from public.jb_rw_audit where action in ('payout_paid','ambassador_approve','ambassador_w9','ambassador_suspend') and actor = 'boss@juice.test') >= 4, 'every admin action is in the audit log with who did it');
+set role service_role; select public.jb_rw_refund('evt_fr2', 'in_f1', 15000) as v \gset
+reset role; select act('boss@juice.test');
+select ok((public.jb_admin_payouts() -> 'recover' -> 0 ->> 'cents')::int = 2500, 'a refund after the payout was sent shows as money to recover');
+select act('amb@clinic.com');
+select ok((public.jb_amb_dashboard() ->> 'paid_cents')::int = 0 and (public.jb_amb_dashboard() ->> 'w9')::boolean and json_array_length(public.jb_amb_dashboard() -> 'payouts') = 1, 'ambassador sees the payout and W-9 status');
 -- 11. permissions
 set role authenticated;
 do $$ begin begin perform public.jb_rw_payment('x', gen_random_uuid(), 'i', 1, 'year'); raise exception 'FAIL: browser could call jb_rw_payment'; exception when insufficient_privilege then raise notice 'pass: browsers cannot post payment events'; end; end $$;
@@ -126,4 +164,18 @@ do $$ declare n int; begin begin select count(*) into n from public.jb_referrals
 set role anon;
 do $$ begin begin perform public.jb_rw_dashboard(); raise exception 'FAIL: signed-out dashboard'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'pass: signed-out visitors get no dashboard'; end; end $$;
 reset role;
+-- preview while the program is off
+update public.jb_rw_settings set value = 'false' where key = 'customer_enabled';
+select act('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean is false and public.jb_rw_dashboard() ->> 'code' is null, 'program off: an ordinary coach gets nothing, not even a code');
+update public.teams set test_mode = true where id = team_of('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean and (public.jb_rw_dashboard() ->> 'preview')::boolean and public.jb_rw_dashboard() ->> 'code' is not null, 'program off: a test account can preview the page');
+update public.teams set test_mode = false where id = team_of('carl@northridge.org');
+insert into public.jb_admins values ('carl@northridge.org') on conflict do nothing;
+select ok((public.jb_rw_dashboard() ->> 'preview')::boolean, 'program off: the admin can preview the page');
+delete from public.jb_admins where email = 'carl@northridge.org';
+select act('hank@ridge.org'); select ok(public.jb_rw_attach((select code from public.jb_ref_codes limit 1)) ->> 'reason' like '%paused%' or public.jb_rw_attach((select code from public.jb_ref_codes limit 1)) ->> 'reason' is not null, 'program off: codes are still refused at signup');
+update public.jb_rw_settings set value = 'true' where key = 'customer_enabled';
+select act('carl@northridge.org');
+select ok((public.jb_rw_dashboard() ->> 'enabled')::boolean and (public.jb_rw_dashboard() ->> 'preview')::boolean is false, 'program on: no preview flag');
 select 'ALL PASSED' as result;
