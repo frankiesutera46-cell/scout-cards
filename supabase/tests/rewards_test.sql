@@ -7,6 +7,8 @@ create function act(p_email text) returns void language sql as $$
 create function ok(cond boolean, what text) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FAIL: %', what; else raise notice 'pass: %', what; end if; end $$;
 create function team_of(p_email text) returns uuid language sql as $$ select t.id from public.teams t join auth.users u on u.id = t.owner where u.email = p_email $$;
 grant all on all tables in schema public to service_role; grant all on all sequences in schema public to service_role; grant select on auth.users to service_role;
+select ok((select count(*) from public.jb_rw_outbox) = 0 and not public.jb_rw_on('emails_enabled'), 'emails start switched off');
+update public.jb_rw_settings set value = 'true' where key = 'emails_enabled';
 select mk('alice@westhigh.org', '90 days'), mk('bob@eastprep.org'), mk('carl@northridge.org'), mk('old@valley.org', '30 days'), mk('alice+2@westhigh.org'), mk('dana@gmail.com'), mk('d.a.n.a+x@gmail.com'), mk('staff@lakeside.org'), mk('amb@clinic.com', '10 days'), mk('eve@southside.org'), mk('fred@bayview.org'), mk('gina@westhigh.org'), mk('hank@ridge.org');
 update public.teams set status = 'active', stripe_subscription_id = 'sub_alice', stripe_customer_id = 'cus_alice' where id = team_of('alice@westhigh.org');
 insert into public.jb_rw_cards values (team_of('alice@westhigh.org'), 'fp_alice');
@@ -155,6 +157,27 @@ reset role; select act('boss@juice.test');
 select ok((public.jb_admin_payouts() -> 'recover' -> 0 ->> 'cents')::int = 2500, 'a refund after the payout was sent shows as money to recover');
 select act('amb@clinic.com');
 select ok((public.jb_amb_dashboard() ->> 'paid_cents')::int = 0 and (public.jb_amb_dashboard() ->> 'w9')::boolean and json_array_length(public.jb_amb_dashboard() -> 'payouts') = 1, 'ambassador sees the payout and W-9 status');
+-- 10c. emails queued by what happened above
+reset role;
+select ok((select count(*) from public.jb_rw_outbox where kind = 'reward_pending') >= 1 and (select count(*) from public.jb_rw_outbox where kind = 'reward_earned') >= 1, 'referrer emails queued: reward pending, reward earned');
+select ok((select bool_and((data ->> 'cents')::int > 0) from public.jb_rw_outbox where kind like 'reward_%'), 'reward emails carry the amount');
+select ok((select count(*) from public.jb_rw_outbox o join auth.users u on u.id = o.user_id where o.kind = 'amb_applied' and u.email = 'newamb@camps.com') = 1 and (select count(*) from public.jb_rw_outbox where kind = 'admin_new_application' and to_email = 'boss@juice.test') = 1, 'applying emails the applicant and the admin');
+select ok((select data ->> 'code' from public.jb_rw_outbox o join auth.users u on u.id = o.user_id where o.kind = 'amb_approved' and u.email = 'newamb@camps.com' limit 1) ~ '^COACHRIVER', 'approval email carries their code');
+select ok((select count(*) from public.jb_rw_outbox o join auth.users u on u.id = o.user_id where o.kind = 'payout_sent' and u.email = 'amb@clinic.com' and (o.data ->> 'cents')::int = 2500 and o.data ->> 'method' = 'Venmo') = 1, 'marking a payout paid emails the ambassador once');
+select ok((select count(*) from public.jb_rw_outbox where data::text ~ '(eastprep|southside|bayview)') = 0, 'no email names a referred coach');
+set role service_role;
+select count(*) as n0 from public.jb_rw_outbox_next() \gset
+select ok(:n0 > 0 and (select bool_and(email like '%@%') from public.jb_rw_outbox_next()), 'the sender gets each row with an address');
+select public.jb_rw_outbox_done((select id from public.jb_rw_outbox_next() limit 1));
+select ok((select count(*) from public.jb_rw_outbox_next()) = :n0 - 1, 'a sent row is not offered again');
+reset role;
+update public.jb_rw_outbox set created_at = now() - interval '4 days' where sent_at is null;
+set role service_role; select ok((select count(*) from public.jb_rw_outbox_next()) = 0, 'rows older than three days are never sent'); reset role;
+update public.jb_rw_settings set value = 'false' where key = 'emails_enabled';
+select count(*) as nq from public.jb_rw_outbox \gset
+select act('boss@juice.test'); select public.jb_admin_amb_decide((select a.id from public.jb_ambassadors a join auth.users u on u.id = a.user_id where u.email = 'newamb@camps.com'), 'approve');
+select ok((select count(*) from public.jb_rw_outbox) = :nq, 'emails switched off: nothing is queued');
+select act('amb@clinic.com');
 -- 11. permissions
 set role authenticated;
 do $$ begin begin perform public.jb_rw_payment('x', gen_random_uuid(), 'i', 1, 'year'); raise exception 'FAIL: browser could call jb_rw_payment'; exception when insufficient_privilege then raise notice 'pass: browsers cannot post payment events'; end; end $$;
