@@ -312,6 +312,7 @@ function openAccount(isPaywall){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
     h+='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>';
+    h+='<div class="jb-brandrow"><div><b>Backup</b><span>Download every file and card in your library as one file. Keep it somewhere safe. Juice Box also keeps a daily copy on the server for a week.</span></div><button class="jb-btn" data-a="backup">Download backup</button></div>';
     h+='<div class="jb-brandrow"><div><b>Need a hand?</b><span>Questions, something broken, or a feature your staff needs. It goes straight to the coach who built this.</span></div><button class="jb-btn" data-support="Account">Send a message</button></div>';
     if(!a){
       h+='<p class="jb-note">Plans aren’t switched on yet. Everything is free for now.</p>';
@@ -366,6 +367,10 @@ function openAccount(isPaywall){
     var b=e.target.closest('[data-a]');if(!b)return;var act=b.getAttribute('data-a');
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     if(act==='close')return close();
+    if(act==='backup'){try{if(!cloudLoaded){showToast('Your files are still loading. Try again in a moment.');return}
+        jbSyncActive();var bp=buildSavePayload(),bn=jbCountCards(bp.games);
+        psDownload(new Blob([JSON.stringify(bp)],{type:'application/json'}),'JuiceBox_backup_'+new Date().toISOString().slice(0,10)+'.json');
+        showToast('Backup downloaded: '+bp.games.length+' file'+(bp.games.length===1?'':'s')+', '+bn+' card'+(bn===1?'':'s')+'.');try{jbTrack('backup_downloaded',{cards:bn})}catch(_){}}catch(err){showToast('Could not build the backup.')}return}
     if(act==='signout'){close();return signOut()}
     if(act==='minus'){seats=Math.max(1,seats-1);return upd()}
     if(act==='plus'){seats=Math.min(200,seats+1);return upd()}
