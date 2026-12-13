@@ -3721,6 +3721,9 @@ function zigzagD(pts){
   return d;
 }
 
+// A freehand line's width and end cap, in the same words the route Line panel uses.
+function jbLineWidthKey(w){w=+w||2.5;return w<2?'thin':w>3.2?'thick':'med'}
+function jbLineEndKey(st){st=String(st||'');return /arrow$/.test(st)?'arrow':/block$/.test(st)?'block':/dot$/.test(st)?'dot':'none'}
 function buildDrawnLines(lines){
   var s='';
   for(var li=0;li<lines.length;li++){
@@ -5554,17 +5557,35 @@ function render0(){
     var mMid=polylinePointAt(mln.pts,polylineLength(mln.pts)/2).pt;
     var ppDataL='id="playerPopup" data-pp-key="l:'+mMid.x.toFixed(0)+','+mMid.y.toFixed(0)+'" data-pp-x="'+mMid.x.toFixed(1)+'" data-pp-y="'+mMid.y.toFixed(1)+'"';
     h+='<div class="player-popup" '+ppDataL+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
-    var mCur=mln.motion||'';
-    var mOpts=[['','Solid'],['zig','Squiggle'],['dash','Dashed']];
+    // Same options, in the same order, as the Line panel on a player's route: style, width, end, color.
+    var mCur=mln.motion||((mln.dashed||mln.style==='dashed')?'dash':'');
+    var lnSep='<span class="pp-sep" style="display:inline-block;width:1px;height:18px;background:rgba(0,0,0,.15);margin:0 4px"></span>';
+    var mOpts=[['','&#8212;','solid'],['dash','--','dashed'],['zig','&#8767;','squiggle']];
     for(var moi=0;moi<mOpts.length;moi++){
-      h+='<button class="pp-btn'+(mCur===mOpts[moi][0]?' act':'')+'" data-lnmotion="'+mOpts[moi][0]+'">'+mOpts[moi][1]+'</button>';
+      h+='<button class="pp-btn'+(mCur===mOpts[moi][0]?' act':'')+'" data-lnmotion="'+mOpts[moi][0]+'" title="Style: '+mOpts[moi][2]+'">'+mOpts[moi][1]+'</button>';
     }
-    if(mCur){
-      h+='<span class="pp-sep" style="display:inline-block;width:1px;height:18px;background:rgba(0,0,0,.15);margin:0 4px"></span>';
+    h+=lnSep;
+    var lnW=jbLineWidthKey(mln.width),lnWOpts=[['thin','S'],['med','M'],['thick','L']];
+    for(var lwi=0;lwi<lnWOpts.length;lwi++){
+      h+='<button class="pp-btn'+(lnW===lnWOpts[lwi][0]?' act':'')+'" data-lnset="width:'+lnWOpts[lwi][0]+'" title="Width: '+lnWOpts[lwi][0]+'">'+lnWOpts[lwi][1]+'</button>';
+    }
+    h+='<div style="flex-basis:100%;height:0"></div>';
+    var lnEnd=jbLineEndKey(mln.style),lnEOpts=[['arrow','&#8599;'],['block','&#8212;|'],['dot','&#9679;'],['none','&#9711;']];
+    for(var lei=0;lei<lnEOpts.length;lei++){
+      h+='<button class="pp-btn'+(lnEnd===lnEOpts[lei][0]?' act':'')+'" data-lnset="end:'+lnEOpts[lei][0]+'" title="End: '+lnEOpts[lei][0]+'">'+lnEOpts[lei][1]+'</button>';
+    }
+    h+='<div style="flex-basis:100%;height:0"></div>';
+    var lnCols=['#000000','#cc0000','#0055cc','#22862a','#d4a017','#9333ea'],lnCol=String(mln.color||'').toLowerCase();
+    for(var lci2=0;lci2<lnCols.length;lci2++){
+      h+='<button class="pp-color'+(lnCol===lnCols[lci2]?' act':'')+'" data-lnset="color:'+lnCols[lci2]+'" style="background:'+lnCols[lci2]+'" title="Line color"></button>';
+    }
+    if(mln.motion){
+      // How much of the line the squiggle or dashes cover, from its start (a motion head).
+      h+='<div style="flex-basis:100%;height:0"></div>';
       var mfCur=(mln.mfrac==null)?1:mln.mfrac;
       var mfOpts=[[0.33,'&#8531;'],[0.5,'&#189;'],[0.66,'&#8532;'],[1,'All']];
       for(var mfi=0;mfi<mfOpts.length;mfi++){
-        h+='<button class="pp-btn'+(Math.abs(mfCur-mfOpts[mfi][0])<0.01?' act':'')+'" data-lnfrac="'+mfOpts[mfi][0]+'" title="Squiggle/dash portion">'+mfOpts[mfi][1]+'</button>';
+        h+='<button class="pp-btn'+(Math.abs(mfCur-mfOpts[mfi][0])<0.01?' act':'')+'" data-lnfrac="'+mfOpts[mfi][0]+'" title="How much of the line is '+(mln.motion==='zig'?'squiggle':'dashed')+', from its start">'+mfOpts[mfi][1]+'</button>';
       }
     }
     h+='</div></div></div>';
@@ -8063,10 +8084,28 @@ function bind(){
       var lns=getCurLines(card);
       if(selLine===null||!lns[selLine])return;
       pushUndo();
-      var v=this.getAttribute('data-lnmotion');
-      if(v){lns[selLine].motion=v;if(lns[selLine].mfrac==null)lns[selLine].mfrac=0.66;}
-      else{delete lns[selLine].motion;delete lns[selLine].mfrac;}
-      render();
+      var v=this.getAttribute('data-lnmotion'),L=lns[selLine];
+      // One style at a time: an older dashed line is carried over to the same model as the rest.
+      L.dashed=false;if(L.style==='dashed')L.style='line';
+      if(v){L.motion=v;if(L.mfrac==null)L.mfrac=1}
+      else{delete L.motion;delete L.mfrac}
+      autoSave();render();
+    });
+  });
+  document.querySelectorAll('[data-lnset]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var lns=getCurLines(card);
+      if(selLine===null||!lns[selLine])return;
+      var kv=this.getAttribute('data-lnset'),i=kv.indexOf(':'),key=kv.slice(0,i),val=kv.slice(i+1),L=lns[selLine];
+      pushUndo();
+      if(key==='width')L.width=val==='thin'?1.5:val==='thick'?4:2.5;
+      else if(key==='color')L.color=val;
+      else if(key==='end'){
+        var curved=/^curved/.test(L.style||'');
+        if(L.style==='dashed'&&!L.motion){L.motion='dash';L.mfrac=1} // keep an older dashed line dashed
+        L.style=curved?({arrow:'curvedarrow',block:'curvedblock',dot:'curveddot'}[val]||'curved'):({arrow:'arrow',block:'block',dot:'dot'}[val]||'line');
+      }
+      autoSave();render();
     });
   });
   document.querySelectorAll('[data-lnfrac]').forEach(function(b){
