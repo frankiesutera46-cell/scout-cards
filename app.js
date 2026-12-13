@@ -1333,7 +1333,10 @@ var drawMode=false;
 var eraserMode=false;
 var textMode=false;
 var readMode=false; // Read numbers tool: tap the field to drop the next numbered QB read circle
-var shapeMode=false; // 'circle' or 'rect' or false
+var shapeMode=false; // 'circle', 'rect', 'tri', a zone mode, or false
+var lastShape='circle'; // the shape the Shapes button draws
+var JB_SHAPES=[['circle','Circle','<circle cx="12" cy="12" r="9"/>'],['rect','Square','<rect x="3" y="3" width="18" height="18" rx="2"/>'],['tri','Triangle','<path d="M12 3.5 21 20H3z" stroke-linejoin="round"/>']];
+function isShapeTool(m){return m==='circle'||m==='rect'||m==='tri'}
 var lineMode=false; // straight line click-to-place mode
 var selectMode=false; // box-select tool active
 var multiSel=[]; // array of player keys (prefixed: 'o_X', 'd_T') currently multi-selected
@@ -3721,6 +3724,9 @@ function zigzagD(pts){
   return d;
 }
 
+// A triangle shape: the point sits at the end the coach started the drag from (y1), the flat side at y2.
+// Drag down for a point-up triangle, drag up for a point-down one.
+function jbTriD(b){var xl=Math.min(b.x1,b.x2),xr=Math.max(b.x1,b.x2);return 'M'+((xl+xr)/2).toFixed(1)+' '+(+b.y1).toFixed(1)+' L'+xr.toFixed(1)+' '+(+b.y2).toFixed(1)+' L'+xl.toFixed(1)+' '+(+b.y2).toFixed(1)+' Z'}
 // A freehand line's width and end cap, in the same words the route Line panel uses.
 function jbLineWidthKey(w){w=+w||2.5;return w<2?'thin':w>3.2?'thick':'med'}
 function jbLineEndKey(st){st=String(st||'');return /arrow$/.test(st)?'arrow':/block$/.test(st)?'block':/dot$/.test(st)?'dot':'none'}
@@ -3738,6 +3744,10 @@ function buildDrawnLines(lines){
         var rx3=Math.abs(ln.x2-ln.x1)/2,ry3=Math.abs(ln.y2-ln.y1)/2;
         s+='<ellipse cx="'+cx3+'" cy="'+cy3+'" rx="'+(rx3+5)+'" ry="'+(ry3+5)+'" fill="transparent" stroke="transparent" stroke-width="10" data-linesel="'+li+'" style="cursor:pointer"/>';
         s+='<ellipse cx="'+cx3+'" cy="'+cy3+'" rx="'+rx3+'" ry="'+ry3+'" fill="none" stroke="'+ln.color+'" stroke-width="'+sw+'" data-line="'+li+'"'+(isSel?' filter="url(#selGlow)"':'')+'/>';
+      }else if(ln.shape==='tri'){
+        var tD=jbTriD(ln);
+        s+='<path d="'+tD+'" fill="transparent" stroke="transparent" stroke-width="12" data-linesel="'+li+'" style="cursor:pointer"/>';
+        s+='<path d="'+tD+'" fill="none" stroke="'+ln.color+'" stroke-width="'+sw+'" stroke-linejoin="round" data-line="'+li+'"'+(isSel?' filter="url(#selGlow)"':'')+'/>';
       }else{
         var sx3=Math.min(ln.x1,ln.x2),sy3=Math.min(ln.y1,ln.y2);
         var sw3=Math.abs(ln.x2-ln.x1),sh3=Math.abs(ln.y2-ln.y1);
@@ -5116,7 +5126,8 @@ function render0(){
   h+=hI('Select','Drag a box around players, drawings and text to select several at once, then move or delete them together.');
   h+=hI('Pen','Draw on the field. A strip under the toolbar sets the color, the width and the style: Solid, Arrow, Block, Dotted, Motion (a squiggle that turns into a solid line) or Marker for freehand. <b>Dashed</b> works with any of them.');
   h+=hI('Eraser','Tap a drawn line to remove it.');
-  h+=hI('Circle and Rectangle','Mark a spot on the field.');
+  h+=hI('Shapes','One button for circle, square and triangle. Tap it, pick the shape from the strip underneath, then drag on the field. For a triangle, drag down for point-up or drag up for point-down.');
+  h+=hI('Zoom','Use the &minus; and + buttons at the bottom right of the field, pinch with two fingers, or hold Ctrl and scroll. Scroll to move around while zoomed in. Tap the percentage to see the whole field again.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
   h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate. Click an empty part of the field to deselect it.');
@@ -5256,8 +5267,8 @@ function render0(){
     h+='<button class="fc-btn'+(selectMode?' on':'')+'" id="tbSelect" title="Select (box-select)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3,2"/></svg></button>';
     h+='<button class="fc-btn'+(drawMode&&!eraserMode?' on':'')+'" id="tbPen" title="Pen"><svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>';
     h+='<button class="fc-btn'+(eraserMode?' on':'')+'" id="tbErase" title="Eraser"><svg viewBox="0 0 24 24"><path d="M20 20H7L3 16l9-9 8 8-4 4"/></svg></button>';
-    h+='<button class="fc-btn'+(shapeMode==='circle'?' on':'')+'" id="tbCircle" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>';
-    h+='<button class="fc-btn'+(shapeMode==='rect'?' on':'')+'" id="tbRect" title="Rectangle"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>';
+    var shpNow=JB_SHAPES.filter(function(x){return x[0]===(isShapeTool(shapeMode)?shapeMode:lastShape)})[0]||JB_SHAPES[0];
+    h+='<button class="fc-btn'+(isShapeTool(shapeMode)?' on':'')+'" id="tbShape" title="Shapes: circle, square or triangle"><svg viewBox="0 0 24 24">'+shpNow[2]+'</svg></button>';
     h+='<button class="fc-btn'+(isZoneMode(shapeMode)?' on':'')+'" id="tbZone" title="Zone (coverage)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6.5" fill="currentColor" fill-opacity=".35"/></svg></button>';
     h+='<button class="fc-btn'+(readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode?' on':'')+'" id="tbRead" title="QB read numbers: tap the field for 1, 2, 3&hellip;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9.5 12.5 8v8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h+='<button class="fc-btn'+(textMode?' on':'')+'" id="tbText" title="Text"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></button>';
@@ -5273,6 +5284,11 @@ function render0(){
       h+='</div>';
     } else if((drawMode&&!eraserMode)||shapeMode){
       h+='<div class="pen-strip">';
+      if(isShapeTool(shapeMode)){
+        for(var shi=0;shi<JB_SHAPES.length;shi++){var sh=JB_SHAPES[shi];
+          h+='<button class="ps-style'+(shapeMode===sh[0]?' on':'')+'" data-sshape="'+sh[0]+'" title="'+sh[1]+'"><svg viewBox="0 0 24 24">'+sh[2]+'</svg></button>';}
+        h+='<span class="fc-sep"></span>';
+      }
       for(var dci=0;dci<DRAW_COLORS.length;dci++){
         var dc=DRAW_COLORS[dci];
         h+='<button class="ps-dot color-btn'+(drawColor===dc?' on act':'')+'" data-dc="'+dc+'" style="background:'+dc+'"></button>';
@@ -5286,11 +5302,11 @@ function render0(){
         ['zig','Motion (squiggle into solid)','<path d="M2 17l2.5-4 2.5 4 2.5-4 2.5 4 2.5-4L17 15"/><polyline points="17,10 22,12 19,16"/>'],
         ['free','Marker (free draw)','<path d="M3 16c2.5-6 4.5 4 7-3s4.5 3 7-4 4 2 4-3"/>']
       ];
-      for(var lsi=0;lsi<lineStyles.length;lsi++){
+      for(var lsi=0;lsi<lineStyles.length&&!isShapeTool(shapeMode);lsi++){
         var ls=lineStyles[lsi];
         h+='<button class="ps-style'+(drawMode&&!eraserMode&&drawStyle===ls[0]?' on':'')+'" data-lstyle="'+ls[0]+'" title="'+ls[1]+'"><svg viewBox="0 0 24 24">'+ls[2]+'</svg></button>';
       }
-      h+='<button class="ps-style'+(drawDashed?' on':'')+'" id="tbDash" title="Dashed"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="7" y2="12"/><line x1="10" y1="12" x2="14" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/></svg></button>';
+      if(!isShapeTool(shapeMode))h+='<button class="ps-style'+(drawDashed?' on':'')+'" id="tbDash" title="Dashed"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="7" y2="12"/><line x1="10" y1="12" x2="14" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/></svg></button>';
       h+='<span class="fc-sep"></span>';
       for(var dwi=0;dwi<DRAW_WIDTHS.length;dwi++){
         var dw=DRAW_WIDTHS[dwi];
@@ -5616,6 +5632,7 @@ function render0(){
     h+='</div>'; // close field-col
   }
   h+='</div>'; // eb
+  h+='<div class="jb-zoom'+(fieldVB?' zoomed':'')+'" id="jbZoom" role="group" aria-label="Zoom"><button id="zmOut" title="Zoom out" aria-label="Zoom out"'+(fieldVB?'':' disabled')+'>&minus;</button><button id="zmPct" title="Back to the whole field" aria-label="Reset zoom">'+jbZoomPct()+'%</button><button id="zmIn" title="Zoom in" aria-label="Zoom in"'+(jbZoomPct()>=500?' disabled':'')+'>+</button></div>';
   h+='</div>'; // canvas-region
 
   // ---- Library panel (right) + edge toggle ----
@@ -6383,6 +6400,8 @@ function bind(){
   bindDrag();
   bindDraw();
   bindPinchZoom();
+  (function(){var zo=document.getElementById('zmOut'),zi=document.getElementById('zmIn'),zp=document.getElementById('zmPct');
+    if(zo)zo.addEventListener('click',function(){jbZoomStep(-1)});if(zi)zi.addEventListener('click',function(){jbZoomStep(1)});if(zp)zp.addEventListener('click',function(){jbZoomSet(null)})})();
 
   // Floating player context popup — position near the selected player and wire up actions
   var pPop=document.getElementById('playerPopup');
@@ -6984,10 +7003,10 @@ function bind(){
         if(textMode){textMode=false}else{textMode=true;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;commitStraightLine()}
         selPlayer=null;selTextBox=null;render();
       } else if(tool==='circle'){
-        if(shapeMode==='circle'){shapeMode=false}else{shapeMode='circle';drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
+        if(shapeMode==='circle'){shapeMode=false}else{shapeMode=lastShape='circle';drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
         selPlayer=null;selTextBox=null;render();
       } else if(tool==='rect'){
-        if(shapeMode==='rect'){shapeMode=false}else{shapeMode='rect';drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
+        if(shapeMode==='rect'){shapeMode=false}else{shapeMode=lastShape='rect';drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
         selPlayer=null;selTextBox=null;render();
       } else if(tool==='select'){
         if(selectMode){selectMode=false}else{selectMode=true;drawMode=false;eraserMode=false;textMode=false;shapeMode=false;lineMode=false;commitStraightLine()}
@@ -7847,16 +7866,12 @@ function bind(){
     var zls=getCurLines(cards[activeIdx]);if(!zls[selLine])return;pushUndo();zls.splice(selLine,1);selLine=null;render()});
 
   // === SHAPE TOOL BUTTONS ===
-  var tbCircle=document.getElementById('tbCircle');
-  if(tbCircle)tbCircle.addEventListener('click',function(){
-    if(shapeMode==='circle'){shapeMode=false}else{shapeMode='circle';drawMode=false;eraserMode=false;textMode=false;lineMode=false;commitStraightLine()}
+  var tbShape=document.getElementById('tbShape');
+  if(tbShape)tbShape.addEventListener('click',function(){
+    if(isShapeTool(shapeMode)){shapeMode=false}else{shapeMode=lastShape;drawMode=false;eraserMode=false;textMode=false;lineMode=false;selectMode=false;commitStraightLine()}
     selPlayer=null;render();
   });
-  var tbRect=document.getElementById('tbRect');
-  if(tbRect)tbRect.addEventListener('click',function(){
-    if(shapeMode==='rect'){shapeMode=false}else{shapeMode='rect';drawMode=false;eraserMode=false;textMode=false;lineMode=false}
-    selPlayer=null;render();
-  });
+  document.querySelectorAll('[data-sshape]').forEach(function(b){b.addEventListener('click',function(){shapeMode=lastShape=this.getAttribute('data-sshape');render()})});
   var tbLine=document.getElementById('tbLine');
   if(tbLine)tbLine.addEventListener('click',function(){
     if(lineMode){
@@ -8237,7 +8252,8 @@ function bindDrag(){
       currentShape.x2=pt2.x;currentShape.y2=pt2.y;
       var el2=document.getElementById('shapePreview');
       if(!el2){
-        el2=document.createElementNS('http://www.w3.org/2000/svg',currentShape.type==='circle'?'ellipse':'rect');
+        el2=document.createElementNS('http://www.w3.org/2000/svg',currentShape.type==='circle'?'ellipse':currentShape.type==='tri'?'path':'rect');
+        el2.setAttribute('stroke-linejoin','round');
         el2.id='shapePreview';
         el2.setAttribute('fill','none');
         el2.setAttribute('stroke-linecap','round');
@@ -8250,6 +8266,8 @@ function bindDrag(){
         var rx2=Math.abs(currentShape.x2-currentShape.x1)/2,ry2=Math.abs(currentShape.y2-currentShape.y1)/2;
         el2.setAttribute('cx',cx2);el2.setAttribute('cy',cy2);
         el2.setAttribute('rx',rx2);el2.setAttribute('ry',ry2);
+      }else if(currentShape.type==='tri'){
+        el2.setAttribute('d',jbTriD(currentShape));
       }else{
         var sx=Math.min(currentShape.x1,currentShape.x2),sy=Math.min(currentShape.y1,currentShape.y2);
         var sw=Math.abs(currentShape.x2-currentShape.x1),sh=Math.abs(currentShape.y2-currentShape.y1);
@@ -8973,6 +8991,30 @@ function svgPoint(svg,e){
   return pt.matrixTransform(ctm);
 }
 
+// ===== ZOOM CONTROL (buttons) =====
+// The field already zooms by pinch (iPad) and ctrl-scroll (trackpad). These buttons do the same thing
+// for a mouse, and show the current zoom. Zoom is only a change of view: nothing on the card changes.
+function jbZoomPct(){return Math.round(100*FW/((fieldVB&&fieldVB.w)||FW))}
+function jbZoomLabel(){var l=document.getElementById('zmPct');if(l)l.textContent=jbZoomPct()+'%';var o=document.getElementById('zmOut');if(o)o.disabled=!fieldVB;var i=document.getElementById('zmIn');if(i)i.disabled=jbZoomPct()>=500;var w=document.getElementById('jbZoom');if(w)w.classList.toggle('zoomed',!!fieldVB)}
+function jbZoomSet(vb){
+  var svg=document.getElementById('fSvg'),minW=FW/5;
+  if(!vb||vb.w>=FW-0.5){fieldVB=null}
+  else{if(vb.w<minW){vb.h=vb.h*(minW/vb.w);vb.w=minW}
+    vb.x=Math.max(0,Math.min(FW-vb.w,vb.x));vb.y=Math.max(0,Math.min(FH-vb.h,vb.y));fieldVB=vb}
+  var v=fieldVB||{x:0,y:0,w:FW,h:FH};
+  if(svg)svg.setAttribute('viewBox',v.x.toFixed(1)+' '+v.y.toFixed(1)+' '+v.w.toFixed(1)+' '+v.h.toFixed(1));
+  jbZoomLabel();
+}
+// Zoom in or out one step, keeping the middle of the view where it is.
+function jbZoomStep(dir){
+  var v=fieldVB||{x:0,y:0,w:FW,h:FH},steps=[100,125,150,200,250,300,400,500],cur=jbZoomPct(),next=cur;
+  if(dir>0){for(var i=0;i<steps.length;i++){if(steps[i]>cur+1){next=steps[i];break}}}
+  else{for(var j=steps.length-1;j>=0;j--){if(steps[j]<cur-1){next=steps[j];break}}}
+  if(next===cur)return;
+  var w=FW*100/next,h=FH*100/next,cx=v.x+v.w/2,cy=v.y+v.h/2;
+  jbZoomSet({x:cx-w/2,y:cy-h/2,w:w,h:h});
+}
+
 // ===== PINCH ZOOM / PAN =====
 // Two-finger touch pinch (iPad) + trackpad ctrl-wheel zoom + wheel pan when zoomed.
 // Zoom is a live viewBox change only. All engine pointer math flows through
@@ -8998,6 +9040,7 @@ function bindPinchZoom(){
     }
     var v=curVB();
     svg.setAttribute('viewBox',v.x.toFixed(1)+' '+v.y.toFixed(1)+' '+v.w.toFixed(1)+' '+v.h.toFixed(1));
+    jbZoomLabel();
   }
   var tp={}; // active touch points by pointerId
   var pinchPrev=null; // {d,cx,cy} from the previous move
