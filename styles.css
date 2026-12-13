@@ -2690,3 +2690,16 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 .lib-dup-l{font:700 8px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-faint);white-space:nowrap}
 .lib-dup .lib-abtn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding-left:6px;padding-right:6px}
 .lib-tfn{opacity:.6;font-weight:500;margin-left:2px}
+
+/* Teaching Card: the whole preview fits on screen when it opens. The preview never scrolls; it scales
+   to the space it has. The controls scroll on their own when they are taller than the window. */
+.tc2-body{overflow:hidden}
+.tc2-preview{overflow:hidden;align-items:center;min-height:0;height:100%}
+.tc2-preview img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.tc2-controls{overflow-y:auto;min-height:0;padding-right:4px}
+@media (max-width:760px){
+  .tc2-body{overflow:auto}
+  .tc2-preview{height:auto;flex:none}
+  .tc2-preview img{max-height:58vh}
+  .tc2-controls{overflow:visible}
+}
