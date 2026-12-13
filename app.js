@@ -11293,8 +11293,8 @@ function jbWbRender(){
   JB_WB_COLS.forEach(function(c){var on=jbWb.numCol.toLowerCase()===c[0];h+='<button class="wb-sw'+(on?' on':'')+'" data-wb-col="'+c[0]+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'"></button>'});
   var cust=jbWb.numCol&&!JB_WB_COLS.some(function(c){return c[0]===jbWb.numCol.toLowerCase()});
   h+='<label class="wb-sw wb-sw-c'+(cust?' on':'')+'" title="Pick any color"'+(cust?' style="background:'+jbWb.numCol+'"':'')+'><input type="color" id="wbNumCol" value="'+(jbWb.numCol||'#8b5cf6')+'" aria-label="Pick any number color"/></label></span>';
-  h+='<label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/>';
-  h+='<label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/>';
+  h+='<span class="wb-pair"><label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/></span>';
+  h+='<span class="wb-pair"><label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/></span>';
   h+='<button class="jbs-print" id="wbPrint">Print / PDF</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('wrist')+'</div></div>';
   var nOn=jbWbPlays().length;
