@@ -13608,11 +13608,14 @@ function jbPxDrawCard(pp,slide,svgStr,box){
     if(s){var sa=s.a*op*N(e,'stroke-opacity',1);o.line={color:s.hex,width:Math.max(.25,Math.round(sw*k*72*100)/100)};if(sa<1)o.line.transparency=Math.round((1-sa)*100);
       var da=A(e,'stroke-dasharray','');if(da&&da!=='none'){var d0=parseFloat(da);o.line.dashType=d0<=sw*1.6?'sysDot':'dash'}}
     return o};
-  // Arrowheads are drawn as small filled triangles at a route's end. Fold each into its line as a real
-  // PowerPoint arrowhead so it follows the line when the coach moves the end point.
+  // Arrowheads are drawn as small filled triangles at a route's end, and they go into the deck as
+  // their own triangle shapes. Folding them into the line as a PowerPoint line-end arrow looked right
+  // in some viewers but the arrowhead vanished on custom-drawn lines in others, so a route could come
+  // out with no arrow at all. A plain filled triangle shows everywhere.
+  var NATIVE_ARROWS=false;
   var tris=els.filter(function(e){return e.tagName==='polygon'}).map(function(e){var p=(A(e,'points','').trim().split(/[\s,]+/)).map(parseFloat),pts=[];for(var i=0;i+1<p.length;i+=2)pts.push({x:p[i],y:p[i+1]});return {e:e,pts:pts,used:false}});
   // A line either runs to the triangle's tip or stops at its base; either way the line is stretched to the tip.
-  var arrowFor=function(pt){for(var i=0;i<tris.length;i++){var t=tris[i];if(t.used||t.pts.length!==3)continue;var tip=t.pts[0],bm={x:(t.pts[1].x+t.pts[2].x)/2,y:(t.pts[1].y+t.pts[2].y)/2};
+  var arrowFor=function(pt){if(!NATIVE_ARROWS)return false;for(var i=0;i<tris.length;i++){var t=tris[i];if(t.used||t.pts.length!==3)continue;var tip=t.pts[0],bm={x:(t.pts[1].x+t.pts[2].x)/2,y:(t.pts[1].y+t.pts[2].y)/2};
     if(Math.hypot(tip.x-pt.x,tip.y-pt.y)<1.5||Math.hypot(bm.x-pt.x,bm.y-pt.y)<3){t.used=true;pt.x=tip.x;pt.y=tip.y;return true}}return false};
   var free=function(pts,st,name,closed){ // custom-geometry shape from absolute SVG points
     // PowerPoint's own curves are always cubic, and it drops the arrowhead from a line that has a
@@ -13666,7 +13669,7 @@ function jbPxDrawCard(pp,slide,svgStr,box){
       var rk=e.getAttribute('data-route');free(pp2,st,rk?'Route '+rk:(closed?'Shape ':'Line ')+(++n),closed&&!!st.fill);return}
   });
   // any arrowhead that wasn't matched to a line stays as its own little triangle
-  tris.forEach(function(t){if(t.used)return;var st=styleOf(t.e),pts=t.pts.map(function(p,i){return i?{x:p.x,y:p.y}:{x:p.x,y:p.y,moveTo:true}});pts.push({close:true});if(st.fill||st.line)free(pts,st,'Arrow '+(++n),true)});
+  tris.forEach(function(t){if(t.used)return;var st=styleOf(t.e),pts=t.pts.map(function(p,i){return i?{x:p.x,y:p.y}:{x:p.x,y:p.y,moveTo:true}});pts.push({close:true});if(st.fill||st.line)free(pts,st,'Arrowhead '+(++n),true)});
 }
 var _jbPxField='';
 // Builds the deck and hands back the file. pd: true for Play Design cards, false for scout cards, left out for the mode on screen.
