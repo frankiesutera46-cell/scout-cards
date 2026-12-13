@@ -2723,3 +2723,8 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 #jbWbOv .wb-sw-c{display:inline-block;background:conic-gradient(#e53935,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)}
 #jbWbOv .wb-sw-c input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 #jbWbOv .wb-pair{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#jbWbOv .wb-tip{align-self:center;max-width:560px;width:100%;box-sizing:border-box;background:#1b1b19;border:1px solid #3a3a36;border-left:3px solid #8b5cf6;border-radius:8px;padding:10px 14px;font:500 12px/1.5 'Inter Tight',sans-serif;color:#d6d5d0}
+#jbWbOv .wb-tip b{color:#f2f1ed}
+#jbWbOv .wb-tip ol{margin:4px 0 0;padding-left:18px}
+#jbWbOv .wb-typed{width:100%;height:calc(100% - 120px);min-height:260px;box-sizing:border-box;background:#121211 !important;color:#f2f1ed !important;border:1px solid #44443f !important;border-radius:8px;padding:10px;font:500 13px/1.6 'Inter Tight',sans-serif;resize:none}
+#jbWbOv .wb-print2{background:transparent;border:1px solid #8b5cf6;color:#cdb8ff;margin-left:0}
