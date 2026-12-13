@@ -1403,7 +1403,7 @@ function migrateLocalStorage(){
 }
 // Reload all user-scoped data after login
 function reloadUserData(){
-  loadScript();loadBranding();loadPlaybooks();loadQuickTexts();loadGlossary();loadPresets();loadDockRecent();
+  loadScript();loadBranding();loadPlaybooks();loadQuickTexts();loadPrefs();loadGlossary();loadPresets();loadDockRecent();
 }
 
 // Feature 5: Practice Script
@@ -1436,9 +1436,23 @@ loadPlaybooks();
 // Quick Text stamps
 var DEFAULT_QUICK_TEXTS=['Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
 var quickTexts=[];
+// Small per-coach preferences that follow the account: {blockBar:'flat'} so far.
+var jbPrefs={};
+function loadPrefs(){try{var r=localStorage.getItem(lsKey('scoutPrefs'));jbPrefs=r?(JSON.parse(r)||{}):{}}catch(e){jbPrefs={}}}
+function savePrefs(){try{localStorage.setItem(lsKey('scoutPrefs'),JSON.stringify(jbPrefs))}catch(e){}syncSettingsSoon()}
+// Is this block's end bar flat (parallel to the line of scrimmage) or tilted (square to its stem)?
+// A block can say for itself; otherwise the coach's default decides. Tilted unless told otherwise.
+function jbBarFlat(rs){var b=rs&&rs.bar;if(b==='flat')return true;if(b==='tilt')return false;return jbPrefs.blockBar==='flat'}
+// The two ends of an end bar. half: half its length.
+function jbBarEnds(ep,ang,half,flat){
+  // A block that arrives nearly sideways (a long zone or pull path) keeps its bar square to the stem:
+  // a flat bar there would lie along the line and disappear.
+  if(flat&&Math.abs(Math.sin(ang))>=0.42)return [{x:ep.x-half-1.5,y:ep.y},{x:ep.x+half+1.5,y:ep.y}];
+  return [{x:ep.x+half*Math.cos(ang+1.57),y:ep.y+half*Math.sin(ang+1.57)},{x:ep.x+half*Math.cos(ang-1.57),y:ep.y+half*Math.sin(ang-1.57)}];
+}
 function loadQuickTexts(){try{var r=localStorage.getItem(lsKey('scoutQuickTexts'));if(r)quickTexts=JSON.parse(r);else quickTexts=DEFAULT_QUICK_TEXTS.slice()}catch(e){quickTexts=DEFAULT_QUICK_TEXTS.slice()}}
 function saveQuickTexts(){try{localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts))}catch(e){}syncSettingsSoon()}
-loadQuickTexts();
+loadQuickTexts();loadPrefs();
 
 var glossaryPdf=null; // {name, path, thumb}
 function loadGlossary(){try{var r=localStorage.getItem(lsKey('scoutGlossary'));if(r)glossaryPdf=JSON.parse(r)}catch(e){}}
@@ -1512,7 +1526,7 @@ function savePresets(){
 // keeps an already-open device from writing an older copy over a newer one.
 function buildSettings(){
   return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages},
-    branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript};
+    branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript,prefs:jbPrefs};
 }
 function syncSettingsSoon(){
   if(!supabase||!currentUser||!cloudLoaded)return;
@@ -1531,6 +1545,7 @@ function writeSettingsLocal(){ // the same keys the load*/save* functions use
     localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks));
     localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));
     localStorage.setItem(lsKey('scoutScript'),JSON.stringify(practiceScript));
+    localStorage.setItem(lsKey('scoutPrefs'),JSON.stringify(jbPrefs));
     if(glossaryPdf)localStorage.setItem(lsKey('scoutGlossary'),JSON.stringify(glossaryPdf));else localStorage.removeItem(lsKey('scoutGlossary'));
   }catch(e){}
 }
@@ -1565,6 +1580,7 @@ function applyCloudSettings(st){
   // Quick texts start from a built-in list on every device, so merging would bring back ones the
   // coach removed. The cloud list wins whenever there is one.
   if(Array.isArray(st.quickTexts))quickTexts=st.quickTexts;else upload=true;
+  if(st.prefs&&typeof st.prefs==='object'&&!Array.isArray(st.prefs))jbPrefs=st.prefs;else if(Object.keys(jbPrefs).length)upload=true;
   var cb=st.branding,cloudHasBrand=!!(cb&&(cb.teamName||cb.logoUrl));
   if(cloudHasBrand||!first)teamBranding=Object.assign({logoUrl:'',teamName:'',primaryColor:'#8b5cf6'},cb||{});
   else if(teamBranding.teamName||teamBranding.logoUrl)upload=true;
@@ -1919,6 +1935,7 @@ var JB_HELP_QA=[
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
+  ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
   ,{q:'How do I add the card I am on to my Playbook?',k:'add card playbook save play picture arrow',a:'Tap the small arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. The formation, concept and play type are filled in from the card; check them and save.'}
@@ -3813,8 +3830,7 @@ function buildDrawnLines(lines){
       var blp=ln.pts[Math.max(0,ln.pts.length-3)];
       var bang=Math.atan2(bep.y-blp.y,bep.x-blp.x);
       var bsz=Math.max(7,ln.width*3);
-      var bx1=bep.x+bsz*Math.cos(bang+1.57),by1=bep.y+bsz*Math.sin(bang+1.57);
-      var bx2=bep.x+bsz*Math.cos(bang-1.57),by2=bep.y+bsz*Math.sin(bang-1.57);
+      var _lbf=jbBarFlat(ln),_lbe=jbBarEnds(bep,bang,bsz,_lbf),bx1=_lbe[0].x,by1=_lbe[0].y,bx2=_lbe[1].x,by2=_lbe[1].y;
       s+='<line x1="'+bx1.toFixed(1)+'" y1="'+by1.toFixed(1)+'" x2="'+bx2.toFixed(1)+'" y2="'+by2.toFixed(1)+'" stroke="'+ln.color+'" stroke-width="2.5" stroke-linecap="round" data-line="'+li+'"/>';
     }
     // Dot endpoint: filled circle
@@ -3878,9 +3894,16 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       // Offset the start point off the player so the line doesn't begin inside the marker —
       // r=11 clears the offensive circle; r=13 clears the defender's letter (defense is text-only).
       var drawPts=pts;
+      var _rsBar=(bpCard()&&bpCard().routeStyle&&bpCard().routeStyle[rk2])||null,barFlat=jbBarFlat(_rsBar);
       if(pts.length>=2){
         var r0=isDef?13:11;
         var ang0=Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x);
+        // Flat-bar blocks leave from the blocker's shoulder on the side he steps to, not from his middle.
+        var _barEnd=isBlk?((rt.cap||'bar')!=='arrow'&&(rt.cap||'bar')!=='x'):(ra==='custom'&&((_rsBar&&_rsBar.end)||defaultRouteEnd(rp.side))==='block');
+        if(_barEnd&&barFlat&&!isDef&&pts.length===2){ // one-leg blocks only: moving the start of a two-leg block would bend it
+          var _bdx=pts[1].x-pts[0].x,_bdy=pts[1].y-pts[0].y;
+          if(Math.abs(_bdy)>3){var _sx=Math.abs(_bdx)>2?(_bdx>0?1:-1):0,_sy=_bdy>0?1:-1;ang0=Math.atan2(_sy*0.82,_sx*0.57)}
+        }
         drawPts=[{x:pts[0].x+r0*Math.cos(ang0),y:pts[0].y+r0*Math.sin(ang0)}];
         for(var dp0=1;dp0<pts.length;dp0++)drawPts.push(pts[dp0]);
       }
@@ -3991,8 +4014,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         if(pts.length>=2){
           var lpB=endRef;
           var angB=Math.atan2(ep.y-lpB.y,ep.x-lpB.x);
-          var bpx1=ep.x+7*Math.cos(angB+1.57),bpy1=ep.y+7*Math.sin(angB+1.57);
-          var bpx2=ep.x+7*Math.cos(angB-1.57),bpy2=ep.y+7*Math.sin(angB-1.57);
+          var _be=jbBarEnds(ep,angB,7,barFlat),bpx1=_be[0].x,bpy1=_be[0].y,bpx2=_be[1].x,bpy2=_be[1].y;
           routeSvg+='<line x1="'+bpx1+'" y1="'+bpy1+'" x2="'+bpx2+'" y2="'+bpy2+'" stroke="'+rtColor+'" stroke-width="2.5" stroke-linecap="round"/>';
         }
       } else if(!isBlk){
@@ -4031,14 +4053,12 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
             // Combo/double-team: twin parallel bars stacked along the line.
             for(var b2i=0;b2i<2;b2i++){
               var b2off=b2i*4.5;
-              var b2x=ep.x-b2off*Math.cos(ang2),b2y=ep.y-b2off*Math.sin(ang2);
-              var q1x=b2x+7*Math.cos(ang2+1.57),q1y=b2y+7*Math.sin(ang2+1.57);
-              var q2x=b2x+7*Math.cos(ang2-1.57),q2y=b2y+7*Math.sin(ang2-1.57);
+              var _b2f=barFlat&&Math.abs(Math.sin(ang2))>=0.42,b2x=_b2f?ep.x:ep.x-b2off*Math.cos(ang2),b2y=_b2f?ep.y+b2off*(Math.sin(ang2)<0?1:-1):ep.y-b2off*Math.sin(ang2);
+              var _b2=jbBarEnds({x:b2x,y:b2y},ang2,7,barFlat),q1x=_b2[0].x,q1y=_b2[0].y,q2x=_b2[1].x,q2y=_b2[1].y;
               routeSvg+='<line x1="'+q1x+'" y1="'+q1y+'" x2="'+q2x+'" y2="'+q2y+'" stroke="'+rtColor+'" stroke-width="2.5" stroke-linecap="round"/>';
             }
           } else {
-            var px1=ep.x+7*Math.cos(ang2+1.57),py1=ep.y+7*Math.sin(ang2+1.57);
-            var px2=ep.x+7*Math.cos(ang2-1.57),py2=ep.y+7*Math.sin(ang2-1.57);
+            var _pe=jbBarEnds(ep,ang2,7,barFlat),px1=_pe[0].x,py1=_pe[0].y,px2=_pe[1].x,py2=_pe[1].y;
             routeSvg+='<line x1="'+px1+'" y1="'+py1+'" x2="'+px2+'" y2="'+py2+'" stroke="'+rtColor+'" stroke-width="2.5" stroke-linecap="round"/>';
           }
         }
@@ -5483,6 +5503,10 @@ function render0(){
           h+='<div style="flex-basis:100%;height:0"></div>';
           h+='<button class="pp-btn act" data-pp-sbuild="1">'+(SB_OL.some(function(k){return card.asgn[k]==='custom'})?'Edit this line in the builder':'Open scheme builder')+'</button>';
           if(SB_OL.some(function(k){return card.asgn[k]}))h+='<button class="pp-btn" data-pp-sclear="1">Clear the line</button>';
+          if(SB_OL.some(function(k){return card.asgn[k]})){
+            var _lf=SB_OL.filter(function(k){return card.asgn[k]}).every(function(k){return jbBarFlat(card.routeStyle&&card.routeStyle[k])});
+            h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bars on the line</span><button class="pp-btn'+(!_lf?' act':'')+'" data-pp-barline="tilt" title="Bars square to each stem">Tilted</button><button class="pp-btn'+(_lf?' act':'')+'" data-pp-barline="flat" title="Bars flat, parallel to the line of scrimmage">Flat</button>'+(((jbPrefs.blockBar==='flat')!==_lf)?'<button class="pp-btn" data-pp-bardef="'+(_lf?'flat':'tilt')+'" title="Every block uses '+(_lf?'flat':'tilted')+' bars unless you change one">Use on every block</button>':'');
+          }
         } else if(popupCat==='block'){
           // Picker intentionally trimmed to Drive only — more will be re-added later.
           // The other block ROUTES/renderers stay defined so existing cards still display them.
@@ -5493,6 +5517,7 @@ function render0(){
             h+='<button class="pp-btn'+(curB===bk?' act':'')+'" data-pp-route="'+bk+'">'+bn+'</button>';
           }
           if(curB){h+='<button class="pp-btn" data-pp-route="">&#x2715;</button>';}
+          if(curB&&ROUTES[curB]&&/^bar/.test(ROUTES[curB].cap||'bar')){var _bf=jbBarFlat(card.routeStyle&&card.routeStyle[selPlayer]);h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bar</span><button class="pp-btn'+(!_bf?' act':'')+'" data-pp-bar="tilt" title="Bar square to the stem">Tilted</button><button class="pp-btn'+(_bf?' act':'')+'" data-pp-bar="flat" title="Bar flat, parallel to the line of scrimmage">Flat</button>'+(((jbPrefs.blockBar==='flat')!==_bf)?'<button class="pp-btn" data-pp-bardef="'+(_bf?'flat':'tilt')+'" title="Every block uses '+(_bf?'flat':'tilted')+' bars unless you change one">Use on every block</button>':'');}
         } else if(popupCat==='line'){
           // Line options for hand-drawn (custom) routes — style / width / end-cap.
           var rs=(card.routeStyle&&card.routeStyle[selPlayer])||{};
@@ -5516,6 +5541,7 @@ function render0(){
             var ev=endOpts[eli][0],en=endOpts[eli][1];
             h+='<button class="pp-btn'+(curLend===ev?' act':'')+'" data-pp-line="end:'+ev+'" title="End: '+ev+'">'+en+'</button>';
           }
+          if(curLend==='block'){var _bf=jbBarFlat(rs);h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bar</span><button class="pp-btn'+(!_bf?' act':'')+'" data-pp-bar="tilt" title="Bar square to the stem">Tilted</button><button class="pp-btn'+(_bf?' act':'')+'" data-pp-bar="flat" title="Bar flat, parallel to the line of scrimmage">Flat</button>'+(((jbPrefs.blockBar==='flat')!==_bf)?'<button class="pp-btn" data-pp-bardef="'+(_bf?'flat':'tilt')+'" title="Every block uses '+(_bf?'flat':'tilted')+' bars unless you change one">Use on every block</button>':'');}
           // Line color — swatches + reset to the route's default color
           h+='<div style="flex-basis:100%;height:0"></div>';
           var curLcol=rs.color||'';
@@ -5591,6 +5617,7 @@ function render0(){
     for(var lei=0;lei<lnEOpts.length;lei++){
       h+='<button class="pp-btn'+(lnEnd===lnEOpts[lei][0]?' act':'')+'" data-lnset="end:'+lnEOpts[lei][0]+'" title="End: '+lnEOpts[lei][0]+'">'+lnEOpts[lei][1]+'</button>';
     }
+    if(lnEnd==='block'){var _lnf=jbBarFlat(mln);h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bar</span><button class="pp-btn'+(!_lnf?' act':'')+'" data-lnset="bar:tilt" title="Bar square to the line">Tilted</button><button class="pp-btn'+(_lnf?' act':'')+'" data-lnset="bar:flat" title="Bar flat, parallel to the line of scrimmage">Flat</button>';}
     h+='<div style="flex-basis:100%;height:0"></div>';
     var lnCols=['#000000','#cc0000','#0055cc','#22862a','#d4a017','#9333ea'],lnCol=String(mln.color||'').toLowerCase();
     for(var lci2=0;lci2<lnCols.length;lci2++){
@@ -6546,6 +6573,20 @@ function bind(){
       });
     });
     // Line option buttons (style/width/end for hand-drawn custom routes)
+    pPop.querySelectorAll('[data-pp-bar]').forEach(function(b){b.addEventListener('click',function(){
+      if(!selPlayer)return;pushUndo();if(!card.routeStyle)card.routeStyle={};if(!card.routeStyle[selPlayer])card.routeStyle[selPlayer]={};
+      card.routeStyle[selPlayer].bar=this.getAttribute('data-pp-bar');autoSave();render()})});
+    pPop.querySelectorAll('[data-pp-barline]').forEach(function(b){b.addEventListener('click',function(){
+      var v=this.getAttribute('data-pp-barline');pushUndo();if(!card.routeStyle)card.routeStyle={};
+      SB_OL.forEach(function(k){if(!card.asgn[k])return;if(!card.routeStyle[k])card.routeStyle[k]={};card.routeStyle[k].bar=v});
+      (getCurLines(card)||[]).forEach(function(ln){if(ln&&ln.crFor&&SB_OL.some(function(k){return ln.crFor==='o_'+k}))ln.bar=v}); // combo and climb blocks off the line
+      autoSave();render()})});
+    pPop.querySelectorAll('[data-pp-bardef]').forEach(function(b){b.addEventListener('click',function(){
+      var v=this.getAttribute('data-pp-bardef');jbPrefs.blockBar=v==='flat'?'flat':'tilt';savePrefs();
+      // this card follows the new default: per-block choices on it are cleared
+      pushUndo();Object.keys(card.routeStyle||{}).forEach(function(k){if(card.routeStyle[k])delete card.routeStyle[k].bar});
+      (getCurLines(card)||[]).forEach(function(ln){if(ln)delete ln.bar});
+      autoSave();render();try{showToast('Every block now uses '+(v==='flat'?'flat':'tilted')+' bars. You can still change one block at a time.')}catch(_){}})});
     pPop.querySelectorAll('[data-pp-line]').forEach(function(b){
       b.addEventListener('click',function(){
         if(!selPlayer)return;
@@ -8115,6 +8156,7 @@ function bind(){
       pushUndo();
       if(key==='width')L.width=val==='thin'?1.5:val==='thick'?4:2.5;
       else if(key==='color')L.color=val;
+      else if(key==='bar')L.bar=val;
       else if(key==='end'){
         var curved=/^curved/.test(L.style||'');
         if(L.style==='dashed'&&!L.motion){L.motion='dash';L.mfrac=1} // keep an older dashed line dashed
