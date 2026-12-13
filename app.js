@@ -1948,7 +1948,7 @@ var JB_HELP_QA=[
   {q:'How do I copy or move a card to another file?',k:'copy move duplicate card file week',a:'<b>Dup</b> copies the card you are on. To move or copy several to another file, tap <b>Select</b> in the library, pick them, then <b>Copy</b> or <b>Move</b>.'},
   {q:'How do I show a card full screen?',k:'coach view full screen present tv projector meeting film session',a:'Tap <b>Coach View</b> in the toolbar over the field. Use the arrows to step through cards. Escape or the exit button leaves it.'},
   {q:'How do I turn on dark mode?',k:'dark mode night theme black field',a:'Tap <b>Dark</b> in the top bar. Prints and exports stay white.'},
-  {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel, open <b>Field</b> at the bottom: <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
+  {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel, open <b>Field</b> (under Look): <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
   {q:'How do I use it on my iPad like an app?',k:'ipad iphone home screen app install add',a:'Open juiceboxfootball.cc in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen like an app.'},
   {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
   {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'<button class="jb-suplink" data-support="Help">Send a message</button> and it comes straight to the coach who built Juice Box. He writes back by email. You can also email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
@@ -1958,7 +1958,7 @@ var JB_HELP_QA=[
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
-  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>, <b>Field</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
+  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
   ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
@@ -4676,6 +4676,20 @@ function buildSetupPanelHtml(card){
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(hdrOn?' on':'')+'" data-sphdr="1" title="Show the title strip on this card">On</button><button class="sp-pill'+(!hdrOn?' on':'')+'" data-sphdr="0" title="Hide the title strip on this card">Off</button></div>';
   }
   h+=spSecClose('look');
+  // ---- Field: next to Look, since both are about how the card is drawn. Set once for most cards, so it starts folded
+  var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
+  var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
+  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':''].filter(Boolean).join(' · '));
+  if(!spShut.field){
+    h+='<div class="sp-pills">';
+    for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
+    h+='</div><div class="sp-pills" style="margin-top:6px">';
+    for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
+    h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
+    h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
+    h+='</div>';
+  }
+  h+=spSecClose('field');
   // ---- Offense
   var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
   h+=spSecOpen('off','Offense',offName);
@@ -4733,20 +4747,6 @@ function buildSetupPanelHtml(card){
     h+=(covOn&&card.covRules?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'');
   }
   h+=spSecClose('cov');
-  // ---- Field: set once for most cards, so it starts folded
-  var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
-  var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
-  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':''].filter(Boolean).join(' · '));
-  if(!spShut.field){
-    h+='<div class="sp-pills">';
-    for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
-    h+='</div><div class="sp-pills" style="margin-top:6px">';
-    for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
-    h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
-    h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
-    h+='</div>';
-  }
-  h+=spSecClose('field');
   h+='</aside>';
   return h;
 }
