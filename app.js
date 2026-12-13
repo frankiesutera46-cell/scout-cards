@@ -1038,8 +1038,9 @@ swing:{n:'Swing',t:'pass',c:COL_ROUTE},
 riz:{n:'IZ',t:'run',c:COL_RUN},roz:{n:'OZ',t:'run',c:COL_RUN},rpwr:{n:'Power',t:'run',c:COL_RUN},
 rctr:{n:'Counter',t:'run',c:COL_RUN},rdraw:{n:'Draw',t:'run',c:COL_RUN},rswp:{n:'Sweep',t:'run',c:COL_RUN},
 // Block — `cap` picks the endpoint symbol: bar (base block), arrow (movement block),
-// bar2 (combo/double-team), cup (pass set), x (cut). Missing cap falls back to bar.
-bpass:{n:'Pass Pro',t:'block',c:COL_BLOCK,cap:'cup'},
+// bar2 (combo/double-team), cup (a rounded pass set, no longer used by a preset), x (cut).
+// Pass Pro is a flat bar like the other blocks. Missing cap falls back to bar.
+bpass:{n:'Pass Pro',t:'block',c:COL_BLOCK,cap:'bar'},
 bdrive:{n:'Drive',t:'block',c:COL_BLOCK,cap:'bar'},
 bdown:{n:'Down',t:'block',c:COL_BLOCK,cap:'bar'},
 breach:{n:'Reach',t:'block',c:COL_BLOCK,cap:'bar'},
