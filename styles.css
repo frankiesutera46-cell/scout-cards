@@ -2680,3 +2680,13 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 .sp-btn.on{border-color:var(--c-accent);color:var(--c-ink)}
 .sp-q{flex:0 0 28px;height:28px;border-radius:8px;background:transparent;border:1px solid var(--c-line-strong);color:var(--c-ink-faint);font:700 11px 'JetBrains Mono',monospace;cursor:pointer}
 .sp-q:hover,.sp-q[aria-expanded="true"]{color:var(--c-ink);border-color:var(--c-accent)}
+
+/* Library: folder delete button, tidier Plays header and actions */
+.lib-folder-del{font-size:10px}
+.lib-folder-del:hover{color:#ef4444}
+.lib-sec-row .lib-n{font-weight:500;opacity:.6;margin-left:4px;letter-spacing:0}
+.lib-mini.on{color:var(--c-ink);border-color:var(--c-accent);background:var(--c-accent-soft,rgba(139,92,246,.18))}
+.lib-dup{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.lib-dup-l{font:700 8px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-faint);white-space:nowrap}
+.lib-dup .lib-abtn{flex:1;white-space:nowrap}
+.lib-tfn{opacity:.6;font-weight:500;margin-left:2px}
