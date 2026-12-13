@@ -4649,7 +4649,6 @@ function buildSetupPanelHtml(card){
       h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'" style="height:24px;font-size:8px;padding:0 8px">'+TAG_OPTIONS[ti]+'</button>';
     }
     h+='</div>';
-    h+='<div class="sp-row"><textarea class="sp-input" id="nI" placeholder="Tendency notes...">'+esc(card.notes)+'</textarea></div>';
   }
   h+=spSecClose('details');
   // ---- View: which side is on the bottom, flip and reset. Marker look is behind "Card look".
@@ -5194,7 +5193,7 @@ function render0(){
   h+=hI('Header','Shows or hides the title band on the card.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
   h+=hI('Add and remove players','<b>+ Add player</b> under Offense or Defense puts another player on the card (the count shows how many are on the field). Tap a player &rarr; <b>Remove</b> to take him off. Removed players are listed under the section with <b>Bring back</b>. Saved formations and fronts keep the players you added or removed.');
-  h+=hI('Details','Play name, down &amp; distance, tags and tendency notes. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
+  h+=hI('Details','Play name, down &amp; distance, hash and tags. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
 
   h+=hSec('Your own formations and fronts');
   h+=hI('Save','Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It captures the positions and labels.');
