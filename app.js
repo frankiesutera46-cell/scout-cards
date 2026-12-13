@@ -635,12 +635,12 @@ function showApp(){
 }
 
 function getDemoData(){
-  var c1=mkCard();c1.fk='3x1R';c1.play='Dagger';c1.dd='3rd & 7';c1.hash='M';c1.dfk='nickel';
+  var c1=mkCard();c1.fk='3x1R2';c1.play='Dagger';c1.dd='3rd & 7';c1.hash='M';c1.dfk='nickel';
   c1.asgn={X:'go',Z:'dig',H:'seam',Y:'hitch',RB:'bpass'};
   c1.notes='#2 clears the seam, Z digs at 12 behind him. Y sits at 5 as the checkdown.';
   c1.tags=['Pass'];
 
-  var c2=mkCard();c2.fk='3x1R';c2.play='Flood Rt';c2.dd='2nd & 6';c2.hash='R';c2.dfk='43over';
+  var c2=mkCard();c2.fk='3x1R2';c2.play='Flood Rt';c2.dd='2nd & 6';c2.hash='R';c2.dfk='43over';
   c2.asgn={X:'comeback',Z:'corner',H:'flat',Y:'bpass',RB:'swing'};
   c2.notes='3-level flood: corner/flat/swing. Read Cover 3 corner.';
   c2.tags=['Pass'];
@@ -650,17 +650,17 @@ function getDemoData(){
   c3.notes='Zone right. RB reads the 3-tech. Backside DE is the give/pull key.';
   c3.tags=['Run'];
 
-  var c4=mkCard();c4.fk='treyR';c4.play='Power';c4.dd='2nd & 3';c4.hash='M';c4.dfk='43over';
+  var c4=mkCard();c4.fk='treyR2';c4.play='Power';c4.dd='2nd & 3';c4.hash='M';c4.dfk='43over';
   c4.asgn={X:'bpass',Z:'bpass',H:'bdrive',Y:'bdrive',RB:'rpwr'};
   c4.notes='Guard pulls, TE kicks DE. Downhill run to the strong side.';
   c4.tags=['Run'];
 
-  var c5=mkCard();c5.fk='3x1R';c5.play='Smash';c5.dd='3rd & 7';c5.hash='R';c5.dfk='43over';
+  var c5=mkCard();c5.fk='3x1R2';c5.play='Smash';c5.dd='3rd & 7';c5.hash='R';c5.dfk='43over';
   c5.asgn={X:'hitch',Z:'corner',H:'slant',Y:'bpass',RB:'flat'};
   c5.notes='Smash concept: hitch/corner to the boundary. QB reads CB.';
   c5.tags=['Pass'];
 
-  var c6=mkCard();c6.fk='deuceR';c6.play='Counter';c6.dd='1st & 10';c6.hash='M';c6.dfk='43over';
+  var c6=mkCard();c6.fk='deuceR2';c6.play='Counter';c6.dd='1st & 10';c6.hash='M';c6.dfk='43over';
   c6.asgn={X:'bpass',Z:'bpass',H:'bpass',Y:'bdrive',RB:'rctr'};
   c6.notes='Guard and tackle pull. RB takes counter step then follows pullers.';
   c6.tags=['Run'];
@@ -958,13 +958,24 @@ var FORMATIONS={
 // — SHOTGUN —
 'doubR':{name:'Doubles Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Y=_p(75,61,'Y','wr');o.Z=_p(90,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
 'doubL':{name:'Doubles Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Y=_p(25,61,'Y','wr');o.Z=_p(10,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'3x1R':{name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(90,61,'Z','wr');o.H=_p(75,61,'H','wr');o.Y=_p(65,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'3x1L':{name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10,61,'Z','wr');o.H=_p(25,61,'H','wr');o.Y=_p(35,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'treyR':{name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(65,58,'Y','te');o.H=_p(72,61,'H','te');o.X=_p(10,58,'X','wr');o.Z=_p(88,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'treyL':{name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(35,58,'Y','te');o.H=_p(28,61,'H','te');o.X=_p(90,58,'X','wr');o.Z=_p(12,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'deuceR':{name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(65,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'deuceL':{name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(35,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'empty':{name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(75,61,'W','wr');o.F=_p(65,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
+'3x1R':{old:1,now:'3x1R2',name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(90,61,'Z','wr');o.H=_p(75,61,'H','wr');o.Y=_p(65,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'3x1L':{old:1,now:'3x1L2',name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10,61,'Z','wr');o.H=_p(25,61,'H','wr');o.Y=_p(35,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'treyR':{old:1,now:'treyR2',name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(65,58,'Y','te');o.H=_p(72,61,'H','te');o.X=_p(10,58,'X','wr');o.Z=_p(88,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'treyL':{old:1,now:'treyL2',name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(35,58,'Y','te');o.H=_p(28,61,'H','te');o.X=_p(90,58,'X','wr');o.Z=_p(12,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceR':{old:1,now:'deuceR2',name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(65,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceL':{old:1,now:'deuceL2',name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(35,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'empty':{old:1,now:'empty2',name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(75,61,'W','wr');o.F=_p(65,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
+// — Redrawn December 2026 —
+// Seven of the sets above were redrawn. The old versions stay (marked old) so every card already drawn
+// in them keeps its players exactly where they were; the pickers offer these instead. Same names, so
+// packets, tendency reports and flips treat old and new as the same formation.
+'3x1R2':{name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(89.5,58,'Z','wr');o.H=_p(77.8,63,'H','wr');o.Y=_p(69.2,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'3x1L2':{name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10.5,58,'Z','wr');o.H=_p(22.2,63,'H','wr');o.Y=_p(30.8,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'treyR2':{name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.H=_p(74.8,63,'H','te');o.X=_p(10,58,'X','wr');o.Z=_p(88,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'treyL2':{name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.H=_p(25.2,63,'H','te');o.X=_p(90,58,'X','wr');o.Z=_p(12,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceR2':{name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceL2':{name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'empty2':{name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(76.4,61,'Y','wr');o.F=_p(66.9,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
 };
 
 // ===== DEFENSIVE FRONTS =====
@@ -982,7 +993,7 @@ function _dl(tech,sideSign,l){return{x:Math.round(CX+sideSign*DL_T[tech]),y:Math
 function jbMirrorKey(dict,k){var f=dict&&dict[k];if(!f||!f.name)return null;
   var sw={Rt:'Lt',Lt:'Rt',Right:'Left',Left:'Right',RT:'LT',LT:'RT'};
   var m=f.name.replace(/\b(Rt|Lt|Right|Left|RT|LT)\b/g,function(w){return sw[w]});if(m===f.name)return null;
-  for(var kk in dict)if(dict[kk]&&dict[kk].name===m)return kk;return null}
+  var alt=null;for(var kk in dict){if(dict[kk]&&dict[kk].name===m){if(!!dict[kk].old===!!f.old)return kk;if(!alt)alt=kk}}return alt}
 function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.fk=k;card.mir=!card.mir}}
 var DEF_FRONTS={
 'none':{name:'No Defense',p:function(){return{}}},
@@ -4551,7 +4562,7 @@ function selectedPlayerInspectorHtml(card,side,key){
 function cardSetupHtml(card){
   var curFtSel=fieldTypeOf(card);
   var hdrOnNow=(card.showHeader!==false);
-  var fks=Object.keys(FORMATIONS);
+  var fks=Object.keys(FORMATIONS).filter(function(k){return !FORMATIONS[k].old||card.fk===k}); // older versions only show on cards that already use them
   var dks=Object.keys(DEF_FRONTS).filter(function(k){return k!=='tite'||card.dfk==='tite'}); // Tite is retired: only shown on cards that already use it
   var h='<div class="card-setup">';
   h+='<div class="card-setup-head"><div><div class="card-setup-kicker">Card Setup</div><div class="card-setup-title">Card #'+(activeIdx+1)+'</div></div>';
@@ -4587,7 +4598,7 @@ var spCollapsed=(function(){try{
 }catch(_){return false}})();
 var libSearch=''; // text in the Library search box (not saved)
 var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=='0'}catch(_){return true}})();
-var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R','Trips R'],['3x1L','Trips L'],['treyR','Trey R'],['treyL','Trey L'],['deuceR','Deuce R'],['deuceL','Deuce L'],['empty','Empty']];
+var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R2','Trips R'],['3x1L2','Trips L'],['treyR2','Trey R'],['treyL2','Trey L'],['deuceR2','Deuce R'],['deuceL2','Deuce L'],['empty2','Empty']];
 var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
 var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank']];
 var SP_ZONES=[['mid','Open'],['fifty','Midfield'],['rz','Red Zone'],['gl','Goal Line'],['bu','Backed Up']];
@@ -4631,7 +4642,7 @@ function buildSetupPanelHtml(card){
   h+='</div></div>';
   h+='<div class="sp-sec"><div class="sp-label">Offense</div><div class="sp-pills">';
   for(var oi=0;oi<SP_FORMS.length;oi++){
-    var fOn=card._offPreset==null&&card.fk===SP_FORMS[oi][0];
+    var fOn=card._offPreset==null&&(card.fk===SP_FORMS[oi][0]||(FORMATIONS[card.fk]||{}).now===SP_FORMS[oi][0]); // a card in the older version of this set still shows it as picked
     h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+SP_FORMS[oi][0]+'" title="'+esc((FORMATIONS[SP_FORMS[oi][0]]||{}).name||SP_FORMS[oi][1])+'">'+SP_FORMS[oi][1]+'</button>';
   }
   h+='</div>';
@@ -11828,12 +11839,12 @@ var JB_LIB=(function(){
   var ol=function(fn,more){var o={};OLK.forEach(function(k){o[k]=typeof fn==='string'?fn:fn(k)});for(var k in more)o[k]=more[k];return o};
   var add=function(cat,n,fk,o,notes,x){var p={id:cat.replace(/\W/g,'')+'-'+n.replace(/\W+/g,'-').toLowerCase(),cat:cat,n:n,fk:fk,o:o,notes:notes||''};for(var k in x)p[k]=x[k];L.push(p)};
   // ---------- Run ----------
-  add('Run','Inside Zone','treyR',ol(function(){return zr(1)},{Y:zr(1),H:B([[1,1.5]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Everyone steps playside and takes the man in his zone. Back aims at the playside guard and makes one cut.');
-  add('Run','Split Zone','treyR',ol(function(){return zr(1)},{Y:zr(1),H:B([[-5,-0.6],[-15,0],[-2,0.8]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Inside zone, with the wing coming back across to kick out the backside end.');
-  add('Run','Outside Zone','treyR',ol(function(){return rch(1)},{Y:rch(1),H:B([[2.5,0.8],[2,1.5]]),X:stalk(),Z:stalk(),RB:R([[5,0.2],[4,0.8],[1,4.5]])}),'Everyone reaches playside. Back presses the edge, then bounces, bangs or bends.');
-  add('Run','Power','treyR',{Y:dn(-1),RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),X:stalk(),Z:stalk(),RB:R([[2,0.3],[3,0.8],[0.8,5]])},'Playside blocks down, the wing kicks out, the backside guard pulls and wraps for the linebacker.');
-  add('Run','Counter','deuceR',{LT:dn(1),LG:dn(1),C:dn(1),RG:kick(-1,7.5),RT:wrap(-1,9),Y:hinge(-1),H:stalk(),X:stalk(),Z:stalk(),RB:R([[1,-0.2],[-3,0.4],[-4,1],[-0.8,5]])},'Guard kicks, tackle wraps. Back takes a counter step away, then follows the pullers.');
-  add('Run','Duo','treyR',{LT:base(),LG:base(),C:B([[0.6,1],[0.4,1.8]]),RG:B([[-0.4,1],[-0.2,1.8]]),RT:B([[0.6,1],[0.4,1.8]]),Y:B([[-0.6,1],[-0.4,1.8]]),H:B([[1.2,1.2],[1,1.2]]),X:stalk(),Z:stalk(),RB:R([[1.5,0.5],[1,1.5],[0.2,4.5]])},'Two double teams straight ahead. Back reads the Mike and runs downhill.');
+  add('Run','Inside Zone','treyR2',ol(function(){return zr(1)},{Y:zr(1),H:B([[1,1.5]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Everyone steps playside and takes the man in his zone. Back aims at the playside guard and makes one cut.');
+  add('Run','Split Zone','treyR2',ol(function(){return zr(1)},{Y:zr(1),H:B([[-5,-0.6],[-15,0],[-2,0.8]]),X:stalk(),Z:stalk(),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]])}),'Inside zone, with the wing coming back across to kick out the backside end.');
+  add('Run','Outside Zone','treyR2',ol(function(){return rch(1)},{Y:rch(1),H:B([[2.5,0.8],[2,1.5]]),X:stalk(),Z:stalk(),RB:R([[5,0.2],[4,0.8],[1,4.5]])}),'Everyone reaches playside. Back presses the edge, then bounces, bangs or bends.');
+  add('Run','Power','treyR2',{Y:dn(-1),RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),X:stalk(),Z:stalk(),RB:R([[2,0.3],[3,0.8],[0.8,5]])},'Playside blocks down, the wing kicks out, the backside guard pulls and wraps for the linebacker.');
+  add('Run','Counter','deuceR2',{LT:dn(1),LG:dn(1),C:dn(1),RG:kick(-1,7.5),RT:wrap(-1,9),Y:hinge(-1),H:stalk(),X:stalk(),Z:stalk(),RB:R([[1,-0.2],[-3,0.4],[-4,1],[-0.8,5]])},'Guard kicks, tackle wraps. Back takes a counter step away, then follows the pullers.');
+  add('Run','Duo','treyR2',{LT:base(),LG:base(),C:B([[0.6,1],[0.4,1.8]]),RG:B([[-0.4,1],[-0.2,1.8]]),RT:B([[0.6,1],[0.4,1.8]]),Y:B([[-0.6,1],[-0.4,1.8]]),H:B([[1.2,1.2],[1,1.2]]),X:stalk(),Z:stalk(),RB:R([[1.5,0.5],[1,1.5],[0.2,4.5]])},'Two double teams straight ahead. Back reads the Mike and runs downhill.');
   add('Run','Trap','doubR',{LT:B([[-0.6,1.3]]),LG:B([[-0.3,1.2],[0.6,2]]),C:dn(1),RG:B([[-1,-0.9],[-3.2,0.2],[-1,0.7]]),RT:B([[-1,1],[-1,1.6]]),X:stalk(),H:stalk(),Y:stalk(),Z:stalk(),RB:R([[-2,0.3],[-1.6,1.2],[-0.3,5]])},'Let the defensive tackle come upfield, then trap him with the pulling guard. Back hits it tight off the trap.');
   add('Run','Jet Sweep','doubR',ol(function(){return rch(1)},{H:R([[12,-1.2],[9,-0.2],[5,1.2],[1.5,4]]),Y:B([[-1,1.2],[-1.5,1.5]]),Z:stalk(),X:stalk(),RB:B([[4,0.3],[5,1.2],[1.5,2]])}),'Slot comes in jet motion and takes it on the run. Line reaches, the back leads to the edge.');
   // ---------- Pass ----------
@@ -11841,24 +11852,24 @@ var JB_LIB=(function(){
   add('Pass','Mesh','doubR',PP({X:'drag',Y:'drag',H:'hitch',Z:'corner',RB:'swing'}),'Two shallow crossers rub at about 5 yards. Sit over the ball, corner behind it, swing as the outlet.');
   add('Pass','Smash','doubR',PP({X:'hitch',Z:'hitch',H:'corner',Y:'corner',RB:pset()}),'Hitch outside, corner from the slot. Throw the corner when the cornerback squats on the hitch.');
   add('Pass','Four Verticals','doubR',PP({X:'go',Z:'go',H:'seam',Y:'seam',RB:'arrow'}),'Four receivers stretch the deep coverage. Seams stay on the hashes; the back is the check-down.');
-  add('Pass','Stick','3x1R',PP({Z:'go',H:'flat',Y:R([[0,5.5],[1.2,-0.8]]),X:'slant',RB:pset()}),'Number 3 sticks at 5 to 6 yards and turns out. Number 2 runs to the flat, number 1 clears.');
-  add('Pass','Flood','3x1R',PP({Z:'go',H:'corner',Y:'flat',X:'dig',RB:pset()}),'Three levels to one side: go, corner and flat. Read high to low.');
+  add('Pass','Stick','3x1R2',PP({Z:'go',H:'flat',Y:R([[0,5.5],[1.2,-0.8]]),X:'slant',RB:pset()}),'Number 3 sticks at 5 to 6 yards and turns out. Number 2 runs to the flat, number 1 clears.');
+  add('Pass','Flood','3x1R2',PP({Z:'go',H:'corner',Y:'flat',X:'dig',RB:pset()}),'Three levels to one side: go, corner and flat. Read high to low.');
   add('Pass','Y-Cross','doubR',PP({Y:'over',X:'post',Z:'comeback',H:'drag',RB:'swing'}),'Y crosses the field at 15 or more. Post takes the top off, the drag sits under the linebackers.');
   add('Pass','Slant-Flat','doubR',PP({X:'slant',H:'flat',Z:'slant',Y:'flat',RB:pset()}),'Quick game on both sides. Read the flat defender: he widens, throw the slant.');
   add('Pass','Curl-Flat','doubR',PP({X:R([[0,12],[1.2,-1.8]]),Z:R([[0,12],[-1.2,-1.8]]),H:'flat',Y:'flat',RB:pset()}),'Curl at 12 outside, flat from the slot. Read the flat defender.');
-  add('Pass','Drive','3x1R',PP({Z:'drag',H:'dig',Y:'seam',X:'post',RB:'swing'}),'Shallow cross with a dig right behind it. The linebacker cannot cover both.');
-  add('Pass','Dagger','3x1R',PP({H:'seam',Z:R([[0,14],[-9,0.5]]),Y:'drag',X:'go',RB:pset()}),'Seam from the slot clears the safety. Deep dig comes in behind it at 15.');
+  add('Pass','Drive','3x1R2',PP({Z:'drag',H:'dig',Y:'seam',X:'post',RB:'swing'}),'Shallow cross with a dig right behind it. The linebacker cannot cover both.');
+  add('Pass','Dagger','3x1R2',PP({H:'seam',Z:R([[0,14],[-9,0.5]]),Y:'drag',X:'go',RB:pset()}),'Seam from the slot clears the safety. Deep dig comes in behind it at 15.');
   // ---------- RPO ----------
-  add('RPO','Inside Zone + Bubble','3x1R',ol(function(){return zr(1)},{RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch'}),'Count the box. With numbers outside, throw the bubble. Otherwise hand it off.');
+  add('RPO','Inside Zone + Bubble','3x1R2',ol(function(){return zr(1)},{RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch'}),'Count the box. With numbers outside, throw the bubble. Otherwise hand it off.');
   add('RPO','Inside Zone + Glance','doubR',ol(function(){return zr(-1)},{RB:R([[-2.5,0.6],[-1.5,1.2],[-0.3,5]]),Z:R([[0,3.5],[-3.5,6]]),Y:stalk(),X:stalk(),H:stalk()}),'Read the backside safety or linebacker. If he fits the run, throw the glance behind him.');
-  add('RPO','Zone Read + Arrow','treyR',ol(function(){return zr(1)},{Y:zr(1),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),QB:F([[-1.5,0.2],[-3,1.2],[-1,3]]),H:'arrow',X:stalk(),Z:stalk()}),'Quarterback reads the backside end: give or keep. On a keep, the arrow is the pitch.');
+  add('RPO','Zone Read + Arrow','treyR2',ol(function(){return zr(1)},{Y:zr(1),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),QB:F([[-1.5,0.2],[-3,1.2],[-1,3]]),H:'arrow',X:stalk(),Z:stalk()}),'Quarterback reads the backside end: give or keep. On a keep, the arrow is the pitch.');
   // ---------- Play Action ----------
-  add('Play Action','Boot','deuceR',ol(function(){return zr(-1)},{RB:F([[-2.5,0.6],[-1.5,1.2],[-0.3,3]]),QB:R([[-1.5,-0.6],[2,-2],[6,-0.5],[4,1.2]]),Y:R([[-0.6,0.6],[3,0.8],[4,1.2]]),H:'over',X:'post',Z:'comeback'}),'Zone fake one way, quarterback boots the other. Flat, crosser and comeback are all on his side.');
-  add('Play Action','Yankee','treyR',ol(function(){return zr(1)},{Y:pset(),H:pset(),RB:F([[2.5,0.6],[1.5,1.2],[0.3,3]]),X:'post',Z:R([[0,12],[-14,3]])}),'Max protection, two-man shot. Post over the top, deep crosser underneath it.');
-  add('Play Action','Pop Pass','treyR',{Y:'seam',RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),RB:F([[2,0.3],[3,0.8],[0.8,3]]),X:'slant',Z:'go'},'Looks like power. Tight end slips up the seam behind the linebackers.');
+  add('Play Action','Boot','deuceR2',ol(function(){return zr(-1)},{RB:F([[-2.5,0.6],[-1.5,1.2],[-0.3,3]]),QB:R([[-1.5,-0.6],[2,-2],[6,-0.5],[4,1.2]]),Y:R([[-0.6,0.6],[3,0.8],[4,1.2]]),H:'over',X:'post',Z:'comeback'}),'Zone fake one way, quarterback boots the other. Flat, crosser and comeback are all on his side.');
+  add('Play Action','Yankee','treyR2',ol(function(){return zr(1)},{Y:pset(),H:pset(),RB:F([[2.5,0.6],[1.5,1.2],[0.3,3]]),X:'post',Z:R([[0,12],[-14,3]])}),'Max protection, two-man shot. Post over the top, deep crosser underneath it.');
+  add('Play Action','Pop Pass','treyR2',{Y:'seam',RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),RB:F([[2,0.3],[3,0.8],[0.8,3]]),X:'slant',Z:'go'},'Looks like power. Tight end slips up the seam behind the linebackers.');
   // ---------- Screens ----------
   add('Screens','Running Back Screen','doubR',{LT:pset(),RT:pset(),LG:B([[0,-1.2],[5,0.6],[3,2.5]]),C:B([[0,-1.2],[5,0.6],[3,2.5]]),RG:B([[0,-1.2],[5,0.6],[3,2.5]]),RB:R([[0.5,-0.5],[3,0.4],[4,0.6]]),QB:F([[0,-2.5]]),X:'go',H:'go',Y:stalk(),Z:stalk()},'Line sets for a two count, then three release. Back slips out behind them.');
-  add('Screens','Bubble Screen','3x1R',ol(function(){return B([[0,0.8]])},{H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch',RB:pset()}),'Quick throw to number 2 with number 1 and number 3 blocking for him.');
+  add('Screens','Bubble Screen','3x1R2',ol(function(){return B([[0,0.8]])},{H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch',RB:pset()}),'Quick throw to number 2 with number 1 and number 3 blocking for him.');
   add('Screens','Tunnel Screen','doubR',{X:R([[1.5,-0.8],[4,0.3]]),H:B([[-2,1.2],[-2,0.6]]),LT:B([[-1,-0.5],[-5,1],[-1,2]]),LG:B([[0,-0.8],[-3,1.2],[0,2.5]]),C:pset(),RG:pset(),RT:pset(),Z:'hitch',Y:'hitch',RB:'swing'},'Outside receiver comes back inside behind the line. Slot kicks out the corner, tackle and guard lead.');
   // ---------- Defense (all drawn against Doubles Rt from a 4-3 Over) ----------
   var DEEP='#3b82f6',UND='#eab308';
