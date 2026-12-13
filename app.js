@@ -4787,6 +4787,45 @@ var folderShut=(function(){try{return JSON.parse(localStorage.getItem('jbFolderS
 function jbFolderShutSave(){try{localStorage.setItem('jbFolderShut',JSON.stringify(folderShut))}catch(_){}}
 function jbFolderNames(){var seen={};for(var i=0;i<games.length;i++){if(games[i]&&games[i].folder)seen[games[i].folder]=1}
   return Object.keys(seen).sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1})}
+// Delete a folder. The coach chooses: keep its files (they go back to the main list) or delete them too.
+// Deleting the files takes a second click and downloads a backup of the whole library first.
+function jbFolderDelete(fn){
+  var old=document.getElementById('jbFolderDel');if(old)old.remove();
+  var inside=games.filter(function(g){return g&&g.folder===fn}),nCards=jbCountCards(inside);
+  if(!inside.length)return;
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbFolderDel';
+  ov.innerHTML='<div class="jb-acct jb-restore" role="dialog" aria-modal="true" aria-label="Delete folder"><div class="jb-acct-h"><h2>Delete the folder &ldquo;'+esc(fn)+'&rdquo;?</h2><button class="jb-x" data-fd="close" aria-label="Close">&times;</button></div>'+
+    '<p class="jb-sub">It holds '+inside.length+' file'+(inside.length===1?'':'s')+' with '+nCards+' card'+(nCards===1?'':'s')+'.</p>'+
+    '<ul class="jb-restore-list">'+inside.slice(0,40).map(function(g){var c=(g.cards||[]).length+(g.playDesigns||[]).length;return '<li><span>'+esc(g.name)+'</span><b>'+c+' card'+(c===1?'':'s')+'</b></li>'}).join('')+(inside.length>40?'<li><span>and '+(inside.length-40)+' more</span><b></b></li>':'')+'</ul>'+
+    '<div class="jb-restore-acts"><button class="jb-btn jb-pri" data-fd="keep">Delete the folder, keep the files</button><button class="jb-btn jb-danger" data-fd="all">Delete the folder and its files</button></div>'+
+    '<p class="jb-sub">Keeping the files moves them back to your main list. Deleting them cannot be undone from here, so a backup of your whole library is downloaded first.</p><p class="jb-msg" id="jbFolderDelMsg" role="status"></p></div>';
+  document.body.appendChild(ov);
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var b=e.target.closest('[data-fd]');if(!b)return;var act=b.getAttribute('data-fd');
+    if(act==='close')return close();
+    if(act==='keep'){games.forEach(function(g){if(g&&g.folder===fn)delete g.folder});if(folderShut[fn]){delete folderShut[fn];jbFolderShutSave()}
+      close();autoSave();render();showToast('Folder deleted. Its '+inside.length+' file'+(inside.length===1?' is':'s are')+' back in your main list.');return}
+    if(act==='all'){
+      if(window.JBAccess&&!window.JBAccess.canEdit()){document.getElementById('jbFolderDelMsg').textContent='Deleting files needs an active plan.';return}
+      if(b.getAttribute('data-sure')!=='1'){b.setAttribute('data-sure','1');b.textContent='Yes, delete '+inside.length+' file'+(inside.length===1?'':'s')+' and '+nCards+' card'+(nCards===1?'':'s');document.getElementById('jbFolderDelMsg').textContent='This removes those files for good. Click again to confirm.';return}
+      jbSyncActive();
+      try{psDownload(new Blob([JSON.stringify(buildSavePayload())],{type:'application/json'}),'JuiceBox_before_folder_delete_'+jbDay()+'.json')}catch(_){}
+      var openGame=games[activeGameIdx];
+      games=games.filter(function(g){return !(g&&g.folder===fn)});
+      if(!games.length)games=[mkGame('Week 1')];
+      var ni=games.indexOf(openGame);if(ni<0)ni=0;
+      if(folderShut[fn]){delete folderShut[fn];jbFolderShutSave()}
+      jbCloudCount=jbCountCards(games);jbDropBlocked=false; // confirmed twice above, so the big-drop question is not asked again
+      close();jbLandOn(ni);saveToCloud();
+      showToast('Deleted the folder and '+inside.length+' file'+(inside.length===1?'':'s')+'. A backup was downloaded first.');
+      try{jbTrack('folder_deleted',{files:inside.length,cards:nCards})}catch(_){}
+    }
+  });
+}
 function libFileRow(fidx,fg,inFolder){
   var picked=fileSel.indexOf(fidx)>=0;
   var lead=fileSelMode?'<span class="lib-check'+(picked?' on':'')+'" aria-hidden="true">'+(picked?'&#10003;':'')+'</span>':'<svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
@@ -4821,16 +4860,14 @@ function buildLibPanelHtml(){
   for(var fi=0;fi<fNames.length;fi++){
     var fn=fNames[fi],inside=rows.filter(function(r){return r.g.folder===fn}),shut=!!folderShut[fn];
     h+='<div class="lib-folder"><button class="lib-folder-h" data-ftog="'+esc(fn)+'" aria-expanded="'+(shut?'false':'true')+'"><span class="lib-chev">'+(shut?'&#9656;':'&#9662;')+'</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fn)+'</span><span class="lib-count">'+inside.length+'</span></button>';
-    h+='<button class="lib-folder-ren" data-fren2="'+esc(fn)+'" title="Rename folder" aria-label="Rename folder '+esc(fn)+'">&#9998;</button></div>';
+    h+='<button class="lib-folder-ren" data-fren2="'+esc(fn)+'" title="Rename folder" aria-label="Rename folder '+esc(fn)+'">&#9998;</button>';
+    h+='<button class="lib-folder-ren lib-folder-del" data-fdel2="'+esc(fn)+'" title="Delete folder" aria-label="Delete folder '+esc(fn)+'">&#x2715;</button></div>';
     if(!shut)for(var ii=0;ii<inside.length;ii++)h+=libFileRow(inside[ii].i,inside[ii].g,true);
   }
   for(var ri=0;ri<rows.length;ri++){if(!rows[ri].g.folder)h+=libFileRow(rows[ri].i,rows[ri].g,false)}
-  h+='<div class="lib-sec">Plays &middot; '+esc(gameTitle)+'</div>';
-  h+='<div class="sp-pills" style="margin-bottom:6px">';
-  h+='<button class="lib-abtn" id="btnD" title="Duplicate card">&#x29C9; Dup</button>';
-  h+='<button class="lib-abtn" id="btnDF" title="Duplicate &amp; flip">&#x29C9;&#x21C4; Flip</button>';
-  h+='<button class="lib-abtn'+(cardSelectMode?' primary':'')+'" id="btnSelMode">Select</button>';
-  h+='</div>';
+  // Plays in the open file. Header mirrors Files (title left, Select right); the two copy actions are
+  // about the open card; the tag filter only offers tags this file actually uses.
+  h+='<div class="lib-sec lib-sec-row"><span>Plays &middot; '+esc(gameTitle)+' <small class="lib-n">'+cards.length+'</small></span><button class="lib-mini'+(cardSelectMode?' on':'')+'" id="btnSelMode" title="Select plays to print, share, copy or move">'+(cardSelectMode?'Done':'Select')+'</button></div>';
   if(cardSelectMode){
     h+='<div class="lib-actions">';
     h+='<span style="flex-basis:100%;font-family:\'JetBrains Mono\',monospace;font-size:8px;font-weight:700;letter-spacing:.08em;color:var(--c-accent-ink)">'+cardSel.length+' SELECTED</span>';
@@ -4840,13 +4877,19 @@ function buildLibPanelHtml(){
     h+='<button class="lib-abtn" id="selMove">Move&hellip;</button>';
     h+='<button class="lib-abtn primary" id="selDone">Done</button>';
     h+='</div>';
+  }else{
+    h+='<div class="lib-dup"><span class="lib-dup-l">This play</span><button class="lib-abtn" id="btnD" title="Make a copy of the open card">Duplicate</button><button class="lib-abtn" id="btnDF" title="Make a copy of the open card, flipped to the other side">Duplicate flipped</button></div>';
   }
-  h+='<div class="sp-pills" style="margin-bottom:6px">';
-  h+='<button class="sp-pill tf-btn'+(activeTagFilter===null?' on':'')+'" data-tf="all" style="height:24px;font-size:8px;padding:0 8px">All</button>';
-  for(var tfi=0;tfi<TAG_OPTIONS.length;tfi++){
-    h+='<button class="sp-pill tf-btn'+(activeTagFilter===TAG_OPTIONS[tfi]?' on':'')+'" data-tf="'+TAG_OPTIONS[tfi]+'" style="height:24px;font-size:8px;padding:0 8px">'+TAG_OPTIONS[tfi]+'</button>';
+  var tagN={};cards.forEach(function(c){(c.tags||[]).forEach(function(t){tagN[t]=(tagN[t]||0)+1})});
+  var tagsUsed=TAG_OPTIONS.filter(function(t){return tagN[t]||activeTagFilter===t});
+  if(tagsUsed.length){
+    h+='<div class="sp-pills lib-tf" style="margin-bottom:6px">';
+    h+='<button class="sp-pill tf-btn'+(activeTagFilter===null?' on':'')+'" data-tf="all" style="height:24px;font-size:8px;padding:0 8px">All</button>';
+    for(var tfi=0;tfi<tagsUsed.length;tfi++){
+      h+='<button class="sp-pill tf-btn'+(activeTagFilter===tagsUsed[tfi]?' on':'')+'" data-tf="'+tagsUsed[tfi]+'" style="height:24px;font-size:8px;padding:0 8px">'+tagsUsed[tfi]+' <span class="lib-tfn">'+(tagN[tagsUsed[tfi]]||0)+'</span></button>';
+    }
+    h+='</div>';
   }
-  h+='</div>';
   for(var ci=0;ci<cards.length;ci++){
     var lc=cards[ci];
     if(activeTagFilter&&(!lc.tags||lc.tags.indexOf(activeTagFilter)<0))continue;
@@ -6041,6 +6084,7 @@ function bind(){
     fileSel.forEach(function(i){if(games[i])delete games[i].folder});fileSelMode=false;fileSel=[];autoSave();render()});
   document.querySelectorAll('[data-ftog]').forEach(function(b){b.addEventListener('click',function(){
     var fn=this.getAttribute('data-ftog');if(folderShut[fn])delete folderShut[fn];else folderShut[fn]=1;jbFolderShutSave();render()})});
+  document.querySelectorAll('[data-fdel2]').forEach(function(b){b.addEventListener('click',function(){jbFolderDelete(this.getAttribute('data-fdel2'))})});
   document.querySelectorAll('[data-fren2]').forEach(function(b){b.addEventListener('click',function(){
     var old=this.getAttribute('data-fren2');
     jbAsk({title:'Rename folder',label:'Folder name',value:old,ok:'Rename'}).then(function(nv){
