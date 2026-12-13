@@ -2635,3 +2635,15 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 .jbl-tabs button{padding:6px 10px;background:transparent;border:1px solid var(--c-line,#3a3a39);border-radius:7px;color:var(--c-ink-dim,#a9a8a2);font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .jbl-tabs button.on{background:var(--c-accent-soft,rgba(139,92,246,.2));border-color:var(--c-accent,#8b5cf6);color:var(--c-ink,#eee)}
 .jbl-ov .fb-meta{white-space:normal;line-height:1.35;overflow:visible}
+
+/* Your files are yours: restore, automatic backup, take everything */
+.jb-btn-col{display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.jb-btn-col .jb-btn{white-space:nowrap}
+.jb-btn.jb-danger{border-color:rgba(239,68,68,.6);color:#ef4444;background:transparent}
+.jb-btn.jb-danger[data-sure="1"]{background:#ef4444;color:#fff;border-color:#ef4444}
+.jb-restore-list{list-style:none;margin:10px 0 14px;padding:0;max-height:220px;overflow:auto;border:1px solid rgba(128,128,128,.25);border-radius:10px}
+.jb-restore-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;font-size:13px;border-bottom:1px solid rgba(128,128,128,.15)}
+.jb-restore-list li:last-child{border-bottom:0}
+.jb-restore-list li b{font-weight:600;opacity:.7;white-space:nowrap}
+.jb-restore-acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#jbOwnMsg:empty{display:none}

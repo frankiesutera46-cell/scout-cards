@@ -466,6 +466,7 @@ function jbDaysLeft(a){if(!a||!a.trialEnds)return 0;return Math.max(0,Math.ceil(
 function jbFmtDate(iso){try{return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(e){return ''}}
 function loadAccess(then){
   if(!supabase||!currentUser){jbAccess=null;return}
+  if(!jbFsDir)jbFsInit();
   supabase.rpc('jb_access').then(function(r){
     if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
     else jbAccess=r.data;
@@ -544,7 +545,10 @@ function openAccount(isPaywall){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
     h+='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>';
-    h+='<div class="jb-brandrow"><div><b>Backup</b><span>Download every file and card in your library as one file. Keep it somewhere safe. Juice Box also keeps a daily copy on the server for a week.</span></div><button class="jb-btn" data-a="backup">Download backup</button></div>';
+    h+='<div class="jb-brandrow"><div><b>Backup</b><span>Download every file and card in your library as one file. Keep it somewhere safe. Juice Box also keeps a daily copy on the server for a week.</span></div><div class="jb-btn-col"><button class="jb-btn" data-a="backup">Download backup</button><button class="jb-btn" data-a="restore">Restore from a backup</button></div></div>';
+    h+=jbFsRowHTML();
+    h+='<div class="jb-brandrow"><div><b>Take everything with you</b><span>One zip with every file as editable PowerPoint and as PDF, plus the backup. Yours to keep, with or without a plan.</span></div><button class="jb-btn" data-a="takeall">Download everything</button></div>';
+    h+='<p class="jb-msg" id="jbOwnMsg" role="status"></p>';
     h+='<div class="jb-brandrow"><div><b>Need a hand?</b><span>Questions, something broken, or a feature your staff needs. It goes straight to the coach who built this.</span></div><button class="jb-btn" data-support="Account">Send a message</button></div>';
     if(!a){
       h+='<p class="jb-note">Plans aren’t switched on yet. Everything is free for now.</p>';
@@ -603,6 +607,11 @@ function openAccount(isPaywall){
         jbSyncActive();var bp=buildSavePayload(),bn=jbCountCards(bp.games);
         psDownload(new Blob([JSON.stringify(bp)],{type:'application/json'}),'JuiceBox_backup_'+new Date().toISOString().slice(0,10)+'.json');
         showToast('Backup downloaded: '+bp.games.length+' file'+(bp.games.length===1?'':'s')+', '+bn+' card'+(bn===1?'':'s')+'.');try{jbTrack('backup_downloaded',{cards:bn})}catch(_){}}catch(err){showToast('Could not build the backup.')}return}
+    var own=function(t){var m=ov.querySelector('#jbOwnMsg');if(m)m.textContent=t};
+    if(act==='restore')return jbRestorePick(own);
+    if(act==='takeall')return jbTakeEverything(own);
+    if(act==='fs-choose'||act==='fs-resume'){(act==='fs-choose'?jbFsChoose():jbFsResume()).then(function(){paint();own('Automatic backup is on. A copy was just written to your folder.')},function(e){if(e&&e.name==='AbortError')return;paint();own('Could not turn on automatic backup. Pick a folder you can save to, like Documents.')});return}
+    if(act==='fs-off'){jbFsOff().then(function(){paint();own('Automatic backup is off. Copies already in the folder stay there.')});return}
     if(act==='signout'){close();return signOut()}
     if(act==='minus'){seats=Math.max(1,seats-1);return upd()}
     if(act==='plus'){seats=Math.min(200,seats+1);return upd()}
@@ -834,7 +843,7 @@ function saveToCloud(){
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
   function saved(r){savingToCloud=false;if(r&&r.error&&/JB_PLAN_ENDED/.test(r.error.message||'')){if(hadDirty)settingsDirty=true;saveAgain=false;loadAccess();return} // the plan ended while the app was open: switch to view only
-  if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
   function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
@@ -900,7 +909,7 @@ function signOut(){
   try{if(window.posthog&&posthog.reset)posthog.reset()}catch(_){}
   if(!supabase)return;
   supabase.auth.signOut().then(function(){
-    currentUser=null;
+    currentUser=null;jbFsDir=null;jbFsState='off';
     showLanding();
   });
 }
@@ -1907,6 +1916,7 @@ var JB_HELP_QA=[
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
+  ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
   ,{q:'How do I add the card I am on to my Playbook?',k:'add card playbook save play picture arrow',a:'Tap the small arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. The formation, concept and play type are filled in from the card; check them and save.'}
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
@@ -9198,6 +9208,12 @@ async function exportPNG(){
   await jbDownloadCanvas(canvas,name);
 }
 
+async function jbPdfBlob(list,isPD){
+  var pw=FW*2,ph=FH*2,images=[];
+  for(var i=0;i<list.length;i++){var cv=await svgToCanvas(buildFullSVG(list[i],!!isPD),pw,ph);if(cv)images.push(cv.toDataURL('image/jpeg',0.92))}
+  if(!images.length)return null;
+  return new Blob([buildPDFFromImages(images,pw,ph)],{type:'application/pdf'});
+}
 async function exportPDF(){
   try{showToast('Building PDF'+(cards.length>1?' ('+cards.length+' cards)':'')+'…')}catch(_){}
   var isPD=appMode==='playdesign';
@@ -11970,10 +11986,10 @@ function tcShrinkLogo(file,cb){
 }
 // Diagram for the teaching card. When the title bar carries the play call, leave the card's own
 // header strip off so the name isn't shown twice.
-function tcDiagramSVG(card,noHeader){
+function tcDiagramSVG(card,noHeader,pd){
   var had=Object.prototype.hasOwnProperty.call(card,'showHeader'),k=card.showHeader;
   if(noHeader)card.showHeader=false;
-  try{return buildFullSVG(card,appMode==='playdesign')}
+  try{return buildFullSVG(card,pd==null?appMode==='playdesign':!!pd)}
   finally{if(had)card.showHeader=k;else delete card.showHeader}
 }
 function tcTitleOf(card){return card.tcTitle!=null?card.tcTitle:(card.play||'')}
@@ -13601,14 +13617,13 @@ function jbPxDrawCard(pp,slide,svgStr,box){
   tris.forEach(function(t){if(t.used)return;var st=styleOf(t.e),pts=t.pts.map(function(p,i){return i?{x:p.x,y:p.y}:{x:p.x,y:p.y,moveTo:true}});pts.push({close:true});if(st.fill||st.line)free(pts,st,'Arrow '+(++n),true)});
 }
 var _jbPxField='';
-async function jbExportPptx(list,name){
-  list=(list||[]).filter(Boolean);if(!list.length){showToast('No cards to export');return}
-  showToast('Building PowerPoint'+(list.length>1?' ('+list.length+' slides)':'')+'…');
-  try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
+// Builds the deck and hands back the file. pd: true for Play Design cards, false for scout cards, left out for the mode on screen.
+async function jbPptxBuild(list,name,pd){
+  await jbPptxLib();
   var pp=new window.PptxGenJS();pp.layout='LAYOUT_WIDE';pp.title=name||'Juice Box Football';pp.company='Juice Box Football';
-  var SW=13.333,SH=7.5,top=.95,fh=SH-top-.3,fw=fh*FW/FH,fx=.35,nx=fx+fw+.3,nw=SW-nx-.35,pd=appMode==='playdesign';
+  var SW=13.333,SH=7.5,top=.95,fh=SH-top-.3,fw=fh*FW/FH,fx=.35,nx=fx+fw+.3,nw=SW-nx-.35;
   for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
-    var svg=tcDiagramSVG(card,true),field=_jbPxField, // no header strip: the slide has its own editable title
+    var svg=tcDiagramSVG(card,true,pd),field=_jbPxField, // no header strip: the slide has its own editable title
         open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
     // field as one picture underneath
     if(field){var cv=await svgToCanvas(open+field+'</svg>',FW*3,FH*3);if(cv)slide.addImage({data:cv.toDataURL('image/png'),x:fx,y:top,w:fw,h:fh,objectName:'Field'})}
@@ -13621,10 +13636,176 @@ async function jbExportPptx(list,name){
     if(card.notes)slide.addNotes(card.notes);
     try{jbPxDrawCard(pp,slide,open+rest,{x:fx,y:top,w:fw,h:fh})}catch(e){console.warn('pptx card',e)}
   }
-  try{var blob=await pp.write({outputType:'blob'}),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
+  return await pp.write({outputType:'blob'});
+}
+async function jbExportPptx(list,name){
+  list=(list||[]).filter(Boolean);if(!list.length){showToast('No cards to export');return}
+  showToast('Building PowerPoint'+(list.length>1?' ('+list.length+' slides)':'')+'…');
+  try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
+  try{var blob=await jbPptxBuild(list,name),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
     try{jbTrack('pptx_export',{cards:list.length});jbObMark('export')}catch(_){}}
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
+}
+
+// ===== Your files are yours: restore, automatic backup to a folder, take everything =====
+function jbDay(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+// A backup file is the same thing the app saves: {games:[{name,cards,playDesigns,...}],settings}.
+function jbBackupParse(text){
+  var d;try{d=JSON.parse(text)}catch(e){return null}
+  if(!d||typeof d!=='object'||!Array.isArray(d.games)||!d.games.length)return null;
+  for(var i=0;i<d.games.length;i++){var g=d.games[i];if(!g||typeof g!=='object'||Array.isArray(g))return null;
+    if(!Array.isArray(g.cards))g.cards=[];if(!Array.isArray(g.playDesigns))g.playDesigns=[];if(!Array.isArray(g.scoutReports))g.scoutReports=[];
+    if(g.cards.concat(g.playDesigns).some(function(c){return !c||typeof c!=='object'}))return null;
+    g.name=String(g.name||('File '+(i+1))).slice(0,120)}
+  return d;
+}
+function jbRestoreOpen(d,fileName){
+  var old=document.getElementById('jbRestore');if(old)old.remove();
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbRestore';
+  var n=jbCountCards(d.games),mine=jbCountCards(games);
+  var rows=d.games.slice(0,40).map(function(g){var c=g.cards.length+g.playDesigns.length;return '<li><span>'+esc(g.name)+'</span><b>'+c+' card'+(c===1?'':'s')+'</b></li>'}).join('')+(d.games.length>40?'<li><span>and '+(d.games.length-40)+' more</span><b></b></li>':'');
+  ov.innerHTML='<div class="jb-acct jb-restore" role="dialog" aria-modal="true" aria-label="Restore from a backup"><div class="jb-acct-h"><h2>Restore from a backup</h2><button class="jb-x" data-r="close" aria-label="Close">&times;</button></div>'+
+    '<p class="jb-sub"><b>'+esc(fileName||'Backup file')+'</b> holds '+d.games.length+' file'+(d.games.length===1?'':'s')+' and '+n+' card'+(n===1?'':'s')+'. Your library has '+games.length+' file'+(games.length===1?'':'s')+' and '+mine+' card'+(mine===1?'':'s')+'.</p>'+
+    '<ul class="jb-restore-list">'+rows+'</ul>'+
+    '<div class="jb-restore-acts"><button class="jb-btn jb-pri" data-r="add">Add these files to my library</button><button class="jb-btn jb-danger" data-r="replace">Replace my whole library</button></div>'+
+    '<p class="jb-sub">Adding keeps everything you have now. Replacing downloads a backup of your current library first, then swaps it for this one. Team branding and settings stay as they are.</p><p class="jb-msg" id="jbRestoreMsg" role="status"></p></div>';
+  document.body.appendChild(ov);
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var b=e.target.closest('[data-r]');if(!b)return;var act=b.getAttribute('data-r');
+    if(act==='close')return close();
+    var copy=JSON.parse(JSON.stringify(d.games));
+    // An older or hand-edited backup can be missing fields today's cards have. Fill them in so every card draws.
+    try{var tC=mkCard(),tP=mkPlayCard(),fill=function(c,t){for(var k in t){if(k!=='id'&&c[k]===undefined)c[k]=JSON.parse(JSON.stringify(t[k]))}};
+      copy.forEach(function(g){g.cards.forEach(function(c){fill(c,tC)});g.playDesigns.forEach(function(c){fill(c,tP)})})}catch(_){}
+    jbSyncActive();
+    if(act==='add'){
+      var names={};games.forEach(function(g){names[g.name]=1});
+      copy.forEach(function(g){delete g.shareId;var nm=g.name,k=1;while(names[nm]){k++;nm=g.name+' (restored'+(k>2?' '+(k-1):'')+')'}g.name=nm;names[nm]=1;g.updatedAt=Date.now();games.push(g)});
+      jbFixIds();ensureRenderableData();jbCloudCount=Math.min(jbCloudCount,jbCountCards(games));jbDropBlocked=false;
+      close();var a2=document.getElementById('jbAcct');if(a2)a2.remove();render();saveToCloud();
+      showToast('Added '+copy.length+' file'+(copy.length===1?'':'s')+' from the backup.');try{jbTrack('backup_restored',{mode:'add',files:copy.length})}catch(_){}
+      return}
+    if(act==='replace'){
+      if(b.getAttribute('data-sure')!=='1'){b.setAttribute('data-sure','1');b.textContent='Yes, replace all '+mine+' card'+(mine===1?'':'s');document.getElementById('jbRestoreMsg').textContent='This swaps out everything in your library. Click again to confirm.';return}
+      try{var cur=buildSavePayload();psDownload(new Blob([JSON.stringify(cur)],{type:'application/json'}),'JuiceBox_before_restore_'+jbDay()+'.json')}catch(_){}
+      games=copy;activeGameIdx=0;activeIdx=0;jbFixIds();ensureRenderableData();
+      jbCloudCount=jbCountCards(games);jbDropBlocked=false; // the coach just confirmed this swap, so the big-drop question is not asked twice
+      close();var a3=document.getElementById('jbAcct');if(a3)a3.remove();render();saveToCloud();
+      showToast('Library restored: '+games.length+' file'+(games.length===1?'':'s')+', '+jbCountCards(games)+' cards. Your old library was downloaded first.');try{jbTrack('backup_restored',{mode:'replace',files:games.length})}catch(_){}
+    }
+  });
+}
+function jbRestorePick(say){
+  if(window.JBAccess&&!window.JBAccess.canEdit()){say('Restoring changes your library, so it needs an active plan. You can still download and export.');return}
+  if(supabase&&currentUser&&!cloudLoaded){say('Your files are still loading. Try again in a moment.');return}
+  var inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.style.display='none';inp.id='jbRestoreFile';
+  inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+    if(f.size>60*1024*1024){say('That file is too big to be a Juice Box backup.');return}
+    var rd=new FileReader();rd.onload=function(){var d=jbBackupParse(String(rd.result||''));
+      if(!d){say('That is not a Juice Box backup file. Pick the .json file from Download backup.');return}
+      say('');jbRestoreOpen(d,f.name)};
+    rd.onerror=function(){say('Could not read that file.')};rd.readAsText(f)});
+  document.body.appendChild(inp);inp.click();
+}
+
+// --- Automatic backup to a folder on this computer (Chrome and Edge on Mac, PC, Chromebook) ---
+// The folder the coach picks is remembered in this browser. After every save that reaches the cloud,
+// two files are written there: "Juice Box backup latest.json" and one named for the day (14 days kept).
+var jbFsDir=null,jbFsState='off',jbFsTimer=null,jbFsBusy=false,jbFsPending=null,jbFsNagged=false; // off | on | ask
+function jbFsOk(){return typeof window.showDirectoryPicker==='function'&&!!window.indexedDB}
+function jbFsDb(){return new Promise(function(ok,no){var r=indexedDB.open('jbFiles',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+function jbFsKv(mode,fn){return jbFsDb().then(function(db){return new Promise(function(ok,no){var tx=db.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=function(){db.close();ok(q&&q.result)};tx.onerror=function(){db.close();no(tx.error)}})})}
+function jbFsKey(){return 'dir_'+(currentUser?currentUser.id:'x')}
+function jbFsLast(v){var k='jbFsLast_'+(currentUser?currentUser.id:'x');try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(_){}return null}
+async function jbFsInit(){
+  jbFsDir=null;jbFsState='off';if(!jbFsOk()||!currentUser)return;
+  try{var h=await jbFsKv('readonly',function(st){return st.get(jbFsKey())});if(!h)return;
+    jbFsDir=h;var p=h.queryPermission?await h.queryPermission({mode:'readwrite'}):'granted';jbFsState=p==='granted'?'on':'ask';
+    if(jbFsState==='ask'&&!jbFsNagged){jbFsNagged=true;setTimeout(function(){try{showToast('Automatic backup is paused on this computer. Open Account to turn it back on.')}catch(_){}},2500)}
+  }catch(e){jbFsDir=null;jbFsState='off'}
+}
+async function jbFsChoose(){
+  var h=await window.showDirectoryPicker({mode:'readwrite',id:'juicebox-backup'});
+  if(h.requestPermission){var p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')throw new Error('denied')}
+  await jbFsKv('readwrite',function(st){return st.put(h,jbFsKey())});jbFsDir=h;jbFsState='on';
+  await jbFsWrite(buildSavePayload());try{jbTrack('auto_backup_on')}catch(_){}
+}
+async function jbFsResume(){if(!jbFsDir)return;var p=jbFsDir.requestPermission?await jbFsDir.requestPermission({mode:'readwrite'}):'granted';if(p!=='granted')throw new Error('denied');jbFsState='on';await jbFsWrite(buildSavePayload())}
+async function jbFsOff(){try{await jbFsKv('readwrite',function(st){return st.delete(jbFsKey())})}catch(_){}jbFsDir=null;jbFsState='off';jbFsLast(null)}
+async function jbFsPut(name,text){var fh=await jbFsDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(text);await w.close()}
+async function jbFsWrite(payload){
+  if(jbFsState!=='on'||!jbFsDir||!payload||!Array.isArray(payload.games))return false;
+  if(jbFsBusy){jbFsPending=payload;return false}
+  jbFsBusy=true;
+  try{
+    var text=JSON.stringify(payload),n=jbCountCards(payload.games),last=jbFsLast(),LATEST='Juice Box backup latest.json';
+    // About to overwrite a much bigger backup with a much smaller library: keep the bigger one beside it.
+    if(last&&jbBigDrop(last.cards||0,n)){try{var of=await (await jbFsDir.getFileHandle(LATEST)).getFile();await jbFsPut('Juice Box backup '+jbDay()+' before big change.json',await of.text())}catch(_){}}
+    await jbFsPut(LATEST,text);await jbFsPut('Juice Box backup '+jbDay()+'.json',text);
+    // keep the 14 newest daily copies
+    try{var days=[];for await(var en of jbFsDir.values()){if(en.kind==='file'&&/^Juice Box backup \d{4}-\d{2}-\d{2}\.json$/.test(en.name))days.push(en.name)}
+      days.sort();while(days.length>14){await jbFsDir.removeEntry(days.shift())}}catch(_){}
+    jbFsLast({t:Date.now(),cards:n,files:payload.games.length,dir:jbFsDir.name});
+    return true;
+  }catch(e){
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))jbFsState='ask';
+    else if(e&&e.name==='NotFoundError'){jbFsState='ask'} // the folder was moved or deleted
+    console.warn('Automatic backup did not write:',e);return false;
+  }finally{jbFsBusy=false;if(jbFsPending){var p2=jbFsPending;jbFsPending=null;jbFsQueue(p2)}}
+}
+// Called after each save that lands in the cloud. Writes are spaced out so fast edits do not hammer the disk.
+function jbFsQueue(payload){
+  if(jbFsState!=='on')return;jbFsPending=null;
+  var snap;try{snap=JSON.parse(JSON.stringify(payload))}catch(e){return}
+  if(jbFsTimer)clearTimeout(jbFsTimer);
+  jbFsTimer=setTimeout(function(){jbFsTimer=null;jbFsWrite(snap)},4000);
+}
+function jbFsRowHTML(){
+  var h='<div class="jb-brandrow"><div><b>Automatic backup to this computer</b>';
+  if(!jbFsOk())return h+'<span>Not available in this browser. It works in Chrome or Edge on a Mac, PC or Chromebook. Here, use Download backup.</span></div></div>';
+  var last=jbFsLast();
+  if(jbFsState==='on')return h+'<span>On. Every time your work saves, a fresh copy goes into '+(jbFsDir&&jbFsDir.name?'your <b style="display:inline">'+esc(jbFsDir.name)+'</b> folder':'the folder you picked')+'.'+(last&&last.t?' Last copy '+new Date(last.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ('+last.cards+' cards).':'')+'</span></div><button class="jb-btn" data-a="fs-off">Turn off</button></div>';
+  if(jbFsState==='ask')return h+'<span>Paused. This browser needs your OK again to write to '+(jbFsDir&&jbFsDir.name?'your <b style="display:inline">'+esc(jbFsDir.name)+'</b> folder':'the folder you picked')+'.</span></div><button class="jb-btn jb-pri" data-a="fs-resume">Turn back on</button></div>';
+  return h+'<span>Pick a folder once and Juice Box drops a fresh copy of your whole library there every time your work saves. Works on this computer and this browser only.</span></div><button class="jb-btn" data-a="fs-choose">Choose a folder</button></div>';
+}
+
+// --- Take everything: one zip with every file as PowerPoint and PDF, plus the backup ---
+function jbZipName(s,used){var n=String(s||'File').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,60)||'File',b=n,k=1;while(used[n.toLowerCase()]){k++;n=b+' '+k}used[n.toLowerCase()]=1;return n}
+var jbTakeBusy=false;
+async function jbTakeEverything(say){
+  if(jbTakeBusy)return;jbTakeBusy=true;
+  try{
+    say('Getting ready…');
+    try{await jbPptxLib()}catch(e){say('Could not load the export tools. Check your connection and try again.');return}
+    if(!window.JSZip){say('Could not load the zip tool. Use Download backup and the Export menu for now.');return}
+    jbSyncActive();
+    var payload=buildSavePayload(),zip=new window.JSZip(),used={},done=0,cardsOut=0,skipped=[];
+    zip.file('Juice Box backup.json',JSON.stringify(payload));
+    for(var gi=0;gi<payload.games.length;gi++){var g=payload.games[gi];if(!g)continue;
+      var dir=jbZipName(g.name,used),parts=[[(g.cards||[]).filter(Boolean),false,'scout cards'],[(g.playDesigns||[]).filter(Boolean),true,'plays']];
+      for(var pi=0;pi<parts.length;pi++){var list=parts[pi][0],pd=parts[pi][1],label=parts[pi][2];if(!list.length)continue;
+        say('Building file '+(gi+1)+' of '+payload.games.length+': '+g.name+' ('+list.length+' '+label+')…');
+        await new Promise(function(r){setTimeout(r,0)});
+        try{var px=await jbPptxBuild(list,g.name,pd);zip.file(dir+'/'+dir+' '+label+'.pptx',px)}catch(e){skipped.push(g.name+' PowerPoint')}
+        try{var pf=await jbPdfBlob(list,pd);if(pf)zip.file(dir+'/'+dir+' '+label+'.pdf',pf)}catch(e){skipped.push(g.name+' PDF')}
+        cardsOut+=list.length}
+      done++}
+    zip.file('READ ME.txt',['Juice Box Football: everything in your library, exported '+new Date().toLocaleString()+'.','',
+      'Each folder is one of your files.','  .pptx  Opens in PowerPoint, Keynote or Google Slides. Every player, route and label is a shape you can edit.','  .pdf   One card per page, ready to print.','',
+      'Juice Box backup.json is your whole library in one file. To load it back into Juice Box: Account, then Restore from a backup.','',
+      done+' files, '+cardsOut+' cards.'].concat(skipped.length?['','Could not be built: '+skipped.join(', ')]:[]).join('\r\n'));
+    say('Zipping…');
+    var blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});
+    psDownload(blob,'Juice Box everything '+jbDay()+'.zip');
+    say('Done: '+done+' file'+(done===1?'':'s')+' and '+cardsOut+' card'+(cardsOut===1?'':'s')+' as PowerPoint and PDF, plus your backup.'+(skipped.length?' Could not build: '+skipped.join(', ')+'.':''));
+    try{jbTrack('take_everything',{files:done,cards:cardsOut})}catch(_){}
+  }catch(e){console.warn('take everything',e);say('That did not finish. Try again, or use Download backup.')}
+  finally{jbTakeBusy=false}
 }
 
 // ===== First-run onboarding =====
