@@ -501,7 +501,7 @@ function jbHandleReturn(){
 }
 function jbBanner(){
   var a=jbAccess;if(!a||demoMode)return '';
-  if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can look around, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
+  if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can still open and export everything, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
   if(a.status==='trialing'&&a.role==='owner'){var d=jbDaysLeft(a);return '<div class="jb-banner">Free trial: <b>'+d+' day'+(d===1?'':'s')+' left</b>. <button id="jbBannerBtn">Choose a plan</button></div>'}
   if(a.status==='past_due'&&a.role==='owner')return '<div class="jb-banner jb-banner-stop">Your last payment didn’t go through. <button id="jbBannerBtn">Update card</button></div>';
   return '';
@@ -833,7 +833,8 @@ function saveToCloud(){
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
-  function saved(r){savingToCloud=false;if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  function saved(r){savingToCloud=false;if(r&&r.error&&/JB_PLAN_ENDED/.test(r.error.message||'')){if(hadDirty)settingsDirty=true;saveAgain=false;loadAccess();return} // the plan ended while the app was open: switch to view only
+  if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
   function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
