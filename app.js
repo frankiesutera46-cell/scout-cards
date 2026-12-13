@@ -1272,11 +1272,24 @@ function addGame(name){
   games.push(g);
   switchGame(games.length-1);
 }
+// Point the editor at a file without first writing the file that was open back into the list.
+// switchGame() starts by saving the open cards and title into games[activeGameIdx]. After a file has been
+// removed, that slot belongs to a DIFFERENT file, and the save would overwrite it with the removed
+// file's cards and name. Loading the target here first makes that save a harmless no-op.
+function jbLandOn(idx){
+  if(!games.length)games=[mkGame('Week 1')];
+  idx=Math.max(0,Math.min(games.length-1,idx|0));
+  activeGameIdx=idx;gameTitle=games[idx].name;
+  cards=appMode==='playdesign'?(games[idx].playDesigns||(games[idx].playDesigns=[])):games[idx].cards;
+  switchGame(idx);
+}
 function deleteGame(idx){
   if(games.length<=1)return;
+  var open=games[activeGameIdx],wasOpen=idx===activeGameIdx;
+  if(!wasOpen)jbSyncActive(); // deleting another file: keep the open file's latest edits
   games.splice(idx,1);
-  if(activeGameIdx>=games.length)activeGameIdx=games.length-1;
-  switchGame(activeGameIdx);
+  // Deleting the open file lands on the file that took its place (or the last one); otherwise stay put.
+  jbLandOn(wasOpen?Math.min(idx,games.length-1):games.indexOf(open));
 }
 
 // Undo stack
