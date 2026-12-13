@@ -2688,5 +2688,5 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 .lib-mini.on{color:var(--c-ink);border-color:var(--c-accent);background:var(--c-accent-soft,rgba(139,92,246,.18))}
 .lib-dup{display:flex;align-items:center;gap:6px;margin:0 0 8px}
 .lib-dup-l{font:700 8px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-faint);white-space:nowrap}
-.lib-dup .lib-abtn{flex:1;white-space:nowrap}
+.lib-dup .lib-abtn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding-left:6px;padding-right:6px}
 .lib-tfn{opacity:.6;font-weight:500;margin-left:2px}

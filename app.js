@@ -4878,7 +4878,7 @@ function buildLibPanelHtml(){
     h+='<button class="lib-abtn primary" id="selDone">Done</button>';
     h+='</div>';
   }else{
-    h+='<div class="lib-dup"><span class="lib-dup-l">This play</span><button class="lib-abtn" id="btnD" title="Make a copy of the open card">Duplicate</button><button class="lib-abtn" id="btnDF" title="Make a copy of the open card, flipped to the other side">Duplicate flipped</button></div>';
+    h+='<div class="lib-dup"><button class="lib-abtn" id="btnD" title="Make a copy of the open play">Duplicate</button><button class="lib-abtn" id="btnDF" title="Make a copy of the open play, flipped to the other side">Flipped copy</button></div>';
   }
   var tagN={};cards.forEach(function(c){(c.tags||[]).forEach(function(t){tagN[t]=(tagN[t]||0)+1})});
   var tagsUsed=TAG_OPTIONS.filter(function(t){return tagN[t]||activeTagFilter===t});
