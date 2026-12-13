@@ -1901,12 +1901,12 @@ var JB_HELP_QA=[
   {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it. Click an empty part of the field to deselect it.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
-  {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>View</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
-  {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Add player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Remove</b> (the trash can at the end of his menu).<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
+  {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>View</b>, tap <b>Look</b>, then <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
+  {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Remove</b> (the trash can at the end of his menu).<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
   {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
-  {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, type a name under the Offense or Defense list, and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
+  {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, tap <b>+ Save formation</b> (or <b>+ Save front</b>) under the Offense or Defense list, type a name and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Build &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
   {q:'How do I draw blocking for the offensive line?',k:'block blocking scheme line ol linemen o-line power counter zone pull down reach pass pro protection combo double team climb branch second level',a:'<ol><li>Open <b>Build &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together), tap the grid to add steps, and drag points to adjust.</li><li>For a second block off the first (a double team that climbs), tap a point &rarr; <b>+ Branch from here</b> and tap the grid. <b>Combo</b> does it in one tap.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s <b>Scheme</b> tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
@@ -1936,16 +1936,17 @@ var JB_HELP_QA=[
   {q:'How do I copy or move a card to another file?',k:'copy move duplicate card file week',a:'<b>Dup</b> copies the card you are on. To move or copy several to another file, tap <b>Select</b> in the library, pick them, then <b>Copy</b> or <b>Move</b>.'},
   {q:'How do I show a card full screen?',k:'coach view full screen present tv projector meeting film session',a:'Tap <b>Coach View</b> in the toolbar over the field. Use the arrows to step through cards. Escape or the exit button leaves it.'},
   {q:'How do I turn on dark mode?',k:'dark mode night theme black field',a:'Tap <b>Dark</b> in the top bar. Prints and exports stay white.'},
-  {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel under <b>Field</b>: <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
+  {q:'How do I add a grid or line to gain?',k:'grid yard lines line to gain first down field hash',a:'In the left panel, open <b>Field</b> at the bottom: <b>Grid</b> adds a light 1-yard grid (it prints too) and <b>Line to Gain</b> adds the first-down line.'},
   {q:'How do I use it on my iPad like an app?',k:'ipad iphone home screen app install add',a:'Open juiceboxfootball.cc in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen like an app.'},
   {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
   {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'<button class="jb-suplink" data-support="Help">Send a message</button> and it comes straight to the coach who built Juice Box. He writes back by email. You can also email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
-  ,{q:'How do I save a concept (a whole play) to reuse it?',k:'concept concepts combo route combination save reuse dagger smash mesh flood whole play all routes my concepts',a:'Draw the routes (and the line&rsquo;s blocks) on a card. In the left panel under <b>My concepts</b>, type a name and tap <b>Save</b>. On any other card, tap it and every route lands by position (#1, #2, #3 to the strength, the weak side, the back and the line), flipped for the side it is on.'}
-  ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
+  ,{q:'How do I save a concept (a whole play) to reuse it?',k:'concept concepts combo route combination save reuse dagger smash mesh flood whole play all routes my concepts',a:'Draw the routes (and the line&rsquo;s blocks) on a card. In the left panel under <b>My concepts</b>, tap <b>+ Save this play</b>, type a name and tap <b>Save</b>. On any other card, tap it and every route lands by position (#1, #2, #3 to the strength, the weak side, the back and the line), flipped for the side it is on.'}
+  ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, tap <b>+ Save this coverage</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
   ,{q:'Where are the built-in routes?',k:'preset presets built-in route tree go post dig slant library default routes missing empty',a:'There are none: every route is one you build. Tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>, draw it on the yard grid, name it and Save. After that it is one tap on any receiver.'}
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
+  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>, <b>Field</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header are under <b>View &rarr; Look</b>. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
   ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
@@ -2027,7 +2028,7 @@ var JB_WHATS_NEW=[
     ['New play sheet layouts','Play sheets can now show up to 4 plays across the top with a rules-by-position table below (PST, PSG, C&hellip;), or 2 stacked plays with a notes box. Create &rarr; Play sheet &rarr; Layout.']
   ]},
   {id:'2026-12-03',date:'December 3, 2026',items:[
-    ['Add and remove players','Put as many or as few players on the card as you want: + Add player in the left panel, or tap a player &rarr; Remove.'],
+    ['Add and remove players','Put as many or as few players on the card as you want: + Player in the left panel, or tap a player &rarr; Remove.'],
     ['QB read numbers','A new tool drops circled 1, 2, 3 read numbers on the field: tap, tap, tap.'],
     ['Option read keys','Tap a defender &rarr; Read to put a triangle, square or circle around the read man.'],
     ['Circles or ovals','Draw the offense as circles instead of ovals: View &rarr; Oval / Circle.'],
@@ -2995,10 +2996,11 @@ function getDefPlayers(card){
   return jbXHide(p,card,'d_');
 }
 // Left panel: player count, + Add player, and any removed players with a way to bring them back.
-function jbPlayersRow(card,isDef){
+function jbPlayersRow(card,isDef,lead){ // lead: a chip that shares the row (the panel's "+ Save" chip)
   var n=Object.keys(isDef?getCurDefPlayers(card):getCurOffPlayers(card)).length,pfx=isDef?'d_':'o_';
   var gone=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf(pfx)===0}).map(function(k){return k.slice(2)});
-  var h='<div class="sp-row"><button class="sp-btn" data-addp="'+(isDef?'d':'o')+'" style="flex:1">+ Add player</button><span class="sp-count">'+n+' on the field</span></div>';
+  var h=lead?'<div class="sp-row">'+lead+'<button class="sp-pill sp-add" data-addp="'+(isDef?'d':'o')+'" title="Add a player to this side">+ Player</button><span class="sp-count" title="'+n+' on the field">'+n+'</span></div>'
+    :'<div class="sp-row"><button class="sp-btn" data-addp="'+(isDef?'d':'o')+'" style="flex:1">+ Add player</button><span class="sp-count">'+n+' on the field</span></div>';
   if(gone.length){
     var base=isDef?(DEF_FRONTS[card.dfk]&&DEF_FRONTS[card.dfk].p()):(FORMATIONS[card.fk]&&FORMATIONS[card.fk].p());
     var names=gone.map(function(k){return (card.cl&&card.cl[k])||(base&&base[k]&&base[k].l)||k});
@@ -4604,95 +4606,147 @@ var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank']];
 var SP_ZONES=[['mid','Open'],['fifty','Midfield'],['rz','Red Zone'],['gl','Goal Line'],['bu','Backed Up']];
 var SP_HASHES=[['L','L'],['M','M'],['R','R']];
 
+// The left panel, in the order a card gets built: details, view, offense, defense, then how the field
+// looks. Every section folds, and a folded section says what is set. Folded state is kept per browser.
+var spShut=(function(){try{var r=JSON.parse(localStorage.getItem('jbSpShut')||'null');return r&&typeof r==='object'?r:{field:1}}catch(_){return {field:1}}})();
+var spSaveOpen=null,spLookOpen=false,spHelp={};
+function spSecOpen(key,title,sum,hint){
+  var shut=!!spShut[key];
+  return '<div class="sp-sec'+(shut?' shut':'')+'" data-sec="'+key+'"><button class="sp-label sp-fold" data-spsec="'+key+'" aria-expanded="'+(!shut)+'" title="'+(shut?'Show':'Hide')+' '+esc(title)+'"><span class="sp-chev" aria-hidden="true">'+(shut?'&#9656;':'&#9662;')+'</span><span class="sp-ttl">'+esc(title)+'</span>'+(shut&&sum?'<span class="sp-sum">'+esc(sum)+'</span>':(!shut&&hint?'<span class="sp-hint">'+esc(hint)+'</span>':''))+'</button>'+(shut?'':'<div class="sp-body">');
+}
+function spSecClose(key){return (spShut[key]?'':'</div>')+'</div>'}
+// A "+ Save" chip that opens a name box only when the coach wants to save something.
+function spSaveRow(key,inputId,btnId,ph,chip,extra){
+  if(spSaveOpen===key)return '<div class="sp-row"><input class="sp-input" type="text" id="'+inputId+'" placeholder="'+ph+'" data-spautofocus="1"/><button class="sp-btn" id="'+btnId+'">Save</button><button class="sp-del" data-spsave="" title="Cancel" aria-label="Cancel">&#x2715;</button></div>';
+  return '<div class="sp-row"><button class="sp-pill sp-add" data-spsave="'+key+'">+ '+chip+'</button>'+(extra||'')+'</div>';
+}
 function buildSetupPanelHtml(card){
   var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+'" id="setupPanel">';
-  var curFt=card.fieldType||'hs';
-  h+='<div class="sp-sec"><div class="sp-label">Field</div><div class="sp-pills">';
-  for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
-  h+='</div>';
-  var curZone=card.fieldZone||'mid';
-  h+='<div class="sp-pills" style="margin-top:6px">';
-  for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
-  h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
-  h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
-  h+='</div></div>';
-  h+='<div class="sp-sec"><div class="sp-label">Hash</div><div class="sp-pills">';
-  for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
-  h+='</div></div>';
-  h+='<div class="sp-sec"><div class="sp-label">View</div><div class="sp-pills">';
-  // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
-  // on the bottom (so it's labeled Offense), 'off' puts the defense on the bottom (Defense).
-  h+='<button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
-  h+='<button class="sp-pill'+(viewPerspective==='off'?' on':'')+'" id="btnViewOff">Defense</button>';
-  h+='</div>';
+  // ---- Details: what every card needs first
+  h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||'',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
+  if(!spShut.details){
+    h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
+    h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
+    h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
+    h+='<div class="sp-row sp-inline"><span class="sp-mini">Hash</span>';
+    for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
+    h+='</div>';
+    h+='<div class="sp-pills" style="margin-top:6px">';
+    for(var ti=0;ti<TAG_OPTIONS.length;ti++){
+      var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
+      h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'" style="height:24px;font-size:8px;padding:0 8px">'+TAG_OPTIONS[ti]+'</button>';
+    }
+    h+='</div>';
+    h+='<div class="sp-row"><textarea class="sp-input" id="nI" placeholder="Tendency notes...">'+esc(card.notes)+'</textarea></div>';
+  }
+  h+=spSecClose('details');
+  // ---- View: which side is on the bottom, flip and reset. Marker look is behind "Card look".
   var curOsty=card.oStyle||'color';
   if(curOsty==='text')curOsty='color'; // retired card-wide mode — letter is per-player now
-  var SP_OSTYLES=[['color','Color'],['white','White']];
-  h+='<div class="sp-pills" style="margin-top:6px">';
-  for(var osi=0;osi<SP_OSTYLES.length;osi++){h+='<button class="sp-pill'+(curOsty===SP_OSTYLES[osi][0]?' on':'')+'" data-spostyle="'+SP_OSTYLES[osi][0]+'" title="Offense marker style">'+SP_OSTYLES[osi][1]+'</button>';}
-  h+='</div>';
-  // Marker shape for the offense: ovals (default) or circles. The center stays a square.
   var curOshape=card.oShape==='circle'?'circle':'oval';
-  h+='<div class="sp-pills" style="margin-top:6px">';
-  [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
-  h+='</div><div class="sp-row">';
-  h+='<button class="sp-btn" id="bFlip" style="flex:1">Flip</button>';
-  h+='<button class="sp-btn" id="bResetPos" style="flex:1">Reset</button>';
-  h+='<button class="sp-btn" id="bToggleHdr" style="flex:1">Header</button>';
-  h+='</div></div>';
-  h+='<div class="sp-sec"><div class="sp-label">Offense</div><div class="sp-pills">';
-  for(var oi=0;oi<SP_FORMS.length;oi++){
-    var fOn=card._offPreset==null&&(card.fk===SP_FORMS[oi][0]||(FORMATIONS[card.fk]||{}).now===SP_FORMS[oi][0]); // a card in the older version of this set still shows it as picked
-    h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+SP_FORMS[oi][0]+'" title="'+esc((FORMATIONS[SP_FORMS[oi][0]]||{}).name||SP_FORMS[oi][1])+'">'+SP_FORMS[oi][1]+'</button>';
+  h+=spSecOpen('view','View',(viewPerspective==='off'?'Defense':'Offense')+' on the bottom');
+  if(!spShut.view){
+    // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
+    // on the bottom (so it's labeled Offense), 'off' puts the defense on the bottom (Defense).
+    h+='<div class="sp-pills"><button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
+    h+='<button class="sp-pill'+(viewPerspective==='off'?' on':'')+'" id="btnViewOff">Defense</button></div>';
+    h+='<div class="sp-row"><button class="sp-btn" id="bFlip" style="flex:1">Flip</button><button class="sp-btn" id="bResetPos" style="flex:1">Reset</button>';
+    h+='<button class="sp-btn'+(spLookOpen?' on':'')+'" id="spLookBtn" style="flex:1" aria-expanded="'+spLookOpen+'" title="Marker color, marker shape and the card header">Look</button></div>';
+    if(spLookOpen){
+      h+='<div class="sp-look"><div class="sp-row sp-inline" style="margin-top:0"><span class="sp-mini">Markers</span>';
+      [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
+      h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Shape</span>';
+      [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
+      h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(card.showHeader!==false?' on':'')+'" id="bToggleHdr" title="Show or hide the title strip on this card">'+(card.showHeader!==false?'Shown':'Hidden')+'</button></div></div>';
+    }
   }
-  h+='</div>';
-  for(var opi=0;opi<offPresets.length;opi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1;min-width:0">'+esc(offPresets[opi].name)+'</button>'+presetMoveBtns('off',opi,offPresets.length)+'<button class="sp-del" data-deloff="'+opi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
+  h+=spSecClose('view');
+  // ---- Offense
+  var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
+  h+=spSecOpen('off','Offense',offName);
+  if(!spShut.off){
+    h+='<div class="sp-pills">';
+    for(var oi=0;oi<SP_FORMS.length;oi++){
+      var fOn=card._offPreset==null&&(card.fk===SP_FORMS[oi][0]||(FORMATIONS[card.fk]||{}).now===SP_FORMS[oi][0]); // a card in the older version of this set still shows it as picked
+      h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+SP_FORMS[oi][0]+'" title="'+esc((FORMATIONS[SP_FORMS[oi][0]]||{}).name||SP_FORMS[oi][1])+'">'+SP_FORMS[oi][1]+'</button>';
+    }
+    h+='</div>';
+    for(var opi=0;opi<offPresets.length;opi++){
+      h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1;min-width:0">'+esc(offPresets[opi].name)+'</button>'+presetMoveBtns('off',opi,offPresets.length)+'<button class="sp-del" data-deloff="'+opi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
+    }
+    if(spSaveOpen==='off'){h+=spSaveRow('off','offPName','btnSaveOff','Save formation as...','');h+=jbPlayersRow(card,false)}
+    else h+=jbPlayersRow(card,false,'<button class="sp-pill sp-add" data-spsave="off" title="Save these player spots as your own formation">+ Save formation</button>');
   }
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="offPName" placeholder="Save formation as..."/><button class="sp-btn" id="btnSaveOff">Save</button></div>';
-  h+=jbPlayersRow(card,false);
-  h+='</div>';
-  h+='<div class="sp-sec"><div class="sp-label">My concepts <span class="sp-hint">draw once, use on any formation</span></div>';
-  if(!customConcepts.length&&!routePresets.length)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
-  customConcepts.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
-  for(var rpi=0;rpi<routePresets.length;rpi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
+  h+=spSecClose('off');
+  // ---- My concepts
+  var nCon=customConcepts.length+routePresets.length;
+  h+=spSecOpen('con','My concepts',nCon?nCon+' saved':'none saved','draw once, use anywhere');
+  if(!spShut.con){
+    if(spHelp.con)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
+    customConcepts.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+    for(var rpi=0;rpi<routePresets.length;rpi++){
+      h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
+    }
+    h+=spSaveRow('con','conName','btnSaveCon','Save this play as...','Save this play','<button class="sp-q" data-sphelp="con" aria-expanded="'+(!!spHelp.con)+'" title="What is a concept?" aria-label="What is a concept?">?</button>');
   }
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="conName" placeholder="Save this play as..."/><button class="sp-btn" id="btnSaveCon">Save</button></div>';
-  h+='</div>';
-  h+='<div class="sp-sec"><div class="sp-label">Defense</div><div class="sp-pills">';
-  for(var di=0;di<SP_DEFS.length;di++){
-    var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
-    h+='<button class="sp-pill'+(dOn?' on':'')+'" data-spdfk="'+SP_DEFS[di][0]+'" title="'+esc((DEF_FRONTS[SP_DEFS[di][0]]||{}).name||SP_DEFS[di][1])+'">'+SP_DEFS[di][1]+'</button>';
+  h+=spSecClose('con');
+  // ---- Defense
+  var defName=(card._defPreset!=null&&defPresets[card._defPreset])?defPresets[card._defPreset].name:((DEF_FRONTS[card.dfk]||{}).name||'');
+  h+=spSecOpen('def','Defense',defName);
+  if(!spShut.def){
+    h+='<div class="sp-pills">';
+    for(var di=0;di<SP_DEFS.length;di++){
+      var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
+      h+='<button class="sp-pill'+(dOn?' on':'')+'" data-spdfk="'+SP_DEFS[di][0]+'" title="'+esc((DEF_FRONTS[SP_DEFS[di][0]]||{}).name||SP_DEFS[di][1])+'">'+SP_DEFS[di][1]+'</button>';
+    }
+    h+='</div>';
+    for(var dpi=0;dpi<defPresets.length;dpi++){
+      h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1;min-width:0">'+esc(defPresets[dpi].name)+'</button>'+presetMoveBtns('def',dpi,defPresets.length)+'<button class="sp-del" data-deldef="'+dpi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
+    }
+    if(spSaveOpen==='def'){h+=spSaveRow('def','defPName','btnSaveDef','Save front as...','');h+=jbPlayersRow(card,true)}
+    else h+=jbPlayersRow(card,true,'<button class="sp-pill sp-add" data-spsave="def" title="Save these defender spots as your own front">+ Save front</button>');
   }
-  h+='</div>';
-  for(var dpi=0;dpi<defPresets.length;dpi++){
-    h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1;min-width:0">'+esc(defPresets[dpi].name)+'</button>'+presetMoveBtns('def',dpi,defPresets.length)+'<button class="sp-del" data-deldef="'+dpi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
+  h+=spSecClose('def');
+  // ---- My coverages
+  var hasCov=getCurLines(card).some(function(l){return l.cov||l.zone}),covOn=card.covName&&getCurLines(card).some(function(l){return l.cov});
+  h+=spSecOpen('cov','My coverages',covOn?card.covName:(customCoverages.length?customCoverages.length+' saved':'none saved'),'zones, drops, rules');
+  if(!spShut.cov){
+    if(spHelp.cov)h+='<p class="sp-empty">Draw zones and drop lines for the defense (and the rules on the play sheet), then save it here to put on any card.</p>';
+    customCoverages.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+    if(getCurLines(card).some(function(l){return l.cov}))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
+    h+=spSaveRow('cov','covName','btnSaveCov','Save this coverage as...','Save this coverage','<button class="sp-q" data-sphelp="cov" aria-expanded="'+(!!spHelp.cov)+'" title="What is a coverage?" aria-label="What is a coverage?">?</button>');
+    h+=(covOn&&card.covRules?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'');
   }
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="defPName" placeholder="Save front as..."/><button class="sp-btn" id="btnSaveDef">Save</button></div>';
-  h+=jbPlayersRow(card,true);
-  h+='</div>';
-  var hasCov=getCurLines(card).some(function(l){return l.cov||l.zone});
-  h+='<div class="sp-sec"><div class="sp-label">My coverages <span class="sp-hint">zones, drops and rules</span></div>';
-  if(!customCoverages.length)h+='<p class="sp-empty">Draw zones and drop lines for the defense (and the rules on the play sheet), then save it here to put on any card.</p>';
-  customCoverages.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
-  if(getCurLines(card).some(function(l){return l.cov}))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="covName" placeholder="Save this coverage as..."/><button class="sp-btn" id="btnSaveCov">Save</button></div>';
-  h+=(card.covName&&card.covRules&&getCurLines(card).some(function(l){return l.cov})?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'')+'</div>';
-  h+='<div class="sp-sec"><div class="sp-label">Details</div>';
-  h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
-  h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
-  h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
-  h+='<div class="sp-pills" style="margin-top:6px">';
-  for(var ti=0;ti<TAG_OPTIONS.length;ti++){
-    var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
-    h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'" style="height:24px;font-size:8px;padding:0 8px">'+TAG_OPTIONS[ti]+'</button>';
+  h+=spSecClose('cov');
+  // ---- Field: set once for most cards, so it starts folded
+  var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
+  var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
+  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':''].filter(Boolean).join(' · '));
+  if(!spShut.field){
+    h+='<div class="sp-pills">';
+    for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
+    h+='</div><div class="sp-pills" style="margin-top:6px">';
+    for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
+    h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
+    h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
+    h+='</div>';
   }
-  h+='</div>';
-  h+='<div class="sp-row"><textarea class="sp-input" id="nI" placeholder="Tendency notes...">'+esc(card.notes)+'</textarea></div>';
-  h+='</div>';
+  h+=spSecClose('field');
   h+='</aside>';
   return h;
+}
+// Folding, the "+ Save" chips, Card look and the "?" explainers. One listener for the whole panel.
+if(!window._jbSpBound){window._jbSpBound=1;
+  document.addEventListener('click',function(e){
+    var t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#btnSaveOff,#btnSaveDef,#btnSaveCon,#btnSaveCov')){spSaveOpen=null;return} // the save handler redraws; the box closes with it
+    if(!t.closest('#setupPanel'))return;
+    var sec=t.closest('[data-spsec]'),sv=t.closest('[data-spsave]'),hp=t.closest('[data-sphelp]');
+    if(sec){var k=sec.getAttribute('data-spsec');if(spShut[k])delete spShut[k];else spShut[k]=1;try{localStorage.setItem('jbSpShut',JSON.stringify(spShut))}catch(_){}render();return}
+    if(sv){spSaveOpen=sv.getAttribute('data-spsave')||null;render();var f=document.querySelector('#setupPanel [data-spautofocus]');if(f)try{f.focus()}catch(_){}return}
+    if(hp){var hk=hp.getAttribute('data-sphelp');spHelp[hk]=!spHelp[hk];render();return}
+    if(t.closest('#spLookBtn')){spLookOpen=!spLookOpen;render();return}
+  },true);
 }
 
 // ===== FOLDERS =====

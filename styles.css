@@ -2658,3 +2658,25 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 
 /* 'Bar' label in the block options */
 .pp-lbl{font:700 9px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-right:2px}
+
+/* Left panel: folding sections with a one-line summary, save chips, Card look */
+.sp-sec{margin-bottom:10px;border-bottom:1px solid var(--c-line);padding-bottom:10px}
+.sp-sec:last-of-type{border-bottom:0}
+.sp-sec.shut{margin-bottom:6px;padding-bottom:6px}
+button.sp-label.sp-fold{width:100%;background:transparent;border:0;padding:3px 0;margin:0 0 7px;cursor:pointer;justify-content:flex-start;gap:6px;text-align:left;touch-action:manipulation}
+.sp-sec.shut button.sp-label.sp-fold{margin-bottom:0}
+button.sp-label.sp-fold:hover .sp-ttl{color:var(--c-ink)}
+.sp-chev{width:9px;font-size:9px;opacity:.7;flex-shrink:0}
+.sp-ttl{flex-shrink:0}
+.sp-sum{flex:1;min-width:0;text-align:right;font-weight:500;text-transform:none;letter-spacing:0;font-size:10px;color:var(--c-ink-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-pill.sp-add{border-style:dashed;color:var(--c-ink-faint);flex:1;text-align:left;height:28px;padding:0 9px}
+.sp-row .sp-pill.sp-add[data-addp]{flex:0 0 auto}
+.sp-row .sp-count{align-self:center}
+.sp-pill.sp-add:hover{color:var(--c-ink)}
+.sp-row.sp-inline{align-items:center}
+.sp-mini{font:700 8.5px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-faint);min-width:52px}
+.sp-look{margin-top:8px;padding:9px;border:1px solid var(--c-line);border-radius:9px;background:var(--c-raised)}
+.sp-btn.on{border-color:var(--c-accent);color:var(--c-ink)}
+.sp-q{flex:0 0 28px;height:28px;border-radius:8px;background:transparent;border:1px solid var(--c-line-strong);color:var(--c-ink-faint);font:700 11px 'JetBrains Mono',monospace;cursor:pointer}
+.sp-q:hover,.sp-q[aria-expanded="true"]{color:var(--c-ink);border-color:var(--c-accent)}
