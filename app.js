@@ -13661,32 +13661,35 @@ async function jbExportPptx(list,name){
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
 }
 
-// Pick which cards in this file to export. kind: 'pdf' or 'pptx' (the coach can switch in the window).
+// Pick which cards in this file to export, from a grid of previews like the library window.
+// kind: 'pdf' or 'pptx' decides which button is the main one; both are offered.
 function jbPickCards(kind){
   var old=document.getElementById('jbPick');if(old)old.remove();
-  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbPick';
-  var sel={};sel[activeIdx]=true;
-  var rows=cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
-    return '<label class="jb-pick-row"><input type="checkbox" data-pi="'+i+'"'+(sel[i]?' checked':'')+'/><span class="jb-pick-n">'+(i+1)+'</span><span class="jb-pick-t">'+esc(c.play||('Card '+(i+1)))+'</span><span class="jb-pick-m">'+esc(meta)+'</span></label>'}).join('');
-  ov.innerHTML='<div class="jb-acct jb-pick" role="dialog" aria-modal="true" aria-label="Pick cards to export"><div class="jb-acct-h"><h2>Pick cards to export</h2><button class="jb-x" data-p="close" aria-label="Close">&times;</button></div>'+
-    '<div class="jb-pick-bar"><span id="jbPickCount"></span><button class="jb-btn" data-p="all">Select all</button><button class="jb-btn" data-p="none">Clear</button></div>'+
-    '<div class="jb-pick-list">'+rows+'</div>'+
-    '<div class="jb-restore-acts"><button class="jb-btn'+(kind==='pdf'?' jb-pri':'')+'" data-p="pdf">Print / PDF</button><button class="jb-btn'+(kind==='pptx'?' jb-pri':'')+'" data-p="pptx">Editable PowerPoint</button></div>'+
-    '<p class="jb-sub">Cards come out in the order they are in the file. Shift-click to select a range.</p></div>';
+  var ov=document.createElement('div');ov.id='jbPick';ov.className='fb-ov jbl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Pick cards to export');
+  var sel={},lastI=null;sel[activeIdx]=true;
+  var thumb=function(c){try{var cr=psCrop(c);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,560,Math.round(560*cr.h/cr.w)))}catch(_){return ''}};
+  ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2>Pick cards to export</h2><span>'+esc(gameTitle)+' &middot; '+cards.length+' card'+(cards.length===1?'':'s')+'</span></div><span class="fb-sp" style="flex:1"></span><button class="fb-x" data-p="close" aria-label="Close">&times;</button></div>'+
+    '<div class="fb-grid" id="jbPickGrid">'+cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
+      return '<button class="fb-tile'+(sel[i]?' on':'')+'" data-pi="'+i+'" aria-pressed="'+(!!sel[i])+'" aria-label="'+esc(c.play||('Card '+(i+1)))+'"><span class="fb-img"><img alt="" loading="lazy" src="'+thumb(c)+'"/></span><span class="fb-name">'+(i+1)+'. '+esc(c.play||('Card '+(i+1)))+'</span><span class="fb-meta">'+esc(meta)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('')+'</div>'+
+    '<div class="fb-bar"><span id="jbPickCount" aria-live="polite"></span><button data-p="all">Select all</button><button data-p="none">Clear</button><span class="fb-sp"></span>'+
+    '<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button></div></div>';
   document.body.appendChild(ov);
-  var boxes=[].slice.call(ov.querySelectorAll('[data-pi]')),lastI=null;
-  function picked(){return boxes.filter(function(b){return b.checked}).map(function(b){return cards[+b.getAttribute('data-pi')]}).filter(Boolean)}
-  function upd(){var n=picked().length;ov.querySelector('#jbPickCount').textContent=n+' of '+cards.length+' selected';ov.querySelectorAll('[data-p="pdf"],[data-p="pptx"]').forEach(function(b){b.disabled=!n})}
+  var tiles=[].slice.call(ov.querySelectorAll('[data-pi]'));
+  function picked(){return cards.filter(function(c,i){return sel[i]})}
+  function upd(){var n=picked().length;tiles.forEach(function(t,i){t.classList.toggle('on',!!sel[i]);t.setAttribute('aria-pressed',String(!!sel[i]))});
+    ov.querySelector('#jbPickCount').textContent=n?n+' of '+cards.length+' selected. They export in file order.':'Click cards to select them. Shift-click selects a range.';
+    ov.querySelectorAll('[data-p="pdf"],[data-p="pptx"],[data-p="none"]').forEach(function(b){b.disabled=!n})}
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   document.addEventListener('keydown',onKey,true);upd();
+  var cur=tiles[activeIdx];if(cur&&cur.scrollIntoView)try{cur.scrollIntoView({block:'center'})}catch(_){}
   ov.addEventListener('click',function(e){
     if(e.target===ov)return close();
-    var cb=e.target.closest('[data-pi]');
-    if(cb){var i=+cb.getAttribute('data-pi');if(e.shiftKey&&lastI!==null){var lo=Math.min(i,lastI),hi=Math.max(i,lastI);for(var k=lo;k<=hi;k++)boxes[k].checked=cb.checked}lastI=i;upd();return}
+    var t=e.target.closest('[data-pi]');
+    if(t){var i=+t.getAttribute('data-pi'),on=!sel[i];if(e.shiftKey&&lastI!==null){for(var k=Math.min(i,lastI);k<=Math.max(i,lastI);k++)sel[k]=on}else sel[i]=on;lastI=i;upd();return}
     var b=e.target.closest('[data-p]');if(!b)return;var act=b.getAttribute('data-p');
     if(act==='close')return close();
-    if(act==='all'||act==='none'){boxes.forEach(function(x){x.checked=act==='all'});upd();return}
+    if(act==='all'||act==='none'){cards.forEach(function(c,i){sel[i]=act==='all'});upd();return}
     var list=picked();if(!list.length)return;
     var name=list.length===1?(list[0].play||gameTitle):gameTitle;
     close();
