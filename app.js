@@ -1185,6 +1185,17 @@ var OL_KEYS=['C','LG','RG','LT','RT'];
 // ===== STATE =====
 var nid=1;
 function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',notes:'',mir:false,asgn:{},pn:{},opos:null,dpos:null,lines:[],lpos:{},lsz:{},cl:{},routePts:{},routeCurves:{},textBoxes:[],tags:[],hudlUrl:'',olShade:{},fieldType:'hs',fieldZone:'mid',redLine:false,oStyle:'color',rpFlipped:false}}
+// A new card starts with the left-panel settings of the card the coach was just on, so the look does not
+// snap back to the defaults. 'field' also carries where on the field (zone, line to gain); a new file or a
+// library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
+function jbCarrySettings(nc,src,field){
+  if(!nc||!src)return nc;
+  ['oStyle','oShape','showHeader','fieldType','fieldGrid'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
+  if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
+  if(field)['fieldZone','redLine'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  return nc;
+}
 function mkPlayCard(){var c=mkCard();c.dfk='43over';c.frontNotes='';c.coverageNotes='';c.pdOpos={};c.pdDpos={};return c}
 
 // Multi-week game system
@@ -1257,6 +1268,7 @@ function switchGame(idx){
 }
 function addGame(name){
   var g=mkGame(name||'Week '+(games.length+1));
+  try{jbCarrySettings(g.cards[0],cards[activeIdx],false)}catch(_){} // a new file opens with the look you were using
   games.push(g);
   switchGame(games.length-1);
 }
@@ -7267,7 +7279,7 @@ function bind(){
   });
 
   var btnA=document.getElementById('btnA');
-  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
+  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}jbCarrySettings(nc0,cards[activeIdx],true);cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
   var btnSelMode=document.getElementById('btnSelMode');
   if(btnSelMode)btnSelMode.addEventListener('click',function(){cardSelectMode=!cardSelectMode;cardSel=[];render()});
   var selDone=document.getElementById('selDone');
@@ -11973,6 +11985,7 @@ var JB_LIB=(function(){
   return L})();
 function jbLibCard(def){
   var c=appMode==='playdesign'?mkPlayCard():mkCard();
+  try{jbCarrySettings(c,cards[activeIdx],false)}catch(_){} // library plays come in with the look you are using
   c.fk=def.fk;c.dfk=def.dfk||'none';c.play=def.n;c.tags=[def.cat];c.notes=def.notes||'';c.routeStyle={};c.rpFlipped=routeFlipActive();c.libId=def.id;
   var off=getCurOffPlayers(c)||{},df=getCurDefPlayers(c)||{};if(!off.C||!off.QB)return c;
   var fwd=off.QB.y>off.C.y?-1:1,ref=off.Z||off.Y,ps=ref&&ref.x<CX?-1:1,XY=(SR-SL)/53.33;
