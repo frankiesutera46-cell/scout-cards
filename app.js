@@ -1908,6 +1908,7 @@ function showRadialTools(anchor,mode){
 // Answers for the search box at the top of Help. q = the question, k = extra words coaches might
 // type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
 var JB_HELP_QA=[
+  {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list.</li><li>Set <b>Copies</b> to the number of players, then <b>Print / PDF</b> and cut on the dashed lines.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
   {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Create &rarr; Teaching card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
   {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},
   {q:'How do I show more of the play or more of the film in a teaching card?',k:'size split half bigger smaller video play card film layout',a:'In the Teaching Card, drag the <b>Play / film size</b> slider. Left gives the film more room, right gives the play more. It works in every format. <b>Reset</b> puts it back to 50 / 50.'},
@@ -5089,7 +5090,7 @@ function render0(){
   h+=tmMenu('Build','Build','<svg viewBox="0 0 24 24"><path d="M4 20 L10 8 L14 14 L20 4"/><path d="M15 4h5v5"/></svg>',
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
-    tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+
+    tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
@@ -8257,6 +8258,8 @@ function bind(){
   if(btnPacket)btnPacket.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';pkOpen()});
   var btnInstallSheet=document.getElementById('btnInstallSheet');
   if(btnInstallSheet)btnInstallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';jbOpenInstallSheet()});
+  var btnWristband=document.getElementById('btnWristband');
+  if(btnWristband)btnWristband.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';jbOpenWristband()});
   // === GRID EXPORT ===
   var gridBtns=document.querySelectorAll('[data-grid-export]');
   for(var gbi=0;gbi<gridBtns.length;gbi++){
@@ -11179,6 +11182,171 @@ async function jbPrintSheet(){
   hh+='<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
   win.document.open();win.document.write(hh);win.document.close();
   if(typeof jbTrack==='function')jbTrack('install_sheet_printed',{per:jbSheet.per,plays:filled.length});
+}
+
+// ===== WRISTBAND CARDS =====
+// Cut-out cards sized to a wristband window: a numbered call list, or small diagrams. The numbers run
+// straight through every card, so "call 14" means the same thing on every wrist. Sizes are the window
+// sizes wristband makers list most often; Custom covers the rest. Settings stay on this device.
+var JB_WB_SIZES=[{k:'a',w:4.75,h:2.25},{k:'b',w:4.5,h:2.25},{k:'c',w:4.75,h:2.75},{k:'d',w:5,h:3}];
+var JB_WB_DIAG={2:[2,1],4:[2,2],6:[3,2],8:[4,2]};
+var jbWb=null;
+function jbWbNum(v,lo,hi,d){v=parseFloat(v);if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v))}
+function jbWbInit(){
+  var s={style:'list',size:'a',w:4.75,h:2.25,cols:2,rows:10,per:6,copies:1,title:'',off:{}};
+  try{var o=JSON.parse(localStorage.getItem('jbWb')||'null');if(o)['style','size','w','h','cols','rows','per','copies'].forEach(function(k){if(o[k]!=null)s[k]=o[k]})}catch(_){}
+  if(s.style!=='list'&&s.style!=='diag')s.style='list';
+  s.cols=jbWbNum(s.cols,1,3,2)|0;s.rows=jbWbNum(s.rows,4,20,10)|0;if(!JB_WB_DIAG[s.per])s.per=6;s.copies=jbWbNum(s.copies,1,40,1)|0;
+  var pz=JB_WB_SIZES.filter(function(z){return z.k===s.size})[0];
+  if(pz){s.w=pz.w;s.h=pz.h}else{s.size='x';s.w=jbWbNum(s.w,2,7.5,4.75);s.h=jbWbNum(s.h,1.25,9.5,2.25)}
+  s.title=(games[activeGameIdx]&&games[activeGameIdx].name)||gameTitle||'';
+  jbWb=s;
+}
+function jbWbKeep(){try{localStorage.setItem('jbWb',JSON.stringify({style:jbWb.style,size:jbWb.size,w:jbWb.w,h:jbWb.h,cols:jbWb.cols,rows:jbWb.rows,per:jbWb.per,copies:jbWb.copies}))}catch(_){}}
+function jbWbPlays(){var out=[];for(var i=0;i<cards.length;i++)if(cards[i]&&!jbWb.off[i])out.push(cards[i]);return out}
+function jbWbPer(){return jbWb.style==='diag'?jbWb.per:jbWb.cols*jbWb.rows}
+// How the cut-out cards fall on letter paper (0.35in margins): cards across, cards down, pages.
+function jbWbFit(nCards){
+  var G=0.14,PW=7.8,PH=10.2,across=Math.max(1,Math.floor((PW+G)/(jbWb.w+G))),down=Math.max(1,Math.floor((PH+G)/(jbWb.h+G)));
+  return {gap:G,across:across,down:down,perPage:across*down,pages:Math.max(1,Math.ceil(nCards/(across*down)))};
+}
+function jbWbCss(){
+  return '.wb{box-sizing:border-box;border:1px dashed #6b6b66;background:#fff;color:#161614;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,Helvetica,sans-serif;flex:none}'+
+    '.wb *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+    '.wb-h{height:0.19in;flex:none;display:flex;align-items:center;gap:4px;padding:0 0.06in;font-size:7.5pt;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden}'+
+    '.wb-h img{height:0.14in;width:0.14in;object-fit:contain;flex:none}.wb-h .t{flex:1;overflow:hidden;text-overflow:ellipsis}.wb-h .r{flex:none;font-weight:700;opacity:.85}'+
+    '.wb-g{flex:1;min-height:0;display:grid}'+
+    '.wb-c{display:flex;align-items:center;gap:0.04in;padding:0 0.04in;min-width:0;overflow:hidden;border-right:1px solid #c9c8c2;border-bottom:1px solid #dedcd6;line-height:1}'+
+    '.wb-c.z{background:#efeee9}.wb-c b{flex:none;min-width:1.7em;text-align:center;font-weight:800;border-radius:2px;padding:0.1em 0.15em}'+
+    '.wb-c span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}'+
+    '.wb-d{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-right:1px solid #c9c8c2;border-bottom:1px solid #c9c8c2}'+
+    '.wb-dh{flex:none;display:flex;align-items:center;gap:0.03in;padding:0.01in 0.03in;font-size:6pt;font-weight:700;line-height:1.1;background:#efeee9;white-space:nowrap;overflow:hidden}'+
+    '.wb-dh b{flex:none;min-width:1.6em;text-align:center;border-radius:2px;padding:0 0.12em}.wb-dh span{overflow:hidden;text-overflow:ellipsis}'+
+    '.wb-di{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}.wb-di img{max-width:100%;max-height:100%;object-fit:contain;display:block}';
+}
+// A play's drawing cropped to where the players and lines are (full width, less empty field above and
+// below), with the card's own title line removed since the wristband prints the number and name.
+function jbWbSvg(card){
+  var svg=buildFullSVG(card),field=_jbPxField||'',at=field?svg.indexOf(field):-1;
+  svg=svg.replace(/<rect[^>]*data-dp="t_header"[^>]*\/><text[^>]*>[\s\S]*?<\/text>/,'');
+  var body=at>=0?svg.slice(at+field.length):'',ys=[],m,re=/\b(?:cy|y|y1|y2)="(-?[\d.]+)"/g;
+  while((m=re.exec(body)))ys.push(+m[1]);
+  var rd=/\b(?:d|points)="([^"]+)"/g;
+  while((m=rd.exec(body))){var n=m[1].match(/-?\d+(?:\.\d+)?/g)||[];for(var i=1;i<n.length;i+=2)ys.push(+n[i])}
+  ys=ys.filter(function(v){return isFinite(v)&&v>=0&&v<=FH});
+  if(!ys.length)return {svg:svg,h:FH};
+  var top=Math.max(0,Math.min.apply(null,ys)-24),bot=Math.min(FH,Math.max.apply(null,ys)+24);
+  if(bot-top<170){var mid=(top+bot)/2;top=Math.max(0,mid-85);bot=Math.min(FH,top+170);top=Math.max(0,bot-170)}
+  var h=Math.round(bot-top);top=Math.round(top);
+  svg=svg.replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/,'viewBox="0 '+top+' '+FW+' '+h+'" width="'+FW*2+'" height="'+h*2+'"');
+  return {svg:svg,h:h};
+}
+function jbWbThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbWbSvg(c).svg)}catch(e){return jbCardThumb(c)}}
+// One cut-out card. items = the plays on it, start = the first call number, img(card) = its picture.
+function jbWbCardHTML(items,start,bc,logo,img){
+  var w=jbWb.w,h=jbWb.h,on=jbOnColor(bc.bar),aon=jbOnColor(bc.accent),nb='background:'+bc.accent+';color:'+aon;
+  var hh='<div class="wb" style="width:'+w+'in;height:'+h+'in"><div class="wb-h" style="background:'+bc.bar+';color:'+on+'">'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+
+    '<span class="t">'+esc(jbWb.title||'')+'</span><span class="r">'+start+(items.length>1?'&ndash;'+(start+items.length-1):'')+'</span></div>';
+  if(jbWb.style==='diag'){
+    var rc=JB_WB_DIAG[jbWb.per];
+    hh+='<div class="wb-g" style="grid-template-columns:repeat('+rc[0]+',minmax(0,1fr));grid-template-rows:repeat('+rc[1]+',minmax(0,1fr))">';
+    for(var i=0;i<jbWb.per;i++){var c=items[i];hh+='<div class="wb-d">'+(c?'<div class="wb-dh"><b style="'+nb+'">'+(start+i)+'</b><span>'+esc(jbCardName(c))+'</span></div><div class="wb-di"><img src="'+img(c)+'" alt=""></div>':'')+'</div>'}
+  }else{
+    // Type as large as the row allows, so it reads at arm's length.
+    var rowPt=((h-0.19)/jbWb.rows)*72,fs=Math.max(4.5,Math.min(12,rowPt*0.62));
+    hh+='<div class="wb-g" style="grid-auto-flow:column;grid-template-columns:repeat('+jbWb.cols+',minmax(0,1fr));grid-template-rows:repeat('+jbWb.rows+',minmax(0,1fr));font-size:'+fs.toFixed(2)+'pt">';
+    for(var k=0;k<jbWb.cols*jbWb.rows;k++){var p=items[k];hh+='<div class="wb-c'+((k%jbWb.rows)%2?' z':'')+'">'+(p?'<b style="'+nb+'">'+(start+k)+'</b><span>'+esc(jbCardName(p))+'</span>':'')+'</div>'}
+  }
+  return hh+'</div></div>';
+}
+// Every card to print, in order: each card of calls repeated for the number of copies.
+function jbWbCards(bc,logo,img){
+  var pl=jbWbPlays(),per=jbWbPer(),out=[];
+  for(var s=0;s<pl.length;s+=per){var one=jbWbCardHTML(pl.slice(s,s+per),s+1,bc,logo,img);for(var c=0;c<jbWb.copies;c++)out.push(one)}
+  return out;
+}
+function jbOpenWristband(){
+  if(!cards.length){showToast('Add a play first, then make a wristband.');return}
+  jbWbInit();
+  var ov=document.getElementById('jbWbOv');
+  if(!ov){ov=document.createElement('div');ov.id='jbWbOv';ov.className='jbs-ov';document.body.appendChild(ov)}
+  jbWbRender();ov.style.display='flex';
+  if(typeof jbTrack==='function')jbTrack('wristband_opened',{});
+}
+function jbWbRender(){
+  var ov=document.getElementById('jbWbOv');if(!ov)return;
+  var chip=function(attr,val,label,on){return '<button class="jbs-chip'+(on?' on':'')+'" '+attr+'="'+val+'" aria-pressed="'+(on?'true':'false')+'">'+label+'</button>'};
+  var h='<style>'+jbWbCss()+'</style><div class="jbs-box" role="dialog" aria-label="Wristband cards"><div class="jbs-top"><div class="jbs-ttl">Wristband cards</div>';
+  h+='<div class="jbs-ctl"><span class="jbs-lbl">Style</span>'+chip('data-wb-style','list','Call list',jbWb.style==='list')+chip('data-wb-style','diag','Diagrams',jbWb.style==='diag')+'</div>';
+  h+='<div class="jbs-ctl"><span class="jbs-lbl">Window size</span>';
+  JB_WB_SIZES.forEach(function(z){h+=chip('data-wb-size',z.k,z.w+' &times; '+z.h,jbWb.size===z.k)});
+  h+=chip('data-wb-size','x','Custom',jbWb.size==='x');
+  if(jbWb.size==='x')h+='<input id="wbW" class="jbs-in wb-num" type="number" min="2" max="7.5" step="0.05" value="'+jbWb.w+'" aria-label="Width in inches"/><span class="wb-by">&times;</span><input id="wbH" class="jbs-in wb-num" type="number" min="1.25" max="9.5" step="0.05" value="'+jbWb.h+'" aria-label="Height in inches"/><span class="wb-by">in</span>';
+  h+='</div><div class="jbs-ctl">';
+  if(jbWb.style==='list'){
+    h+='<span class="jbs-lbl">Columns</span>';[1,2,3].forEach(function(n){h+=chip('data-wb-cols',n,n,jbWb.cols===n)});
+    h+='<span class="jbs-lbl">Rows</span>';[6,8,10,12,15].forEach(function(n){h+=chip('data-wb-rows',n,n,jbWb.rows===n)});
+  }else{h+='<span class="jbs-lbl">Plays per card</span>';[2,4,6,8].forEach(function(n){h+=chip('data-wb-per',n,n,jbWb.per===n)})}
+  h+='<label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/>';
+  h+='<label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/>';
+  h+='<button class="jbs-print" id="wbPrint">Print / PDF</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
+  h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('wrist')+'</div></div>';
+  var nOn=jbWbPlays().length;
+  h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Plays in '+esc((games[activeGameIdx]&&games[activeGameIdx].name)||'this file')+'</div>';
+  h+='<div class="jbs-hint">Tap a play to leave it off. Numbers follow this order.</div><div class="wb-allrow"><button class="jbs-all" id="wbAll">All</button><button class="jbs-all" id="wbNone">None</button><span id="wbCount">'+nOn+' of '+cards.length+'</span></div>';
+  var num=0;
+  for(var i=0;i<cards.length;i++){var on=!jbWb.off[i];if(on)num++;
+    h+='<button class="jbs-play wb-play'+(on?'':' used')+'" data-wb-play="'+i+'" aria-pressed="'+(on?'true':'false')+'"><span class="jbs-pn"><b class="wb-n">'+(on?num:'&ndash;')+'</b>'+esc(jbCardName(cards[i]))+'</span><span class="jbs-on">'+(on?'on':'off')+'</span></button>'}
+  h+='</div><div class="jbs-pages wb-pages"><div class="wb-sum" id="wbSum" role="status"></div><div class="wb-flow" id="wbFlow"></div></div></div></div>';
+  ov.innerHTML=h;
+  var q=function(s){return ov.querySelectorAll(s)},set=function(fn){return function(){fn(this);jbWbKeep();jbWbRender()}};
+  q('[data-wb-style]').forEach(function(b){b.onclick=set(function(e){jbWb.style=e.getAttribute('data-wb-style')})});
+  q('[data-wb-size]').forEach(function(b){b.onclick=set(function(e){var k=e.getAttribute('data-wb-size'),z=JB_WB_SIZES.filter(function(s){return s.k===k})[0];jbWb.size=k;if(z){jbWb.w=z.w;jbWb.h=z.h}})});
+  q('[data-wb-cols]').forEach(function(b){b.onclick=set(function(e){jbWb.cols=+e.getAttribute('data-wb-cols')})});
+  q('[data-wb-rows]').forEach(function(b){b.onclick=set(function(e){jbWb.rows=+e.getAttribute('data-wb-rows')})});
+  q('[data-wb-per]').forEach(function(b){b.onclick=set(function(e){jbWb.per=+e.getAttribute('data-wb-per')})});
+  q('[data-wb-play]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-wb-play');if(jbWb.off[i])delete jbWb.off[i];else jbWb.off[i]=1;var st=ov.querySelector('.jbs-lib').scrollTop;jbWbRender();ov.querySelector('.jbs-lib').scrollTop=st}});
+  ov.querySelector('#wbAll').onclick=function(){jbWb.off={};jbWbRender()};
+  ov.querySelector('#wbNone').onclick=function(){for(var i=0;i<cards.length;i++)jbWb.off[i]=1;jbWbRender()};
+  // Typed fields repaint only the preview, so the cursor stays where it is.
+  var ti=ov.querySelector('#wbTitle');ti.oninput=function(){jbWb.title=ti.value;jbWbPreview()};
+  var cp=ov.querySelector('#wbCopies');cp.oninput=function(){jbWb.copies=jbWbNum(cp.value,1,40,1)|0;jbWbKeep();jbWbPreview()};
+  var wi=ov.querySelector('#wbW'),hi=ov.querySelector('#wbH');
+  if(wi)wi.oninput=function(){jbWb.w=jbWbNum(wi.value,2,7.5,4.75);jbWbKeep();jbWbPreview()};
+  if(hi)hi.oninput=function(){jbWb.h=jbWbNum(hi.value,1.25,9.5,2.25);jbWbKeep();jbWbPreview()};
+  ov.querySelector('#wbClose').onclick=function(){ov.style.display='none'};
+  ov.onclick=function(e){if(e.target===ov)ov.style.display='none'};
+  ov.querySelector('#wbPrint').onclick=function(){jbWbPrint()};
+  jbBindBrandPicker(ov,'wrist',function(){jbWbPreview()});
+  jbWbPreview();
+}
+var _jbWbSeq=0;
+async function jbWbPreview(){
+  var ov=document.getElementById('jbWbOv');if(!ov)return;
+  var seq=++_jbWbSeq,b=await jbBrandFor('wrist');if(seq!==_jbWbSeq)return;
+  var flow=ov.querySelector('#wbFlow'),sum=ov.querySelector('#wbSum');if(!flow)return;
+  var thumbs=new Map(),img=function(c){if(!thumbs.has(c))thumbs.set(c,jbWbThumb(c));return thumbs.get(c)};
+  var list=jbWbCards(jbInstallColors(b),b.src||'',img),n=jbWbPlays().length,sets=list.length/jbWb.copies,fit=jbWbFit(list.length);
+  flow.innerHTML=list.length?list.join(''):'<div class="wb-empty">Turn on at least one play.</div>';
+  sum.textContent=n?(n+' call'+(n===1?'':'s')+' on '+sets+' card'+(sets===1?'':'s')+(jbWb.copies>1?', '+jbWb.copies+' copies each':'')+'. Prints on '+fit.pages+' page'+(fit.pages===1?'':'s')+' ('+fit.perPage+' to a page). Cut on the dashed lines.'):'';
+}
+async function jbWbPrint(){
+  if(!jbWbPlays().length){alert('Turn on at least one play first.');return}
+  var win=window.open('','_blank','width=900,height=1000');
+  if(!win){alert('Please allow popups to print the wristband cards.');return}
+  win.document.write('<p style="font-family:Arial;padding:20px">Building your wristband cards&hellip;</p>');
+  var br=await jbBrandFor('wrist'),bc=jbInstallColors(br),logo=br.src||'';
+  if(logo&&!/^(data:|https?:)/.test(logo))logo=new URL(logo,location.href).href;
+  if(logo&&!/^data:/.test(logo)){try{logo=await new Promise(function(ok){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){try{var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);ok(cv.toDataURL('image/png'))}catch(e){ok(logo)}};im.onerror=function(){ok(logo)};im.src=logo})}catch(e){}}
+  var pics=new Map();
+  if(jbWb.style==='diag'){var pl=jbWbPlays();for(var i=0;i<pl.length;i++){var cs=jbWbSvg(pl[i]),cv=await svgToCanvas(cs.svg,FW*2,cs.h*2);pics.set(pl[i],cv?cv.toDataURL('image/png'):'')}}
+  var list=jbWbCards(bc,logo,function(c){return pics.get(c)||''}),fit=jbWbFit(list.length);
+  var hh='<!DOCTYPE html><html><head><title>'+esc((jbWb.title||'Wristband')+' wristband cards')+'</title><style>@page{size:letter portrait;margin:0.35in}body{margin:0}'+
+    '.pg{height:10.2in;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:'+fit.gap+'in;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}'+jbWbCss()+'</style></head><body>';
+  for(var p=0;p<fit.pages;p++)hh+='<div class="pg">'+list.slice(p*fit.perPage,(p+1)*fit.perPage).join('')+'</div>';
+  hh+='<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+  win.document.open();win.document.write(hh);win.document.close();
+  if(typeof jbTrack==='function')jbTrack('wristband_printed',{style:jbWb.style,plays:jbWbPlays().length,copies:jbWb.copies});
 }
 
 // ===== AUTO-UPDATE ACTIVE SHARE =====

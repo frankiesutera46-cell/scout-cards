@@ -2703,3 +2703,16 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
   .tc2-preview img{max-height:58vh}
   .tc2-controls{overflow:visible}
 }
+
+/* Wristband cards builder (shares the install sheet's shell) */
+#jbWbOv .wb-num{width:74px;background:#121211 !important;color:#f2f1ed !important;border:1px solid #44443f !important}
+#jbWbOv .wb-by{font:500 12px 'Inter Tight',sans-serif;color:#a9a8a2}
+#jbWbOv .jbs-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#jbWbOv .wb-allrow{display:flex;align-items:center;gap:8px;margin:8px 0;font:500 11px 'JetBrains Mono',monospace;color:#a9a8a2}
+#jbWbOv .wb-allrow span{margin-left:auto}
+#jbWbOv .wb-play .jbs-pn{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#jbWbOv .wb-n{flex:none;min-width:22px;text-align:center;font:700 11px 'JetBrains Mono',monospace;color:#c9b6ff}
+#jbWbOv .wb-pages{align-items:stretch}
+#jbWbOv .wb-sum{font:500 12px 'Inter Tight',sans-serif;color:#a9a8a2;text-align:center}
+#jbWbOv .wb-flow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-content:flex-start}
+#jbWbOv .wb-empty{color:#a9a8a2;font:500 13px 'Inter Tight',sans-serif;padding:40px}
