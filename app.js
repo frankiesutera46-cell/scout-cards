@@ -1881,7 +1881,7 @@ var JB_HELP_QA=[
   {q:'How do I draw blocking for the offensive line?',k:'block blocking scheme line ol linemen o-line power counter zone pull down reach pass pro protection combo double team climb branch second level',a:'<ol><li>Open <b>Build &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together), tap the grid to add steps, and drag points to adjust.</li><li>For a second block off the first (a double team that climbs), tap a point &rarr; <b>+ Branch from here</b> and tap the grid. <b>Combo</b> does it in one tap.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s <b>Scheme</b> tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
-  {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b> opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
+  {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b>, then choose <b>This card</b>, <b>All cards in this file</b> or <b>Pick cards</b> to tick the ones you want. It opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Share</b>.'},
   {q:'How do I make a color-coded call sheet?',k:'call sheet color bands sections coded left right hash lt rt situation openers third down red zone ohio state style personnel',a:'<b>Create &rarr; Call sheet</b>, then the <b>Color bands</b> layout. Each section has a name, a color and two lists that print side by side (left and right hash, or the Lt and Rt version of a call). Type one call per line. Start a call with its personnel number (11, 12) to get it in a tab. Sections run down two columns and on to more pages as they fill.'},
   {q:'How do I put files in a folder?',k:'folder folders group organize season year files library select move',a:'In the <b>Library</b>, tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
@@ -4922,9 +4922,11 @@ function render0(){
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
-    tmI('btnExportPDF','Print / PDF','Every card in this file')+tmI('btnExportPNG','PNG','Picture of this card')+
+    '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
+    '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
+    tmI('btnExportPNG','PNG','Picture of this card')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
-    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button></div>');
+    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnWhatsNew" title="What&rsquo;s new"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What&rsquo;s new<span class="wn-dot" id="wnDot" hidden></span></button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
@@ -5169,7 +5171,7 @@ function render0(){
   h+=hI('Teaching card','Puts the current card together with a photo or film clip. Choose 9:16, 16:9 or 1:1, and make a video as long as the clip. Edit the title bar text, add a caption, pick the branding, set how much room the play and film get, and zoom or drag each one. Create Video builds the .mp4; Save PNG or Share for a picture.');
 
   h+=hSec('Export menu');
-  h+=hI('Print / PDF','Opens a print view of your cards with a save-as-PDF option, one card per page.');
+  h+=hI('Print / PDF','Choose this card, every card in the file, or pick the ones you want. Opens a print view with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as a picture in your Downloads.');
   h+=hI('Editable PowerPoint','Tap it, then pick <b>This card</b> or <b>All cards in this file</b>. You get one slide per card. The field is a background picture, and every player, route, block, zone and label is a real PowerPoint shape: drag players, right-click a route and choose Edit Points to bend it, retype labels. Changes made in PowerPoint do not come back into Juice Box.');
 
@@ -7208,7 +7210,13 @@ function bind(){
   });
 
   var btnPDF=document.getElementById('btnExportPDF');
-  if(btnPDF)btnPDF.addEventListener('click',function(){exportPrintView()});
+  var pdS=document.getElementById('pdfScope');
+  if(btnPDF&&pdS)btnPDF.addEventListener('click',function(){var o=pdS.style.display==='none';pdS.style.display=o?'flex':'none';btnPDF.setAttribute('aria-expanded',String(o));if(o){var c=pdS.querySelector('button');if(c)c.focus()}});
+  var hideM=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
+  var bD1=document.getElementById('btnPdfOne');if(bD1)bD1.addEventListener('click',function(){hideM();exportPrintView([cards[activeIdx]],{title:cards[activeIdx].play||gameTitle})});
+  var bDA=document.getElementById('btnPdfAll');if(bDA)bDA.addEventListener('click',function(){hideM();exportPrintView()});
+  var bDP=document.getElementById('btnPdfPick');if(bDP)bDP.addEventListener('click',function(){hideM();jbPickCards('pdf')});
+  var bPP=document.getElementById('btnPptxPick');if(bPP)bPP.addEventListener('click',function(){hideM();jbPickCards('pptx')});
 
   var hideTools=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
   var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
@@ -13651,6 +13659,40 @@ async function jbExportPptx(list,name){
     setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
     try{jbTrack('pptx_export',{cards:list.length});jbObMark('export')}catch(_){}}
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
+}
+
+// Pick which cards in this file to export. kind: 'pdf' or 'pptx' (the coach can switch in the window).
+function jbPickCards(kind){
+  var old=document.getElementById('jbPick');if(old)old.remove();
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbPick';
+  var sel={};sel[activeIdx]=true;
+  var rows=cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
+    return '<label class="jb-pick-row"><input type="checkbox" data-pi="'+i+'"'+(sel[i]?' checked':'')+'/><span class="jb-pick-n">'+(i+1)+'</span><span class="jb-pick-t">'+esc(c.play||('Card '+(i+1)))+'</span><span class="jb-pick-m">'+esc(meta)+'</span></label>'}).join('');
+  ov.innerHTML='<div class="jb-acct jb-pick" role="dialog" aria-modal="true" aria-label="Pick cards to export"><div class="jb-acct-h"><h2>Pick cards to export</h2><button class="jb-x" data-p="close" aria-label="Close">&times;</button></div>'+
+    '<div class="jb-pick-bar"><span id="jbPickCount"></span><button class="jb-btn" data-p="all">Select all</button><button class="jb-btn" data-p="none">Clear</button></div>'+
+    '<div class="jb-pick-list">'+rows+'</div>'+
+    '<div class="jb-restore-acts"><button class="jb-btn'+(kind==='pdf'?' jb-pri':'')+'" data-p="pdf">Print / PDF</button><button class="jb-btn'+(kind==='pptx'?' jb-pri':'')+'" data-p="pptx">Editable PowerPoint</button></div>'+
+    '<p class="jb-sub">Cards come out in the order they are in the file. Shift-click to select a range.</p></div>';
+  document.body.appendChild(ov);
+  var boxes=[].slice.call(ov.querySelectorAll('[data-pi]')),lastI=null;
+  function picked(){return boxes.filter(function(b){return b.checked}).map(function(b){return cards[+b.getAttribute('data-pi')]}).filter(Boolean)}
+  function upd(){var n=picked().length;ov.querySelector('#jbPickCount').textContent=n+' of '+cards.length+' selected';ov.querySelectorAll('[data-p="pdf"],[data-p="pptx"]').forEach(function(b){b.disabled=!n})}
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);upd();
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var cb=e.target.closest('[data-pi]');
+    if(cb){var i=+cb.getAttribute('data-pi');if(e.shiftKey&&lastI!==null){var lo=Math.min(i,lastI),hi=Math.max(i,lastI);for(var k=lo;k<=hi;k++)boxes[k].checked=cb.checked}lastI=i;upd();return}
+    var b=e.target.closest('[data-p]');if(!b)return;var act=b.getAttribute('data-p');
+    if(act==='close')return close();
+    if(act==='all'||act==='none'){boxes.forEach(function(x){x.checked=act==='all'});upd();return}
+    var list=picked();if(!list.length)return;
+    var name=list.length===1?(list[0].play||gameTitle):gameTitle;
+    close();
+    if(act==='pdf')exportPrintView(list,{title:name});else jbExportPptx(list,name);
+    try{jbTrack('export_picked',{kind:act,cards:list.length,of:cards.length})}catch(_){}
+  });
 }
 
 // ===== Your files are yours: restore, automatic backup to a folder, take everything =====
