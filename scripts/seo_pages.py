@@ -206,6 +206,31 @@ page(slug='resources', kw='Free Football Coaching Resource Library',
           ('Why do you ask for my email?', 'So we can send you new sheets when we add them. You can unsubscribe at any time, and we do not share your address.'),
           ('Can I make these digitally instead?', 'Yes. Juice Box builds scout cards, play sheets, install sheets and call sheets and prints them with your logo. It is free for 7 days.')])
 
+page(slug='youth', kw='Youth Football Playbook Maker', track='youth',
+     title='Youth Football Playbook Maker for Volunteer Coaches | Juice Box Football',
+     desc='Draw your youth football plays in minutes and print a sheet every kid can read. Starter plays included, works on an iPad, Chromebook or laptop, $15 a month and cancel when the season ends.',
+     eyebrow='For youth football coaches', h1='Draw the play tonight. Hand every kid a sheet tomorrow.',
+     lede='You have a day job and ninety minutes of practice. Juice Box draws clean plays fast, prints one page per play with each position’s job underneath, and keeps your whole playbook in one place.',
+     img=('lp-scout', 1600, 950, 'Juice Box play editor showing a formation with routes against a defensive front'),
+     steps=[('Start from a play', 'Copy a starter play from the built-in library or pick a formation and draw your own with a finger, an Apple Pencil or a mouse.'),
+            ('Write each kid’s job', 'Put the play on a sheet with one line per position: who to block, where to run, what to watch.'),
+            ('Print or share', 'Print the packet for practice, or send your assistants and parents a view-only link.')],
+     feats=[('Starter play library', 'Runs, passes, play action, screens, coverages and pressures already drawn. Copy one into your file and change it to fit your team.'),
+            ('Sheets kids can read', 'One, two or four plays on a page with a rules table by position underneath. Big diagrams, plain words.'),
+            ('8-man, 9-man and 7-on-7', 'Add or remove players on any formation and save it as your own, so the drawing matches the game you play.'),
+            ('A game-day call sheet', 'Sort your calls by situation so you are not flipping through a binder with the play clock running.'),
+            ('One playbook for the staff', 'Assistants open a view-only link with no account. Everyone teaches the same play the same way.'),
+            ('Your team name and colors', 'Every printout carries your logo and colors, so it looks like it came from a real program.')],
+     prose=['Most youth coaches draw plays on notebook paper, a whiteboard photo or a slide deck built at midnight. It works until you need twelve copies, a new assistant, or the same play flipped the other way.',
+            'Juice Box was built by a high school defensive coordinator for the weekly work of drawing and printing football. The same tool works for a team of nine-year-olds: fewer plays, bigger pictures, and a sheet each kid can take home.',
+            'You do not need a big playbook. Six runs, four passes and one defense, drawn clearly and repped every week, beats forty plays nobody remembers.'],
+     faq=[('How much does it cost?', 'One coach is $15 a month or $150 a year, and every plan has every feature. Pay monthly and cancel when your season ends. The first 7 days are free with no card.'),
+          ('Do I need to be good with computers?', 'No. Pick a formation, tap a player and tap a route or a block. Most coaches draw their first play in a few minutes.'),
+          ('Does it work for 8-man, 9-man or flag?', 'Yes. Remove players from any formation to match your format and save it as your own formation to reuse.'),
+          ('Can my assistant coaches and parents see the plays?', 'Yes. Share a view-only playbook link, or print the sheets or export them to PDF. People with the link do not need an account and cannot change anything.'),
+          ('Can I use it on an iPad at practice?', 'Yes. It runs in the browser on iPad, Chromebook, Mac and Windows with nothing to install. It needs an internet connection, so print your sheets before you go to a field with no signal.'),
+          ('Is this for tackle only?', 'It is built for tackle football, 11-man first. Coaches also use it for smaller formats by removing players.')])
+
 RELATED = {p['slug']: [(q['slug'], q['kw']) for q in PAGES if q['slug'] != p['slug']] for p in PAGES}
 
 
@@ -309,7 +334,10 @@ fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,A
 .catch(function(){go.disabled=false;go.textContent='Unlock';err.textContent='That did not save. Check your connection and try again.';window.jbTrack('resource_unlock_failed',{})})})})();</script>
 </body></html>
 ''')
-    return '\n'.join(out)
+    doc = '\n'.join(out)
+    if p.get('track'):
+        doc = doc.replace('href="/?signup"', 'href="/?signup&amp;utm_source=' + p['track'] + '"')
+    return doc
 
 
 def main():
