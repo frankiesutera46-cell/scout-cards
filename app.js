@@ -11670,6 +11670,7 @@ var JB_LIB=(function(){
   var seg=function(s){return s.map(function(q){return [q[0]*U,q[1]]})};
   var B=function(s){return {s:seg(s),e:'block'}},R=function(s){return {s:seg(s),e:'arrow'}},F=function(s){return {s:seg(s),e:'arrow',d:'dashed'}};
   var zr=function(d){return B([[1.5*d,0.4],[0.6*d,1.8]])},rch=function(d){return B([[2*d,0.3],[1.2*d,1.2]])},dn=function(d){return B([[2.2*d,0.5],[1.2*d,0.7]])};
+  var pset=function(){return B([[0,-1.3]])}; // pass set: a short step back with a flat end
   var base=function(){return B([[0,1.4]])},stalk=function(){return B([[0,2.2]])},hinge=function(d){return B([[0.6*d,-0.9]])};
   var kick=function(d,n){return B([[0.8*d,-1.1],[n*d,0.1],[1.2*d,0.9]])},wrap=function(d,n){return B([[0.8*d,-1.1],[n*d,0],[0.6*d,2.6]])};
   var OLK=['LT','LG','C','RG','RT'];
@@ -11685,29 +11686,29 @@ var JB_LIB=(function(){
   add('Run','Trap','doubR',{LT:B([[-0.6,1.3]]),LG:B([[-0.3,1.2],[0.6,2]]),C:dn(1),RG:B([[-1,-0.9],[-3.2,0.2],[-1,0.7]]),RT:B([[-1,1],[-1,1.6]]),X:stalk(),H:stalk(),Y:stalk(),Z:stalk(),RB:R([[-2,0.3],[-1.6,1.2],[-0.3,5]])},'Let the defensive tackle come upfield, then trap him with the pulling guard. Back hits it tight off the trap.');
   add('Run','Jet Sweep','doubR',ol(function(){return rch(1)},{H:R([[12,-1.2],[9,-0.2],[5,1.2],[1.5,4]]),Y:B([[-1,1.2],[-1.5,1.5]]),Z:stalk(),X:stalk(),RB:B([[4,0.3],[5,1.2],[1.5,2]])}),'Slot comes in jet motion and takes it on the run. Line reaches, the back leads to the edge.');
   // ---------- Pass ----------
-  var PP=function(more){return ol('bpass',more)};
+  var PP=function(more){return ol(function(){return pset()},more)};
   add('Pass','Mesh','doubR',PP({X:'drag',Y:'drag',H:'hitch',Z:'corner',RB:'swing'}),'Two shallow crossers rub at about 5 yards. Sit over the ball, corner behind it, swing as the outlet.');
-  add('Pass','Smash','doubR',PP({X:'hitch',Z:'hitch',H:'corner',Y:'corner',RB:'bpass'}),'Hitch outside, corner from the slot. Throw the corner when the cornerback squats on the hitch.');
+  add('Pass','Smash','doubR',PP({X:'hitch',Z:'hitch',H:'corner',Y:'corner',RB:pset()}),'Hitch outside, corner from the slot. Throw the corner when the cornerback squats on the hitch.');
   add('Pass','Four Verticals','doubR',PP({X:'go',Z:'go',H:'seam',Y:'seam',RB:'arrow'}),'Four receivers stretch the deep coverage. Seams stay on the hashes; the back is the check-down.');
-  add('Pass','Stick','3x1R',PP({Z:'go',H:'flat',Y:R([[0,5.5],[1.2,-0.8]]),X:'slant',RB:'bpass'}),'Number 3 sticks at 5 to 6 yards and turns out. Number 2 runs to the flat, number 1 clears.');
-  add('Pass','Flood','3x1R',PP({Z:'go',H:'corner',Y:'flat',X:'dig',RB:'bpass'}),'Three levels to one side: go, corner and flat. Read high to low.');
+  add('Pass','Stick','3x1R',PP({Z:'go',H:'flat',Y:R([[0,5.5],[1.2,-0.8]]),X:'slant',RB:pset()}),'Number 3 sticks at 5 to 6 yards and turns out. Number 2 runs to the flat, number 1 clears.');
+  add('Pass','Flood','3x1R',PP({Z:'go',H:'corner',Y:'flat',X:'dig',RB:pset()}),'Three levels to one side: go, corner and flat. Read high to low.');
   add('Pass','Y-Cross','doubR',PP({Y:'over',X:'post',Z:'comeback',H:'drag',RB:'swing'}),'Y crosses the field at 15 or more. Post takes the top off, the drag sits under the linebackers.');
-  add('Pass','Slant-Flat','doubR',PP({X:'slant',H:'flat',Z:'slant',Y:'flat',RB:'bpass'}),'Quick game on both sides. Read the flat defender: he widens, throw the slant.');
-  add('Pass','Curl-Flat','doubR',PP({X:R([[0,12],[1.2,-1.8]]),Z:R([[0,12],[-1.2,-1.8]]),H:'flat',Y:'flat',RB:'bpass'}),'Curl at 12 outside, flat from the slot. Read the flat defender.');
+  add('Pass','Slant-Flat','doubR',PP({X:'slant',H:'flat',Z:'slant',Y:'flat',RB:pset()}),'Quick game on both sides. Read the flat defender: he widens, throw the slant.');
+  add('Pass','Curl-Flat','doubR',PP({X:R([[0,12],[1.2,-1.8]]),Z:R([[0,12],[-1.2,-1.8]]),H:'flat',Y:'flat',RB:pset()}),'Curl at 12 outside, flat from the slot. Read the flat defender.');
   add('Pass','Drive','3x1R',PP({Z:'drag',H:'dig',Y:'seam',X:'post',RB:'swing'}),'Shallow cross with a dig right behind it. The linebacker cannot cover both.');
-  add('Pass','Dagger','3x1R',PP({H:'seam',Z:R([[0,14],[-9,0.5]]),Y:'drag',X:'go',RB:'bpass'}),'Seam from the slot clears the safety. Deep dig comes in behind it at 15.');
+  add('Pass','Dagger','3x1R',PP({H:'seam',Z:R([[0,14],[-9,0.5]]),Y:'drag',X:'go',RB:pset()}),'Seam from the slot clears the safety. Deep dig comes in behind it at 15.');
   // ---------- RPO ----------
   add('RPO','Inside Zone + Bubble','3x1R',ol(function(){return zr(1)},{RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch'}),'Count the box. With numbers outside, throw the bubble. Otherwise hand it off.');
   add('RPO','Inside Zone + Glance','doubR',ol(function(){return zr(-1)},{RB:R([[-2.5,0.6],[-1.5,1.2],[-0.3,5]]),Z:R([[0,3.5],[-3.5,6]]),Y:stalk(),X:stalk(),H:stalk()}),'Read the backside safety or linebacker. If he fits the run, throw the glance behind him.');
   add('RPO','Zone Read + Arrow','treyR',ol(function(){return zr(1)},{Y:zr(1),RB:R([[2.5,0.6],[1.5,1.2],[0.3,5]]),QB:F([[-1.5,0.2],[-3,1.2],[-1,3]]),H:'arrow',X:stalk(),Z:stalk()}),'Quarterback reads the backside end: give or keep. On a keep, the arrow is the pitch.');
   // ---------- Play Action ----------
   add('Play Action','Boot','deuceR',ol(function(){return zr(-1)},{RB:F([[-2.5,0.6],[-1.5,1.2],[-0.3,3]]),QB:R([[-1.5,-0.6],[2,-2],[6,-0.5],[4,1.2]]),Y:R([[-0.6,0.6],[3,0.8],[4,1.2]]),H:'over',X:'post',Z:'comeback'}),'Zone fake one way, quarterback boots the other. Flat, crosser and comeback are all on his side.');
-  add('Play Action','Yankee','treyR',ol(function(){return zr(1)},{Y:'bpass',H:'bpass',RB:F([[2.5,0.6],[1.5,1.2],[0.3,3]]),X:'post',Z:R([[0,12],[-14,3]])}),'Max protection, two-man shot. Post over the top, deep crosser underneath it.');
+  add('Play Action','Yankee','treyR',ol(function(){return zr(1)},{Y:pset(),H:pset(),RB:F([[2.5,0.6],[1.5,1.2],[0.3,3]]),X:'post',Z:R([[0,12],[-14,3]])}),'Max protection, two-man shot. Post over the top, deep crosser underneath it.');
   add('Play Action','Pop Pass','treyR',{Y:'seam',RT:dn(-1),RG:dn(-1),C:dn(-1),LG:wrap(1,7),LT:hinge(1),H:B([[1.5,0.2],[1.5,1]]),RB:F([[2,0.3],[3,0.8],[0.8,3]]),X:'slant',Z:'go'},'Looks like power. Tight end slips up the seam behind the linebackers.');
   // ---------- Screens ----------
-  add('Screens','Running Back Screen','doubR',{LT:'bpass',RT:'bpass',LG:B([[0,-1.2],[5,0.6],[3,2.5]]),C:B([[0,-1.2],[5,0.6],[3,2.5]]),RG:B([[0,-1.2],[5,0.6],[3,2.5]]),RB:R([[0.5,-0.5],[3,0.4],[4,0.6]]),QB:F([[0,-2.5]]),X:'go',H:'go',Y:stalk(),Z:stalk()},'Line sets for a two count, then three release. Back slips out behind them.');
-  add('Screens','Bubble Screen','3x1R',ol(function(){return B([[0,0.8]])},{H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch',RB:'bpass'}),'Quick throw to number 2 with number 1 and number 3 blocking for him.');
-  add('Screens','Tunnel Screen','doubR',{X:R([[1.5,-0.8],[4,0.3]]),H:B([[-2,1.2],[-2,0.6]]),LT:B([[-1,-0.5],[-5,1],[-1,2]]),LG:B([[0,-0.8],[-3,1.2],[0,2.5]]),C:'bpass',RG:'bpass',RT:'bpass',Z:'hitch',Y:'hitch',RB:'swing'},'Outside receiver comes back inside behind the line. Slot kicks out the corner, tackle and guard lead.');
+  add('Screens','Running Back Screen','doubR',{LT:pset(),RT:pset(),LG:B([[0,-1.2],[5,0.6],[3,2.5]]),C:B([[0,-1.2],[5,0.6],[3,2.5]]),RG:B([[0,-1.2],[5,0.6],[3,2.5]]),RB:R([[0.5,-0.5],[3,0.4],[4,0.6]]),QB:F([[0,-2.5]]),X:'go',H:'go',Y:stalk(),Z:stalk()},'Line sets for a two count, then three release. Back slips out behind them.');
+  add('Screens','Bubble Screen','3x1R',ol(function(){return B([[0,0.8]])},{H:'screen',Z:B([[-0.5,2]]),Y:B([[1.5,1.2]]),X:'hitch',RB:pset()}),'Quick throw to number 2 with number 1 and number 3 blocking for him.');
+  add('Screens','Tunnel Screen','doubR',{X:R([[1.5,-0.8],[4,0.3]]),H:B([[-2,1.2],[-2,0.6]]),LT:B([[-1,-0.5],[-5,1],[-1,2]]),LG:B([[0,-0.8],[-3,1.2],[0,2.5]]),C:pset(),RG:pset(),RT:pset(),Z:'hitch',Y:'hitch',RB:'swing'},'Outside receiver comes back inside behind the line. Slot kicks out the corner, tackle and guard lead.');
   // ---------- Defense (all drawn against Doubles Rt from a 4-3 Over) ----------
   var DEEP='#3b82f6',UND='#eab308';
   var Z=function(x1,x2,d1,d2,c){return {x1:x1,x2:x2,d1:d1,d2:d2,color:c}};
