@@ -5127,7 +5127,7 @@ function render0(){
   h+=hI('Pen','Draw on the field. A strip under the toolbar sets the color, the width and the style: Solid, Arrow, Block, Dotted, Motion (a squiggle that turns into a solid line) or Marker for freehand. <b>Dashed</b> works with any of them.');
   h+=hI('Eraser','Tap a drawn line to remove it.');
   h+=hI('Shapes','One button for circle, square and triangle. Tap it, pick the shape from the strip underneath, then drag on the field. For a triangle, drag down for point-up or drag up for point-down.');
-  h+=hI('Zoom','Use the &minus; and + buttons at the bottom right of the field, pinch with two fingers, or hold Ctrl and scroll. Scroll to move around while zoomed in. Tap the percentage to see the whole field again.');
+  h+=hI('Zoom','Use the &minus; and + buttons next to undo and redo at the top left of the field, pinch with two fingers, or hold Ctrl and scroll. Scroll to move around while zoomed in. Tap the percentage to see the whole field again.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
   h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate. Click an empty part of the field to deselect it.');
@@ -5261,6 +5261,7 @@ function render0(){
     h+='<div class="fc fc-tl">';
     h+='<button class="fc-btn" id="tbUndo" title="Undo"'+(undoStack.length===0?' disabled':'')+'><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>';
     h+='<button class="fc-btn" id="tbRedo" title="Redo"'+(redoStack.length===0?' disabled':'')+'><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg></button>';
+    h+='<span class="fc-sep"></span><span class="jb-zoom'+(fieldVB?' zoomed':'')+'" id="jbZoom" role="group" aria-label="Zoom"><button class="fc-btn" id="zmOut" title="Zoom out" aria-label="Zoom out"'+(fieldVB?'':' disabled')+'>&minus;</button><button class="fc-btn" id="zmPct" title="Back to the whole field" aria-label="Reset zoom">'+jbZoomPct()+'%</button><button class="fc-btn" id="zmIn" title="Zoom in" aria-label="Zoom in"'+(jbZoomPct()>=500?' disabled':'')+'>+</button></span>';
     h+='</div>';
     h+='<div class="fc fc-tc">';
     h+='<span class="fc-sep"></span>';
@@ -5632,7 +5633,6 @@ function render0(){
     h+='</div>'; // close field-col
   }
   h+='</div>'; // eb
-  h+='<div class="jb-zoom'+(fieldVB?' zoomed':'')+'" id="jbZoom" role="group" aria-label="Zoom"><button id="zmOut" title="Zoom out" aria-label="Zoom out"'+(fieldVB?'':' disabled')+'>&minus;</button><button id="zmPct" title="Back to the whole field" aria-label="Reset zoom">'+jbZoomPct()+'%</button><button id="zmIn" title="Zoom in" aria-label="Zoom in"'+(jbZoomPct()>=500?' disabled':'')+'>+</button></div>';
   h+='</div>'; // canvas-region
 
   // ---- Library panel (right) + edge toggle ----
