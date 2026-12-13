@@ -971,8 +971,8 @@ var FORMATIONS={
 // packets, tendency reports and flips treat old and new as the same formation.
 '3x1R2':{name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(89.5,58,'Z','wr');o.H=_p(77.8,63,'H','wr');o.Y=_p(69.2,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
 '3x1L2':{name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10.5,58,'Z','wr');o.H=_p(22.2,63,'H','wr');o.Y=_p(30.8,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'treyR2':{name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.H=_p(74.8,63,'H','te');o.X=_p(10,58,'X','wr');o.Z=_p(88,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'treyL2':{name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.H=_p(25.2,63,'H','te');o.X=_p(90,58,'X','wr');o.Z=_p(12,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'treyR2':{name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.H=_p(74.8,63,'H','wr');o.X=_p(10,58,'X','wr');o.Z=_p(88,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'treyL2':{name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.H=_p(25.2,63,'H','wr');o.X=_p(90,58,'X','wr');o.Z=_p(12,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
 'deuceR2':{name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
 'deuceL2':{name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
 'empty2':{name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(76.4,61,'Y','wr');o.F=_p(66.9,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
