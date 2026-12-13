@@ -9,6 +9,15 @@ psql -p 5546 -d postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/rewards_setup.s
 psql -p 5546 -d postgres -At -f supabase/tests/rewards_test.sql   # ends with ALL PASSED
 ```
 
+# Ended-plan lock tests
+
+Checks that the database refuses saves from an ended plan and lets every other save through (14 checks):
+
+```
+psql -p 5546 -d postgres -q -c 'create table public.cards (id bigint generated always as identity primary key, user_id uuid not null, cards_data json, updated_at timestamptz)' -f supabase/plan_lock.sql
+psql -p 5546 -d postgres -At -f supabase/tests/plan_lock_test.sql   # every line starts with pass:
+```
+
 # Server function tests
 
 The billing, webhook and daily-job functions run offline against a mocked Stripe and database:
