@@ -2649,12 +2649,9 @@ body:not(.jb-dark-field) .re-route.sb-act{stroke:#16a34a}
 #jbOwnMsg:empty{display:none}
 
 
-/* On-screen zoom control, bottom right of the field */
-.jb-zoom{position:absolute;right:14px;bottom:104px;z-index:30;display:flex;align-items:center;background:var(--c-panel,#1f1f1e);border:1px solid var(--c-line,#3a3a39);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);overflow:hidden;opacity:.85}
-.jb-zoom:hover,.jb-zoom.zoomed{opacity:1}
-.jb-zoom button{background:transparent;border:0;color:var(--c-ink,#eee);font:700 15px 'JetBrains Mono',monospace;width:34px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.jb-zoom #zmPct{width:auto;min-width:52px;padding:0 6px;font-size:11px;border-left:1px solid var(--c-line,#3a3a39);border-right:1px solid var(--c-line,#3a3a39)}
-.jb-zoom button:hover:not(:disabled){background:rgba(139,92,246,.22)}
-.jb-zoom button:disabled{opacity:.35;cursor:default}
+/* On-screen zoom control: sits in the top-left toolbar cluster, after undo and redo */
+.jb-zoom{display:inline-flex;align-items:center;gap:2px}
+.jb-zoom .fc-btn{font:700 16px 'JetBrains Mono',monospace;line-height:1}
+.jb-zoom #zmPct{width:auto;min-width:50px;padding:0 6px;font-size:11px}
+.jb-zoom .fc-btn:disabled{opacity:.35;cursor:default}
 .jb-zoom.zoomed #zmPct{color:#cdb8ff}
-@media print{.jb-zoom{display:none}}
