@@ -11659,12 +11659,12 @@ function openFilePickerModal(title,excludeIdx,cb){
 // Clicking a file in the Library opens this pop-up: a drawn preview of every play in the file. Pick
 // plays to open, or to copy / move to another file, without opening the file first.
 // ===== Juice Box Library: starter plays a coach can copy into a file and make their own =====
-// Hidden until the drawings have been checked: open the site with ?library to switch it on for this
-// browser, ?library=off to switch it off. Plays are built when a coach opens the library, from the
+// On for everyone. Opening the site with ?library=off hides it in that browser, ?library brings it
+// back. Plays are built when a coach opens the library, from the
 // same formations and preset routes the editor uses, so they are ordinary cards once added.
 // Custom paths are written in yards: x toward the right of the formation as drawn, y downfield for
 // the offense and toward the ball for a defender.
-function jbLibraryOn(){try{var m=/[?&]library(?:=(\w+))?/.exec(location.search);if(m)localStorage.setItem('jbLibrary',m[1]==='off'?'0':'1');return localStorage.getItem('jbLibrary')==='1'}catch(_){return false}}
+function jbLibraryOn(){try{var m=/[?&]library(?:=(\w+))?/.exec(location.search);if(m)localStorage.setItem('jbLibrary',m[1]==='off'?'0':'1');return localStorage.getItem('jbLibrary')!=='0'}catch(_){return true}}
 var JB_LIB_CATS=[['Offense',['Run','Pass','RPO','Play Action','Screens']],['Defense',['Coverages','Pressures']]];
 var JB_LIB=(function(){
   var L=[],U=0.75; // offense x is written in the editor's route units (0.75 yd), like the preset routes
