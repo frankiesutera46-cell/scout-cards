@@ -11303,7 +11303,7 @@ function jbWbRender(){
   var num=0;
   for(var i=0;i<cards.length;i++){var on=!jbWb.off[i];if(on)num++;
     h+='<button class="jbs-play wb-play'+(on?'':' used')+'" data-wb-play="'+i+'" aria-pressed="'+(on?'true':'false')+'"><span class="jbs-pn"><b class="wb-n">'+(on?num:'&ndash;')+'</b>'+esc(jbCardName(cards[i]))+'</span><span class="jbs-on">'+(on?'on':'off')+'</span></button>'}
-  h+='</div><div class="jbs-pages wb-pages"><div class="wb-sum" id="wbSum" role="status"></div><div class="wb-flow" id="wbFlow"></div></div></div></div>';
+  h+='</div><div class="jbs-pages wb-pages"><div class="wb-sum" id="wbSum" role="status"></div><div class="wb-tip" id="wbTip"><b>Printing</b><ol><li>In the print window set <b>Scale</b> to <b>100%</b> (under More settings). Do not use &ldquo;Fit to page&rdquo;, or the cards come out the wrong size.</li><li>Print <b>one page first</b> and hold a card against the clear window on your wristband.</li><li>If it does not fit, measure the window and use <b>Custom</b> for the size.</li></ol></div><div class="wb-flow" id="wbFlow"></div></div></div></div>';
   ov.innerHTML=h;
   var q=function(s){return ov.querySelectorAll(s)},set=function(fn){return function(){fn(this);jbWbKeep();jbWbRender()}};
   q('[data-wb-style]').forEach(function(b){b.onclick=set(function(e){jbWb.style=e.getAttribute('data-wb-style')})});
