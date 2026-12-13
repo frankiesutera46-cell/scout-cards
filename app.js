@@ -4668,8 +4668,8 @@ function buildLibPanelHtml(){
   h+='<div class="lib-scroll">';
   h+='<div id="libResults"'+(_lq?'':' hidden')+'>'+(_lq?libSearchHtml(_lq):'')+'</div>';
   h+='<div id="libBrowse"'+(_lq?' hidden':'')+'>';
-  h+=jbLibPanelHTML();
   h+='<div class="lib-sec lib-sec-row"><span>Files</span><button class="lib-mini" id="libFileSel" title="Select files to put in a folder">'+(fileSelMode?'Done':'Select')+'</button></div>';
+  h+=jbLibPanelHTML();
   var rows=[];for(var gi=0;gi<games.length;gi++)rows.push({i:gi,g:games[gi]});
   if(filesSort==='az')rows.sort(function(a,b){return String(a.g.name).toLowerCase()<String(b.g.name).toLowerCase()?-1:1});
   else rows.sort(function(a,b){return (b.g.updatedAt||0)-(a.g.updatedAt||0)});
@@ -5848,6 +5848,7 @@ function bind(){
   });
   document.querySelectorAll('[data-fbrowse]').forEach(function(b){b.addEventListener('click',function(){jbFileBrowse(parseInt(this.getAttribute('data-fbrowse')))})});
   document.querySelectorAll('[data-jblib]').forEach(function(b){b.addEventListener('click',function(){jbLibBrowse(this.getAttribute('data-jblib'))})});
+  document.querySelectorAll('[data-jbltog]').forEach(function(b){b.addEventListener('click',function(){try{localStorage.setItem('jbLibOpen',jbLibOpen()?'0':'1')}catch(_){}render()})});
   var libFileSel=document.getElementById('libFileSel');
   if(libFileSel)libFileSel.addEventListener('click',function(){fileSelMode=!fileSelMode;fileSel=[];render()});
   document.querySelectorAll('[data-fsel]').forEach(function(b){b.addEventListener('click',function(){
@@ -11775,9 +11776,14 @@ function jbLibCard(def){
     (def.cv.drops||[]).forEach(function(d){var p=df[d.key];if(!p)return;c[lk].push({pts:[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}})),color:d.man?'#dc2626':'#000000',width:2,style:d.style||'line',dashed:!!d.dashed,cov:1})});
     c.covName=def.n;c.covRules=def.cv.rules||null}
   return c}
+// One row at the top of the Files list that opens like a folder to show the categories.
+function jbLibOpen(){try{return localStorage.getItem('jbLibOpen')==='1'}catch(_){return false}}
 function jbLibPanelHTML(){
   if(!jbLibraryOn())return '';
-  var h='<div class="lib-sec lib-sec-row"><span>Juice Box Library</span></div><div class="jbl-cats">';
+  var open=jbLibOpen();
+  var h='<div class="lib-folder jbl-folder"><button class="lib-folder-h" data-jbltog aria-expanded="'+(open?'true':'false')+'" title="Starter plays you can copy into your own files"><span class="lib-chev">'+(open?'&#9662;':'&#9656;')+'</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Juice Box Library</span><span class="lib-count">'+JB_LIB.length+'</span></button></div>';
+  if(!open)return h;
+  h+='<div class="jbl-cats">';
   JB_LIB_CATS.forEach(function(g){h+='<em>'+g[0]+'</em>';g[1].forEach(function(cat){var n=JB_LIB.filter(function(p){return p.cat===cat}).length;
     h+='<button class="jbl-cat" data-jblib="'+esc(cat)+'" title="See the '+esc(cat)+' plays"><span>'+esc(cat)+'</span><i>'+n+'</i></button>'})});
   return h+'</div>'}
