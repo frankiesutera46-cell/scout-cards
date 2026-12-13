@@ -13568,6 +13568,11 @@ function jbPxDrawCard(pp,slide,svgStr,box){
   var arrowFor=function(pt){for(var i=0;i<tris.length;i++){var t=tris[i];if(t.used||t.pts.length!==3)continue;var tip=t.pts[0],bm={x:(t.pts[1].x+t.pts[2].x)/2,y:(t.pts[1].y+t.pts[2].y)/2};
     if(Math.hypot(tip.x-pt.x,tip.y-pt.y)<1.5||Math.hypot(bm.x-pt.x,bm.y-pt.y)<3){t.used=true;pt.x=tip.x;pt.y=tip.y;return true}}return false};
   var free=function(pts,st,name,closed){ // custom-geometry shape from absolute SVG points
+    // PowerPoint's own curves are always cubic, and it drops the arrowhead from a line that has a
+    // quadratic curve in it. Write every quadratic as the identical cubic.
+    var pv=null;pts=pts.map(function(p){if(p.close)return p;var q=p;
+      if(p.curve&&p.curve.type==='quadratic'&&pv){q={x:p.x,y:p.y,curve:{type:'cubic',x1:pv.x+(p.curve.x1-pv.x)*2/3,y1:pv.y+(p.curve.y1-pv.y)*2/3,x2:p.x+(p.curve.x1-p.x)*2/3,y2:p.y+(p.curve.y1-p.y)*2/3}};if(p.moveTo)q.moveTo=true}
+      pv={x:p.x,y:p.y};return q});
     var xs=[],ys=[];pts.forEach(function(p){if(p.close)return;xs.push(p.x);ys.push(p.y);if(p.curve){xs.push(p.curve.x1);ys.push(p.curve.y1);if(p.curve.x2!=null){xs.push(p.curve.x2);ys.push(p.curve.y2)}}});
     if(xs.length<2)return;var x0=Math.min.apply(null,xs),y0=Math.min.apply(null,ys),w=Math.max(Math.max.apply(null,xs)-x0,.5),h=Math.max(Math.max.apply(null,ys)-y0,.5);
     var rel=pts.map(function(p){if(p.close)return {close:true};var o={x:(p.x-x0)*k,y:(p.y-y0)*k};if(p.moveTo)o.moveTo=true;
