@@ -1908,7 +1908,7 @@ function showRadialTools(anchor,mode){
 // Answers for the search box at the top of Help. q = the question, k = extra words coaches might
 // type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
 var JB_HELP_QA=[
-  {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list.</li><li>Set <b>Copies</b> to the number of players, then <b>Print / PDF</b> and cut on the dashed lines.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
+  {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list.</li><li><b>Number color</b> changes the number box on the left of each call. Set <b>Copies</b> to the number of players, then <b>Print / PDF</b> and cut on the dashed lines.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
   {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Create &rarr; Teaching card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
   {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},
   {q:'How do I show more of the play or more of the film in a teaching card?',k:'size split half bigger smaller video play card film layout',a:'In the Teaching Card, drag the <b>Play / film size</b> slider. Left gives the film more room, right gives the play more. It works in every format. <b>Reset</b> puts it back to 50 / 50.'},
@@ -11190,11 +11190,13 @@ async function jbPrintSheet(){
 // sizes wristband makers list most often; Custom covers the rest. Settings stay on this device.
 var JB_WB_SIZES=[{k:'a',w:4.75,h:2.25},{k:'b',w:4.5,h:2.25},{k:'c',w:4.75,h:2.75},{k:'d',w:5,h:3}];
 var JB_WB_DIAG={2:[2,1],4:[2,2],6:[3,2],8:[4,2]};
+var JB_WB_COLS=[['#161614','Black'],['#c62828','Red'],['#1565c0','Blue'],['#2e7d32','Green'],['#ef6c00','Orange'],['#f9c80e','Yellow']];
 var jbWb=null;
 function jbWbNum(v,lo,hi,d){v=parseFloat(v);if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v))}
 function jbWbInit(){
-  var s={style:'list',size:'a',w:4.75,h:2.25,cols:2,rows:10,per:6,copies:1,title:'',off:{}};
-  try{var o=JSON.parse(localStorage.getItem('jbWb')||'null');if(o)['style','size','w','h','cols','rows','per','copies'].forEach(function(k){if(o[k]!=null)s[k]=o[k]})}catch(_){}
+  var s={style:'list',size:'a',w:4.75,h:2.25,cols:2,rows:10,per:6,copies:1,numCol:'',title:'',off:{}};
+  try{var o=JSON.parse(localStorage.getItem('jbWb')||'null');if(o)['style','size','w','h','cols','rows','per','copies','numCol'].forEach(function(k){if(o[k]!=null)s[k]=o[k]})}catch(_){}
+  if(!/^#[0-9a-f]{6}$/i.test(s.numCol||''))s.numCol=''; // '' = follow the branding color
   if(s.style!=='list'&&s.style!=='diag')s.style='list';
   s.cols=jbWbNum(s.cols,1,3,2)|0;s.rows=jbWbNum(s.rows,4,20,10)|0;if(!JB_WB_DIAG[s.per])s.per=6;s.copies=jbWbNum(s.copies,1,40,1)|0;
   var pz=JB_WB_SIZES.filter(function(z){return z.k===s.size})[0];
@@ -11202,7 +11204,7 @@ function jbWbInit(){
   s.title=(games[activeGameIdx]&&games[activeGameIdx].name)||gameTitle||'';
   jbWb=s;
 }
-function jbWbKeep(){try{localStorage.setItem('jbWb',JSON.stringify({style:jbWb.style,size:jbWb.size,w:jbWb.w,h:jbWb.h,cols:jbWb.cols,rows:jbWb.rows,per:jbWb.per,copies:jbWb.copies}))}catch(_){}}
+function jbWbKeep(){try{localStorage.setItem('jbWb',JSON.stringify({style:jbWb.style,size:jbWb.size,w:jbWb.w,h:jbWb.h,cols:jbWb.cols,rows:jbWb.rows,per:jbWb.per,copies:jbWb.copies,numCol:jbWb.numCol}))}catch(_){}}
 function jbWbPlays(){var out=[];for(var i=0;i<cards.length;i++)if(cards[i]&&!jbWb.off[i])out.push(cards[i]);return out}
 function jbWbPer(){return jbWb.style==='diag'?jbWb.per:jbWb.cols*jbWb.rows}
 // How the cut-out cards fall on letter paper (0.35in margins): cards across, cards down, pages.
@@ -11244,7 +11246,7 @@ function jbWbSvg(card){
 function jbWbThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbWbSvg(c).svg)}catch(e){return jbCardThumb(c)}}
 // One cut-out card. items = the plays on it, start = the first call number, img(card) = its picture.
 function jbWbCardHTML(items,start,bc,logo,img){
-  var w=jbWb.w,h=jbWb.h,on=jbOnColor(bc.bar),aon=jbOnColor(bc.accent),nb='background:'+bc.accent+';color:'+aon;
+  var w=jbWb.w,h=jbWb.h,on=jbOnColor(bc.bar),nc=jbWb.numCol||bc.accent,nb='background:'+nc+';color:'+jbOnColor(nc);
   var hh='<div class="wb" style="width:'+w+'in;height:'+h+'in"><div class="wb-h" style="background:'+bc.bar+';color:'+on+'">'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+
     '<span class="t">'+esc(jbWb.title||'')+'</span><span class="r">'+start+(items.length>1?'&ndash;'+(start+items.length-1):'')+'</span></div>';
   if(jbWb.style==='diag'){
@@ -11287,6 +11289,10 @@ function jbWbRender(){
     h+='<span class="jbs-lbl">Columns</span>';[1,2,3].forEach(function(n){h+=chip('data-wb-cols',n,n,jbWb.cols===n)});
     h+='<span class="jbs-lbl">Rows</span>';[6,8,10,12,15].forEach(function(n){h+=chip('data-wb-rows',n,n,jbWb.rows===n)});
   }else{h+='<span class="jbs-lbl">Plays per card</span>';[2,4,6,8].forEach(function(n){h+=chip('data-wb-per',n,n,jbWb.per===n)})}
+  h+='<span class="jbs-lbl">Number color</span><span class="wb-cols" role="group" aria-label="Number color"><button class="wb-sw wb-sw-b'+(jbWb.numCol?'':' on')+'" data-wb-col="" aria-pressed="'+(jbWb.numCol?'false':'true')+'" title="Same as the branding color">Brand</button>';
+  JB_WB_COLS.forEach(function(c){var on=jbWb.numCol.toLowerCase()===c[0];h+='<button class="wb-sw'+(on?' on':'')+'" data-wb-col="'+c[0]+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'"></button>'});
+  var cust=jbWb.numCol&&!JB_WB_COLS.some(function(c){return c[0]===jbWb.numCol.toLowerCase()});
+  h+='<label class="wb-sw wb-sw-c'+(cust?' on':'')+'" title="Pick any color"'+(cust?' style="background:'+jbWb.numCol+'"':'')+'><input type="color" id="wbNumCol" value="'+(jbWb.numCol||'#8b5cf6')+'" aria-label="Pick any number color"/></label></span>';
   h+='<label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/>';
   h+='<label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/>';
   h+='<button class="jbs-print" id="wbPrint">Print / PDF</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
@@ -11304,6 +11310,8 @@ function jbWbRender(){
   q('[data-wb-size]').forEach(function(b){b.onclick=set(function(e){var k=e.getAttribute('data-wb-size'),z=JB_WB_SIZES.filter(function(s){return s.k===k})[0];jbWb.size=k;if(z){jbWb.w=z.w;jbWb.h=z.h}})});
   q('[data-wb-cols]').forEach(function(b){b.onclick=set(function(e){jbWb.cols=+e.getAttribute('data-wb-cols')})});
   q('[data-wb-rows]').forEach(function(b){b.onclick=set(function(e){jbWb.rows=+e.getAttribute('data-wb-rows')})});
+  q('[data-wb-col]').forEach(function(b){b.onclick=set(function(e){jbWb.numCol=e.getAttribute('data-wb-col')})});
+  var nc=ov.querySelector('#wbNumCol');nc.oninput=function(){jbWb.numCol=nc.value;jbWbKeep();jbWbPreview();q('.wb-sw').forEach(function(x){x.classList.remove('on')});nc.parentNode.classList.add('on');nc.parentNode.style.background=nc.value};
   q('[data-wb-per]').forEach(function(b){b.onclick=set(function(e){jbWb.per=+e.getAttribute('data-wb-per')})});
   q('[data-wb-play]').forEach(function(b){b.onclick=function(){var i=+b.getAttribute('data-wb-play');if(jbWb.off[i])delete jbWb.off[i];else jbWb.off[i]=1;var st=ov.querySelector('.jbs-lib').scrollTop;jbWbRender();ov.querySelector('.jbs-lib').scrollTop=st}});
   ov.querySelector('#wbAll').onclick=function(){jbWb.off={};jbWbRender()};
