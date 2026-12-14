@@ -665,8 +665,8 @@ function openAccount(isPaywall){
     }
     if(a.role==='coach'){
       h+='<div class="jb-row"><span>Team</span><div>'+esc(a.teamName||'Your staff')+'</div></div>';
-      h+='<div class="jb-row"><span>Plan</span><div>'+jbPlanLine(a)+'</div></div>';
-      h+='<p class="jb-note">Your seat is paid for by <b>'+esc(a.ownerEmail||'your head coach')+'</b>. Billing questions go to them.</p>';
+      h+='<div class="jb-row"><span>Plan</span><div>'+(a.status==='comped'?'<b>Covered</b> by your head coach&rsquo;s account.':jbPlanLine(a))+'</div></div>';
+      h+='<p class="jb-note">Your seat is '+(a.status==='comped'?'covered':'paid for')+' by <b>'+esc(a.ownerEmail||'your head coach')+'</b>.'+(a.status==='comped'?'':' Billing questions go to them.')+'</p>';
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
     }
     h+='<div class="jb-row"><span>Team name</span><div class="jb-inline"><input id="jbTeamName" maxlength="80" placeholder="e.g. Corner Canyon Football" value="'+esc(a.teamName||'')+'"/><button class="jb-btn" data-a="name">Save</button></div></div>';
@@ -684,7 +684,7 @@ function openAccount(isPaywall){
           '<div class="jb-sub">Secure checkout with Stripe: card, Apple Pay or Google Pay. Need a school PO or invoice? Email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.</div></div>';
       }
     }
-    if(a.status==='comped'){
+    if(a.status==='comped'&&!(a.staffSeats>0)){
       h+='<div class="jb-staff"><div class="jb-plan-h">Share with your staff</div>'+
         '<div class="jb-sub" style="margin:0 0 10px">Free forever covers your account. Coaches you share Juice Box with get their own 7-day free trial, then pick a plan.</div>'+
         '<button class="jb-btn" data-a="share">Copy link to Juice Box</button></div>';
@@ -692,7 +692,7 @@ function openAccount(isPaywall){
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
     }
     // Staff seats
-    var cap=a.status==='comped'?null:(a.status==='trialing'?5:a.seats);
+    var cap=a.status==='comped'?(a.staffSeats>0?a.staffSeats+1:null):(a.status==='trialing'?5:a.seats);
     h+='<div class="jb-staff"><div class="jb-plan-h">Your staff <span>'+(cap?a.used+' of '+cap+' seat'+(cap===1?'':'s')+' used'+(a.status==='trialing'?' during the trial':''):a.used+' coach'+(a.used===1?'':'es'))+'</span></div>'+
       '<div class="jb-member"><span>'+esc(currentUser.email)+'</span><em>You</em></div>'+
       (a.members||[]).map(function(m){var rl=jbRoles?(jbRoles[m.email]||'none'):null;return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em>'+(rl!==null?'<select class="jb-role" data-role-e="'+esc(m.email)+'" aria-label="What '+esc(m.email)+' can do with your plays">'+['none','viewer','creator'].map(function(k){return '<option value="'+k+'"'+(k===rl?' selected':'')+'>'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+'<button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
