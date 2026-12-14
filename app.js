@@ -1193,7 +1193,7 @@ function jbCarrySettings(nc,src,field){
   ['oStyle','oShape','showHeader','fieldType','fieldGrid'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
-  if(field)['fieldZone','redLine'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   return nc;
 }
 function mkPlayCard(){var c=mkCard();c.dfk='43over';c.frontNotes='';c.coverageNotes='';c.pdOpos={};c.pdDpos={};return c}
@@ -1908,6 +1908,7 @@ function showRadialTools(anchor,mode){
 // Answers for the search box at the top of Help. q = the question, k = extra words coaches might
 // type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
 var JB_HELP_QA=[
+  {q:'How do I put the ball on a specific yard line?',k:'ball on yard line spot field position own opp 35 8 goal line red zone backed up end zone numbers slider',a:'In the left panel open <b>Field</b> and use the <b>Ball on</b> slider. The left end is the offense&rsquo;s own goal line and the right end is the opponent&rsquo;s. The <b>&minus;</b> and <b>+</b> buttons move one yard. The field redraws as that real stretch: yard lines and numbers in their true spots, and an end zone when one is in view. The <b>&#x2715;</b> goes back to the plain field. Picking <b>Red Zone</b>, <b>Goal Line</b> or another area clears the yard line and uses that area&rsquo;s standard spot.'},
   {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list. Or pick <b>Type them</b> and type one call per line.</li><li><b>Number color</b> changes the number box on the left of each call. Set <b>Copies</b> to the number of players, then <b>Print cards</b> and cut on the dashed lines.</li><li><b>Print call sheet</b> gives the coach a full page with the same numbers, by number and A to Z.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
   {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Create &rarr; Teaching card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
   {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},
@@ -3390,9 +3391,17 @@ function buildField(card){
   var ezPd=(appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off');
   var ezLos=ezPd?PD_LOS_Y:LOS_Y,ezDir=ezPd?1:-1; // ezDir: the way the offense is going, in y
   var ezZone=card.fieldZone||'mid',ez=null,ezGoal=null,ezBack=0;
-  if(ezZone==='rz'||ezZone==='gl'){ezGoal=ezLos+ezDir*(ezZone==='rz'?20:5)*YPX;ezBack=ezDir}
-  else if(ezZone==='bu'){ezGoal=ezLos-ezDir*5*YPX;ezBack=-ezDir}
-  if(ezGoal!==null&&ezGoal>hh+2&&ezGoal<FH-2){var ezEnd=ezGoal+ezBack*10*YPX;ez={goal:ezGoal,end:ezEnd,a:Math.min(ezGoal,ezEnd),b:Math.max(ezGoal,ezEnd),up:ezBack<0}}
+  var ezBall=jbBallOn(card),ezAtk=null,ezOwn=null; // the goal line being attacked, and the offense's own
+  if(ezBall){ezAtk=ezLos+ezDir*(100-ezBall)*YPX;ezOwn=ezLos-ezDir*ezBall*YPX}
+  else if(ezZone==='rz'||ezZone==='gl')ezAtk=ezLos+ezDir*(ezZone==='rz'?20:5)*YPX;
+  else if(ezZone==='bu')ezOwn=ezLos-ezDir*5*YPX;
+  // Yard numbers count from ezGoal, going back toward the field (ezBack).
+  if(ezAtk!==null){ezGoal=ezAtk;ezBack=ezDir}else if(ezOwn!==null){ezGoal=ezOwn;ezBack=-ezDir}
+  [[ezAtk,ezDir],[ezOwn,-ezDir]].forEach(function(g){
+    if(ez||g[0]===null||g[0]<=hh+2||g[0]>=FH-2)return;
+    var e=g[0]+g[1]*10*YPX;ez={goal:g[0],end:e,a:Math.min(g[0],e),b:Math.max(g[0],e),up:g[1]<0}});
+  // Yard lines fall every 5 yards measured from the goal line, so a ball on the 8 shifts them.
+  var gOff=ezGoal===null?0:(((ezGoal-MARGIN_TOP)%Y5)+Y5)%Y5;if(gOff>Y5-0.01)gOff=0;
   // No yard lines or hash marks inside the end zone, and nothing at all past the end line.
   function offField(y){return !!ez&&(ez.up?y<ez.b+1:y>ez.a-1)}
   var fTop=ez&&ez.up?Math.max(hh,ez.end):hh,fBot=ez&&!ez.up?Math.min(FH,ez.end):FH;
@@ -3400,8 +3409,8 @@ function buildField(card){
   if(!isBlank){
     // Yard lines every 5 yards. The LOS is NOT drawn specially anymore — the regular
     // yard line at that spot marks it (the formation alignment shows the LOS anyway).
-    for(var i=0;i<=TOTAL_YARDS/5;i++){
-      var yy = MARGIN_TOP + i * Y5;
+    for(var i=-1;i<=TOTAL_YARDS/5;i++){
+      var yy = MARGIN_TOP + gOff + i * Y5;
       if(yy < MARGIN_TOP - 1 || yy > FH - MARGIN_BOT + 1) continue;
       if(offField(yy)) continue;
       s+='<line x1="'+SL+'" y1="'+yy.toFixed(1)+'" x2="'+SR+'" y2="'+yy.toFixed(1)+'" stroke="#d0d0d0" stroke-width="0.7" opacity="0.7"/>';
@@ -3416,7 +3425,8 @@ function buildField(card){
     for(var yd=0;yd<=TOTAL_YARDS;yd++){
       var hy = MARGIN_TOP + yd * Y1;
       if(hy < hh || hy > FH - 2) continue;
-      if(yd % 5 === 0) continue; // skip — yard line carries this one
+      var hm=(((hy-MARGIN_TOP-gOff)%Y5)+Y5)%Y5;
+      if(hm<0.5||hm>Y5-0.5) continue; // skip — yard line carries this one
       if(offField(hy)) continue; // hash marks stop at the goal line
       var tickW = 3;
       var sw = 0.7;
@@ -3462,11 +3472,11 @@ function buildField(card){
     // from that goal line (10, 20, 30...), on the playing-field side only.
     var gRefY=ezGoal;
     if(gRefY!==null){
-      for(var gi=0;gi<=TOTAL_YARDS/5;gi++){
-        var gyy=MARGIN_TOP+gi*Y5;
+      for(var gi=-1;gi<=TOTAL_YARDS/5;gi++){
+        var gyy=MARGIN_TOP+gOff+gi*Y5;
         if(gyy<hh||gyy>FH-MARGIN_BOT)continue;
         var gd=Math.round((gRefY-gyy)*ezBack/YPX);
-        if(gd<=0||gd%10!==0)continue;
+        if(gd<=0||gd>=100||gd%10!==0)continue;
         s+=ynum(String(gd<=50?gd:100-gd),numLnx,numRnx,gyy);
       }
     } else if(usePdYardNums2){
@@ -3531,7 +3541,7 @@ function buildField(card){
       var ddm=(card.dd||'').match(/&\s*(\d+)/); if(ddm)ltg=parseInt(ddm[1],10)||10;
       var ltgY=losLineY+ezDir*ltg*YPX;
       // Never past the goal line the offense is driving at.
-      if((zone==='rz'||zone==='gl')&&ezGoal!==null&&(ltgY-ezGoal)*ezDir>0)ltgY=ezGoal;
+      if(ezAtk!==null&&(ltgY-ezAtk)*ezDir>0)ltgY=ezAtk;
       if(ltgY>hh+2&&ltgY<FH-2)s+='<line class="jb-ltg" x1="'+SL+'" y1="'+ltgY.toFixed(1)+'" x2="'+SR+'" y2="'+ltgY.toFixed(1)+'" stroke="#d43a3a" stroke-width="1.8" opacity="0.85"/>';
     }
   }
@@ -4677,6 +4687,13 @@ var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=
 var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R2','Trips R'],['3x1L2','Trips L'],['treyR2','Trey R'],['treyL2','Trey L'],['deuceR2','Deuce R'],['deuceL2','Deuce L'],['empty2','Empty']];
 var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
 var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank']];
+// "Ball on": the exact yard line the ball sits on, counted from the offense's own goal line
+// (35 = own 35, 50 = midfield, 92 = opponent's 8). When set, the field is drawn as that real stretch
+// of field: yard lines and numbers in their true places, and an end zone when one is in view.
+function jbBallOn(card){var v=card&&+card.ballOn;return v>=1&&v<=99?Math.round(v):0}
+function jbBallLabel(v){return v===50?'The 50':v<50?'Own '+v:'Opp '+(100-v)}
+// The broad area a yard line falls in, so tags and sheets that sort by area keep working.
+function jbBallZone(v){return v>=95?'gl':v>=80?'rz':v<=10?'bu':'mid'}
 var SP_ZONES=[['mid','Open'],['fifty','Midfield'],['rz','Red Zone'],['gl','Goal Line'],['bu','Backed Up']];
 var SP_HASHES=[['L','L'],['M','M'],['R','R']];
 
@@ -4741,15 +4758,20 @@ function buildSetupPanelHtml(card){
   // ---- Field: next to Look, since both are about how the card is drawn. Set once for most cards, so it starts folded
   var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
   var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
+  var curBall=jbBallOn(card);if(curBall)znN='Ball on '+jbBallLabel(curBall);
   h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':''].filter(Boolean).join(' · '));
   if(!spShut.field){
     h+='<div class="sp-pills">';
     for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
     h+='</div><div class="sp-pills" style="margin-top:6px">';
-    for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
+    for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
     h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
     h+='</div>';
+    // Ball on: any yard line. Left end of the slider is the offense's own goal line.
+    h+='<div class="sp-ball'+(curBall?' on':'')+'"><div class="sp-ball-h"><span class="sp-mini">Ball on</span><b id="spBallLbl">'+(curBall?jbBallLabel(curBall):'Any yard line')+'</b>'+(curBall?'<button class="sp-ball-x" id="spBallClear" title="Go back to the plain field" aria-label="Clear the yard line">&#x2715;</button>':'')+'</div>';
+    h+='<div class="sp-ball-r"><button class="sp-ball-s" data-spball="-1" aria-label="Back one yard">&minus;</button><input type="range" id="spBall" min="1" max="99" step="1" value="'+(curBall||50)+'" aria-label="Yard line the ball is on, from the offense&rsquo;s own goal line"/><button class="sp-ball-s" data-spball="1" aria-label="Forward one yard">+</button></div>';
+    h+='<div class="sp-ball-e"><span>Own goal</span><span>50</span><span>Opp goal</span></div></div>';
   }
   h+=spSecClose('field');
   // ---- Offense
@@ -5957,9 +5979,19 @@ function bind(){
   document.querySelectorAll('[data-spzone]').forEach(function(b){
     b.addEventListener('click',function(){
       card.fieldZone=this.getAttribute('data-spzone');
+      delete card.ballOn; // a named area goes back to its standard spot
       render();
     });
   });
+  var spBall=document.getElementById('spBall');
+  if(spBall){
+    var setBall=function(v){v=Math.max(1,Math.min(99,Math.round(+v)||50));pushUndo();card.ballOn=v;card.fieldZone=jbBallZone(v);render();var n=document.getElementById('spBall');if(n)n.focus()};
+    // While dragging only the label moves; the field redraws when the slider is let go.
+    spBall.addEventListener('input',function(){var l=document.getElementById('spBallLbl');if(l)l.textContent=jbBallLabel(+spBall.value)});
+    spBall.addEventListener('change',function(){setBall(spBall.value)});
+    document.querySelectorAll('[data-spball]').forEach(function(b){b.addEventListener('click',function(){setBall((jbBallOn(card)||+spBall.value)+ +b.getAttribute('data-spball'))})});
+    var bc=document.getElementById('spBallClear');if(bc)bc.addEventListener('click',function(){pushUndo();delete card.ballOn;card.fieldZone='mid';render()});
+  }
   document.querySelectorAll('[data-sposhape]').forEach(function(b){
     b.addEventListener('click',function(){
       var v=this.getAttribute('data-sposhape');if((card.oShape||'oval')===v)return;
