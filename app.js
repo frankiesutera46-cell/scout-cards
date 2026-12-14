@@ -35,6 +35,16 @@ function jbScreenNote(box){
     n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · vh '+vh+' · view '+vv+' · app '+r+' · tabs '+tb+' · inset '+it+'/'+ib+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'')+' · v4';
   }catch(e){}
 }
+// ===== PHONE LAYOUT =====
+// A phone gets its own arrangement of the same app: narrower than any iPad, or a touch screen too
+// short to be one (a phone on its side). The class on <html> switches the phone rules in styles.css.
+var JB_PHONE_MQ='(max-width:700px), (max-height:500px) and (pointer:coarse)';
+function jbIsPhone(){try{return window.matchMedia(JB_PHONE_MQ).matches}catch(e){return false}}
+function jbPhoneCheck(){
+  try{var r=document.documentElement,p=jbIsPhone();r.classList.toggle('jb-phone',p);r.classList.toggle('jb-phone-land',p&&window.innerWidth>window.innerHeight)}catch(e){}
+}
+jbPhoneCheck();
+['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,jbPhoneCheck)});
 jbFillScreen();
 ['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbFillScreen();setTimeout(jbFillScreen,350)})});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(jbFillScreen,200)});
@@ -4721,6 +4731,8 @@ var spCollapsed=(function(){try{
   if(v===null)return window.innerWidth<1100; // first run: start collapsed on narrow screens (iPad portrait)
   return v==='1';
 }catch(_){return false}})();
+// A phone has room for one panel at a time, so each visit starts with both put away.
+if(jbIsPhone()){spCollapsed=true;libCollapsed=true}
 var libSearch=''; // text in the Library search box (not saved)
 var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=='0'}catch(_){return true}})();
 var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R2','Trips R'],['3x1L2','Trips L'],['treyR2','Trey R'],['treyL2','Trey L'],['deuceR2','Deuce R'],['deuceL2','Deuce L'],['empty2','Empty']];
@@ -6116,13 +6128,15 @@ function bind(){
   var togSetup=document.getElementById('togSetup');
   if(togSetup)togSetup.addEventListener('click',function(){
     spCollapsed=!spCollapsed;
-    try{localStorage.setItem('v2spCollapsed',spCollapsed?'1':'0')}catch(_){}
+    if(jbIsPhone()){if(!spCollapsed)libCollapsed=true}
+    else try{localStorage.setItem('v2spCollapsed',spCollapsed?'1':'0')}catch(_){}
     render();
   });
   var togLib=document.getElementById('togLib');
   if(togLib)togLib.addEventListener('click',function(){
     libCollapsed=!libCollapsed;
-    try{localStorage.setItem('v2libCollapsed',libCollapsed?'1':'0')}catch(_){}
+    if(jbIsPhone()){if(!libCollapsed)spCollapsed=true}
+    else try{localStorage.setItem('v2libCollapsed',libCollapsed?'1':'0')}catch(_){}
     render();
   });
   // Top-bar play title: tap to rename in place
