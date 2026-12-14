@@ -541,6 +541,7 @@ function jbInboxLoad(then){
     var had=jbInboxOk,was=jbInboxUnread();
     if(!r||r.error||!Array.isArray(r.data)){jbInboxOk=false;jbInbox=[]}else{jbInboxOk=true;jbInbox=r.data}
     if(had!==jbInboxOk||was!==jbInboxUnread())render();
+    jbNetLoad();
     if(typeof then==='function')then();
     // The link in the email (?shared=1) opens the list once.
     if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{if(new URLSearchParams(location.search).get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}}catch(_){}}
@@ -584,7 +585,8 @@ function jbSendCalls(ids,names){
 function jbSendOpen(o){
   var old=document.getElementById('jbSend');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbSend';
-  var ppl=null,picked={},extra=[],busy=false,done=null;
+  var ppl=null,picked={},extra=[],busy=false,done=null,mail=true,cts=[],ctBy={};
+  try{mail=localStorage.getItem('jbSendMail')!=='0'}catch(_){}
   if(o.preset)picked[String(o.preset).toLowerCase()]=1;
   function chosen(){var a=Object.keys(picked).filter(function(k){return picked[k]});extra.forEach(function(e){if(a.indexOf(e)<0)a.push(e)});return a}
   function body(){
@@ -595,8 +597,14 @@ function jbSendOpen(o){
     h+='<p class="jb-sub">You are sending '+o.what+'. He gets his own copy: he can add it to his library or playbook, change it and export it. Your plays stay as they are, and changes you make later do not reach him.</p>';
     if(!ppl){h+='<p class="jb-sub">Loading&hellip;</p></div>';return h}
     var staff=ppl.staff||[];
+    var chip=function(e){var c=ctBy[e];return '<button class="jb-chip'+(picked[e]?' on':'')+'" data-s="pick" data-e="'+esc(e)+'" aria-pressed="'+(picked[e]?'true':'false')+'" title="'+esc(e)+(c&&c.school?' &middot; '+esc(c.school):'')+'">'+esc(c&&c.name?c.name:e)+'</button>'};
     if(staff.length){
-      h+='<div class="jb-send-h">Your staff</div><div class="jb-send-chips">'+staff.map(function(e){return '<button class="jb-chip'+(picked[e]?' on':'')+'" data-s="pick" data-e="'+esc(e)+'" aria-pressed="'+(picked[e]?'true':'false')+'">'+esc(e)+'</button>'}).join('')+'</div>';
+      h+='<div class="jb-send-h">Your staff</div><div class="jb-send-chips">'+staff.map(chip).join('')+'</div>';
+    }
+    if(ppl.outside){
+      var fr=cts.filter(function(c){return c.rel==='friend'&&staff.indexOf(c.email)<0}),rc=cts.filter(function(c){return c.rel==='recent'&&staff.indexOf(c.email)<0}).slice(0,12);
+      if(fr.length)h+='<div class="jb-send-h">Friends</div><div class="jb-send-chips">'+fr.map(function(c){return chip(c.email)}).join('')+'</div>';
+      if(rc.length)h+='<div class="jb-send-h">Recent</div><div class="jb-send-chips">'+rc.map(function(c){return chip(c.email)}).join('')+'</div>';
     }
     if(ppl.outside){
       h+='<div class="jb-send-h">'+(staff.length?'Another coach':'Who to')+'</div>'+
@@ -608,11 +616,12 @@ function jbSendOpen(o){
       if(!staff.length)h+='<p class="jb-note">There is nobody else on your staff yet.</p>';
     }
     h+='<div class="jb-send-h">Note <span>optional</span></div><textarea id="jbSendNote" rows="2" maxlength="500" placeholder="e.g. Our base pressures vs 2x2">'+esc(o.note||'')+'</textarea>';
+    h+='<label class="jb-sharesw jb-sendmail"><input type="checkbox" id="jbSendMail"'+(mail?' checked':'')+'/><span><b>Email him too</b><br/>Unchecked, nothing is emailed: it just shows up under Shared with me in his Juice Box.</span></label>';
     var n=chosen().length;
     h+='<p class="jb-msg" id="jbSendMsg" role="status"></p><div class="jb-acct-f"><button class="jb-btn" data-s="close">Cancel</button><button class="jb-btn jb-pri" data-s="send"'+(busy?' disabled':'')+'>'+(busy?'Sending&hellip;':'Send'+(n?' to '+n+' coach'+(n===1?'':'es'):''))+'</button></div></div>';
     return h;
   }
-  function keep(){var t=ov.querySelector('#jbSendNote');if(t)o.note=t.value;var e=ov.querySelector('#jbSendEmail');return e?e.value:''}
+  function keep(){var t=ov.querySelector('#jbSendNote');if(t)o.note=t.value;var mc=ov.querySelector('#jbSendMail');if(mc){mail=!!mc.checked;try{localStorage.setItem('jbSendMail',mail?'1':'0')}catch(_){}}var e=ov.querySelector('#jbSendEmail');return e?e.value:''}
   function paint(msg){var typed=keep();ov.innerHTML=body();var e=ov.querySelector('#jbSendEmail');if(e&&typed)e.value=typed;if(msg)say(msg)}
   function say(t){var m=ov.querySelector('#jbSendMsg');if(m)m.textContent=t}
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
@@ -620,26 +629,26 @@ function jbSendOpen(o){
   function addTyped(){var inp=ov.querySelector('#jbSendEmail');if(!inp)return true;var v=inp.value.trim().toLowerCase();if(!v)return true;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){say('That does not look like an email address.');return false}
     if(currentUser&&v===String(currentUser.email||'').toLowerCase()){say('That is you.');return false}
-    if((ppl.staff||[]).indexOf(v)>=0)picked[v]=1;else if(extra.indexOf(v)<0)extra.push(v);
+    if((ppl.staff||[]).indexOf(v)>=0||ctBy[v])picked[v]=1;else if(extra.indexOf(v)<0)extra.push(v);
     inp.value='';return true}
   async function send(){
     if(busy)return;if(!addTyped())return;
     var to=chosen();if(!to.length){paint('Pick or add at least one coach.');return}
     if(to.length>10){paint('Send to 10 coaches or fewer at a time.');return}
-    busy=true;paint(o.prepare?'Getting the pictures ready…':'');
+    keep();busy=true;paint(o.prepare?'Getting the pictures ready…':'');
     try{
       var payload=o.payload,paths=[];
       if(o.prepare){var pk=await o.prepare();payload={side:pk.side,calls:pk.calls};paths=pk.paths||[]}
       var r=await supabase.rpc('jb_share_send',{p_emails:to,p_kind:o.kind,p_title:String(o.title||'').slice(0,120),p_payload:payload,p_note:String(o.note||'').slice(0,500),p_paths:paths});
       if(r.error)throw new Error(String(r.error.message||'')||'Could not send');
       var sent=(r.data&&r.data.sent)||[],ids=sent.map(function(s){return s.id}),mailed=null;
-      try{var er=await supabase.functions.invoke('share-email',{body:{ids:ids}});mailed=er&&!er.error&&er.data&&typeof er.data.sent==='number'?er.data.sent:null}catch(_){mailed=null}
+      if(mail){try{var er=await supabase.functions.invoke('share-email',{body:{ids:ids}});mailed=er&&!er.error&&er.data&&typeof er.data.sent==='number'?er.data.sent:null}catch(_){mailed=null}}
       var noAcct=sent.filter(function(s){return !s.hasAccount}).map(function(s){return s.email});
       done='Sent to '+sent.map(function(s){return '<b>'+esc(s.email)+'</b>'}).join(', ')+'. '+
         (mailed===sent.length?(sent.length===1?'He got an email, and it':'They each got an email, and it'):'It')+' is waiting under <b>Shared with me</b> in '+(sent.length===1?'his':'their')+' Juice Box.'+
-        (mailed!==null&&mailed===sent.length?'':' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
-        (noAcct.length?' '+noAcct.map(esc).join(', ')+' '+(noAcct.length===1?'does':'do')+' not have Juice Box yet: it will be there when '+(noAcct.length===1?'he signs':'they sign')+' up with that email.':'');
-      busy=false;paint();try{jbTrack('plays_sent',{kind:o.kind,coaches:sent.length})}catch(_){}
+        (!mail?' No email was sent, so let '+(sent.length===1?'him':'them')+' know to look there.':mailed!==null&&mailed===sent.length?'':' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
+        (noAcct.length?' '+noAcct.map(esc).join(', ')+' '+(noAcct.length===1?'does':'do')+' not have Juice Box yet: it will be there when '+(noAcct.length===1?'he signs':'they sign')+' up with that email.'+(mail?'':' Without the email '+(noAcct.length===1?'he':'they')+' will not know to, so tell '+(noAcct.length===1?'him':'them')+'.'):'');
+      busy=false;paint();try{jbTrack('plays_sent',{kind:o.kind,coaches:sent.length,email:mail})}catch(_){}
     }catch(e){busy=false;paint(/does not exist|schema cache/i.test(e.message||'')?'Sending plays is not switched on yet.':(e.message||'Could not send. Try again.'))}
   }
   ov.addEventListener('click',function(e){
@@ -652,12 +661,13 @@ function jbSendOpen(o){
     if(a==='addemail'){if(addTyped())paint();return}
     if(a==='send')return send();
   });
+  ov.addEventListener('change',function(e){if(e.target&&e.target.id==='jbSendMail'){mail=!!e.target.checked;try{localStorage.setItem('jbSendMail',mail?'1':'0')}catch(_){}}});
   ov.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='jbSendEmail'){e.preventDefault();if(addTyped())paint();var i=ov.querySelector('#jbSendEmail');if(i)i.focus()}});
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);paint();
   supabase.rpc('jb_share_people').then(function(r){ppl=(r&&!r.error&&r.data&&r.data.ok)?r.data:{staff:[],outside:true};
-    if(o.preset&&(ppl.staff||[]).indexOf(String(o.preset).toLowerCase())<0){delete picked[String(o.preset).toLowerCase()];if(ppl.outside)extra.push(String(o.preset).toLowerCase())}
-    paint()},function(){ppl={staff:[],outside:true};paint()});
+    var fin=function(){if(o.preset){var pe=String(o.preset).toLowerCase();if((ppl.staff||[]).indexOf(pe)<0&&!(ppl.outside&&ctBy[pe])){delete picked[pe];if(ppl.outside&&extra.indexOf(pe)<0)extra.push(pe)}}paint()};
+    supabase.rpc('jb_share_contacts').then(function(cr){cts=(cr&&!cr.error&&Array.isArray(cr.data))?cr.data:[];ctBy={};cts.forEach(function(c){ctBy[c.email]=c});fin()},function(){fin()})},function(){ppl={staff:[],outside:true};paint()});
 }
 function jbShareWhen(iso){try{var d=new Date(iso),n=Date.now()-d.getTime();if(n<36e5)return Math.max(1,Math.round(n/6e4))+' min ago';if(n<864e5)return Math.round(n/36e5)+' hr ago';return jbFmtDate(iso)}catch(e){return ''}}
 function jbShareCount(s){var n=s.items||0;return s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play card'+(n===1?'':'s')}
@@ -686,7 +696,7 @@ function jbSharedOpen(tab){
     if(view==='in'){
       if(!jbInbox.length)h+='<p class="jb-sub jb-shared-empty">Nothing yet. When another coach sends you plays, they show up here and you get an email.</p>';
       h+=jbInbox.map(function(s){return '<div class="jb-share-row'+(s.seen?'':' new')+'"><div class="jb-share-main"><b>'+esc(s.title||'Shared plays')+'</b>'+(s.seen?'':'<em class="jb-share-tag">New</em>')+(s.added?'<em class="jb-share-tag ok">Added</em>':'')+
-        '<span>'+jbShareCount(s)+' &middot; from '+esc(s.fromTeam?s.fromTeam+' ('+s.from+')':(s.from||'a coach'))+' &middot; '+jbShareWhen(s.created)+'</span>'+(s.note?'<p>&ldquo;'+esc(s.note)+'&rdquo;</p>':'')+'</div>'+
+        '<span>'+jbShareCount(s)+' &middot; from '+esc(s.fromName?s.fromName+(s.fromSchool?', '+s.fromSchool:(s.fromTeam?', '+s.fromTeam:'')):(s.fromTeam?s.fromTeam+' ('+s.from+')':(s.from||'a coach')))+' &middot; '+jbShareWhen(s.created)+'</span>'+(s.note?'<p>&ldquo;'+esc(s.note)+'&rdquo;</p>':'')+'</div>'+
         '<div class="jb-share-acts"><button class="jb-btn jb-pri" data-h="open" data-v="'+esc(s.id)+'">Open</button><button class="jb-link" data-h="remove" data-v="'+esc(s.id)+'">Remove</button></div></div>'}).join('');
     }else{
       if(!sent)h+='<p class="jb-sub">Loading&hellip;</p>';
@@ -755,6 +765,122 @@ function jbSharedOpen(tab){
   document.body.appendChild(ov);paint();
   jbInboxLoad(function(){if(document.body.contains(ov)&&!open)paint()});
   if(view==='sent')loadSent();
+}
+/* ---------- Coaches: profile, friends, and the directory (supabase/coach_network.sql) ---------- */
+var jbNet=null; // {friends:[],incoming:[],outgoing:[]} once the database has the coach network
+function jbNetLoad(then){
+  if(!supabase||!currentUser||demoMode||!jbInboxOk){jbNet=null;return}
+  try{supabase.rpc('jb_friends').then(function(r){var was=jbNetNew(),had=!!jbNet;
+    jbNet=(r&&!r.error&&r.data&&r.data.ok)?r.data:null;
+    if(had!==!!jbNet||was!==jbNetNew())render();
+    if(typeof then==='function')then();
+  },function(){})}catch(e){}
+}
+function jbNetNew(){return jbNet?(jbNet.incoming||[]).length:0}
+function jbInitials(n){var p=String(n||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase()}
+function jbAvatar(c,cls){
+  var ok=c&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(c.logo||'');
+  return '<span class="jb-av'+(cls?' '+cls:'')+'"'+(!ok&&c&&/^#[0-9a-f]{6}$/i.test(c.color||'')?' style="background:'+c.color+'"':'')+' aria-hidden="true">'+(ok?'<img alt="" src="'+c.logo+'"/>':esc(jbInitials(c&&(c.name||c.email))))+'</span>';
+}
+function jbCoachLine(c){return [c.school,c.role,c.state].filter(Boolean).map(esc).join(' &middot; ')}
+// A small square picture made from the team logo, for the profile. '' when there is no logo or the
+// browser is not allowed to read it (then the profile shows initials).
+function jbLogoThumb(){
+  return new Promise(function(done){
+    var src=teamBranding&&teamBranding.logoUrl;if(!src)return done('');
+    var im=new Image(),fin=false,end=function(v){if(!fin){fin=true;done(v)}};
+    if(!/^data:/.test(src))im.crossOrigin='anonymous';
+    im.onload=function(){try{var S=64,cv=document.createElement('canvas');cv.width=S;cv.height=S;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);
+        var k=Math.min((S-6)/im.naturalWidth,(S-6)/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+        var u=cv.toDataURL('image/jpeg',.85);if(u.length>15000)u=cv.toDataURL('image/jpeg',.6);end(u.length<=15000&&/^data:image\/jpeg;base64,/.test(u)?u:'')}catch(e){end('')}};
+    im.onerror=function(){end('')};setTimeout(function(){end('')},4000);im.src=src;
+  });
+}
+function jbCoachesOpen(tab){
+  if(!supabase||!currentUser||demoMode)return;
+  var old=document.getElementById('jbCoaches');if(old)old.remove();
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbCoaches';
+  var view=tab||'friends',prof=null,found=null,q='',st='',msg='',busy=false,more=null,qTimer=null;
+  function rowActs(c,where){
+    var id=esc(c.id),h='';
+    if(where==='incoming')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button><button class="jb-btn" data-c="decline" data-v="'+id+'">Decline</button>';
+    else if(where==='outgoing')h+='<button class="jb-link jb-link-plain" data-c="unfriend" data-v="'+id+'">Cancel request</button>';
+    else if(where==='friends')h+=(c.email&&jbCanSend()&&!jbTeamView?'<button class="jb-btn jb-pri" data-c="send" data-v="'+esc(c.email)+'">Send plays</button>':'');
+    else if(c.rel==='friend')h+='<em class="jb-share-tag ok">Friends</em>';
+    else if(c.rel==='sent')h+='<em class="jb-share-tag">Requested</em>';
+    else if(c.rel==='received')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button>';
+    else h+='<button class="jb-btn jb-pri" data-c="add" data-v="'+id+'">Add friend</button>';
+    h+='<button class="jb-link jb-link-plain" data-c="more" data-v="'+id+'" aria-label="More for '+esc(c.name)+'">More</button>';
+    if(more===c.id)h+='<div class="jb-coach-more">'+(where==='friends'?'<button class="jb-link" data-c="unfriend" data-v="'+id+'">Remove friend</button>':'')+'<button class="jb-link" data-c="block" data-v="'+id+'">Block</button><button class="jb-link" data-c="report" data-v="'+id+'">Report</button></div>';
+    return h;
+  }
+  function row(c,where){return '<div class="jb-coach-row">'+jbAvatar(c)+'<div class="jb-share-main"><b>'+esc(c.name||'Coach')+'</b><span>'+(jbCoachLine(c)||'&nbsp;')+'</span></div><div class="jb-coach-acts">'+rowActs(c,where)+'</div></div>'}
+  function body(){
+    var inc=jbNet?(jbNet.incoming||[]):[],fr=jbNet?(jbNet.friends||[]):[],out=jbNet?(jbNet.outgoing||[]):[];
+    var h='<div class="jb-acct jb-coaches" role="dialog" aria-modal="true" aria-label="Coaches"><div class="jb-acct-h"><h2>Coaches</h2><button class="jb-x" data-c="close" aria-label="Close">&times;</button></div>';
+    h+='<div class="jb-per jb-shared-tabs jb-coach-tabs"><button type="button" data-c="tab" data-v="friends" class="'+(view==='friends'?'on':'')+'">Friends'+(inc.length?' <em>'+inc.length+'</em>':'')+'</button><button type="button" data-c="tab" data-v="find" class="'+(view==='find'?'on':'')+'">Find coaches</button><button type="button" data-c="tab" data-v="me" class="'+(view==='me'?'on':'')+'">My profile</button></div>';
+    if(!prof)h+='<p class="jb-sub">Loading&hellip;</p>';
+    else if(view==='me'){
+      h+='<div class="jb-coach-me">'+jbAvatar({name:prof.name||(currentUser.email||''),logo:prof.logo,color:prof.color},'big')+'<p class="jb-sub">This is how other coaches see you when you send plays, and in the directory if you choose to be listed. The picture is your team logo from <b>Account &rarr; Team branding</b>, or your initials.</p></div>'+
+        '<div class="jb-row"><span>Name</span><div class="jb-inline"><input id="jbPfName" maxlength="60" placeholder="e.g. Chris Jones" value="'+esc(prof.name||'')+'"/></div></div>'+
+        '<div class="jb-row"><span>School</span><div class="jb-inline"><input id="jbPfSchool" maxlength="80" placeholder="e.g. Corner Canyon" value="'+esc(prof.school||'')+'"/></div></div>'+
+        '<div class="jb-row"><span>Role</span><div class="jb-inline"><input id="jbPfRole" maxlength="40" placeholder="e.g. Defensive coordinator" value="'+esc(prof.role||'')+'"/></div></div>'+
+        '<div class="jb-row"><span>State</span><div class="jb-inline"><input id="jbPfState" maxlength="2" placeholder="UT" style="max-width:80px;text-transform:uppercase" value="'+esc(prof.state||'')+'"/></div></div>'+
+        '<label class="jb-sharesw"><input type="checkbox" id="jbPfListed"'+(prof.listed?' checked':'')+'/><span><b>List me in the coach directory</b><br/>Other coaches on Juice Box can find you by name or school and ask to be friends. Your email, plays and playbook are never shown. Off, nobody can find you; coaches you send plays to still see your name.</span></label>'+
+        '<p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn jb-pri" data-c="save"'+(busy?' disabled':'')+'>'+(busy?'Saving&hellip;':'Save profile')+'</button></div>';
+    }else if(view==='find'){
+      if(!prof.saved)h+='<p class="jb-note">Set up <b>My profile</b> first, so a coach you ask knows who you are.</p>';
+      h+='<div class="jb-inline jb-coach-find"><input id="jbCoachQ" type="search" placeholder="Search by coach or school" value="'+esc(q)+'" autocomplete="off"/><input id="jbCoachSt" maxlength="2" placeholder="State" value="'+esc(st)+'" style="max-width:74px;flex:none;text-transform:uppercase" aria-label="State"/></div>';
+      if(!found)h+='<p class="jb-sub">Loading&hellip;</p>';
+      else if(!found.length)h+='<p class="jb-sub jb-shared-empty">'+(q||st?'No listed coaches match that.':'No coaches are listed yet. Turn on <b>List me in the coach directory</b> under My profile and you will be the first.')+'</p>';
+      else h+=found.map(function(c){return row(c,'find')}).join('');
+      h+='<p class="jb-sub">Only coaches who chose to be listed show here. Know his email? You can send plays to any coach from <b>Share</b> without being friends.</p><p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p>';
+    }else{
+      if(inc.length)h+='<div class="jb-send-h">Friend requests <span>'+inc.length+'</span></div>'+inc.map(function(c){return row(c,'incoming')}).join('');
+      h+='<div class="jb-send-h">Friends <span>'+fr.length+'</span></div>';
+      h+=fr.length?fr.map(function(c){return row(c,'friends')}).join(''):'<p class="jb-sub jb-shared-empty">No friends yet. Look under <b>Find coaches</b>, or send a coach plays and he shows up in your Send list either way.</p>';
+      if(out.length)h+='<div class="jb-send-h">Waiting for an answer <span>'+out.length+'</span></div>'+out.map(function(c){return row(c,'outgoing')}).join('');
+      h+='<p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p>';
+    }
+    return h+'</div>';
+  }
+  function keepForm(){if(!prof)return;var g=function(id){var e=ov.querySelector('#'+id);return e?e.value:null};
+    var a=g('jbPfName');if(a!==null){prof.name=a;prof.school=g('jbPfSchool');prof.role=g('jbPfRole');prof.state=String(g('jbPfState')||'').toUpperCase();var l=ov.querySelector('#jbPfListed');prof.listed=!!(l&&l.checked)}}
+  function paint(){keepForm();var f=document.activeElement&&ov.contains(document.activeElement)?document.activeElement.id:'',pos=f&&document.activeElement.selectionStart;
+    ov.innerHTML=body();if(f){var e=ov.querySelector('#'+f);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(_){}}}}
+  function close(){clearTimeout(qTimer);ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  function search(){supabase.rpc('jb_coach_search',{p_q:q,p_state:st}).then(function(r){found=(r&&!r.error&&Array.isArray(r.data))?r.data:[];paint()},function(){found=[];paint()})}
+  function reload(){jbNetLoad(function(){if(document.body.contains(ov))paint()});if(view==='find')search()}
+  function err(r,fallback){return (r&&r.error&&r.error.message)||fallback}
+  function call(fn,args,okMsg){msg='';supabase.rpc(fn,args).then(function(r){if(r.error){msg=err(r,'Could not do that. Try again.');paint();return}msg=okMsg||'';more=null;reload();paint()},function(){msg='Could not do that. Check your connection and try again.';paint()})}
+  ov.addEventListener('input',function(e){var t=e.target;if(!t)return;
+    if(t.id==='jbCoachQ'||t.id==='jbCoachSt'){q=(ov.querySelector('#jbCoachQ')||{}).value||'';st=String((ov.querySelector('#jbCoachSt')||{}).value||'').toUpperCase();clearTimeout(qTimer);qTimer=setTimeout(search,300)}});
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var b=e.target.closest('[data-c]');if(!b)return;var a=b.getAttribute('data-c'),v=b.getAttribute('data-v');
+    if(a==='close')return close();
+    if(a==='tab'){keepForm();view=v;msg='';more=null;paint();if(v==='find'){found=null;paint();search()}return}
+    if(a==='more'){more=more===v?null:v;return paint()}
+    if(a==='add'){if(prof&&!prof.saved){view='me';msg='Add your name and save, then you can ask coaches to be friends.';return paint()}return call('jb_friend_request',{p_user:v},'Request sent.')}
+    if(a==='accept')return call('jb_friend_respond',{p_user:v,p_accept:true},'You are now friends.');
+    if(a==='decline')return call('jb_friend_respond',{p_user:v,p_accept:false},'Request declined.');
+    if(a==='unfriend')return call('jb_friend_remove',{p_user:v},'Removed.');
+    if(a==='block')return call('jb_coach_block',{p_user:v,p_on:true},'Blocked. He cannot find you or send you anything, and he is not told.');
+    if(a==='report')return call('jb_coach_report',{p_user:v,p_reason:'Reported from the Coaches window'},'Reported. Thank you. You can also block him.');
+    if(a==='send'){close();return jbSendFile(activeGameIdx,v)}
+    if(a==='save'){keepForm();if(String(prof.name||'').trim().length<2){msg='Add your name so other coaches know who you are.';return paint()}
+      busy=true;msg='';paint();
+      jbLogoThumb().then(function(logo){var col=(teamBranding&&/^#[0-9a-f]{6}$/i.test(teamBranding.primaryColor||''))?teamBranding.primaryColor:'';
+        return supabase.rpc('jb_profile_save',{p_name:prof.name,p_school:prof.school||'',p_role:prof.role||'',p_state:prof.state||'',p_color:col,p_logo:logo,p_listed:!!prof.listed})})
+      .then(function(r){busy=false;if(r.error){msg=err(r,'Could not save. Try again.');return paint()}prof=r.data;msg=prof.listed?'Saved. You are listed in the coach directory.':'Saved. You are not listed, so nobody can find you.';
+        ov.innerHTML='';paint();try{jbTrack('profile_saved',{listed:!!prof.listed})}catch(_){}},function(){busy=false;msg='Could not save. Check your connection and try again.';paint()});return}
+  });
+  document.addEventListener('keydown',onKey,true);
+  document.body.appendChild(ov);paint();
+  supabase.rpc('jb_profile_get').then(function(r){prof=(r&&!r.error&&r.data&&r.data.ok)?r.data:{saved:false,name:'',school:'',role:'',state:'',listed:false};
+    if(!prof.saved&&!tab)view='me';ov.innerHTML='';paint();if(view==='find')search()},function(){prof={saved:false,name:'',school:'',role:'',state:'',listed:false};paint()});
+  jbNetLoad(function(){if(document.body.contains(ov))paint()});
 }
 function jbTeamWho(t){return (t&&(t.teamName||t.ownerEmail))||'your head coach'}
 function jbTeamEnter(){
@@ -2337,7 +2463,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), or in the <b>Playbook</b> (calls with their sheets). Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar has all of it in one place: this play, this whole file, or pick plays, plus <b>Shared with me</b> and <b>Sent</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
@@ -5525,6 +5651,10 @@ function render0(){
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
+  if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread()+jbNetNew();
+    h+=tmMenu('Share','Share','<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
+      (jbTeamView?'':tmI('btnShareOne','This play','Send the open card to a coach')+tmI('btnShareFile','This whole file','Send every play in '+esc(gameTitle))+tmI('btnSharePick','Pick plays&hellip;','Tick the ones to send'))+
+      tmI('btnShareInbox','Shared with me'+(jbInboxUnread()?' &middot; '+jbInboxUnread()+' new':''),'Plays and notes other coaches sent you')+tmI('btnShareSent','Sent','What you sent, and whether it was opened')+(jbNet?tmI('btnShareCoaches','Coaches'+(jbNetNew()?' &middot; '+jbNetNew()+' request'+(jbNetNew()===1?'':'s'):''),'Your profile, friends, and coaches to add'):''),'v2-share').replace('Share</button>','Share'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>');}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
@@ -7894,6 +8024,12 @@ function bind(){
   var hideTools=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
   var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
   var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
+  var bS1=document.getElementById('btnShareOne');if(bS1)bS1.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
+  var bS2=document.getElementById('btnShareFile');if(bS2)bS2.addEventListener('click',function(){jbSendFile(activeGameIdx)});
+  var bS3=document.getElementById('btnSharePick');if(bS3)bS3.addEventListener('click',function(){if(!jbSendGuard())return;cardSelectMode=true;cardSel=[];if(libCollapsed){libCollapsed=false;try{localStorage.setItem('v2libCollapsed','0')}catch(_){}}render();showToast('Tick the plays in the Library, then tap Send to coach.')});
+  var bS4=document.getElementById('btnShareInbox');if(bS4)bS4.addEventListener('click',function(){jbSharedOpen()});
+  var bS6=document.getElementById('btnShareCoaches');if(bS6)bS6.addEventListener('click',function(){jbCoachesOpen()});
+  var bS5=document.getElementById('btnShareSent');if(bS5)bS5.addEventListener('click',function(){jbSharedOpen('sent')});
   var btnSendCoach=document.getElementById('btnSendCoach');if(btnSendCoach)btnSendCoach.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
@@ -10941,6 +11077,26 @@ async function psExport(kind,msgEl){
 }
 // Send the sheet to the Playbook: the side and play type come from the template (Defense / Offense
 // pass / Offense run) and the name from the title. Front and coverage are picked in the Playbook.
+// Send this play sheet to another coach. It travels as one playbook call with the sheet as its
+// picture, so he can add it to his own Playbook. The picture is made and uploaded when Send is pressed.
+function psToCoach(card,msgEl){
+  var say=function(t){if(msgEl)msgEl.textContent=t};
+  if(!jbSendGuard())return;
+  var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
+  var name=(psPlain(sh.title)||card.play||'Play sheet').trim().slice(0,120);
+  say('');
+  jbSendOpen({kind:'calls',title:name,what:'the play sheet <b>'+esc(name)+'</b>',prepare:async function(){
+    var page=await psRenderPage(card,await jbBrandFor('sheet'));
+    var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
+    var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
+    var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
+    if(!blob)throw new Error('The sheet picture could not be made.');
+    var path=currentUser.id+'/shared/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'/0.jpg';
+    var up=await supabase.storage.from('playbook-cards').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+    if(up&&up.error)throw new Error('The sheet picture did not upload. Check your connection and try again.');
+    return {side:side,calls:[{name:name,front:'',coverage:'',type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',who:'',tag:'',notes:'',link:'',imgs:[path]}],paths:[path]};
+  }});
+}
 async function psToPlaybook(card,msgEl,closeEditor,target){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
@@ -10990,6 +11146,7 @@ async function openPlaySheet(){
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
       (pbTarget?'<button class="ps-btn ps-primary" data-ps="playbook" title="Replace this sheet&rsquo;s picture in your Playbook with what is shown here">Update in Playbook</button>'
         :'<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>')+
+      (!pbTarget&&jbCanSend()&&!jbTeamView?'<button class="ps-btn" data-ps="sendcoach" title="Send this play sheet to another coach">Send to a coach</button>':'')+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
   document.body.appendChild(ov);psRtBind(ov);psRtFields(ov);
@@ -11172,6 +11329,7 @@ async function openPlaySheet(){
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     if(act==='playbook'){store();psToPlaybook(card,ov.querySelector('#psMsg'),close,pbTarget);return}
+    if(act==='sendcoach'){store();psToCoach(card,ov.querySelector('#psMsg'));return}
     store();psExport(act,ov.querySelector('#psMsg'));
   });
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();if(inl){inlClose();return}close()}}
