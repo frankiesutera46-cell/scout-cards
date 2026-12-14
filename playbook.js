@@ -199,6 +199,22 @@ function teamExit(){
   if(root){closeModal();shell();draw()}
 }
 function teamCanExport(){return !!T&&T.role==='creator'}
+/* ---------- sending calls to another coach, and adding ones sent to me ---------- */
+function canSend(){try{return !S.view&&!T&&!!user()&&!!(jb().canSend&&jb().canSend())}catch(e){return false}}
+// Copy one stored picture to a new path. Tries a copy on the server, then download-and-upload.
+async function copyPic(from,to){
+  try{var r=await sb().storage.from(BUCKET).copy(from,to);if(r&&!r.error)return true}catch(e){}
+  try{var d=await sb().storage.from(BUCKET).download(from);if(d&&d.data&&!d.error){var up=await sb().storage.from(BUCKET).upload(to,d.data,{contentType:'image/jpeg',upsert:true});if(up&&!up.error)return true}}catch(e){}
+  return false;
+}
+function sendCalls(ids){
+  if(!canSend())return;
+  var list=S.calls.filter(function(c){return ids.indexOf(c.id)>=0});
+  if(!list.length)return toast('Tap the '+SD().noun+' you want to send first.');
+  var pics=0;list.forEach(function(c){pics+=c.imgs.length});
+  if(pics>80)return toast('That is '+pics+' pictures. Send 80 or fewer at a time.');
+  jb().sendCalls(list.map(function(c){return c.id}),list.map(function(c){return c.name}));
+}
 async function signUrls(){
   var u=user();if(!u||!sb())return;
   var paths=allImgsBoth().filter(function(p){return !S.urls[p]&&p.indexOf('mem:')!==0});
@@ -465,6 +481,7 @@ function draw(){
       '<span class="pbk-selgap"></span><span class="pbk-selmsg" id="pbkExMsg"></span>'+
       '<button class="pbk-btn" data-act="expdf">PDF &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
       '<button class="pbk-btn" data-act="exppt">PowerPoint &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
+      (canSend()?'<button class="pbk-btn" data-act="sendsel" title="Send the selected '+SD().noun+' to another coach">Send to a coach'+(nSel?' &middot; '+nSel:'')+'</button>':'')+
       '<button class="pbk-btn pbk-primary" data-act="seldone">Done</button></div>';
   }
   h+='<section class="pbk-step"><h3>'+sd.typeLabel+'</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,sd.types),S.ty,z.length)+'</div></section>';
@@ -497,7 +514,7 @@ function openCard(id){
   var c=find(id);if(!c)return;var src=imgSrc(c);
   var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None'],['Snaps',c.snaps||0]];
   if(c.tag)rows.push(['Tag',c.tag]);
-  modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
+  modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+(canSend()?'<button class="pbk-btn" data-act="sendone" data-v="'+esc(c.id)+'">Send to a coach</button> ':'')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
     (src?c.imgs.map(function(q,j){return {u:srcOf(q),j:j}}).filter(function(x){return x.u}).map(function(x,i,a){var u=x.u,j=x.j;return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'+
       (!S.view&&c.src&&c.src[c.imgs[j]]?'<div class="pbk-tocard">'+(isSheet(c,j)?'<button class="pbk-btn pbk-primary" data-act="editsheet" data-v="'+esc(c.id)+'|'+j+'">Edit notes</button>':'')+'<button class="pbk-btn" data-act="tocard" data-v="'+esc(c.id)+'|'+j+'">Open in editor</button><span>'+(isSheet(c,j)?'Edit notes opens this play sheet so you can change the notes and update this picture. ':'')+'Open in editor opens the card this was made from'+(c.src[c.imgs[j]].file?', in '+esc(c.src[c.imgs[j]].file):'')+'.</span></div>':'')}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
     '<div class="pbk-db"><dl>'+rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd></div>'}).join('')+'</dl>'+
@@ -782,6 +799,8 @@ function onClick(e){
   if(act==='selclear'){S.sel={};return draw()}
   if(act==='expdf')return doExport('pdf');
   if(act==='exppt')return doExport('pptx');
+  if(act==='sendsel')return sendCalls(selected().map(function(c){return c.id}));
+  if(act==='sendone'){closeModal();return sendCalls([v])}
   if(act==='share')return openShare();
   if(act==='shareon')return shareOn(t);
   if(act==='shareoff')return shareOff(t);
@@ -846,6 +865,43 @@ var api={
       if(!used(o.path,null)&&c.imgs.indexOf(o.path)<0)removeImages([o.path]);
       save();draw();openCard(c.id);toast('Sheet updated in your playbook');
     }catch(e){toast('The new picture did not upload: '+(e.message||e)+'. Your playbook still has the old one.')}
+  },
+  // For Send to a coach: the picked calls with their pictures copied to a folder of their own
+  // (still mine), so what was sent stays as it was even if I edit or delete the originals.
+  packShare:async function(ids){
+    var u=user();if(T||S.view||!u||!sb())throw new Error('Switch to your own playbook to send calls.');
+    await load();
+    var list=S.calls.filter(function(c){return ids.indexOf(c.id)>=0});if(!list.length)throw new Error('Those calls are not in your playbook any more.');
+    var key=Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=0,paths=[],miss=0,calls=[];
+    for(var i=0;i<list.length;i++){var c=list[i],imgs=[];
+      for(var j=0;j<c.imgs.length;j++){var p=c.imgs[j];if(!p||p.indexOf('mem:')===0)continue;
+        var dest=u.id+'/shared/'+key+'/'+(k++)+'.jpg';
+        if(await copyPic(p,dest)){imgs.push(dest);paths.push(dest)}else miss++}
+      calls.push({name:c.name,front:c.front,coverage:c.coverage,type:c.type,who:c.who,tag:c.tag,notes:c.notes,link:c.link,imgs:imgs})}
+    if(miss&&!paths.length)throw new Error('The pictures could not be copied. Check your connection and try again.');
+    return {side:S.side,calls:calls,paths:paths};
+  },
+  // Calls another coach sent me: copy each picture into my own folder, then add the calls to my
+  // playbook on the side they were sent for. Never changes a call I already have.
+  addShared:async function(o){
+    var u=user();if(!u||!sb())throw new Error('Sign in to add calls to your playbook.');
+    if(T)teamExit();
+    if(S.view)throw new Error('The Playbook is showing a shared link. Close it first.');
+    await load();await flushOwn();
+    var side=o.side==='off'?'off':'def',ok={};(o.paths||[]).forEach(function(p){ok[p]=1});
+    var map={},miss=0,k=0,stamp=Date.now();
+    var clean=normalize((o.calls||[]).map(function(c){return {name:c&&c.name,front:c&&c.front,coverage:c&&c.coverage,type:c&&c.type,who:c&&c.who,tag:c&&c.tag,notes:c&&c.notes,link:c&&c.link,imgs:Array.isArray(c&&c.imgs)?c.imgs.filter(function(p){return ok[p]}):[]}}),side);
+    if(!clean.length)throw new Error('There were no calls in that share.');
+    for(var i=0;i<clean.length;i++){var c=clean[i],imgs=[];
+      for(var j=0;j<c.imgs.length;j++){var p=c.imgs[j];
+        if(!map[p]){var dest=u.id+'/'+stamp+'-'+(k++)+'-shared.jpg';if(await copyPic(p,dest))map[p]=dest;else{miss++;continue}}
+        imgs.push(map[p])}
+      c.imgs=imgs;c.img=imgs[0]||'';c.src={};c.snaps=0;c.id=newId()}
+    sync();var have={};S.store[side].forEach(function(c){have[c.name.trim().toLowerCase()]=1});
+    clean.forEach(function(c){var nm=c.name,n=1;while(have[nm.trim().toLowerCase()]){n++;nm=c.name+' (shared'+(n>2?' '+(n-1):'')+')'}c.name=nm;have[nm.trim().toLowerCase()]=1;S.store[side].push(c)});
+    S.calls=S.store[S.side];
+    save();await signUrls();if(root&&root.classList.contains('open'))draw();
+    return {calls:clean.length,missing:miss,side:side};
   },
   // For the call sheet: the coach's calls on one side, without opening the Playbook.
   callsFor:async function(side){await load();return ((T?T.own.store:S.store)[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},

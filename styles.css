@@ -2950,3 +2950,42 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .app-shell.jb-ro .v2-title{pointer-events:none}
 .app-shell.jb-ro #btnBuildMenu{display:none !important}
 .app-shell.jb-ro-viewer #btnCreateMenu,.app-shell.jb-ro-viewer #btnExportMenu{display:none !important}
+/* Send to a coach / Shared with me */
+.lib-shared{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 12px 0;padding:7px 10px;border-radius:8px;border:1px solid var(--c-line-strong,rgba(242,241,237,.18));background:transparent;color:var(--c-ink-dim,rgba(242,241,237,.6));font:700 9px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;width:calc(100% - 24px);text-align:left}
+.lib-shared:hover{color:var(--c-ink,#f2f1ed)}
+.lib-shared.new{border-color:var(--c-accent,#8b5cf6);color:var(--c-accent-ink,#cdb8ff)}
+.lib-shared b{background:var(--c-accent,#8b5cf6);color:#fff;border-radius:99px;padding:2px 7px;font-size:8px}
+.lib-shared small{opacity:.7;font-size:9px}
+.app-shell.jb-ro #selSend,.app-shell.jb-ro #btnSendCoach,.app-shell.jb-ro #libSendFile{display:none!important}
+.jb-acct.jb-send textarea{width:100%;box-sizing:border-box;background:#262624 !important;border:1px solid rgba(242,241,237,.18) !important;border-radius:8px !important;color:#f2f1ed !important;font-size:13px;padding:9px 11px;resize:vertical}
+.jb-acct.jb-send input[type=email]{background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.18) !important}
+.jb-send-h{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:rgba(242,241,237,.6);margin:16px 0 8px;display:flex;justify-content:space-between;gap:8px}
+.jb-send-h span{font-weight:400;text-transform:none;letter-spacing:0;opacity:.8}
+.jb-send-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.jb-chip{font:inherit;font-size:12px;padding:6px 10px;border-radius:99px;border:1px solid rgba(242,241,237,.22);background:transparent;color:#f2f1ed;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-chip.on{background:rgba(139,92,246,.22);border-color:#8b5cf6;color:#e5dbff}
+.jb-send-done{font-size:14px;line-height:1.6;margin:6px 0 4px}
+.jb-shared-tabs{margin:0 0 12px}
+.jb-shared-tabs em{font-style:normal;background:#8b5cf6;color:#fff;border-radius:99px;padding:1px 7px;font-size:10px;margin-left:6px}
+.jb-shared-empty{padding:14px 0}
+.jb-share-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px dashed rgba(242,241,237,.12)}
+.jb-share-row.new .jb-share-main b{color:#e5dbff}
+.jb-share-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.jb-share-main b{font-size:14px}
+.jb-share-main span{font-size:11.5px;color:rgba(242,241,237,.6);overflow-wrap:anywhere}
+.jb-share-main p{margin:4px 0 0;font-size:12.5px;color:rgba(242,241,237,.8)}
+.jb-share-tag{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#8b5cf6;color:#fff;border-radius:4px;padding:2px 6px;margin-left:8px;align-self:flex-start;display:inline-block}
+.jb-share-main b+.jb-share-tag{margin-left:0}
+.jb-share-tag.ok{background:rgba(74,222,128,.18);color:#86efac}
+.jb-share-st{font-weight:700}
+.jb-share-acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+.jb-share-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:0 0 8px}
+.jb-share-grid figure{margin:0;border:1px solid rgba(242,241,237,.14);border-radius:8px;overflow:hidden;background:#fff}
+.jb-share-grid img,.jb-share-nopic{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.jb-share-nopic{display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;background:#f3f3f0}
+.jb-share-grid figcaption{font-size:11px;padding:5px 7px;background:#1c1c1a;color:#f2f1ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-shared-open{max-width:760px}
+.jb-link-plain{color:#cdb8ff}
+.jb-sharesw{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:12px;line-height:1.5;color:rgba(242,241,237,.75);cursor:pointer}
+.jb-sharesw input{margin-top:3px;flex:none;width:16px;height:16px}
+.jb-sharesw b{color:#f2f1ed}
