@@ -12,7 +12,11 @@ function jbFillScreen(){
       var a=screen.width,b=screen.height,land=window.innerWidth>window.innerHeight;
       var wide=land?Math.max(a,b):Math.min(a,b);full=land?Math.min(a,b):Math.max(a,b);
       var gap=full-window.innerHeight;
-      on=Math.abs(wide-window.innerWidth)<=1&&gap>1&&gap<=64;
+      // Only when the app is drawn UNDER the status bar (an icon added before the status bar became a
+      // solid strip). With the solid strip the page really is that much shorter and must be left alone.
+      var pr=document.createElement('div');pr.className='jb-inset-probe';(document.body||root).appendChild(pr);
+      var under=parseFloat(getComputedStyle(pr).paddingTop)>0;pr.remove();
+      on=under&&Math.abs(wide-window.innerWidth)<=1&&gap>1&&gap<=64;
     }
     if(on){root.style.setProperty('--jb-full-h',full+'px');root.classList.add('jb-tall')}
     else{root.classList.remove('jb-tall');root.style.removeProperty('--jb-full-h')}
@@ -28,7 +32,7 @@ function jbScreenNote(box){
     pr.style.cssText='position:fixed;left:0;top:0;width:0;height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box;visibility:hidden';document.body.appendChild(pr);
     var cs=getComputedStyle(pr),vh=Math.round(parseFloat(cs.height)),it=Math.round(parseFloat(cs.paddingTop)),ib=Math.round(parseFloat(cs.paddingBottom));pr.remove();
     var vv=window.visualViewport?Math.round(window.visualViewport.height):0;
-    n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · vh '+vh+' · view '+vv+' · app '+r+' · tabs '+tb+' · inset '+it+'/'+ib+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'')+' · v3';
+    n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · vh '+vh+' · view '+vv+' · app '+r+' · tabs '+tb+' · inset '+it+'/'+ib+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'')+' · v4';
   }catch(e){}
 }
 jbFillScreen();
