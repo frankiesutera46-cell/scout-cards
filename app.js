@@ -556,9 +556,15 @@ function jbShareCard(c){
   if(x._defPreset!=null){if(defPresets[x._defPreset])x._defName=defPresets[x._defPreset].name;delete x._defPreset}
   return x;
 }
-function jbShareGame(g,onlyCards,onlyPD){
-  return {name:String(g.name||'Shared plays').slice(0,120),cards:(onlyCards||g.cards||[]).map(jbShareCard),playDesigns:(onlyPD||g.playDesigns||[]).map(jbShareCard),scoutReports:[]};
+// Only the plays the coach can see go. A file can also hold plays from the old Play Designer
+// (g.playDesigns) that no screen lists any more; those are not counted, shown or sent.
+function jbShareGame(g){
+  var pd=appMode==='playdesign';
+  return {name:String(g.name||'Shared plays').slice(0,120),cards:pd?[]:(g.cards||[]).map(jbShareCard),playDesigns:pd?(g.playDesigns||[]).map(jbShareCard):[],scoutReports:[]};
 }
+// What of a shared file the coach will actually get: its cards, or (a file sent from the old Play
+// Designer) its play designs, brought in as ordinary cards.
+function jbShareVisible(g){var c=Array.isArray(g.cards)?g.cards:[];return c.length?c:(Array.isArray(g.playDesigns)?g.playDesigns:[])}
 function jbSendGuard(){
   if(demoMode||!currentUser){showToast('Sign up to send plays to another coach.');return false}
   if(jbTeamView){showToast('You can only send your own plays. Switch to My plays first.');return false}
@@ -674,7 +680,7 @@ function jbShareCount(s){var n=s.items||0;return s.kind==='calls'?n+' playbook c
 function jbShareThumb(c,pd){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true,!!pd))}catch(e){return ''}}
 // Add shared cards to my library as new files. Never touches a file I already have.
 function jbShareAddGames(list){
-  var d=jbBackupParse(JSON.stringify({games:list}));if(!d)throw new Error('Those plays could not be read.');
+  var d=jbBackupParse(JSON.stringify({games:(list||[]).map(function(g){return {name:g&&g.name,cards:jbShareVisible(g||{}),playDesigns:[]}}).filter(function(g){return g.cards.length})}));if(!d)throw new Error('Those plays could not be read.');
   var copy=d.games;
   try{var tC=mkCard(),tP=mkPlayCard(),fill=function(c,t){for(var k in t){if(k!=='id'&&c[k]===undefined)c[k]=JSON.parse(JSON.stringify(t[k]))}};
     copy.forEach(function(g){g.cards.forEach(function(c){delete c._offPreset;delete c._defPreset;delete c.id;fill(c,tC)});g.playDesigns.forEach(function(c){delete c._offPreset;delete c._defPreset;delete c.id;fill(c,tP)})})}catch(_){}
@@ -712,7 +718,7 @@ function jbSharedOpen(tab){
     var h='<p class="jb-sub">From <b>'+esc(open.from||'a coach')+'</b>'+(open.note?': &ldquo;'+esc(open.note)+'&rdquo;':'')+'</p>';
     if(open.kind==='cards'){
       var gs=(open.payload&&open.payload.games)||[];
-      h+=gs.map(function(g){var all=(g.cards||[]).map(function(c){return [c,0]}).concat((g.playDesigns||[]).map(function(c){return [c,1]}));
+      h+=gs.map(function(g){var isPd=!(g.cards||[]).length,all=jbShareVisible(g).map(function(c){return [c,isPd?1:0]});
         return '<div class="jb-send-h">'+esc(g.name||'Plays')+' <span>'+all.length+' play'+(all.length===1?'':'s')+'</span></div><div class="jb-share-grid">'+all.slice(0,60).map(function(x){var u=jbShareThumb(x[0],x[1]);
           return '<figure>'+(u?'<img alt="" loading="lazy" src="'+u+'"/>':'<div class="jb-share-nopic"></div>')+'<figcaption>'+esc(x[0].play||'Unnamed')+'</figcaption></figure>'}).join('')+'</div>'+(all.length>60?'<p class="jb-sub">and '+(all.length-60)+' more</p>':'')}).join('');
       h+='<p class="jb-sub">Add them and they are yours: each file lands in your Library as a new file, where you can edit, print and export like any other. Nothing you already have is changed.</p>';
