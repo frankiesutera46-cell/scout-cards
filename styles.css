@@ -3003,3 +3003,17 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
   html:not(.jb-phone) #btnHelp{font-size:0;gap:0;width:38px;padding:0;justify-content:center;flex:none}
   html:not(.jb-phone) #btnHelp svg{width:17px;height:17px}
 }
+
+/* Coaches: profile, friends, directory */
+.jb-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:50%;background:#3a3a38;color:#fff;font:700 13px 'Space Grotesk',sans-serif;overflow:hidden;border:1px solid rgba(242,241,237,.18)}
+.jb-av img{width:100%;height:100%;object-fit:cover;background:#fff}
+.jb-av.big{width:64px;height:64px;font-size:22px}
+.jb-coach-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(242,241,237,.12);position:relative}
+.jb-coach-row .jb-share-main{flex:1}
+.jb-coach-acts{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.jb-coach-more{flex-basis:100%;display:flex;gap:14px;justify-content:flex-end}
+.jb-coach-me{display:flex;gap:14px;align-items:center;margin:0 0 6px}
+.jb-coach-me .jb-sub{margin:0}
+.jb-coach-find{margin:0 0 6px}
+.jb-coaches input[type=search]{flex:1;min-width:0;font:inherit;padding:8px 10px;border-radius:8px !important;border:1px solid rgba(242,241,237,.18) !important;background:#262624 !important;color:#f2f1ed !important}
+.jb-coaches .jb-share-tag{margin-left:0}
