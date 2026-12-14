@@ -2765,3 +2765,113 @@ html.jb-tall #app,html.jb-tall .app-shell,html.jb-tall .app-shell.coach-view .la
 @media (display-mode:standalone){
   html:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(5px,calc(env(safe-area-inset-bottom) - 10px));height:calc(37px + max(5px,calc(env(safe-area-inset-bottom) - 10px)))}
 }
+
+/* ============================ PHONE LAYOUT ============================
+   Everything below applies only when <html> carries .jb-phone (set by jbPhoneCheck in app.js): a screen
+   narrower than any iPad, or a touch screen too short to be one. iPad and desktop never match. */
+html.jb-phone .jb-banner{padding:4px 10px;gap:8px;font-size:11px}
+html.jb-phone .demo-banner{font-size:11px;padding:5px 10px}
+
+/* Top bar: two rows. Row 1 is the play name and small icon buttons; row 2 is the four job menus. */
+html.jb-phone .app-shell.v2 .v2-top{height:auto !important;flex-wrap:wrap;gap:6px;padding:6px 8px;row-gap:6px}
+html.jb-phone .v2-top::before{content:'';flex-basis:100%;height:0;order:9}
+html.jb-phone .v2-top .v2-brand{order:1}
+html.jb-phone .v2-title-wrap{order:2;justify-content:flex-start}
+html.jb-phone .v2-title{padding:6px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.jb-phone .v2-right{display:contents}
+html.jb-phone .v2-right>*{order:3}
+html.jb-phone .v2-right>.v2-rw,html.jb-phone .v2-user{display:none}
+html.jb-phone #btnAccount,html.jb-phone #btnDarkField,html.jb-phone #btnWhatsNew,html.jb-phone #btnHelp,html.jb-phone #btnExitDemo{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center;position:relative;flex:none}
+html.jb-phone #btnAccount svg,html.jb-phone #btnDarkField svg,html.jb-phone #btnWhatsNew svg,html.jb-phone #btnHelp svg{width:18px;height:18px}
+html.jb-phone #btnAccount::before{content:'';width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.600 8 7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.600 8 7'/%3E%3C/svg%3E") center/contain no-repeat}
+html.jb-phone #btnExitDemo{font-size:11px;width:auto;padding:0 10px}
+html.jb-phone .v2-right>.v2-menu-wrap{order:10;flex:1 1 0;min-width:0;position:static}
+html.jb-phone .v2-right>.v2-menu-wrap>.v2-iconbtn{width:100%;height:40px;justify-content:center;padding:0 4px;font-size:11px;gap:5px}
+html.jb-phone .v2-split #btnPlaybookTab{flex:1;min-width:0}
+html.jb-phone .v2-split .v2-caret{width:30px;flex:none}
+/* Menus open as a sheet from the bottom, where a thumb can reach them. */
+html.jb-phone .v2-menu{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-height:70vh;overflow-y:auto;border-radius:14px;padding:8px;box-shadow:0 -6px 40px rgba(0,0,0,.6),0 0 0 100vmax rgba(0,0,0,.45);z-index:9600}
+html.jb-phone .v2-menu .tm-item,html.jb-phone .v2-menu-item{padding:13px 14px}
+html.jb-phone .tm-n{font-size:15px}
+html.jb-phone .tm-s{font-size:12.5px;white-space:normal}
+html.jb-phone .v2-menu-chip{padding:10px 12px;font-size:12px}
+html.jb-phone .tm-scope{flex-wrap:wrap}
+
+/* Canvas: the card takes the full width. Undo and zoom sit top left, delete and present top right,
+   and the drawing tools sit along the bottom edge of the canvas within thumb reach. */
+html.jb-phone .app-shell.v2 .field-wrap{padding:58px 6px 64px !important}
+html.jb-phone .fc{padding:3px}
+html.jb-phone .fc-tl{top:8px;left:6px}
+html.jb-phone .fc-tr{top:8px;right:6px}
+html.jb-phone .fc-tc{top:auto;bottom:10px;max-width:calc(100% - 12px);overflow-x:auto;scrollbar-width:none}
+html.jb-phone .fc-tc::-webkit-scrollbar{display:none}
+html.jb-phone .fc-btn{width:40px;height:40px;flex:none}
+html.jb-phone .fc-tl .fc-btn,html.jb-phone .fc-tr .fc-btn{width:36px;height:36px}
+html.jb-phone .pen-strip{top:auto;bottom:62px;max-width:calc(100% - 12px)}
+
+/* Setup and Library slide over the whole screen, leaving a strip of canvas to tap them shut. */
+html.jb-phone .setup-panel,html.jb-phone .lib-panel{width:calc(100% - 34px);max-width:none;z-index:80}
+html.jb-phone .setup-panel:not(.collapsed)~.panel-tab.pt-left{left:calc(100% - 34px) !important}
+html.jb-phone .lib-panel:not(.collapsed)~.panel-tab.pt-right{right:calc(100% - 34px) !important}
+html.jb-phone .panel-tab{width:28px;min-height:64px;z-index:81}
+html.jb-phone .setup-panel:not(.collapsed)~.panel-tab.pt-left,html.jb-phone .lib-panel:not(.collapsed)~.panel-tab.pt-right{top:0;bottom:0;transform:none;height:auto !important;width:34px;border-radius:0;background:rgba(0,0,0,.55);justify-content:center}
+html.jb-phone .sp-pill,html.jb-phone .sp-btn{min-height:36px}
+html.jb-phone .setup-panel input,html.jb-phone .lib-panel input,html.jb-phone .setup-panel select,html.jb-phone .setup-panel textarea{font-size:16px !important} /* stops iOS zooming in on focus */
+
+/* Play tabs: taller targets. */
+html.jb-phone .app-shell.v2 .play-tabs{height:calc(48px + env(safe-area-inset-bottom));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+html.jb-phone .pt-tab{font-size:11px;padding:0 12px;max-width:150px}
+html.jb-phone .pt-add{width:auto;padding:0 12px}
+
+/* Phone on its side: one slim top bar, tools down the left edge, undo/zoom and delete down the right. */
+html.jb-phone-land .jb-banner{padding:2px 10px;font-size:10px}
+html.jb-phone-land .jb-banner button{padding:2px 8px}
+html.jb-phone-land .app-shell.v2 .v2-top{flex-wrap:nowrap;padding:3px 8px}
+html.jb-phone-land .v2-top::before{display:none}
+html.jb-phone-land .v2-right>.v2-menu-wrap{flex:none}
+html.jb-phone-land .v2-right>.v2-menu-wrap>.v2-iconbtn{width:auto;height:34px;padding:0 9px}
+html.jb-phone-land #btnAccount,html.jb-phone-land #btnDarkField,html.jb-phone-land #btnWhatsNew,html.jb-phone-land #btnHelp{width:34px;height:34px}
+html.jb-phone-land .v2-split .v2-caret{width:26px}
+html.jb-phone-land .app-shell.v2 .field-wrap{padding:6px 96px 6px 56px !important}
+html.jb-phone-land .fc-tc{flex-direction:column;top:50%;bottom:auto;left:6px;transform:translateY(-50%);max-width:none;max-height:calc(100% - 8px);overflow:hidden auto}
+html.jb-phone-land .fc-tl,html.jb-phone-land .fc-tr{flex-direction:column;top:50%;transform:translateY(-50%)}
+html.jb-phone-land .fc-tl{left:auto;right:48px}
+html.jb-phone-land .fc-tr{right:6px}
+html.jb-phone-land .fc-btn,html.jb-phone-land .fc-tl .fc-btn,html.jb-phone-land .fc-tr .fc-btn{width:34px;height:32px}
+html.jb-phone-land .fc-sep{width:22px;height:1px;margin:2px 0}
+html.jb-phone-land .pen-strip{bottom:6px;left:calc(50% - 20px)}
+html.jb-phone-land .app-shell.v2 .play-tabs{height:calc(38px + env(safe-area-inset-bottom));padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+html.jb-phone-land .setup-panel,html.jb-phone-land .lib-panel{width:min(calc(100% - 34px),380px)}
+html.jb-phone-land .setup-panel:not(.collapsed)~.panel-tab.pt-left{left:min(calc(100% - 34px),380px) !important;right:0;width:auto}
+html.jb-phone-land .lib-panel:not(.collapsed)~.panel-tab.pt-right{right:min(calc(100% - 34px),380px) !important;left:0;width:auto}
+
+/* Phone: Playbook split button fits its quarter of the row. */
+html.jb-phone .v2-right>.v2-split{flex:1.45 1 0}
+html.jb-phone .v2-split #btnPlaybookTab{overflow:hidden;white-space:nowrap;letter-spacing:0;font-size:10.5px;padding:0 2px}
+/* Phone: Setup and Library handles are corner buttons beside the tool dock, off the card. */
+html.jb-phone .setup-panel.collapsed~.panel-tab.pt-left,html.jb-phone .lib-panel.collapsed~.panel-tab.pt-right{top:auto;bottom:10px;transform:none;width:46px;height:46px !important;min-height:0;padding:0;border-radius:11px;border:1px solid var(--c-line-strong);flex-direction:column;justify-content:center;gap:0;background:rgba(28,28,26,.96);box-shadow:0 8px 22px rgba(0,0,0,.45)}
+html.jb-phone .setup-panel.collapsed~.panel-tab.pt-left{left:5px !important}
+html.jb-phone .lib-panel.collapsed~.panel-tab.pt-right{right:5px !important}
+html.jb-phone .panel-tab .pt-ar{display:none}
+html.jb-phone .panel-tab .pt-lbl{writing-mode:horizontal-tb;transform:none !important;font-size:8px;letter-spacing:.04em;color:#f2f1ed}
+html.jb-phone .setup-panel:not(.collapsed)~.panel-tab.pt-left .pt-lbl,html.jb-phone .lib-panel:not(.collapsed)~.panel-tab.pt-right .pt-lbl{font-size:0}
+html.jb-phone .setup-panel:not(.collapsed)~.panel-tab.pt-left::after,html.jb-phone .lib-panel:not(.collapsed)~.panel-tab.pt-right::after{content:'\2715';color:#f2f1ed;font-size:16px}
+html.jb-phone .fc-tc{max-width:calc(100% - 112px)}
+html.jb-phone .fc-tc .fc-btn{width:38px;height:40px}
+/* Phone on its side: handles sit in the bottom corners of the canvas, inside the tool rails. */
+html.jb-phone-land .setup-panel.collapsed~.panel-tab.pt-left{left:52px !important;bottom:6px;width:52px;height:34px !important}
+html.jb-phone-land .lib-panel.collapsed~.panel-tab.pt-right{right:94px !important;bottom:6px;width:58px;height:34px !important}
+html.jb-phone-land .fc-tc{max-width:none}
+html.jb-phone-land .fc-tc .fc-btn{width:34px;height:32px}
+html.jb-phone-land #jbZoom{flex-direction:column}
+html.jb-phone-land .jb-zoom #zmPct{min-width:0;width:34px;padding:0;font-size:9px}
+html.jb-phone .v2-split>#btnPlaybookTab{width:auto !important;flex:1 1 0;min-width:0}
+html.jb-phone .v2-split>.v2-caret{width:28px !important;flex:none;padding:0 !important}
+html.jb-phone .setup-panel:not(.collapsed)~.panel-tab.pt-right,html.jb-phone .v2-body:has(.lib-panel:not(.collapsed)) .panel-tab.pt-left{display:none}
+html.jb-phone .fc-tc>.fc-sep:first-child{display:none}
+html.jb-phone .fc-tc .fc-btn{width:36px}
+html.jb-phone-land .fc-tc .fc-btn{width:34px}
+html.jb-phone-land .v2-menu{max-height:calc(100vh - 20px);left:auto;width:min(420px,calc(100% - 16px))}
+html.jb-phone .v2-title{min-height:36px}
+/* On its side the card is height-limited: size it from its height so its box is not wider than the field. */
+html.jb-phone-land .app-shell.v2 .field-wrap svg{height:100% !important;width:auto !important;max-width:100%}
