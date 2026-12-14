@@ -2929,3 +2929,24 @@ html.jb-phone-land .fb-top{padding:6px 12px}
 html.jb-phone-land .fb-bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
 html.jb-phone-land .fb-bar #fbSel,html.jb-phone-land .fb-bar>span:not(.fb-sp){flex:1 1 160px;font-size:12px}
 html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
+
+/* ---- Team plays (staff roles) ---- */
+.lib-team{display:flex;gap:4px;padding:10px 12px 0}
+.lib-team-b{flex:1;padding:8px 6px;border-radius:9px;border:1px solid var(--c-line-strong,#44443f);background:transparent;color:var(--c-ink-dim,#a9a8a2);font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-team-b.on{background:var(--c-accent,#8b5cf6);border-color:var(--c-accent,#8b5cf6);color:#fff}
+.jb-banner.jb-banner-team{background:rgba(34,197,94,.16)}
+.jb-banner.jb-banner-team b{color:#86efac}
+.jb-banner.jb-banner-team button{background:#16a34a}
+.jb-acct select.jb-role,.jb-role{background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.18) !important;border-radius:8px;padding:7px 8px;font:500 12px 'Inter Tight',system-ui,sans-serif;max-width:210px;flex:none}
+.jb-member .jb-role{margin-left:auto}
+/* The head coach's plays are read only for staff: the drawing tools and anything that adds, renames,
+   moves or deletes is put away. Nothing is saved in this mode whatever is tapped (see jbTeamView). */
+.app-shell.jb-ro .fc-tc,.app-shell.jb-ro .pen-strip,.app-shell.jb-ro #tbUndo,.app-shell.jb-ro #tbRedo,.app-shell.jb-ro .fc-tl>.fc-sep{display:none !important}
+.app-shell.jb-ro .fc-tr>*:not(:last-child){display:none !important}
+.app-shell.jb-ro .field-wrap svg{pointer-events:none}
+.app-shell.jb-ro .setup-panel,.app-shell.jb-ro #togSetup{display:none !important}
+.app-shell.jb-ro #btnA,.app-shell.jb-ro .pt-add,.app-shell.jb-ro .pt-x,.app-shell.jb-ro [data-cdel]{display:none !important}
+.app-shell.jb-ro #libNewFile,.app-shell.jb-ro #libFileSel,.app-shell.jb-ro #btnSelMode,.app-shell.jb-ro .lib-dup,.app-shell.jb-ro .lib-folder-ren,.app-shell.jb-ro #libRen,.app-shell.jb-ro #libDelFile,.app-shell.jb-ro [data-jbltog]{display:none !important}
+.app-shell.jb-ro .v2-title{pointer-events:none}
+.app-shell.jb-ro #btnBuildMenu{display:none !important}
+.app-shell.jb-ro-viewer #btnCreateMenu,.app-shell.jb-ro-viewer #btnExportMenu{display:none !important}
