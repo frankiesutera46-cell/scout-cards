@@ -3088,3 +3088,8 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .jb-msg-send{display:flex;gap:8px;align-items:flex-end;margin-top:4px}
 .jb-acct.jb-msgs textarea{flex:1;min-width:0;box-sizing:border-box;background:#262624 !important;border:1px solid rgba(242,241,237,.18) !important;border-radius:10px !important;color:#f2f1ed !important;font-size:13.5px;padding:9px 11px;resize:none}
 .jb-msg-back{font-size:12px;margin-right:6px}
+/* Picker: previews keep their size however many there are; the grid scrolls */
+.jb-pick-grid{grid-auto-rows:max-content;align-content:start;overscroll-behavior:contain}
+.jb-pick-card{flex:none;min-height:max-content}
+.jb-pick-card img,.jb-pick-card .jb-share-nopic,.jb-pick-n{flex:none}
+.jb-pick-files{overscroll-behavior:contain}
