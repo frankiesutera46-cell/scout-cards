@@ -3358,12 +3358,24 @@ function buildField(card){
     for(var gx=CX%gxp;gx<=SR;gx+=gxp){if(gx<SL)continue;s+='<line class="jb-grid" x1="'+gx.toFixed(1)+'" y1="'+hh+'" x2="'+gx.toFixed(1)+'" y2="'+FH+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
   }
 
+  // Where the end zone sits on this card, if one shows. Offense attacks UP, so in the red zone and at
+  // the goal line the end zone is above the LOS; backed up, the offense's own end zone is below it.
+  // ez = {a,b} top and bottom of the end zone, goal = the goal line, end = the end line (back of it).
+  var ezLos=((appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off'))?PD_LOS_Y:LOS_Y;
+  var ezZone=card.fieldZone||'mid',ez=null;
+  if(ezZone==='rz'||ezZone==='gl'){var ezG=ezLos-(ezZone==='rz'?20:5)*YPX;if(ezG>hh+2)ez={goal:ezG,end:ezG-10*YPX,a:ezG-10*YPX,b:ezG,up:true}}
+  else if(ezZone==='bu'){var ezO=ezLos+5*YPX;if(ezO<FH-2)ez={goal:ezO,end:ezO+10*YPX,a:ezO,b:ezO+10*YPX,up:false}}
+  // No yard lines or hash marks inside the end zone, and nothing at all past the end line.
+  function offField(y){return !!ez&&(ez.up?y<ez.b+1:y>ez.a-1)}
+  var fTop=ez&&ez.up?Math.max(hh,ez.end):hh,fBot=ez&&!ez.up?Math.min(FH,ez.end):FH;
+
   if(!isBlank){
     // Yard lines every 5 yards. The LOS is NOT drawn specially anymore — the regular
     // yard line at that spot marks it (the formation alignment shows the LOS anyway).
     for(var i=0;i<=TOTAL_YARDS/5;i++){
       var yy = MARGIN_TOP + i * Y5;
       if(yy < MARGIN_TOP - 1 || yy > FH - MARGIN_BOT + 1) continue;
+      if(offField(yy)) continue;
       s+='<line x1="'+SL+'" y1="'+yy.toFixed(1)+'" x2="'+SR+'" y2="'+yy.toFixed(1)+'" stroke="#d0d0d0" stroke-width="0.7" opacity="0.7"/>';
     }
 
@@ -3377,6 +3389,7 @@ function buildField(card){
       var hy = MARGIN_TOP + yd * Y1;
       if(hy < hh || hy > FH - 2) continue;
       if(yd % 5 === 0) continue; // skip — yard line carries this one
+      if(offField(hy)) continue; // hash marks stop at the goal line
       var tickW = 3;
       var sw = 0.7;
       var col = '#bbb';
@@ -3417,7 +3430,18 @@ function buildField(card){
     var znGoalRef=usePdYardNums2?PD_LOS_Y:LOS_Y;
     var zn=card.fieldZone||'mid';
     var znGoalY=(zn==='rz')?znGoalRef-20*YPX:(zn==='gl')?znGoalRef-5*YPX:null;
-    if(usePdYardNums2){
+    // With a goal line in play the numbers are the real ones: each 10-yard line reads its distance
+    // from that goal line (10, 20, 30...), on the playing-field side only.
+    var gRefY=(ezZone==='rz'||ezZone==='gl')?ezLos-(ezZone==='rz'?20:5)*YPX:(ezZone==='bu')?ezLos+5*YPX:null;
+    if(gRefY!==null){
+      for(var gi=0;gi<=TOTAL_YARDS/5;gi++){
+        var gyy=MARGIN_TOP+gi*Y5;
+        if(gyy<hh||gyy>FH-MARGIN_BOT)continue;
+        var gd=Math.round((ezZone==='bu'?gRefY-gyy:gyy-gRefY)/YPX);
+        if(gd<=0||gd%10!==0)continue;
+        s+=ynum(String(gd<=50?gd:100-gd),numLnx,numRnx,gyy);
+      }
+    } else if(usePdYardNums2){
       // 40, 50, 40, 30 from top to bottom (every 10 yards)
       var pdNums=[{yd:5,lbl:'40'},{yd:15,lbl:'50'},{yd:25,lbl:'40'},{yd:35,lbl:'30'}];
       for(var ni=0;ni<pdNums.length;ni++){
@@ -3448,8 +3472,8 @@ function buildField(card){
     }
 
     // Sidelines (start from header line, not top)
-    s+='<line x1="'+SL+'" y1="'+hh+'" x2="'+SL+'" y2="'+FH+'" stroke="#aaa" stroke-width="1.5"/>';
-    s+='<line x1="'+SR+'" y1="'+hh+'" x2="'+SR+'" y2="'+FH+'" stroke="#aaa" stroke-width="1.5"/>';
+    s+='<line x1="'+SL+'" y1="'+fTop.toFixed(1)+'" x2="'+SL+'" y2="'+fBot.toFixed(1)+'" stroke="#aaa" stroke-width="1.5"/>';
+    s+='<line x1="'+SR+'" y1="'+fTop.toFixed(1)+'" x2="'+SR+'" y2="'+fBot.toFixed(1)+'" stroke="#aaa" stroke-width="1.5"/>';
 
     // LOS reference (no dashed line drawn — the regular yard line at this spot marks it;
     // zones and the line-to-gain marker below still measure from here)
@@ -3460,21 +3484,17 @@ function buildField(card){
     // is driving toward sits ABOVE the LOS (red zone = 20 out, goal line = 5 out), and the
     // offense's OWN goal line sits BELOW it when they're backed up (LOS on their 5).
     var zone=card.fieldZone||'mid';
-    var EZ_D=10*YPX; // end zones are 10 yards deep
-    if(zone==='rz'||zone==='gl'){
-      var goalY=losLineY-(zone==='rz'?20:5)*YPX;
-      if(goalY>hh+2){
-        var ezTop=Math.max(hh,goalY-EZ_D);
-        s+='<rect x="'+SL+'" y="'+ezTop.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(goalY-ezTop).toFixed(1)+'" fill="#20201f" opacity="0.07"/>';
-        s+='<line x1="'+SL+'" y1="'+goalY.toFixed(1)+'" x2="'+SR+'" y2="'+goalY.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
-      }
-    } else if(zone==='bu'){
-      var ownGoalY=losLineY+5*YPX;
-      if(ownGoalY<FH-2){
-        var ezBot=Math.min(FH,ownGoalY+EZ_D);
-        s+='<rect x="'+SL+'" y="'+ownGoalY.toFixed(1)+'" width="'+(SR-SL)+'" height="'+(ezBot-ownGoalY).toFixed(1)+'" fill="#20201f" opacity="0.07"/>';
-        s+='<line x1="'+SL+'" y1="'+ownGoalY.toFixed(1)+'" x2="'+SR+'" y2="'+ownGoalY.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
-      }
+    if(ez){
+      var eTop=Math.max(hh,ez.a),eBot=Math.min(FH,ez.b),eH=eBot-eTop;
+      s+='<rect class="jb-ez" x="'+SL+'" y="'+eTop.toFixed(1)+'" width="'+(SR-SL)+'" height="'+eH.toFixed(1)+'" fill="#20201f" opacity="0.07"/>';
+      // "END ZONE" in the back half, in the same faint block type as the yard numbers.
+      if(eH>=7*YPX){var ty=ez.up?ez.a+2.3*YPX:ez.b-2.3*YPX;
+        s+='<text class="jb-ezt" x="'+CX+'" y="'+ty.toFixed(1)+'" fill="#b0b0b0" font-size="34" letter-spacing="16" font-family="\'Bebas Neue\', Impact, \'Arial Narrow\', sans-serif" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.5">END ZONE</text>'}
+      s+='<line class="jb-goal" x1="'+SL+'" y1="'+ez.goal.toFixed(1)+'" x2="'+SR+'" y2="'+ez.goal.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
+      var endOn=ez.end>hh+1&&ez.end<FH-1;
+      if(endOn)s+='<line class="jb-endline" x1="'+SL+'" y1="'+ez.end.toFixed(1)+'" x2="'+SR+'" y2="'+ez.end.toFixed(1)+'" stroke="#888" stroke-width="2"/>';
+      // Pylons at the corners of the end zone.
+      [ez.goal].concat(endOn?[ez.end]:[]).forEach(function(py){[SL,SR].forEach(function(px){s+='<rect class="jb-pylon" x="'+(px-3)+'" y="'+(py-3).toFixed(1)+'" width="6" height="6" fill="#f08a24"/>'})});
     }
     // Line to gain — red marker N yards past the LOS. Distance comes from the card's
     // down & distance ("3rd & 7" → 7), defaults to 10, and caps at the goal line.
