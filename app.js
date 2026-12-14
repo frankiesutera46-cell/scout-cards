@@ -509,6 +509,64 @@ function jbRwNudge(){
   n.addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;n.remove();if(b.getAttribute('data-n')==='open')openRewards()});
   document.body.appendChild(n);setTimeout(function(){if(n.parentNode)n.remove()},12000);
 }
+// ===== TEAM PLAYS (staff roles) =====
+// A staff coach the head coach has given a role can open the head coach's files and cards. They are
+// read through jb_team_library() and held in memory only: while jbTeamView is set NOTHING is saved,
+// to the cloud or to this device, so the head coach's plays can never be written into the staff
+// coach's own library (or changed at all). His own library is parked in jbOwnStash and put back as it
+// was when he switches back.
+var jbTeam=null;      // {role:'viewer'|'creator', teamName, ownerEmail} when a role has been given
+var jbTeamView=null;  // the same, while the head coach's plays are on screen
+var jbOwnStash=null;
+var JB_ROLE_NAMES={none:'Own plays only',viewer:'Can view your plays',creator:'Can view and make sheets'};
+function jbTeamMetaLoad(){
+  if(!supabase||!currentUser||demoMode){jbTeam=null;return}
+  try{supabase.rpc('jb_team_library',{p_meta:true}).then(function(r){
+    var was=!!jbTeam;jbTeam=(r&&!r.error&&r.data&&r.data.ok)?{role:r.data.role,teamName:r.data.teamName||'',ownerEmail:r.data.ownerEmail||''}:null;
+    if(!jbTeam&&jbTeamView){jbTeamExit();try{showToast('The head coach changed your access. You are back on your own plays.')}catch(_){}return}
+    if(jbTeam&&jbTeamView)jbTeamView.role=jbTeam.role;
+    if(was!==!!jbTeam||jbTeamView)render();
+  },function(){})}catch(e){}
+}
+function jbTeamWho(t){return (t&&(t.teamName||t.ownerEmail))||'your head coach'}
+function jbTeamEnter(){
+  if(!jbTeam||jbTeamView||!supabase||!currentUser)return;
+  if(!cloudLoaded){showToast('Your own plays are still loading. Try again in a moment.');return}
+  // His own library first: send whatever is in it now and wait for that to land, so no change of his
+  // own is left unsaved behind the team view (where nothing is saved).
+  if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}
+  jbSyncActive();saveToCloud();
+  showToast('Opening team plays…');
+  var waits=0;
+  (function go(){
+  if(jbSavePending()&&waits++<60){setTimeout(go,120);return}
+  if(jbTeamView)return;
+  supabase.rpc('jb_team_library',{p_meta:false}).then(function(r){
+    var d=r&&r.data;
+    if(!d||r.error||!d.ok){jbTeam=null;render();showToast('Team plays are not available. Ask your head coach to check your access.');return}
+    if(jbTeamView)return;
+    jbSyncActive();
+    jbOwnStash={games:games,activeGameIdx:activeGameIdx,activeIdx:activeIdx,gameTitle:gameTitle,appMode:appMode,undo:undoStack,redo:redoStack};
+    jbTeamView={role:d.role,teamName:d.teamName||'',ownerEmail:d.ownerEmail||'',updatedAt:d.updatedAt||null};jbTeam={role:d.role,teamName:jbTeamView.teamName,ownerEmail:jbTeamView.ownerEmail};
+    appMode='scout';
+    loadGamesFromData({games:Array.isArray(d.games)&&d.games.length?JSON.parse(JSON.stringify(d.games)):[mkGame('No plays yet')]});
+    games.forEach(function(g){if(!Array.isArray(g.cards)||!g.cards.length)g.cards=[mkCard()]});cards=games[activeGameIdx].cards;
+    undoStack=[];redoStack=[];fieldVB=null;
+    try{exitSelectMode()}catch(_){}
+    render();try{jbTrack('team_plays_opened',{role:d.role})}catch(_){}
+  },function(){showToast('Could not open team plays. Check your connection and try again.')});
+  })();
+}
+function jbTeamExit(){
+  if(!jbTeamView)return;
+  var s=jbOwnStash;jbTeamView=null;jbOwnStash=null;
+  if(s){games=s.games;activeGameIdx=s.activeGameIdx;appMode=s.appMode;gameTitle=s.gameTitle;
+    cards=appMode==='playdesign'?(games[activeGameIdx].playDesigns||(games[activeGameIdx].playDesigns=[mkPlayCard()])):games[activeGameIdx].cards;
+    activeIdx=Math.min(s.activeIdx,cards.length-1);undoStack=s.undo||[];redoStack=s.redo||[]}
+  selPlayer=null;selLabel=null;selLine=null;selTextBox=null;fieldVB=null;
+  render();
+  if(!s)loadFromCloud();
+}
 var jbAccess=null; // null = unknown / billing not set up (full access)
 window.JBAccess={canEdit:function(){return !jbAccess||jbAccess.active!==false}};
 function jbDaysLeft(a){if(!a||!a.trialEnds)return 0;return Math.max(0,Math.ceil((Date.parse(a.trialEnds)-Date.now())/86400000))}
@@ -519,6 +577,7 @@ function loadAccess(then){
   supabase.rpc('jb_access').then(function(r){
     if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
     else jbAccess=r.data;
+    jbTeamMetaLoad();
     if(typeof then==='function')then();
     render();
     var jbIntent=null;try{jbIntent=sessionStorage.getItem('jbIntent');if(jbAccess&&jbIntent)sessionStorage.removeItem('jbIntent')}catch(_){}
@@ -550,6 +609,7 @@ function jbHandleReturn(){
   })})();
 }
 function jbBanner(){
+  if(jbTeamView)return '<div class="jb-banner jb-banner-team">Team plays from <b>'+esc(jbTeamWho(jbTeamView))+'</b>. '+(jbTeamView.role==='creator'?'You can make sheets and export. Changes to the plays are not saved.':'View only.')+' <button id="jbTeamBack">Back to my plays</button></div>';
   var a=jbAccess;if(!a||demoMode)return '';
   if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can still open and export everything, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
   if(a.status==='trialing'&&a.role==='owner'){var d=jbDaysLeft(a);return '<div class="jb-banner">Free trial: <b>'+d+' day'+(d===1?'':'s')+' left</b>. <button id="jbBannerBtn">Choose a plan</button></div>'}
@@ -635,13 +695,18 @@ function openAccount(isPaywall){
     var cap=a.status==='comped'?null:(a.status==='trialing'?5:a.seats);
     h+='<div class="jb-staff"><div class="jb-plan-h">Your staff <span>'+(cap?a.used+' of '+cap+' seat'+(cap===1?'':'s')+' used'+(a.status==='trialing'?' during the trial':''):a.used+' coach'+(a.used===1?'':'es'))+'</span></div>'+
       '<div class="jb-member"><span>'+esc(currentUser.email)+'</span><em>You</em></div>'+
-      (a.members||[]).map(function(m){return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em><button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
-      '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/><button class="jb-btn" data-a="invite">Invite</button></div>'+
-      '<div class="jb-sub">They sign in to Juice Box with that email and get full access on your plan. Each coach keeps their own cards and playbook. To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
+      (a.members||[]).map(function(m){var rl=jbRoles?(jbRoles[m.email]||'none'):null;return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em>'+(rl!==null?'<select class="jb-role" data-role-e="'+esc(m.email)+'" aria-label="What '+esc(m.email)+' can do with your plays">'+['none','viewer','creator'].map(function(k){return '<option value="'+k+'"'+(k===rl?' selected':'')+'>'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+'<button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
+      '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/>'+(jbRoles?'<select class="jb-role" id="jbInviteRole" aria-label="What this coach can do with your plays">'+['viewer','creator','none'].map(function(k){return '<option value="'+k+'">'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+'<button class="jb-btn" data-a="invite">Invite</button></div>'+
+      '<div class="jb-sub">They sign in to Juice Box with that email. Every coach has his own cards and playbook on your plan.'+(jbRoles?' You choose what each coach can do with <b>your</b> plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (opens your files, read only), or <b>Can view and make sheets</b> (also makes play sheets, install sheets, wristbands, teaching cards and exports from them). Nobody on your staff can change or delete your plays.':'')+' To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
     h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
     return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button>'+(isPaywall&&a.active===false?'<button class="jb-btn" data-a="close">Just look around</button>':'')+'</div></div>';
   }
   var seats=Math.max(1,(a&&a.used)||1);
+  // Staff roles: loaded when the window opens. If the database has no roles yet, the pickers stay hidden.
+  var jbRoles=null;
+  function loadRoles(){if(!supabase||!a||a.role!=='owner')return;try{supabase.rpc('jb_team_roles').then(function(r){if(r&&!r.error&&Array.isArray(r.data)){jbRoles={};r.data.forEach(function(m){jbRoles[m.email]=m.role});var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}},function(){})}catch(e){}}
+  ov.addEventListener('change',function(e){var sl=e.target.closest('[data-role-e]');if(!sl)return;var em=sl.getAttribute('data-role-e'),rv=sl.value;
+    supabase.rpc('jb_set_member_role',{p_email:em,p_role:rv}).then(function(r){if(r.error){say(r.error.message.replace(/^.*?: /,''));loadRoles();return}jbRoles[em]=rv;say(em+': '+JB_ROLE_NAMES[rv].toLowerCase()+'.')},function(){say('Could not change that. Try again.');loadRoles()})});
   function paint(){ov.innerHTML=body();var n=ov.querySelector('#jbSeatN');if(n){seats=Math.max(seats,1);n.textContent=seats;upd()}}
   function upd(){var q=jbQuote(seats,per),n=ov.querySelector('#jbSeatN'),qq=ov.querySelector('#jbQuote');if(n)n.textContent=q.n;if(qq)qq.innerHTML=jbQuoteHtml(q)}
   function say(t){var m=ov.querySelector('#jbMsg');if(m)m.textContent=t}
@@ -670,11 +735,14 @@ function openAccount(isPaywall){
     if(act==='portal')return jbBilling({action:'portal'},b,ov.querySelector('#jbMsg'));
     if(act==='name'){var v=ov.querySelector('#jbTeamName').value;jbCall('jb_set_team_name',{p_name:v}).then(function(){a=jbAccess;say('Saved.')},function(err){say(err.message)});return}
     if(act==='invite'){var em=ov.querySelector('#jbInvite').value.trim();if(!em)return say('Type a coach’s email first.');
-      jbCall('jb_invite',{p_email:em}).then(function(){a=jbAccess;paint();say('Invited '+em+'. Tell them to sign in at juiceboxfootball.cc with that email.')},function(err){say(err.message)});return}
+      var irEl=ov.querySelector('#jbInviteRole'),ir=irEl?irEl.value:'none';
+      jbCall('jb_invite',{p_email:em}).then(function(){a=jbAccess;
+        var done=function(){paint();say('Invited '+em+(jbRoles&&ir!=='none'?' ('+JB_ROLE_NAMES[ir].toLowerCase()+')':'')+'. Tell them to sign in at juiceboxfootball.cc with that email.')};
+        if(jbRoles&&ir!=='none')supabase.rpc('jb_set_member_role',{p_email:em.toLowerCase(),p_role:ir}).then(function(r){if(!r.error)jbRoles[em.toLowerCase()]=ir;done()},done);else done()},function(err){say(err.message)});return}
     if(act==='remove'){var e2=b.getAttribute('data-e');jbCall('jb_remove_member',{p_email:e2}).then(function(){a=jbAccess;paint();say('Removed '+e2+'.')},function(err){say(err.message)});return}
   });
   document.addEventListener('keydown',onKey,true);
-  document.body.appendChild(ov);paint();
+  document.body.appendChild(ov);paint();loadRoles();
 }
 
 function showApp(){
@@ -766,6 +834,7 @@ function loadGamesFromData(d){
 // keepPlace: stay on the file and card the coach is looking at (used when another device's changes
 // are pulled in while the app is already open).
 function loadFromCloud(keepPlace){
+  if(jbTeamView)return; // team plays are on screen: his own library is parked and comes back when he switches
   if(!supabase||!currentUser||loadingCloud)return; // sign-in fires this twice; one load is enough
   loadingCloud=true;
   var keepName=keepPlace?gameTitle:null,keepIdx=keepPlace?activeIdx:0;
@@ -867,12 +936,13 @@ function jbSavePending(){return !!(autoSaveTimer||savingToCloud||saveAgain)}
 // 'off' = nothing is kept (demo or signed out), 'saving', 'saved'
 function jbSaveStatus(){return (!supabase||!currentUser||demoMode)?'off':jbSavePending()?'saving':'saved'}
 // Save right now instead of waiting out the 2 second pause after an edit.
-function jbSaveNow(){if(skipNextAutoSave)return;if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}jbSyncActive();if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();saveToCloud()}
+function jbSaveNow(){if(jbTeamView||skipNextAutoSave)return;if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}jbSyncActive();if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();saveToCloud()}
 // The backup copy from this device, if it holds work the cloud copy (stamped cloudT) never got.
 function jbUnsavedLocal(cloudT){try{var t=+localStorage.getItem(lsKey('jbUnsaved'))||0;if(!t)return null;if(t<=cloudT){jbMarkUnsaved(false);return null}
   var r=localStorage.getItem(lsKey('scoutCards2'));var d=r?JSON.parse(r):null;return d&&Array.isArray(d.games)&&d.games.length?d:null}catch(e){return null}}
 var jbDropBlocked=false;
 function saveToCloud(){
+  if(jbTeamView)return; // viewing the head coach's plays: nothing is saved anywhere
   if(!supabase||!currentUser)return;
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
   if(!cloudLoaded)return; // never save over the cloud copy before it has been read
@@ -906,6 +976,7 @@ function saveToCloud(){
 }
 
 function autoSave(){
+  if(jbTeamView)return;
   if(skipNextAutoSave)return;
   // Signed in but the library has not loaded yet: what is on screen is the blank starting file, and
   // saving it would replace the real library in the cloud.
@@ -924,7 +995,7 @@ function autoSave(){
 
 // Flush any pending save immediately when leaving the tab
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden&&(autoSaveTimer||settingsSyncTimer)){
+  if(document.hidden&&!jbTeamView&&(autoSaveTimer||settingsSyncTimer)){
     clearTimeout(autoSaveTimer);autoSaveTimer=null;
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
     else{games[activeGameIdx].cards=cards}
@@ -934,7 +1005,7 @@ document.addEventListener('visibilitychange',function(){
 
 // Refresh or close while a change has not reached the cloud yet: the request may be cut off, so write
 // this device's backup now. The next load picks it up (see jbUnsavedLocal) and sends it to the cloud.
-window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded)return;
+window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded||jbTeamView)return;
   if(jbSavePending()){jbSyncActive();try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()));jbMarkUnsaved(true)}catch(e){}}});
 
 // Coming back to the app (tab shown again, iPad woken up, window focused): if another device has
@@ -942,6 +1013,7 @@ window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMo
 // device does not overwrite the newer copy with what it had in memory.
 var refreshingCloud=false;
 function refreshFromCloudIfNewer(){
+  if(jbTeamView){jbTeamMetaLoad();return}
   if(!supabase||!currentUser||!cloudLoaded||autoSaveTimer||settingsSyncTimer||settingsDirty||savingToCloud||refreshingCloud||loadingCloud)return;
   refreshingCloud=true;
   supabase.from('cards').select('updated_at').eq('user_id',currentUser.id).limit(1).then(function(res){
@@ -1958,6 +2030,7 @@ function showRadialTools(anchor,mode){
 // type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
 var JB_HELP_QA=[
   {q:'How do I put the ball on a specific yard line?',k:'ball on yard line spot field position own opp 35 8 goal line red zone backed up end zone numbers slider',a:'In the left panel open <b>Field</b> and use the <b>Ball on</b> slider. The left end is the offense&rsquo;s own goal line and the right end is the opponent&rsquo;s. The <b>&minus;</b> and <b>+</b> buttons move one yard. The field redraws as that real stretch: yard lines and numbers in their true spots, and an end zone when one is in view. The <b>&#x2715;</b> goes back to the plain field. Picking <b>Red Zone</b>, <b>Goal Line</b> or another area clears the yard line and uses that area&rsquo;s standard spot.'},
+  {q:'How do I let my staff see my plays?',k:'staff team share account role access read only view viewer creator assistant coach coordinator see my plays library permission',a:'<b>Account &rarr; Your staff</b>. Invite the coach by email, then pick what he can do with your plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (he opens your files, read only), or <b>Can view and make sheets</b> (he can also make play sheets, install sheets, wristbands, teaching cards and exports from them). He finds them under <b>Library &rarr; Team plays</b>, next to <b>My plays</b>. Nobody on your staff can change or delete your plays, and he keeps his own cards and playbook either way.'},
   {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list. Or pick <b>Type them</b> and type one call per line.</li><li><b>Number color</b> changes the number box on the left of each call. Set <b>Copies</b> to the number of players, then <b>Print cards</b> and cut on the dashed lines.</li><li><b>Print call sheet</b> gives the coach a full page with the same numbers, by number and A to Z.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
   {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Create &rarr; Teaching card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
   {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},
@@ -4959,7 +5032,8 @@ function libFileRow(fidx,fg,inFolder){
 }
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
-  h+='<div class="lib-head"><span class="lib-title">Library <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
+  if(jbTeam||jbTeamView)h+='<div class="lib-team" role="group" aria-label="Whose plays"><button class="lib-team-b'+(jbTeamView?'':' on')+'" id="libMine" aria-pressed="'+(jbTeamView?'false':'true')+'">My plays</button><button class="lib-team-b'+(jbTeamView?' on':'')+'" id="libTeam" aria-pressed="'+(jbTeamView?'true':'false')+'" title="'+esc(jbTeamWho(jbTeamView||jbTeam))+'">Team plays</button></div>';
+  h+='<div class="lib-head"><span class="lib-title">'+(jbTeamView?'Team library':'Library')+' <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
   h+='<span class="lib-tools"><button class="lib-ibtn" id="libSort" title="Sort files">'+(filesSort==='az'?'AZ':'&#8635;')+'</button><button class="lib-ibtn lib-ibtn-txt" id="libNewFile" title="New file" aria-label="New file">+ File</button></span></div>';
   var _lq=libSearch.trim();
   h+='<div class="lib-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -5191,7 +5265,7 @@ function render0(){
   syncRouteSpace(card); // keep green-dot routes glued to players across view flips
   var oPlayers=getOffPlayers(card);
   var dPlayers=getDefPlayers(card);
-  var h='<div class="app-shell v2'+(coachView?' coach-view':'')+(coachView&&coachFit?' coach-fit':'')+'">';
+  var h='<div class="app-shell v2'+(coachView?' coach-view':'')+(coachView&&coachFit?' coach-fit':'')+(jbTeamView?' jb-ro jb-ro-'+jbTeamView.role:'')+'">';
 
   // Demo banner
   h+=jbBanner();
@@ -6125,6 +6199,10 @@ function bind(){
       render();
     });
   });
+  var libMine=document.getElementById('libMine'),libTeam=document.getElementById('libTeam'),teamBack=document.getElementById('jbTeamBack');
+  if(libMine)libMine.addEventListener('click',function(){jbTeamExit()});
+  if(libTeam)libTeam.addEventListener('click',function(){jbTeamEnter()});
+  if(teamBack)teamBack.addEventListener('click',function(){jbTeamExit()});
   // Panel edge toggles
   var togSetup=document.getElementById('togSetup');
   if(togSetup)togSetup.addEventListener('click',function(){
@@ -7548,6 +7626,7 @@ function bind(){
 
   var btnSv=document.getElementById('btnSv');
   if(btnSv)btnSv.addEventListener('click',function(){
+    if(jbTeamView){showToast('Team plays are view only.');return}
     games[activeGameIdx].cards=cards;games[activeGameIdx].name=gameTitle;
     saveToCloud();
     try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}
