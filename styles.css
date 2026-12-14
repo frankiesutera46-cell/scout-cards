@@ -2878,3 +2878,54 @@ html.jb-phone-land .app-shell.v2 .field-wrap svg{height:100% !important;width:au
 /* Phone: same thin home-bar band under the play tabs as the iPad Home Screen app. */
 html.jb-phone:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 10px));height:calc(42px + max(6px,calc(env(safe-area-inset-bottom) - 10px)))}
 html.jb-phone-land:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(4px,calc(env(safe-area-inset-bottom) - 10px));height:calc(34px + max(4px,calc(env(safe-area-inset-bottom) - 10px)))}
+
+/* Teaching Card finish buttons: a plain pass-through group except on a phone. */
+.tc2-actions{display:contents}
+
+/* ---- Phone: card picker (export, library) ---- */
+html.jb-phone .fb-ov{padding:0}
+html.jb-phone .fb-card{width:100%;height:100%;border-radius:0;border:0}
+html.jb-phone .fb-top{padding:10px 12px;gap:8px;flex-wrap:wrap}
+html.jb-phone .fb-title{flex-wrap:wrap;gap:2px 8px}
+html.jb-phone .fb-title h2{font-size:16px}
+html.jb-phone .fb-top input{flex:1 1 100%;order:5;font-size:16px !important}
+html.jb-phone .fb-x{padding:6px 10px;font-size:28px}
+html.jb-phone .fb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+html.jb-phone .fb-tile{padding:6px}
+html.jb-phone .fb-check{top:10px;right:10px}
+html.jb-phone .fb-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+html.jb-phone .fb-bar #fbSel,html.jb-phone .fb-bar>span:not(.fb-sp){flex:1 1 100%}
+html.jb-phone .fb-bar .fb-sp{display:none}
+html.jb-phone .fb-bar button{flex:1 1 40%;padding:13px 8px;min-width:0}
+html.jb-phone-land .fb-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.jb-phone-land .fb-bar #fbSel,html.jb-phone-land .fb-bar>span:not(.fb-sp){flex:1 1 auto}
+html.jb-phone-land .fb-bar button{flex:0 1 auto;padding:9px 12px}
+
+/* ---- Phone: share-link window ---- */
+html.jb-phone #shareModal>div{max-height:88vh;overflow:auto;width:auto !important;max-width:none !important;margin:0 10px;padding:18px !important}
+
+/* ---- Phone: Teaching Card ---- */
+html.jb-phone .tc2-head{height:46px;padding:0 8px}
+html.jb-phone .tc2-cancel{padding:12px;font-size:12px}
+html.jb-phone .tc2-body{flex-direction:column;overflow:auto;gap:12px;padding:10px 12px calc(86px + env(safe-area-inset-bottom))}
+html.jb-phone .tc2-preview{height:auto;flex:none;overflow:visible}
+html.jb-phone .tc2-preview img{max-height:42vh}
+html.jb-phone .tc2-controls{max-width:none;overflow:visible;padding-right:0}
+html.jb-phone .tc2-controls textarea,html.jb-phone .tc2-controls input[type=text],html.jb-phone .tc2-title-row input{font-size:16px !important}
+html.jb-phone .tc2-pill,html.jb-phone .tc2-controls .jb-bp-seg button{padding:10px 14px;font-size:11px}
+html.jb-phone .tc2-zoom input[type=range]{min-height:34px}
+html.jb-phone .tc2-actions{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#161614;border-top:1px solid rgba(242,241,237,.14)}
+html.jb-phone .tc2-actions .tc2-btn{flex:1 1 0;min-width:0;padding:14px 6px;font-size:11px;white-space:nowrap}
+/* On its side: preview on the left at full height, controls scroll on the right, buttons pinned under them. */
+html.jb-phone-land .tc2-head{height:38px}
+html.jb-phone-land .tc2-body{flex-direction:row;overflow:hidden;padding:8px 12px;gap:14px}
+html.jb-phone-land .tc2-preview{flex:1 1 0;height:100%;overflow:hidden}
+html.jb-phone-land .tc2-preview img{max-height:100%}
+html.jb-phone-land .tc2-controls{flex:1.2 1 0;overflow-y:auto;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+html.jb-phone-land .tc2-actions{left:46%;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+html.jb-phone-land .tc2-actions .tc2-btn{padding:11px 6px}
+html.jb-phone .fb-title h2{white-space:normal}
+html.jb-phone-land .fb-top{padding:6px 12px}
+html.jb-phone-land .fb-bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+html.jb-phone-land .fb-bar #fbSel,html.jb-phone-land .fb-bar>span:not(.fb-sp){flex:1 1 160px;font-size:12px}
+html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
