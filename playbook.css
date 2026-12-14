@@ -126,3 +126,7 @@
 
 .pbk-tocard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--c-line)}
 .pbk-tocard span{font-size:10px;color:var(--c-ink-dim)}
+/* Staff: My playbook / Team playbook */
+.pbk-whose{flex:none}
+.pbk-whose button{white-space:nowrap}
+@media (max-width:700px){.pbk-whose{order:-1;width:100%}.pbk-whose button{flex:1}}
