@@ -2875,3 +2875,6 @@ html.jb-phone-land .v2-menu{max-height:calc(100vh - 20px);left:auto;width:min(42
 html.jb-phone .v2-title{min-height:36px}
 /* On its side the card is height-limited: size it from its height so its box is not wider than the field. */
 html.jb-phone-land .app-shell.v2 .field-wrap svg{height:100% !important;width:auto !important;max-width:100%}
+/* Phone: same thin home-bar band under the play tabs as the iPad Home Screen app. */
+html.jb-phone:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 10px));height:calc(42px + max(6px,calc(env(safe-area-inset-bottom) - 10px)))}
+html.jb-phone-land:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(4px,calc(env(safe-area-inset-bottom) - 10px));height:calc(34px + max(4px,calc(env(safe-area-inset-bottom) - 10px)))}
