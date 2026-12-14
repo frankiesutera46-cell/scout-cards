@@ -2758,3 +2758,10 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 html.jb-tall{position:static !important;height:auto !important;min-height:var(--jb-full-h);overflow:visible !important;overscroll-behavior:none}
 html.jb-tall body{height:var(--jb-full-h) !important;bottom:auto !important;overflow:visible !important;overscroll-behavior:none}
 html.jb-tall #app,html.jb-tall .app-shell,html.jb-tall .app-shell.coach-view .layout{height:var(--jb-full-h)}
+
+/* Used by jbFillScreen() to read the status-bar inset. */
+.jb-inset-probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)}
+/* Home Screen app: keep only a thin band under the play tabs for the home bar, not the full reserve. */
+@media (display-mode:standalone){
+  html:not(.jb-tall) .app-shell.v2 .play-tabs{padding-bottom:max(5px,calc(env(safe-area-inset-bottom) - 10px));height:calc(37px + max(5px,calc(env(safe-area-inset-bottom) - 10px)))}
+}
