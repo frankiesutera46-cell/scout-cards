@@ -2739,3 +2739,14 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 .sp-ball-r input[type=range]{flex:1;min-width:0;accent-color:#8b5cf6}
 .sp-ball-s{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #44443f;background:#1f1f1d;color:#f2f1ed;cursor:pointer;font:600 14px/1 'Inter Tight',sans-serif;padding:0}
 .sp-ball-e{display:flex;justify-content:space-between;font:500 9px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#77766f;margin:3px 32px 0}
+
+/* Fill the screen the app is actually given. On an iPad or iPhone opened from the Home Screen, 100vh
+   comes up short by the height of the status bar, which left a strip of page showing under the play
+   tabs. There the page is already pinned to all four edges, so the app takes its height from the page.
+   In a browser tab, dvh tracks the toolbar showing and hiding. */
+.app-shell{height:100dvh}
+@media (display-mode: standalone){
+  #app{height:100%}
+  .app-shell,.app-shell.coach-view .layout{height:100%}
+  body:has(.app-shell){background:#161614;background-image:none}
+}
