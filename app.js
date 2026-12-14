@@ -24,7 +24,11 @@ function jbScreenNote(box){
     var n=box.querySelector('#jbScreenNote');
     if(!n){n=document.createElement('div');n.id='jbScreenNote';n.style.cssText='margin:14px 0 2px;font:500 10px/1.4 "JetBrains Mono",monospace;color:#77766f;text-align:center;user-select:all;-webkit-user-select:all';(box.querySelector('.modal,.help-box,.hs-wrap')||box.firstElementChild||box).appendChild(n)}
     var sh=document.querySelector('.app-shell'),r=sh?Math.round(sh.getBoundingClientRect().bottom):0;
-    n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · app '+r+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'');
+    var pt=document.querySelector('.play-tabs'),tb=pt?Math.round(pt.getBoundingClientRect().bottom):0,pr=document.createElement('div');
+    pr.style.cssText='position:fixed;left:0;top:0;width:0;height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box;visibility:hidden';document.body.appendChild(pr);
+    var cs=getComputedStyle(pr),vh=Math.round(parseFloat(cs.height)),it=Math.round(parseFloat(cs.paddingTop)),ib=Math.round(parseFloat(cs.paddingBottom));pr.remove();
+    var vv=window.visualViewport?Math.round(window.visualViewport.height):0;
+    n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · vh '+vh+' · view '+vv+' · app '+r+' · tabs '+tb+' · inset '+it+'/'+ib+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'')+' · v3';
   }catch(e){}
 }
 jbFillScreen();

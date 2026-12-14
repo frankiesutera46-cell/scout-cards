@@ -2752,5 +2752,9 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 }
 
 /* Set by jbFillScreen() when a Home Screen app is reported shorter than the screen it is on. */
-html.jb-tall,html.jb-tall body{height:var(--jb-full-h) !important;bottom:auto !important}
+/* The page clips its content to the height the device reports, so a taller app was still cut off at
+   the old line (only the page color showed below it). Lift that clip here; the app shell clips its own
+   content instead. The body stays pinned so the app cannot be dragged or bounced. */
+html.jb-tall{position:static !important;height:auto !important;min-height:var(--jb-full-h);overflow:visible !important;overscroll-behavior:none}
+html.jb-tall body{height:var(--jb-full-h) !important;bottom:auto !important;overflow:visible !important;overscroll-behavior:none}
 html.jb-tall #app,html.jb-tall .app-shell,html.jb-tall .app-shell.coach-view .layout{height:var(--jb-full-h)}
