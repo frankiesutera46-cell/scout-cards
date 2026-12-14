@@ -2750,3 +2750,7 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
   .app-shell,.app-shell.coach-view .layout{height:100%}
   body:has(.app-shell){background:#161614;background-image:none}
 }
+
+/* Set by jbFillScreen() when a Home Screen app is reported shorter than the screen it is on. */
+html.jb-tall,html.jb-tall body{height:var(--jb-full-h) !important;bottom:auto !important}
+html.jb-tall #app,html.jb-tall .app-shell,html.jb-tall .app-shell.coach-view .layout{height:var(--jb-full-h)}
