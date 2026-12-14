@@ -888,6 +888,38 @@ function jbCoachesOpen(tab){
     if(!prof.saved&&!tab)view='me';ov.innerHTML='';paint();if(view==='find')search()},function(){prof={saved:false,name:'',school:'',role:'',state:'',listed:false};paint()});
   jbNetLoad(function(){if(document.body.contains(ov))paint()});
 }
+// The Share window: everything about sending and receiving plays in one place.
+function jbShareHub(){
+  if(!supabase||!currentUser||demoMode)return;
+  var old=document.getElementById('jbHub');if(old)old.remove();
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbHub';
+  var tile=function(id,name,sub,badge,pri){return '<button class="jb-hub-tile'+(pri?' pri':'')+'" id="'+id+'"><b>'+name+(badge?'<em>'+badge+'</em>':'')+'</b><span>'+sub+'</span></button>'};
+  function body(){
+    var c=cards[activeIdx],nIn=jbInboxUnread(),nRq=jbNetNew(),nPl=(cards||[]).length;
+    var h='<div class="jb-acct jb-hub" role="dialog" aria-modal="true" aria-label="Share"><div class="jb-acct-h"><h2>Share</h2><button class="jb-x" data-hub="close" aria-label="Close">&times;</button></div>';
+    h+='<div class="jb-send-h">Send to a coach</div>';
+    if(jbTeamView)h+='<p class="jb-note">You are looking at your head coach&rsquo;s plays. Switch to <b>My plays</b> at the top of the Library to send your own.</p>';
+    else h+='<div class="jb-hub-grid">'+tile('btnShareOne','This play',esc((c&&c.play)||'The open card'),'',1)+tile('btnShareFile','This whole file',esc(gameTitle)+' &middot; '+nPl+' play'+(nPl===1?'':'s'),'',1)+tile('btnSharePick','Pick plays&hellip;','Tick the ones to send','',1)+'</div>'+
+      '<p class="jb-sub">He gets his own copy to add to his library, edit and export. To send playbook calls or a play sheet, use <b>Send to a coach</b> in the Playbook or the Play sheet editor.</p>';
+    h+='<div class="jb-send-h">From other coaches</div><div class="jb-hub-grid">'+tile('btnShareInbox','Shared with me','Plays and notes coaches sent you',nIn?nIn+' new':'')+tile('btnShareSent','Sent','What you sent, and whether it was opened','')+(jbNet?tile('btnShareCoaches','Coaches','Your profile, friends, and coaches to add',nRq?nRq+' request'+(nRq===1?'':'s'):''):'')+'</div>';
+    return h+'</div>';
+  }
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  ov.addEventListener('click',function(e){
+    if(e.target===ov||e.target.closest('[data-hub="close"]'))return close();
+    var b=e.target.closest('.jb-hub-tile');if(!b)return;var id=b.id;close();
+    if(id==='btnShareOne'){if(cards[activeIdx])jbSendCards([cards[activeIdx]]);return}
+    if(id==='btnShareFile')return jbSendFile(activeGameIdx);
+    if(id==='btnSharePick'){if(!jbSendGuard())return;cardSelectMode=true;cardSel=[];if(libCollapsed){libCollapsed=false;try{localStorage.setItem('v2libCollapsed','0')}catch(_){}}render();showToast('Tick the plays in the Library, then tap Send to coach.');return}
+    if(id==='btnShareInbox')return jbSharedOpen();
+    if(id==='btnShareSent')return jbSharedOpen('sent');
+    if(id==='btnShareCoaches')return jbCoachesOpen();
+  });
+  document.addEventListener('keydown',onKey,true);
+  document.body.appendChild(ov);ov.innerHTML=body();
+  var f=ov.querySelector('.jb-hub-tile');if(f)try{f.focus()}catch(_){}
+}
 function jbTeamWho(t){return (t&&(t.teamName||t.ownerEmail))||'your head coach'}
 function jbTeamEnter(){
   if(!jbTeam||jbTeamView||!supabase||!currentUser)return;
@@ -2469,7 +2501,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar has all of it in one place: this play, this whole file, or pick plays, plus <b>Shared with me</b> and <b>Sent</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: this play, this whole file, or pick plays, plus <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
@@ -5658,9 +5690,7 @@ function render0(){
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
   if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread()+jbNetNew();
-    h+=tmMenu('Share','Share','<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
-      (jbTeamView?'':tmI('btnShareOne','This play','Send the open card to a coach')+tmI('btnShareFile','This whole file','Send every play in '+esc(gameTitle))+tmI('btnSharePick','Pick plays&hellip;','Tick the ones to send'))+
-      tmI('btnShareInbox','Shared with me'+(jbInboxUnread()?' &middot; '+jbInboxUnread()+' new':''),'Plays and notes other coaches sent you')+tmI('btnShareSent','Sent','What you sent, and whether it was opened')+(jbNet?tmI('btnShareCoaches','Coaches'+(jbNetNew()?' &middot; '+jbNetNew()+' request'+(jbNetNew()===1?'':'s'):''),'Your profile, friends, and coaches to add'):''),'v2-share').replace('Share</button>','Share'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>');}
+    h+='<button class="v2-iconbtn v2-share" id="btnShareMenu" aria-haspopup="dialog" title="Send plays to a coach, and see what coaches sent you"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>';}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
@@ -8030,12 +8060,7 @@ function bind(){
   var hideTools=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
   var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
   var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
-  var bS1=document.getElementById('btnShareOne');if(bS1)bS1.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
-  var bS2=document.getElementById('btnShareFile');if(bS2)bS2.addEventListener('click',function(){jbSendFile(activeGameIdx)});
-  var bS3=document.getElementById('btnSharePick');if(bS3)bS3.addEventListener('click',function(){if(!jbSendGuard())return;cardSelectMode=true;cardSel=[];if(libCollapsed){libCollapsed=false;try{localStorage.setItem('v2libCollapsed','0')}catch(_){}}render();showToast('Tick the plays in the Library, then tap Send to coach.')});
-  var bS4=document.getElementById('btnShareInbox');if(bS4)bS4.addEventListener('click',function(){jbSharedOpen()});
-  var bS6=document.getElementById('btnShareCoaches');if(bS6)bS6.addEventListener('click',function(){jbCoachesOpen()});
-  var bS5=document.getElementById('btnShareSent');if(bS5)bS5.addEventListener('click',function(){jbSharedOpen('sent')});
+  var bSh=document.getElementById('btnShareMenu');if(bSh)bSh.addEventListener('click',function(){jbShareHub()});
   var btnSendCoach=document.getElementById('btnSendCoach');if(btnSendCoach)btnSendCoach.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
