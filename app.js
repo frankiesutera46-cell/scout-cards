@@ -72,7 +72,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -526,6 +526,7 @@ function jbTeamMetaLoad(){
     if(!jbTeam&&jbTeamView){jbTeamExit();try{showToast('The head coach changed your access. You are back on your own plays.')}catch(_){}return}
     if(jbTeam&&jbTeamView)jbTeamView.role=jbTeam.role;
     if(was!==!!jbTeam||jbTeamView)render();
+    if(was!==!!jbTeam){try{if(window.JBPlaybook&&window.JBPlaybook.teamChanged)window.JBPlaybook.teamChanged()}catch(_){}}
   },function(){})}catch(e){}
 }
 function jbTeamWho(t){return (t&&(t.teamName||t.ownerEmail))||'your head coach'}
@@ -1013,7 +1014,8 @@ window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMo
 // device does not overwrite the newer copy with what it had in memory.
 var refreshingCloud=false;
 function refreshFromCloudIfNewer(){
-  if(jbTeamView){jbTeamMetaLoad();return}
+  jbTeamMetaLoad();
+  if(jbTeamView)return;
   if(!supabase||!currentUser||!cloudLoaded||autoSaveTimer||settingsSyncTimer||settingsDirty||savingToCloud||refreshingCloud||loadingCloud)return;
   refreshingCloud=true;
   supabase.from('cards').select('updated_at').eq('user_id',currentUser.id).limit(1).then(function(res){
@@ -2030,7 +2032,7 @@ function showRadialTools(anchor,mode){
 // type, a = the answer (HTML). Keep these in step with the UI, like the Help text itself.
 var JB_HELP_QA=[
   {q:'How do I put the ball on a specific yard line?',k:'ball on yard line spot field position own opp 35 8 goal line red zone backed up end zone numbers slider',a:'In the left panel open <b>Field</b> and use the <b>Ball on</b> slider. The left end is the offense&rsquo;s own goal line and the right end is the opponent&rsquo;s. The <b>&minus;</b> and <b>+</b> buttons move one yard. The field redraws as that real stretch: yard lines and numbers in their true spots, and an end zone when one is in view. The <b>&#x2715;</b> goes back to the plain field. Picking <b>Red Zone</b>, <b>Goal Line</b> or another area clears the yard line and uses that area&rsquo;s standard spot.'},
-  {q:'How do I let my staff see my plays?',k:'staff team share account role access read only view viewer creator assistant coach coordinator see my plays library permission',a:'<b>Account &rarr; Your staff</b>. Invite the coach by email, then pick what he can do with your plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (he opens your files, read only), or <b>Can view and make sheets</b> (he can also make play sheets, install sheets, wristbands, teaching cards and exports from them). He finds them under <b>Library &rarr; Team plays</b>, next to <b>My plays</b>. Nobody on your staff can change or delete your plays, and he keeps his own cards and playbook either way.'},
+  {q:'How do I let my staff see my plays?',k:'playbook team playbook staff team share account role access read only view viewer creator assistant coach coordinator see my plays library permission',a:'<b>Account &rarr; Your staff</b>. Invite the coach by email, then pick what he can do with your plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (he opens your files, read only), or <b>Can view and make sheets</b> (he can also make play sheets, install sheets, wristbands, teaching cards and exports from them). He finds them under <b>Library &rarr; Team plays</b>, next to <b>My plays</b>. Either of those two also lets him open your Playbook, read only, with the <b>Team playbook</b> switch at the top of the Playbook. Nobody on your staff can change or delete your plays, and he keeps his own cards and playbook either way.'},
   {q:'How do I make wristband cards?',k:'wristband wrist coach band qb call numbers armband cut out print insert window',a:'<ol><li>Open the file with the plays, then <b>Create &rarr; Wristband cards</b>.</li><li>Pick <b>Call list</b> (numbered names) or <b>Diagrams</b> (small drawings).</li><li>Pick the <b>window size</b> that matches your wristband, or <b>Custom</b> and type the width and height in inches. Measure the clear window on your band.</li><li>Tap any play to leave it off. The numbers follow the order of the list. Or pick <b>Type them</b> and type one call per line.</li><li><b>Number color</b> changes the number box on the left of each call. Set <b>Copies</b> to the number of players, then <b>Print cards</b> and cut on the dashed lines.</li><li><b>Print call sheet</b> gives the coach a full page with the same numbers, by number and A to Z.</li></ol>Print at 100% (not &ldquo;fit to page&rdquo;) so the cards come out the exact size.'},
   {q:'How do I export a video with a play card?',k:'teaching card film clip movie mp4 hudl make create video social twitter instagram reel',a:'<ol><li>Open the card, then <b>Create &rarr; Teaching card</b>.</li><li>Tap <b>Choose film clip / photo</b> and pick the clip (MP4 or MOV, like an iPhone or Hudl clip).</li><li>Pick a format: <b>9:16</b> (phone / stories), <b>16:9</b> (TV, Twitter) or <b>1:1</b> (square).</li><li>Set the title bar, caption, branding, play/film size and zoom.</li><li>Tap <b>Create Video</b>. It builds the whole clip, then shares or downloads the .mp4.</li></ol>'},
   {q:'How do I make the video longer or shorter?',k:'length time seconds minute clip trim long short duration',a:'The video is always as long as the clip you pick. There is no time limit. To make it shorter, trim the clip first (on an iPhone: open it in Photos, tap Edit and drag the ends), then pick the trimmed clip.'},

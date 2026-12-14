@@ -122,6 +122,7 @@ function takeDemo(){
 var loadP=null;
 function load(){ // one load per signed-in user; callers can await the one in flight
   var key=user()?user().id:null;
+  if(T&&key!==T.uid){T=null;S.view=false;S.viewError=''} // signed out or switched accounts while on the team playbook
   if(S.loadedFor===key&&loadP)return loadP;
   S.loadedFor=key;loadP=load1();return loadP;
 }
@@ -148,14 +149,56 @@ function save(){
   if(window.JBAccess&&!window.JBAccess.canEdit()){toast('View only: choose a plan to save changes');return}
   if(S.shareId){clearTimeout(shareTimer);shareTimer=setTimeout(function(){publishShare().catch(function(){})},2500)}
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(async function(){
-    try{
-      var d=packData();d.shareId=S.shareId||null;
-      var res=await sb().from(TABLE).upsert({user_id:u.id,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-      if(res.error){console.warn('Playbook save failed:',res.error);toast('Playbook could not be saved to the cloud')}
-    }catch(e){console.warn(e)}
-  },600);
+  saveTimer=setTimeout(pushOwn,600);
 }
+// The actual write of my own playbook. Never runs while someone else's playbook is on screen.
+async function pushOwn(){
+  saveTimer=null;
+  var u=user();if(S.view||T||!u||!sb())return;
+  try{
+    var d=packData();d.shareId=S.shareId||null;
+    var res=await sb().from(TABLE).upsert({user_id:u.id,data:d,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    if(res.error){console.warn('Playbook save failed:',res.error);toast('Playbook could not be saved to the cloud')}
+  }catch(e){console.warn(e)}
+}
+/* ---------- team playbook: a staff coach looking at the head coach's, read only ---------- */
+// T is set while the head coach's playbook is on screen. My own is parked in T.own, untouched,
+// and nothing is saved, uploaded or published until I switch back.
+var T=null;
+function teamMeta(){try{return jb().team?jb().team():null}catch(e){return null}}
+function teamWho(){return T?T.who:''}
+async function flushOwn(){ // anything of mine still waiting to be written goes out first, as mine
+  if(saveTimer){clearTimeout(saveTimer);await pushOwn()}
+  if(shareTimer){clearTimeout(shareTimer);shareTimer=null;try{await publishShare()}catch(e){}}
+}
+var teamBusy=false;
+async function teamEnter(){
+  var m=teamMeta(),u=user();if(!m||T||S.view||teamBusy||!u||!sb())return;
+  teamBusy=true;
+  try{await load();await flushOwn()}catch(e){}
+  closeModal();sync();
+  T={own:{store:S.store,side:S.side,shareId:S.shareId,urls:S.urls},role:m.role,who:m.teamName||m.ownerEmail||'your head coach',uid:u.id};
+  S.view=true;S.viewError='';S.selecting=false;S.sel={};S.ty=S.a=S.b=null;S.mode='fc';S.shareId=null;S.urls={};takeData(null);
+  S.busy='Loading the team playbook\u2026';shell();draw();
+  var bad='';
+  try{
+    var r=await sb().rpc('jb_team_playbook');
+    if(r.error)bad=/does not exist|schema cache|PGRST202/i.test(r.error.message||'')||r.error.code==='PGRST202'?'The team playbook is not switched on yet.':'The team playbook could not be loaded. Check your connection and try again.';
+    else if(!r.data||!r.data.ok)bad='You do not have access to the team playbook right now. Ask your head coach.';
+    else if(T){takeData(r.data.data);if(r.data.role)T.role=r.data.role}
+  }catch(e){bad='The team playbook could not be loaded. Check your connection and try again.'}
+  teamBusy=false;
+  if(!T)return; // switched back while it was loading
+  S.viewError=bad;S.busy='';shell();draw();
+  if(!bad){await signUrls();if(T)draw()}
+}
+function teamExit(){
+  if(!T)return;var o=T.own;T=null;
+  S.view=false;S.viewError='';S.busy='';S.store=o.store;S.side=o.side;S.calls=S.store[S.side];S.shareId=o.shareId;S.urls=o.urls;
+  S.selecting=false;S.sel={};S.ty=S.a=S.b=null;S.mode='fc';
+  if(root){closeModal();shell();draw()}
+}
+function teamCanExport(){return !!T&&T.role==='creator'}
 async function signUrls(){
   var u=user();if(!u||!sb())return;
   var paths=allImgsBoth().filter(function(p){return !S.urls[p]&&p.indexOf('mem:')!==0});
@@ -203,6 +246,7 @@ function shrink(file,maxW){ // image file -> jpeg blob no wider than maxW
 function shareUrl(){return location.origin+'/?playbook='+S.shareId}
 async function publishShare(){ // writes a read-only snapshot anyone with the link can open
   var u=user();if(!u||!sb())throw new Error('Sign in to share your playbook.');
+  if(T||S.view)throw new Error('Switch back to your own playbook to share it.');
   var urls={},paths=allImgsBoth().filter(function(p){return p.indexOf('mem:')!==0});
   for(var i=0;i<paths.length;i+=100){
     var r=await sb().storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),60*60*24*365);
@@ -367,10 +411,11 @@ function has(arr,v){return arr.indexOf(v)>=0}
 function shell(){
   root.innerHTML=
   '<div class="pbk-top">'+
-    '<div class="pbk-brand"><img src="jb-icon.svg" alt="Juice Box"/><span>Playbook'+(S.view?' \u00b7 view only':'')+'</span></div>'+
+    '<div class="pbk-brand"><img src="jb-icon.svg" alt="Juice Box"/><span>Playbook'+(T?' \u00b7 '+esc(teamWho())+' \u00b7 view only':S.view?' \u00b7 view only':'')+'</span></div>'+
     '<div class="pbk-top-right">'+
+      ((T||(!S.view&&teamMeta()))?'<div class="pbk-seg pbk-whose" role="group" aria-label="Whose playbook"><button class="'+(T?'':'on')+'" data-act="mybook" aria-pressed="'+(T?'false':'true')+'">My playbook</button><button class="'+(T?'on':'')+'" data-act="teambook" aria-pressed="'+(T?'true':'false')+'">Team playbook</button></div>':'')+
       '<input class="pbk-search" id="pbkQ" type="search" placeholder="Search calls" aria-label="Search calls"/>'+
-      (S.view?'':'<button class="pbk-btn" data-act="add">Add call</button>'+
+      (T?(teamCanExport()&&!S.viewError?'<button class="pbk-btn" data-act="selmode">Select &amp; export</button>':'')+'<button class="pbk-btn pbk-primary" data-act="close">Back to cards</button>':S.view?'':'<button class="pbk-btn" data-act="add">Add call</button>'+
       '<button class="pbk-btn" data-act="import">Import</button>'+
       '<button class="pbk-btn" data-act="selmode">Select &amp; export</button>'+
       '<button class="pbk-btn" data-act="share">Share</button>'+
@@ -386,7 +431,7 @@ function draw(){
   var h='';
   if(S.view){
     if(S.viewError){main.innerHTML='<div class="pbk-empty"><h2>Playbook not available</h2><p>'+esc(S.viewError)+'</p></div>';return}
-    if(!S.calls.length){main.innerHTML='<div class="pbk-empty"><h2>No calls yet</h2><p>This playbook is empty.</p></div>';return}
+    if(!S.calls.length){main.innerHTML='<div class="pbk-empty"><h2>No calls yet</h2><p>'+(T?esc(teamWho())+' has not added anything to the playbook yet.':'This playbook is empty.')+'</p></div>';return}
   }
   else if(S.setup)h+='<div class="pbk-note">Playbook storage is not set up on this site yet, so changes stay on this device. Run supabase/playbook.sql once in Supabase to turn on cloud saving.</div>';
   else if(!user())h+='<div class="pbk-note">You are in demo mode. Sign up to save your playbook and its pictures.</div>';
@@ -726,7 +771,9 @@ function onClick(e){
   if(act==='a'){S.a=v||null;S.b=null;return draw()}
   if(act==='b'){S.b=v||null;return draw()}
   if(act==='open')return openCard(v);
-  if(S.view)return;
+  if(act==='mybook'){if(T)teamExit();return}
+  if(act==='teambook'){if(!T)teamEnter();return}
+  if(S.view&&!(teamCanExport()&&/^(selmode|seldone|tick|selshown|selclear|expdf|exppt)$/.test(act)))return;
   if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(keep.alt){var f=keep.alt[v]||{};keep.front=f.front||'';keep.coverage=f.coverage||'';keep.type=f.type||''}if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
   if(act==='selmode'){S.selecting=!S.selecting;draw();return}
   if(act==='seldone'){S.selecting=false;S.sel={};draw();return}
@@ -764,12 +811,18 @@ var api={
   open:function(){
     if(!root){root=document.createElement('div');root.className='pbk';root.addEventListener('click',onClick);document.body.appendChild(root);
       document.addEventListener('keydown',function(e){if(e.key==='Escape'&&root.classList.contains('open')){var m=root.querySelector('.pbk-ov');if(m)closeModal()}})}
+    var u=user();
+    if(T&&(!u||u.id!==T.uid)){T=null;S.view=false;S.viewError='';S.loadedFor=undefined}
+    else if(T&&!teamMeta())teamExit(); // the head coach took the access away
     shell();root.classList.add('open');draw();if(!S.view)load();
   },
-  close:function(){if(root&&!S.view)root.classList.remove('open')},
+  close:function(){if(root&&(!S.view||T))root.classList.remove('open')},
+  // Called by the app when team access arrives or goes away, so the switch shows up without reopening.
+  teamChanged:function(){if(!root||!root.classList.contains('open'))return;if(T&&!teamMeta())teamExit();else if(!T&&!S.view){var q=S.q;shell();var qi=root.querySelector('#pbkQ');if(qi&&q)qi.value=q;draw()}},
   // From the Play sheet editor: open the Playbook on the right side with the sheet attached to a
   // new call (or to the call with the same name) and tell the coach what to fill in.
   addSheet:async function(o){
+    if(T)teamExit(); // a sheet being added always goes to my own playbook
     if(S.view)return;
     api.open();await load();
     if(o.side&&o.side!==S.side)setSide(o.side);
@@ -780,6 +833,7 @@ var api={
   // From the Play sheet editor, when it was opened with Edit notes: swap the new picture in for the old
   // one on the same call, in the same position. If that call or picture is gone, fall back to adding it.
   replaceSheet:async function(o){
+    if(T)teamExit();
     if(S.view)return;
     api.open();await load();
     if(o.side&&o.side!==S.side)setSide(o.side);
@@ -794,7 +848,7 @@ var api={
     }catch(e){toast('The new picture did not upload: '+(e.message||e)+'. Your playbook still has the old one.')}
   },
   // For the call sheet: the coach's calls on one side, without opening the Playbook.
-  callsFor:async function(side){await load();return (S.store[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},
+  callsFor:async function(side){await load();return ((T?T.own.store:S.store)[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},
   isOpen:function(){return !!(root&&root.classList.contains('open'))}
 };
 window.JBPlaybook=api;
