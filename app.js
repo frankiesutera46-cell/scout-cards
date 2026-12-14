@@ -584,7 +584,8 @@ function jbSendCalls(ids,names){
 function jbSendOpen(o){
   var old=document.getElementById('jbSend');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbSend';
-  var ppl=null,picked={},extra=[],busy=false,done=null;
+  var ppl=null,picked={},extra=[],busy=false,done=null,mail=true;
+  try{mail=localStorage.getItem('jbSendMail')!=='0'}catch(_){}
   if(o.preset)picked[String(o.preset).toLowerCase()]=1;
   function chosen(){var a=Object.keys(picked).filter(function(k){return picked[k]});extra.forEach(function(e){if(a.indexOf(e)<0)a.push(e)});return a}
   function body(){
@@ -608,11 +609,12 @@ function jbSendOpen(o){
       if(!staff.length)h+='<p class="jb-note">There is nobody else on your staff yet.</p>';
     }
     h+='<div class="jb-send-h">Note <span>optional</span></div><textarea id="jbSendNote" rows="2" maxlength="500" placeholder="e.g. Our base pressures vs 2x2">'+esc(o.note||'')+'</textarea>';
+    h+='<label class="jb-sharesw jb-sendmail"><input type="checkbox" id="jbSendMail"'+(mail?' checked':'')+'/><span><b>Email him too</b><br/>Unchecked, nothing is emailed: it just shows up under Shared with me in his Juice Box.</span></label>';
     var n=chosen().length;
     h+='<p class="jb-msg" id="jbSendMsg" role="status"></p><div class="jb-acct-f"><button class="jb-btn" data-s="close">Cancel</button><button class="jb-btn jb-pri" data-s="send"'+(busy?' disabled':'')+'>'+(busy?'Sending&hellip;':'Send'+(n?' to '+n+' coach'+(n===1?'':'es'):''))+'</button></div></div>';
     return h;
   }
-  function keep(){var t=ov.querySelector('#jbSendNote');if(t)o.note=t.value;var e=ov.querySelector('#jbSendEmail');return e?e.value:''}
+  function keep(){var t=ov.querySelector('#jbSendNote');if(t)o.note=t.value;var mc=ov.querySelector('#jbSendMail');if(mc){mail=!!mc.checked;try{localStorage.setItem('jbSendMail',mail?'1':'0')}catch(_){}}var e=ov.querySelector('#jbSendEmail');return e?e.value:''}
   function paint(msg){var typed=keep();ov.innerHTML=body();var e=ov.querySelector('#jbSendEmail');if(e&&typed)e.value=typed;if(msg)say(msg)}
   function say(t){var m=ov.querySelector('#jbSendMsg');if(m)m.textContent=t}
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
@@ -626,20 +628,20 @@ function jbSendOpen(o){
     if(busy)return;if(!addTyped())return;
     var to=chosen();if(!to.length){paint('Pick or add at least one coach.');return}
     if(to.length>10){paint('Send to 10 coaches or fewer at a time.');return}
-    busy=true;paint(o.prepare?'Getting the pictures ready…':'');
+    keep();busy=true;paint(o.prepare?'Getting the pictures ready…':'');
     try{
       var payload=o.payload,paths=[];
       if(o.prepare){var pk=await o.prepare();payload={side:pk.side,calls:pk.calls};paths=pk.paths||[]}
       var r=await supabase.rpc('jb_share_send',{p_emails:to,p_kind:o.kind,p_title:String(o.title||'').slice(0,120),p_payload:payload,p_note:String(o.note||'').slice(0,500),p_paths:paths});
       if(r.error)throw new Error(String(r.error.message||'')||'Could not send');
       var sent=(r.data&&r.data.sent)||[],ids=sent.map(function(s){return s.id}),mailed=null;
-      try{var er=await supabase.functions.invoke('share-email',{body:{ids:ids}});mailed=er&&!er.error&&er.data&&typeof er.data.sent==='number'?er.data.sent:null}catch(_){mailed=null}
+      if(mail){try{var er=await supabase.functions.invoke('share-email',{body:{ids:ids}});mailed=er&&!er.error&&er.data&&typeof er.data.sent==='number'?er.data.sent:null}catch(_){mailed=null}}
       var noAcct=sent.filter(function(s){return !s.hasAccount}).map(function(s){return s.email});
       done='Sent to '+sent.map(function(s){return '<b>'+esc(s.email)+'</b>'}).join(', ')+'. '+
         (mailed===sent.length?(sent.length===1?'He got an email, and it':'They each got an email, and it'):'It')+' is waiting under <b>Shared with me</b> in '+(sent.length===1?'his':'their')+' Juice Box.'+
-        (mailed!==null&&mailed===sent.length?'':' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
-        (noAcct.length?' '+noAcct.map(esc).join(', ')+' '+(noAcct.length===1?'does':'do')+' not have Juice Box yet: it will be there when '+(noAcct.length===1?'he signs':'they sign')+' up with that email.':'');
-      busy=false;paint();try{jbTrack('plays_sent',{kind:o.kind,coaches:sent.length})}catch(_){}
+        (!mail?' No email was sent, so let '+(sent.length===1?'him':'them')+' know to look there.':mailed!==null&&mailed===sent.length?'':' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
+        (noAcct.length?' '+noAcct.map(esc).join(', ')+' '+(noAcct.length===1?'does':'do')+' not have Juice Box yet: it will be there when '+(noAcct.length===1?'he signs':'they sign')+' up with that email.'+(mail?'':' Without the email '+(noAcct.length===1?'he':'they')+' will not know to, so tell '+(noAcct.length===1?'him':'them')+'.'):'');
+      busy=false;paint();try{jbTrack('plays_sent',{kind:o.kind,coaches:sent.length,email:mail})}catch(_){}
     }catch(e){busy=false;paint(/does not exist|schema cache/i.test(e.message||'')?'Sending plays is not switched on yet.':(e.message||'Could not send. Try again.'))}
   }
   ov.addEventListener('click',function(e){
@@ -652,6 +654,7 @@ function jbSendOpen(o){
     if(a==='addemail'){if(addTyped())paint();return}
     if(a==='send')return send();
   });
+  ov.addEventListener('change',function(e){if(e.target&&e.target.id==='jbSendMail'){mail=!!e.target.checked;try{localStorage.setItem('jbSendMail',mail?'1':'0')}catch(_){}}});
   ov.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='jbSendEmail'){e.preventDefault();if(addTyped())paint();var i=ov.querySelector('#jbSendEmail');if(i)i.focus()}});
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);paint();
@@ -2337,7 +2340,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), or in the <b>Playbook</b> (calls with their sheets). Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar has all of it in one place: this play, this whole file, or pick plays, plus <b>Shared with me</b> and <b>Sent</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
@@ -5525,6 +5528,10 @@ function render0(){
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film'),'v2-create');
+  if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread();
+    h+=tmMenu('Share','Share','<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
+      (jbTeamView?'':tmI('btnShareOne','This play','Send the open card to a coach')+tmI('btnShareFile','This whole file','Send every play in '+esc(gameTitle))+tmI('btnSharePick','Pick plays&hellip;','Tick the ones to send'))+
+      tmI('btnShareInbox','Shared with me'+(shN?' &middot; '+shN+' new':''),'Plays and notes other coaches sent you')+tmI('btnShareSent','Sent','What you sent, and whether it was opened'),'v2-share').replace('Share</button>','Share'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>');}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
@@ -7894,6 +7901,11 @@ function bind(){
   var hideTools=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
   var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
   var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
+  var bS1=document.getElementById('btnShareOne');if(bS1)bS1.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
+  var bS2=document.getElementById('btnShareFile');if(bS2)bS2.addEventListener('click',function(){jbSendFile(activeGameIdx)});
+  var bS3=document.getElementById('btnSharePick');if(bS3)bS3.addEventListener('click',function(){if(!jbSendGuard())return;cardSelectMode=true;cardSel=[];if(libCollapsed){libCollapsed=false;try{localStorage.setItem('v2libCollapsed','0')}catch(_){}}render();showToast('Tick the plays in the Library, then tap Send to coach.')});
+  var bS4=document.getElementById('btnShareInbox');if(bS4)bS4.addEventListener('click',function(){jbSharedOpen()});
+  var bS5=document.getElementById('btnShareSent');if(bS5)bS5.addEventListener('click',function(){jbSharedOpen('sent')});
   var btnSendCoach=document.getElementById('btnSendCoach');if(btnSendCoach)btnSendCoach.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
@@ -10941,6 +10953,26 @@ async function psExport(kind,msgEl){
 }
 // Send the sheet to the Playbook: the side and play type come from the template (Defense / Offense
 // pass / Offense run) and the name from the title. Front and coverage are picked in the Playbook.
+// Send this play sheet to another coach. It travels as one playbook call with the sheet as its
+// picture, so he can add it to his own Playbook. The picture is made and uploaded when Send is pressed.
+function psToCoach(card,msgEl){
+  var say=function(t){if(msgEl)msgEl.textContent=t};
+  if(!jbSendGuard())return;
+  var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
+  var name=(psPlain(sh.title)||card.play||'Play sheet').trim().slice(0,120);
+  say('');
+  jbSendOpen({kind:'calls',title:name,what:'the play sheet <b>'+esc(name)+'</b>',prepare:async function(){
+    var page=await psRenderPage(card,await jbBrandFor('sheet'));
+    var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
+    var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
+    var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
+    if(!blob)throw new Error('The sheet picture could not be made.');
+    var path=currentUser.id+'/shared/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'/0.jpg';
+    var up=await supabase.storage.from('playbook-cards').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+    if(up&&up.error)throw new Error('The sheet picture did not upload. Check your connection and try again.');
+    return {side:side,calls:[{name:name,front:'',coverage:'',type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',who:'',tag:'',notes:'',link:'',imgs:[path]}],paths:[path]};
+  }});
+}
 async function psToPlaybook(card,msgEl,closeEditor,target){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
@@ -10990,6 +11022,7 @@ async function openPlaySheet(){
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
       (pbTarget?'<button class="ps-btn ps-primary" data-ps="playbook" title="Replace this sheet&rsquo;s picture in your Playbook with what is shown here">Update in Playbook</button>'
         :'<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>')+
+      (!pbTarget&&jbCanSend()&&!jbTeamView?'<button class="ps-btn" data-ps="sendcoach" title="Send this play sheet to another coach">Send to a coach</button>':'')+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
   document.body.appendChild(ov);psRtBind(ov);psRtFields(ov);
@@ -11172,6 +11205,7 @@ async function openPlaySheet(){
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     if(act==='playbook'){store();psToPlaybook(card,ov.querySelector('#psMsg'),close,pbTarget);return}
+    if(act==='sendcoach'){store();psToCoach(card,ov.querySelector('#psMsg'));return}
     store();psExport(act,ov.querySelector('#psMsg'));
   });
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();if(inl){inlClose();return}close()}}

@@ -2989,3 +2989,17 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .jb-sharesw{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:12px;line-height:1.5;color:rgba(242,241,237,.75);cursor:pointer}
 .jb-sharesw input{margin-top:3px;flex:none;width:16px;height:16px}
 .jb-sharesw b{color:#f2f1ed}
+
+/* Top bar Share menu */
+.sh-badge{display:inline-block;margin-left:6px;min-width:16px;padding:1px 5px;border-radius:99px;background:#8b5cf6;color:#fff;font:700 9px 'JetBrains Mono',monospace;line-height:14px;text-align:center}
+.jb-sendmail{margin:14px 0 0}
+/* Narrow windows (iPad and small laptops): Dark and What's new go icon-only so Share fits */
+@media (max-width:1280px){
+  html:not(.jb-phone) #btnDarkField,html:not(.jb-phone) #btnWhatsNew{font-size:0;gap:0;width:38px;padding:0;justify-content:center;position:relative;flex:none}
+  html:not(.jb-phone) #btnDarkField svg,html:not(.jb-phone) #btnWhatsNew svg{width:17px;height:17px}
+  html:not(.jb-phone) .v2-share svg{display:none}
+}
+@media (max-width:900px){
+  html:not(.jb-phone) #btnHelp{font-size:0;gap:0;width:38px;padding:0;justify-content:center;flex:none}
+  html:not(.jb-phone) #btnHelp svg{width:17px;height:17px}
+}
