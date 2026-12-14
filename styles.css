@@ -2728,3 +2728,14 @@ button.sp-label.sp-fold .sp-hint{flex:1;text-align:right;margin-left:0;overflow:
 #jbWbOv .wb-tip ol{margin:4px 0 0;padding-left:18px}
 #jbWbOv .wb-typed{width:100%;height:calc(100% - 120px);min-height:260px;box-sizing:border-box;background:#121211 !important;color:#f2f1ed !important;border:1px solid #44443f !important;border-radius:8px;padding:10px;font:500 13px/1.6 'Inter Tight',sans-serif;resize:none}
 #jbWbOv .wb-print2{background:transparent;border:1px solid #8b5cf6;color:#cdb8ff;margin-left:0}
+
+/* Field: Ball on (any yard line) */
+.sp-ball{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.sp-ball-h{display:flex;align-items:center;gap:8px}
+.sp-ball-h b{font:600 12px 'Inter Tight',sans-serif;color:#a9a8a2}
+.sp-ball.on .sp-ball-h b{color:#cdb8ff}
+.sp-ball-x{margin-left:auto;background:none;border:0;color:#a9a8a2;cursor:pointer;font-size:12px;padding:2px 4px}
+.sp-ball-r{display:flex;align-items:center;gap:6px;margin-top:6px}
+.sp-ball-r input[type=range]{flex:1;min-width:0;accent-color:#8b5cf6}
+.sp-ball-s{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid #44443f;background:#1f1f1d;color:#f2f1ed;cursor:pointer;font:600 14px/1 'Inter Tight',sans-serif;padding:0}
+.sp-ball-e{display:flex;justify-content:space-between;font:500 9px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#77766f;margin:3px 32px 0}
