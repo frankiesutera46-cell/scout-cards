@@ -3528,9 +3528,9 @@ function buildField(card){
       // "END ZONE" in the back half, in the same faint block type as the yard numbers.
       if(eH>=7*YPX){var ty=ez.up?ez.a+2.3*YPX:ez.b-2.3*YPX;
         s+='<text class="jb-ezt" x="'+CX+'" y="'+ty.toFixed(1)+'" fill="#b0b0b0" font-size="34" letter-spacing="16" font-family="\'Bebas Neue\', Impact, \'Arial Narrow\', sans-serif" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.5">END ZONE</text>'}
-      s+='<line class="jb-goal" x1="'+SL+'" y1="'+ez.goal.toFixed(1)+'" x2="'+SR+'" y2="'+ez.goal.toFixed(1)+'" stroke="#333" stroke-width="2.5"/>';
+      s+='<line class="jb-goal" x1="'+SL+'" y1="'+ez.goal.toFixed(1)+'" x2="'+SR+'" y2="'+ez.goal.toFixed(1)+'" stroke="#8f8f8a" stroke-width="2.2"/>';
       var endOn=ez.end>hh+1&&ez.end<FH-1;
-      if(endOn)s+='<line class="jb-endline" x1="'+SL+'" y1="'+ez.end.toFixed(1)+'" x2="'+SR+'" y2="'+ez.end.toFixed(1)+'" stroke="#888" stroke-width="2"/>';
+      if(endOn)s+='<line class="jb-endline" x1="'+SL+'" y1="'+ez.end.toFixed(1)+'" x2="'+SR+'" y2="'+ez.end.toFixed(1)+'" stroke="#aaa" stroke-width="1.5"/>';
       // Pylons at the corners of the end zone.
       [ez.goal].concat(endOn?[ez.end]:[]).forEach(function(py){[SL,SR].forEach(function(px){s+='<rect class="jb-pylon" x="'+(px-3)+'" y="'+(py-3).toFixed(1)+'" width="6" height="6" fill="#f08a24"/>'})});
     }
