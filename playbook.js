@@ -83,7 +83,7 @@ function normalize(list,side){
     var pages=Array.isArray(c.pages)&&c.pages.length?nums(c.pages.join(',')):nums(c.page);
     var imgs=Array.isArray(c.imgs)&&c.imgs.length?c.imgs.filter(Boolean):(c.img?[c.img]:[]);
     // src: for a picture made from a Juice Box card, which card (so the call can open it in the editor)
-    var src={};if(c.src&&typeof c.src==='object')imgs.forEach(function(p){var s=c.src[p];if(s&&typeof s.id==='number')src[p]={id:s.id,file:String(s.file||''),mode:s.mode==='pd'?'pd':'sc',play:String(s.play||'')}});
+    var src={};if(c.src&&typeof c.src==='object')imgs.forEach(function(p){var s=c.src[p];if(s&&typeof s.id==='number'){src[p]={id:s.id,file:String(s.file||''),mode:s.mode==='pd'?'pd':'sc',play:String(s.play||'')};if(s.kind==='sheet'||s.kind==='card')src[p].kind=s.kind;if(s.sheet&&typeof s.sheet==='object'){try{var js=JSON.stringify(s.sheet);if(js.length<20000)src[p].sheet=JSON.parse(js)}catch(e){}}}});
     return {id:c.id||newId(),name:String(c.name),front:c.front||'',coverage:c.coverage||'',type:c.type||dt,who:c.who||'',
       snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||'',src:src};
   });
@@ -454,11 +454,14 @@ function openCard(id){
   if(c.tag)rows.push(['Tag',c.tag]);
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
     (src?c.imgs.map(function(q,j){return {u:srcOf(q),j:j}}).filter(function(x){return x.u}).map(function(x,i,a){var u=x.u,j=x.j;return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'+
-      (!S.view&&c.src&&c.src[c.imgs[j]]?'<div class="pbk-tocard"><button class="pbk-btn" data-act="tocard" data-v="'+esc(c.id)+'|'+j+'">Open in editor</button><span>Opens the card this was made from'+(c.src[c.imgs[j]].file?', in '+esc(c.src[c.imgs[j]].file):'')+'.</span></div>':'')}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
+      (!S.view&&c.src&&c.src[c.imgs[j]]?'<div class="pbk-tocard">'+(isSheet(c,j)?'<button class="pbk-btn pbk-primary" data-act="editsheet" data-v="'+esc(c.id)+'|'+j+'">Edit notes</button>':'')+'<button class="pbk-btn" data-act="tocard" data-v="'+esc(c.id)+'|'+j+'">Open in editor</button><span>'+(isSheet(c,j)?'Edit notes opens this play sheet so you can change the notes and update this picture. ':'')+'Open in editor opens the card this was made from'+(c.src[c.imgs[j]].file?', in '+esc(c.src[c.imgs[j]].file):'')+'.</span></div>':'')}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
     '<div class="pbk-db"><dl>'+rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd></div>'}).join('')+'</dl>'+
     (c.notes?'<p class="pbk-notes">'+esc(c.notes)+'</p>':'')+
     (/^https?:\/\//i.test(c.link)?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Open the slide</a>':'')+'</div>');
 }
+// Was picture j of this call made in the Play sheet editor (not a plain card picture)? New ones say so;
+// older ones are told by the name the picture was stored under.
+function isSheet(c,j){var p=c.imgs[j],s=c.src&&c.src[p];return !!s&&(s.kind==='sheet'||(s.kind==null&&/-sheet/.test(String(p))))}
 function opts(id,vals){return '<datalist id="'+id+'">'+vals.map(function(v){return '<option value="'+esc(v)+'">'}).join('')+'</datalist>'}
 function uniq(fn){var o={};S.calls.forEach(function(c){[].concat(fn(c)).forEach(function(v){if(v)o[v]=1})});return Object.keys(o).sort()}
 function field(label,id,val,extra){return '<label class="pbk-f"><span>'+label+'</span><input id="'+id+'" value="'+esc(val)+'" '+(extra||'')+'/></label>'}
@@ -740,6 +743,9 @@ function onClick(e){
   if(act==='tocard'){var tc=find(v.split('|')[0]),ts=tc&&tc.src&&tc.src[tc.imgs[+v.split('|')[1]]];
     if(ts&&window.jbOpenCardSrc&&window.jbOpenCardSrc(ts)){closeModal();api.close();return}
     return toast('That card is not in your files any more. It may have been deleted.')}
+  if(act==='editsheet'){var ec=find(v.split('|')[0]),ej=+v.split('|')[1],es=ec&&ec.src&&ec.src[ec.imgs[ej]];
+    if(es&&window.jbEditSheetSrc&&window.jbEditSheetSrc(es,{callId:ec.id,path:ec.imgs[ej],side:S.side})){closeModal();api.close();return}
+    return toast('That card is not in your files any more, so its sheet cannot be reopened. It may have been deleted.')}
   if(act==='add')return openForm(null);
   if(act==='pick'){var row=t.parentNode,inp=root.querySelector('#'+row.getAttribute('data-for'));
     if(inp){inp.value=v;inp.classList.remove('pbk-need');row.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)})}return}
@@ -770,6 +776,22 @@ var api={
     S.pending={blob:o.blob,url:URL.createObjectURL(o.blob),name:o.name||'',front:o.front||'',coverage:o.coverage||'',type:o.type||'',label:o.label||'play sheet',src:o.src||null};
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
+  },
+  // From the Play sheet editor, when it was opened with Edit notes: swap the new picture in for the old
+  // one on the same call, in the same position. If that call or picture is gone, fall back to adding it.
+  replaceSheet:async function(o){
+    if(S.view)return;
+    api.open();await load();
+    if(o.side&&o.side!==S.side)setSide(o.side);
+    var c=find(o.callId),at=c?c.imgs.indexOf(o.path):-1;
+    if(at<0)return api.addSheet({blob:o.blob,side:o.side,name:o.name,src:o.src});
+    try{
+      var path=await putImage(o.blob,c.name+'-sheet');
+      c.imgs[at]=path;c.img=c.imgs[0];
+      var keep={};c.imgs.forEach(function(q){if(q===path)keep[q]=o.src;else if(c.src&&c.src[q])keep[q]=c.src[q]});c.src=keep;
+      if(!used(o.path,null)&&c.imgs.indexOf(o.path)<0)removeImages([o.path]);
+      save();draw();openCard(c.id);toast('Sheet updated in your playbook');
+    }catch(e){toast('The new picture did not upload: '+(e.message||e)+'. Your playbook still has the old one.')}
   },
   // For the call sheet: the coach's calls on one side, without opening the Playbook.
   callsFor:async function(side){await load();return (S.store[side]||[]).map(function(c){return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,tag:c.tag||'',who:c.who||''}})},

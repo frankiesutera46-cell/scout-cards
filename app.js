@@ -1998,6 +1998,7 @@ var JB_HELP_QA=[
   {q:'Can I bold words on a play sheet?',k:'bold words text emphasis play sheet notes coaching points stars red highlight',a:'Yes. In the sheet\'s text boxes, highlight the words and tap <b>B</b> (or press Cmd+B) for bold, or <b>Red</b> for red. <b>Plain</b> takes the styling off. The box shows the styling as you type and the preview updates beside it.'},
   {q:'How do I put a package of plays on one page?',k:'play sheet package six 6 plays sub package coaching points install landscape grid numbered',a:'<b>Create &rarr; Play sheet</b>, choose the <b>Package &middot; 6 plays</b> layout and pick up to six cards. Coaching points go in two columns across the top, the plays sit in a numbered grid underneath, and the page prints landscape.'},
   {q:'How do I show one call against four formations?',k:'play sheet four formations 4 plays quadrant landscape doubles trips bunch check adjustments',a:'Draw the call on four cards, one per formation. Then <b>Create &rarr; Play sheet</b>, choose the <b>4 formations &middot; full page</b> layout and pick the four cards. Each corner is labeled with its formation, the title runs across the top, and the page prints landscape.'},
+  {q:'How do I edit the notes on a play sheet that is already in my Playbook?',k:'edit notes play sheet playbook change update fix typo coaching points after added picture',a:'Open the call in the <b>Playbook</b> and tap <b>Edit notes</b> under the sheet. The play sheet opens with its title and notes as you sent them. Change what you need, then tap <b>Update in Playbook</b>. The picture on that call is replaced; the front, coverage and everything else on the call stay as they are. The card the sheet was made from has to still be in your files.'},
   {q:'How do I make a play sheet?',k:'play sheet playbook page notes boxes fronts coverage pdf',a:'<b>Create &rarr; Play sheet</b>. Pick the Defense, Offense pass or Offense run template, fill in the two note boxes, choose the branding, then download a PDF or PNG (or every card in the file as one PDF).'},
   {q:'How do I make a play sheet with assignments by position?',k:'play sheet assignment assignments rules position table pst psg c bsg bst rows multiple plays 4 grid even odd install',a:'<b>Create &rarr; Play sheet</b>, then pick a <b>Layout</b>: <b>Assignments &middot; 4 plays</b> (a 2&times;2 grid with a caption under each) or <b>Assignments &middot; 2 plays</b> (stacked, with a tag like Even / Odd and a notes box). Pick the plays (the arrows reorder them), give each a corner tag and a caption (turn the caption bar on or off), start the rows from Run, Pass or Defense (or type your own positions), and fill in the rules. Drag a play in the preview to move it anywhere in its box. <b>+ Add row</b> and &#x2715; change the rows.'},
   {q:'How do I zoom in on a play on the play sheet?',k:'play sheet zoom bigger crop move drag play picture caption edit text column title',a:'In <b>Create &rarr; Play sheet</b>, use the <b>Zoom</b> slider for the play (each play has its own on the assignment layouts), then drag the play in the preview to move it. Scroll or pinch on it to zoom too. Tap any words on the preview (title, captions, tags, column titles, rules) to jump to the box that edits them.'},
@@ -9582,6 +9583,24 @@ function jbOpenCardSrc(src){
   return true;
 }
 window.jbOpenCardSrc=jbOpenCardSrc;
+// From a sheet in the Playbook: open the card it was made from straight into the Play sheet editor, so
+// the notes can be changed and the same picture in the Playbook replaced. target = {callId,path,side}.
+var _psPbTarget=null;
+// Everything a card holds about its play sheet. A copy is kept with each sheet sent to the Playbook, so
+// Edit notes reopens that sheet as it was sent, even if the card's sheet has been changed since.
+var PS_KEYS=['sheetTitle','sheetField','frontTitle','frontNotes','covTitle','coverageNotes','sheetLayout','sheetPlays','sheetCapOn','sheetOnly','sheetPlayer','sheetZoom','sheetHeads','sheetCol3','sheetCx','sheetRows','sheetPkgHead','sheetPkgSec','sheetSide'];
+function psSnap(card){var o={};PS_KEYS.forEach(function(k){if(card[k]!==undefined)o[k]=JSON.parse(JSON.stringify(card[k]))});return o}
+window.jbEditSheetSrc=function(src,target){
+  if(!jbOpenCardSrc(src))return false;
+  var card=cards[activeIdx];
+  if(card&&src.sheet&&typeof src.sheet==='object'&&JSON.stringify(psSnap(card))!==JSON.stringify(src.sheet)){
+    pushUndo(); // the card's own sheet is being put back to the Playbook copy; undo brings it back
+    PS_KEYS.forEach(function(k){if(src.sheet[k]!==undefined)card[k]=JSON.parse(JSON.stringify(src.sheet[k]));else delete card[k]});
+  }
+  _psPbTarget=target||null;
+  openPlaySheet();
+  return true;
+};
 // The card itself (same picture as PNG export) onto a call in the Playbook. It goes on the side the
 // Playbook was last on; the form lets the coach switch sides.
 async function cardToPlaybook(){
@@ -9599,7 +9618,8 @@ async function cardToPlaybook(){
   var fN=card.fk&&card.fk!=='none'?((FORMATIONS[card.fk]||{}).name||''):'';
   var dN=card.dfk&&card.dfk!=='none'?((DEF_FRONTS[card.dfk]||{}).name||''):'';
   var alt={off:{front:fN,coverage:(card.play||'').trim(),type:tg?offT[tg]:''},def:{front:dN,coverage:'',type:''}};
-  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt,src:jbCardSrc(card)});
+  var csrc=jbCardSrc(card);csrc.kind='card';
+  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt,src:csrc});
   try{jbObMark('pb')}catch(_){}
 }
 async function exportPNG(){
@@ -10601,7 +10621,7 @@ async function psExport(kind,msgEl){
 }
 // Send the sheet to the Playbook: the side and play type come from the template (Defense / Offense
 // pass / Offense run) and the name from the title. Front and coverage are picked in the Playbook.
-async function psToPlaybook(card,msgEl,closeEditor){
+async function psToPlaybook(card,msgEl,closeEditor,target){
   var say=function(t){if(msgEl)msgEl.textContent=t};
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
   try{
@@ -10613,12 +10633,16 @@ async function psToPlaybook(card,msgEl,closeEditor){
     var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
     var name=(psPlain(sh.title)||card.play||'').trim(),front='',coverage=''; // the coach picks these in the Playbook
     say('');closeEditor();
-    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:jbCardSrc(card)});
+    var src=jbCardSrc(card);src.kind='sheet';src.sheet=psSnap(card);
+    // Opened from a sheet in the Playbook: put the new picture in that sheet's place.
+    if(target&&window.JBPlaybook.replaceSheet){window.JBPlaybook.replaceSheet({blob:blob,callId:target.callId,path:target.path,side:target.side||side,src:src,name:name});return}
+    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:src});
   }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}
 }
 async function openPlaySheet(){
   try{jbObMark('sheet')}catch(_){}
   var card=cards[activeIdx];if(!card)return;
+  var pbTarget=_psPbTarget;_psPbTarget=null; // set when this was opened from a sheet in the Playbook
   var old=document.getElementById('psOv');if(old)old.remove();
   var sh=psSheet(card);
   var ov=document.createElement('div');ov.id='psOv';ov.className='ps-ov';
@@ -10644,7 +10668,8 @@ async function openPlaySheet(){
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
-      '<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>'+
+      (pbTarget?'<button class="ps-btn ps-primary" data-ps="playbook" title="Replace this sheet&rsquo;s picture in your Playbook with what is shown here">Update in Playbook</button>'
+        :'<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>')+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
   document.body.appendChild(ov);psRtBind(ov);psRtFields(ov);
@@ -10826,7 +10851,7 @@ async function openPlaySheet(){
     var a=e.target.closest('[data-ps]');if(!a)return;var act=a.getAttribute('data-ps');
     if(act==='close'){close();return}
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
-    if(act==='playbook'){store();psToPlaybook(card,ov.querySelector('#psMsg'),close);return}
+    if(act==='playbook'){store();psToPlaybook(card,ov.querySelector('#psMsg'),close,pbTarget);return}
     store();psExport(act,ov.querySelector('#psMsg'));
   });
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();if(inl){inlClose();return}close()}}
