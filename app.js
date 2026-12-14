@@ -1,5 +1,36 @@
 (function(){
 
+// ===== HOME SCREEN APP: FILL THE SCREEN =====
+// Opened from the Home Screen on an iPad or iPhone, the page can be told it is shorter than the screen
+// by the height of the status bar, which leaves a strip of bare page under the play tabs. When the
+// reported height is short of the real screen by a status-bar-sized amount, size the app to the
+// screen. Any other difference (split view, a resized window) is left alone.
+function jbFillScreen(){
+  try{
+    var root=document.documentElement,on=false,full=0;
+    if(navigator.standalone===true){
+      var a=screen.width,b=screen.height,land=window.innerWidth>window.innerHeight;
+      var wide=land?Math.max(a,b):Math.min(a,b);full=land?Math.min(a,b):Math.max(a,b);
+      var gap=full-window.innerHeight;
+      on=Math.abs(wide-window.innerWidth)<=1&&gap>1&&gap<=64;
+    }
+    if(on){root.style.setProperty('--jb-full-h',full+'px');root.classList.add('jb-tall')}
+    else{root.classList.remove('jb-tall');root.style.removeProperty('--jb-full-h')}
+  }catch(e){}
+}
+// A one-line readout at the foot of Help, so a screen-fit problem can be reported with real numbers.
+function jbScreenNote(box){
+  try{
+    var n=box.querySelector('#jbScreenNote');
+    if(!n){n=document.createElement('div');n.id='jbScreenNote';n.style.cssText='margin:14px 0 2px;font:500 10px/1.4 "JetBrains Mono",monospace;color:#77766f;text-align:center;user-select:all;-webkit-user-select:all';(box.querySelector('.modal,.help-box,.hs-wrap')||box.firstElementChild||box).appendChild(n)}
+    var sh=document.querySelector('.app-shell'),r=sh?Math.round(sh.getBoundingClientRect().bottom):0;
+    n.textContent='Screen '+screen.width+'x'+screen.height+' · window '+window.innerWidth+'x'+window.innerHeight+' · app '+r+' · '+(navigator.standalone===true?'home screen':'browser')+(document.documentElement.classList.contains('jb-tall')?' · fitted':'');
+  }catch(e){}
+}
+jbFillScreen();
+['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbFillScreen();setTimeout(jbFillScreen,350)})});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(jbFillScreen,200)});
+
 // ===== SUPABASE AUTH =====
 var SUPABASE_URL='https://lstjgirrhyweokamvcid.supabase.co';
 var SUPABASE_KEY='sb_publishable_lsUuOyO87RSJB87zQuQP5w_0NJ0W99v';
@@ -7785,7 +7816,7 @@ function bind(){
   var btnHelp=document.getElementById('btnHelp');
   var helpModal=document.getElementById('helpModal');
   if(btnHelp&&helpModal){
-    btnHelp.addEventListener('click',function(){helpModal.style.display='flex';var hsI=document.getElementById('helpSearch');if(hsI&&!('ontouchstart' in window))setTimeout(function(){hsI.focus()},30)});
+    btnHelp.addEventListener('click',function(){helpModal.style.display='flex';jbScreenNote(helpModal);var hsI=document.getElementById('helpSearch');if(hsI&&!('ontouchstart' in window))setTimeout(function(){hsI.focus()},30)});
     jbHelpWire();
     document.getElementById('helpClose').addEventListener('click',function(){helpModal.style.display='none'});
     helpModal.addEventListener('click',function(e){if(e.target===helpModal)helpModal.style.display='none'});
