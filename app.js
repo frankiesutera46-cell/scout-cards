@@ -3161,8 +3161,32 @@ function routeFlipActive(){
 }
 // Reconcile a card's stored routePts/routeCurves to the current view. Reflects in place only when
 // the view's flip-state differs from the space the points are currently stored in. Idempotent.
+// The Offense-view store is the one every tool writes (flip, saved formations, reset, duplicate).
+// The Defense-view store must always be its reflection, or the two views show players in different
+// places and blocks and routes come off their players. Rebuild it from the main store whenever a
+// card is drawn, so a card that drifted apart heals itself.
+var POS_STORE_PAIRS=[['opos','oposOff'],['dpos','dposOff'],['pdOpos','pdOposOff'],['pdDpos','pdDposOff']];
+function jbPosReconcile(card){
+  for(var i=0;i<POS_STORE_PAIRS.length;i++){
+    var a=card[POS_STORE_PAIRS[i][0]],bk=POS_STORE_PAIRS[i][1],b=card[bk],ak=a?Object.keys(a):[],bkeys=b?Object.keys(b):[];
+    if(!ak.length){if(bkeys.length)card[bk]=a==null?null:{};continue}
+    var same=bkeys.length===ak.length;
+    for(var j=0;same&&j<ak.length;j++){var p=a[ak[j]],q=b[ak[j]];if(!p||!q||q.x!==p.x||q.y!==ROUTE_FLIP_K-p.y)same=false}
+    if(same)continue;
+    var o={};for(var k=0;k<ak.length;k++){var v=a[ak[k]];if(v)o[ak[k]]={x:v.x,y:ROUTE_FLIP_K-v.y}}
+    card[bk]=o;
+  }
+}
+// After moving or resetting a player in one view's store, write the same change to the other view's.
+function jbPosMirrorKey(card,store,key){
+  var cp=POS_STORE_COUNTERPART[store];if(!cp)return;
+  var v=card[store]&&card[store][key];
+  if(v){if(!card[cp])card[cp]={};card[cp][key]={x:v.x,y:ROUTE_FLIP_K-v.y}}
+  else if(card[cp])delete card[cp][key];
+}
 function syncRouteSpace(card){
   if(!card) return;
+  jbPosReconcile(card);
   var want=routeFlipActive();
   var have=!!card.rpFlipped;
   if(want===have) return;
@@ -3202,6 +3226,7 @@ function resetSelectedPlayerPosition(){
   var posStore=getCurPosStore(isDef);
   if(!card[posStore]||!card[posStore][selPlayer])return false;
   delete card[posStore][selPlayer];
+  jbPosMirrorKey(card,posStore,selPlayer);
   var after=(isDef?getCurDefPlayers(card):getCurOffPlayers(card))[selPlayer];
   if(before&&after&&card.routePts&&card.routePts[selPlayer]){
     var dx=after.x-before.x,dy=after.y-before.y;
@@ -3361,10 +3386,13 @@ function buildField(card){
   // Where the end zone sits on this card, if one shows. Offense attacks UP, so in the red zone and at
   // the goal line the end zone is above the LOS; backed up, the offense's own end zone is below it.
   // ez = {a,b} top and bottom of the end zone, goal = the goal line, end = the end line (back of it).
-  var ezLos=((appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off'))?PD_LOS_Y:LOS_Y;
-  var ezZone=card.fieldZone||'mid',ez=null;
-  if(ezZone==='rz'||ezZone==='gl'){var ezG=ezLos-(ezZone==='rz'?20:5)*YPX;if(ezG>hh+2)ez={goal:ezG,end:ezG-10*YPX,a:ezG-10*YPX,b:ezG,up:true}}
-  else if(ezZone==='bu'){var ezO=ezLos+5*YPX;if(ezO<FH-2)ez={goal:ezO,end:ezO+10*YPX,a:ezO,b:ezO+10*YPX,up:false}}
+  // In the layout with the offense on top (ball 15 yards from the top) the offense attacks DOWN.
+  var ezPd=(appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off');
+  var ezLos=ezPd?PD_LOS_Y:LOS_Y,ezDir=ezPd?1:-1; // ezDir: the way the offense is going, in y
+  var ezZone=card.fieldZone||'mid',ez=null,ezGoal=null,ezBack=0;
+  if(ezZone==='rz'||ezZone==='gl'){ezGoal=ezLos+ezDir*(ezZone==='rz'?20:5)*YPX;ezBack=ezDir}
+  else if(ezZone==='bu'){ezGoal=ezLos-ezDir*5*YPX;ezBack=-ezDir}
+  if(ezGoal!==null&&ezGoal>hh+2&&ezGoal<FH-2){var ezEnd=ezGoal+ezBack*10*YPX;ez={goal:ezGoal,end:ezEnd,a:Math.min(ezGoal,ezEnd),b:Math.max(ezGoal,ezEnd),up:ezBack<0}}
   // No yard lines or hash marks inside the end zone, and nothing at all past the end line.
   function offField(y){return !!ez&&(ez.up?y<ez.b+1:y>ez.a-1)}
   var fTop=ez&&ez.up?Math.max(hh,ez.end):hh,fBot=ez&&!ez.up?Math.min(FH,ez.end):FH;
@@ -3432,12 +3460,12 @@ function buildField(card){
     var znGoalY=(zn==='rz')?znGoalRef-20*YPX:(zn==='gl')?znGoalRef-5*YPX:null;
     // With a goal line in play the numbers are the real ones: each 10-yard line reads its distance
     // from that goal line (10, 20, 30...), on the playing-field side only.
-    var gRefY=(ezZone==='rz'||ezZone==='gl')?ezLos-(ezZone==='rz'?20:5)*YPX:(ezZone==='bu')?ezLos+5*YPX:null;
+    var gRefY=ezGoal;
     if(gRefY!==null){
       for(var gi=0;gi<=TOTAL_YARDS/5;gi++){
         var gyy=MARGIN_TOP+gi*Y5;
         if(gyy<hh||gyy>FH-MARGIN_BOT)continue;
-        var gd=Math.round((ezZone==='bu'?gRefY-gyy:gyy-gRefY)/YPX);
+        var gd=Math.round((gRefY-gyy)*ezBack/YPX);
         if(gd<=0||gd%10!==0)continue;
         s+=ynum(String(gd<=50?gd:100-gd),numLnx,numRnx,gyy);
       }
@@ -3501,10 +3529,10 @@ function buildField(card){
     if(card.redLine){
       var ltg=10;
       var ddm=(card.dd||'').match(/&\s*(\d+)/); if(ddm)ltg=parseInt(ddm[1],10)||10;
-      var ltgY=losLineY-ltg*YPX;
-      var goalCap=(zone==='rz')?losLineY-20*YPX:(zone==='gl')?losLineY-5*YPX:hh+2;
-      if(ltgY<goalCap)ltgY=goalCap;
-      if(ltgY>hh+2)s+='<line x1="'+SL+'" y1="'+ltgY.toFixed(1)+'" x2="'+SR+'" y2="'+ltgY.toFixed(1)+'" stroke="#d43a3a" stroke-width="1.8" opacity="0.85"/>';
+      var ltgY=losLineY+ezDir*ltg*YPX;
+      // Never past the goal line the offense is driving at.
+      if((zone==='rz'||zone==='gl')&&ezGoal!==null&&(ltgY-ezGoal)*ezDir>0)ltgY=ezGoal;
+      if(ltgY>hh+2&&ltgY<FH-2)s+='<line class="jb-ltg" x1="'+SL+'" y1="'+ltgY.toFixed(1)+'" x2="'+SR+'" y2="'+ltgY.toFixed(1)+'" stroke="#d43a3a" stroke-width="1.8" opacity="0.85"/>';
     }
   }
 
@@ -8512,6 +8540,7 @@ function bindDrag(){
             if(pCur){
               if(!card[pStore])card[pStore]={};
               card[pStore][pKey]={x:Math.max(20,Math.min(FW-20,pCur.x+gdx)),y:Math.max(5,Math.min(FH-5,pCur.y+gdy))};
+              jbPosMirrorKey(card,pStore,pKey);
               if(card.routePts&&card.routePts[pKey]){for(var pr=0;pr<card.routePts[pKey].length;pr++){card.routePts[pKey][pr].x+=gdx;card.routePts[pKey][pr].y+=gdy;}}
             }
           }
@@ -8531,6 +8560,7 @@ function bindDrag(){
         var gny=Math.max(5,Math.min(FH-5,gCur.y+gdy));
         if(!card[gStore])card[gStore]={};
         card[gStore][gKey]={x:gnx,y:gny};
+        jbPosMirrorKey(card,gStore,gKey);
         // Update SVG elements live for smooth drag
         var gEls=svg.querySelectorAll('[data-dp="'+gDp+'"]');
         for(var gei=0;gei<gEls.length;gei++){
