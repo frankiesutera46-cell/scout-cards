@@ -14215,7 +14215,7 @@ function openTeachingCard(){
   mh+='<div class="tc2-actions"><button class="tc2-btn tc2-cta" id="tcVideoBtn" style="display:none">&#127909; Create Video</button>';
   mh+='<button class="tc2-btn tc2-cta" id="tcShare">&#8679; Share</button>';
   mh+='<button class="tc2-btn" id="tcSave">Save PNG</button>';
-  if(jbCanSend()&&!jbTeamView)mh+='<button class="tc2-btn" id="tcSend" title="Send this picture to another coach to save">Send to a coach</button><button class="tc2-btn" id="tcSendVid" style="display:none" title="Send the video you just made to another coach to save">Send the video to a coach</button>';
+  if(jbCanSend()&&!jbTeamView)mh+='<button class="tc2-btn" id="tcSend" title="Send this Teaching Card to another coach to save: the video if your film is a clip, the picture if not">Send to a coach</button>';
   mh+='</div>';
   mh+='</div></div>';
   m.innerHTML=mh;
@@ -14343,48 +14343,49 @@ function openTeachingCard(){
       recompose();
     });
   });
-  videoBtn.addEventListener('click',function(){
+  // Build the video once for whoever asked: the Create Video button (save or share it) or Send to a
+  // coach. The button that asked shows the progress and gets its own label back at the end.
+  function tcBuildVideo(btn,idle,onBlob){
     if(!_tcVideoURL){showToast('Pick a film CLIP first. Video export needs video film');return;}
-    var btn=videoBtn;
     btn.disabled=true;btn.textContent='Exporting…';
     var mmss=function(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)};
     var vopts={fmt:TC_FORMATS[tcFmt],order:tcOrder,caption:capEl.value.trim(),title:tcTitleOf(card),dd:tcDDOf(card)};
     function deliver(blob){
-      btn.disabled=false;btn.innerHTML='&#127909; Create Video';
+      btn.disabled=false;btn.innerHTML=idle;
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
-      tcLastVid=blob;var sv=document.getElementById('tcSendVid');if(sv)sv.style.display='';
       var ext=(blob.type||'').indexOf('mp4')>=0?'mp4':'webm';
-      var vname=((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_'+tcFmt.replace('v','')+'.'+ext;
+      onBlob(blob,((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_'+tcFmt.replace('v','')+'.'+ext);
+    }
+    function record(){
+      btn.textContent='Recording…';
+      vopts.onProgress=function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')};
+      tcRecordVideo(card,vopts,deliver,function(err){btn.disabled=false;btn.innerHTML=idle;showToast(err)});
+    }
+    if(!tcFastCapable()){record();return}
+    tcFastExport(card,vopts,function(p){btn.textContent='Exporting… '+Math.min(99,Math.round(p*100))+'%'})
+      .then(function(b){try{window.__tcExportPath='fast'}catch(_){}deliver(b)})
+      .catch(function(e){try{window.__tcExportPath='record';console.warn('Fast export unavailable, recording instead:',e&&e.message)}catch(_){}record()});
+  }
+  videoBtn.addEventListener('click',function(){
+    tcBuildVideo(videoBtn,'&#127909; Create Video',function(blob,vname){
       shareVideoFileNative(blob,vname,card.play||'Teaching card').then(function(ok){
         if(!ok){
           var a=document.createElement('a');a.download=vname;a.href=URL.createObjectURL(blob);a.click();
           showToast('Video saved (sharing not available here)');
         }
       });
-    }
-    function record(){
-      btn.textContent='Recording…';
-      vopts.onProgress=function(t,d){btn.textContent='Recording… '+mmss(t)+(isFinite(d)?' / '+mmss(d):'')};
-      tcRecordVideo(card,vopts,deliver,function(err){btn.disabled=false;btn.innerHTML='&#127909; Create Video';showToast(err)});
-    }
-    if(!tcFastCapable()){record();return}
-    tcFastExport(card,vopts,function(p){btn.textContent='Exporting… '+Math.min(99,Math.round(p*100))+'%'})
-      .then(function(b){try{window.__tcExportPath='fast'}catch(_){}deliver(b)})
-      .catch(function(e){try{window.__tcExportPath='record';console.warn('Fast export unavailable, recording instead:',e&&e.message)}catch(_){}record()});
+    });
   });
 
   function tcName(){return ((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.png';}
-  var tcLastVid=null,tcSendBtn=document.getElementById('tcSend'),tcSendVidBtn=document.getElementById('tcSendVid');
+  // Send to a coach sends what this card is: the video when the film is a clip, the picture otherwise.
+  var tcSendBtn=document.getElementById('tcSend');
   if(tcSendBtn)tcSendBtn.addEventListener('click',function(){
+    if(_tcVideoURL){tcBuildVideo(tcSendBtn,'Send to a coach',function(blob,vname){jbSendTeaching(blob,vname,card.play||'Teaching Card')});return}
     if(!_tcCanvas){showToast('Preview still building, one sec');return}
     try{_tcCanvas.toBlob(function(b){if(!b){showToast('Could not make the picture. Try again.');return}jbSendTeaching(b,tcName(),card.play||'Teaching Card')},'image/png')}
     catch(e){showToast(e&&e.name==='SecurityError'?'This film frame cannot be sent as a picture. Try another clip.':'Could not make the picture. Try again.')}
-  });
-  if(tcSendVidBtn)tcSendVidBtn.addEventListener('click',function(){
-    if(!tcLastVid){showToast('Make the video first.');return}
-    var ext=(tcLastVid.type||'').indexOf('mp4')>=0?'mp4':'webm';
-    jbSendTeaching(tcLastVid,((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.'+ext,card.play||'Teaching Card');
   });
   document.getElementById('tcShare').addEventListener('click',function(){
     if(!_tcCanvas){showToast('Preview still building, one sec');return;}
