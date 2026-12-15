@@ -302,6 +302,7 @@ function initAuth(){
       jbPhoneHomeSync();
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
+      jbSavedSig=null;
       jbPhoneHomeSync();
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
@@ -1658,7 +1659,7 @@ function loadGamesFromData(d){
 function loadFromCloud(keepPlace){
   if(jbTeamView)return; // team plays are on screen: his own library is parked and comes back when he switches
   if(!supabase||!currentUser||loadingCloud)return; // sign-in fires this twice; one load is enough
-  loadingCloud=true;
+  loadingCloud=true;jbSavedSig=null; // the cloud copy is about to be read again: assume nothing about it
   var keepName=keepPlace?gameTitle:null,keepIdx=keepPlace?activeIdx:0;
   supabase.from('cards').select('*').eq('user_id',currentUser.id).limit(1).then(function(res){
     loadingCloud=false;
@@ -1686,6 +1687,8 @@ function loadFromCloud(keepPlace){
       ensureRenderableData();
       // This render only shows what was just loaded, so it must not write the same data straight back.
       skipNextAutoSave=true;render();skipNextAutoSave=false;
+      // What is on screen is exactly what the cloud holds, so a save before any real change is skipped.
+      try{var sg=jbSaveSig(buildSavePayload());jbSigLen=sg?sg.length:0;if(!rec&&!uploadSettings&&!settingsDirty)jbSavedSig=sg}catch(_){}
       if(rec)saveToCloud();
       if(uploadSettings)syncSettingsSoon();
       setTimeout(jbObCheck,400);
@@ -1763,6 +1766,10 @@ function jbSaveNow(){if(jbTeamView||skipNextAutoSave)return;if(autoSaveTimer){cl
 function jbUnsavedLocal(cloudT){try{var t=+localStorage.getItem(lsKey('jbUnsaved'))||0;if(!t)return null;if(t<=cloudT){jbMarkUnsaved(false);return null}
   var r=localStorage.getItem(lsKey('scoutCards2'));var d=r?JSON.parse(r):null;return d&&Array.isArray(d.games)&&d.games.length?d:null}catch(e){return null}}
 var jbDropBlocked=false;
+// What the cloud copy would be, as text, leaving out the "last touched" time on each file (it moves on
+// every save and is not a change a coach made). Two equal signatures mean a save would write nothing new.
+var jbSavedSig=null,jbLastWrite=0,jbSigLen=0;
+function jbSaveSig(payload){try{return JSON.stringify(payload,function(k,v){return k==='updatedAt'?undefined:v})}catch(e){return null}}
 function saveToCloud(){
   if(jbTeamView)return; // viewing the head coach's plays: nothing is saved anywhere
   if(!supabase||!currentUser)return;
@@ -1777,14 +1784,18 @@ function saveToCloud(){
     if(!confirm('This would replace your saved library of '+jbCloudCount+' cards with '+nowCount+'.\n\nOK: yes, I deleted those on purpose. Save it.\nCancel: do not save. Refresh the page to get your library back.')){
       jbDropBlocked=true;try{showToast('Not saved. Refresh the page to load your full library.')}catch(_){}return}
   }
+  // Nothing differs from the copy the cloud already has: do not write the whole library again.
+  var sig=jbSaveSig(payload);
+  jbSigLen=sig?sig.length:0;
+  if(sig&&sig===jbSavedSig){settingsDirty=false;if(!autoSaveTimer)jbMarkUnsaved(false);return}
   jbKeepBackup(false);
-  savingToCloud=true;
+  savingToCloud=true;jbLastWrite=Date.now();
   if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
   function saved(r){savingToCloud=false;if(r&&r.error&&/JB_PLAN_ENDED/.test(r.error.message||'')){if(hadDirty)settingsDirty=true;saveAgain=false;loadAccess();return} // the plan ended while the app was open: switch to view only
-  if(r&&!r.error){cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  if(r&&!r.error){jbSavedSig=sig;cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
   function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
@@ -1812,8 +1823,13 @@ function autoSave(){
     games[activeGameIdx].name=gameTitle;
     games[activeGameIdx].updatedAt=Date.now(); // drives the Files browser 'recent' sort
     saveToCloud();
-  },2000);
+  },jbSaveDelay());
 }
+// A change is saved two seconds later, as always. In a big library, while a coach keeps drawing, saves
+// are spaced ten seconds apart, because every save sends the whole library. Leaving the tab still saves
+// at once.
+function jbSaveDelay(){if(jbSigLen<JB_BIG_LIBRARY)return 2000;var since=Date.now()-jbLastWrite;return since>=10000?2000:Math.max(2000,10000-since)}
+var JB_BIG_LIBRARY=300000; // characters: about 300 KB. Smaller libraries are cheap to write and save every time.
 
 // Flush any pending save immediately when leaving the tab
 document.addEventListener('visibilitychange',function(){
