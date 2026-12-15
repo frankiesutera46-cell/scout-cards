@@ -4973,9 +4973,9 @@ function getPDDefPlayersOffView(card){
 //      squeezed in, just enough that the sideline still lands on the sideline (jbCondSqX).
 // A card that is not condensed never reaches any of this: jbCondCard hands the same card straight back.
 var JB_COND_K=1.3,JB_COND_B=95;
-// With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits three
-// yards higher, which leaves room under it. The other view has the ball well clear of both edges and is left alone.
-var JB_COND_UP=42;
+// With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits one
+// yard higher. The other view has the ball well clear of both edges and is left alone.
+var JB_COND_UP=14;
 function jbCond(card){return !!(card&&card.cond)}
 function jbCondGeo(card){var by=jbLosY();return {bx:CX+getHashOffset(card),by:by,k:JB_COND_K,dy:by===LOS_Y?-JB_COND_UP:0}}
 function jbCondSqX(g,x){
