@@ -3257,12 +3257,15 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .ctx-opts .pp-btn.pp-rm{color:#f87171 !important;border-color:rgba(248,113,113,.45) !important;margin-top:4px}
 
 /* ===== Team files ===== */
-.jb-banner.jb-banner-tf .jb-tf-who{color:#fde68a}
+.jb-banner.jb-banner-tf{background:#1c1c1a;border-bottom:2px solid #8b5cf6}
+.jb-banner.jb-banner-tf.held{background:#262040}
+.jb-banner.jb-banner-tf .jb-tf-who{color:#fff;display:inline-flex;align-items:center;gap:6px}
+.jb-banner.jb-banner-tf .jb-tf-who svg{width:13px;height:13px;fill:none;stroke:#cdb8ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .app-shell.jb-tf-held .fc-tc,.app-shell.jb-tf-held .pen-strip,.app-shell.jb-tf-held #tbUndo,.app-shell.jb-tf-held #tbRedo,.app-shell.jb-tf-held #tbDel,.app-shell.jb-tf-held #tbClear,.app-shell.jb-tf-held .fc-tl>.fc-sep{display:none !important}
 .app-shell.jb-tf-held .field-wrap svg{pointer-events:none}
 .app-shell.jb-tf-held .setup-panel,.app-shell.jb-tf-held #togSetup{display:none !important}
-.app-shell.jb-tf-held .field-wrap{outline:2px solid rgba(253,230,138,.55);outline-offset:-2px}
-.pt-who{margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(253,230,138,.18);color:#fde68a;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.app-shell.jb-tf-held .field-wrap{outline:2px solid rgba(139,92,246,.6);outline-offset:-2px}
+.pt-who{margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(139,92,246,.22);color:#cdb8ff;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .jb-tfed{display:inline-flex;align-items:center;gap:5px;flex:none;color:rgba(242,241,237,.75);font:500 11px 'Inter Tight',system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .jb-tfed input{accent-color:#8b5cf6;width:15px;height:15px;margin:0}
 /* Your staff: the row wraps instead of squeezing the email and "Edits team files" down to "fr…" and "Edits t…" */

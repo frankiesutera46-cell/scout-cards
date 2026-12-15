@@ -2143,7 +2143,7 @@ function jbHandleReturn(){
 }
 function jbBanner(){
   if(jbTF){var hw=jbTfHeld();
-    return '<div class="jb-banner jb-banner-team jb-banner-tf">'+(hw?'<b class="jb-tf-who">'+esc(hw)+' has this card open.</b> You can look at it. It opens for you when he moves to another card. ':
+    return '<div class="jb-banner jb-banner-tf'+(hw?' held':'')+'">'+(hw?'<b class="jb-tf-who"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'+esc(hw)+' has this card open.</b> You can look at it. It opens for you when he moves to another card. ':
       'Team files'+(jbTF.teamName?' &middot; <b>'+esc(jbTF.teamName)+'</b>':'')+'. '+(jbTF.canEdit?'Changes here are for the whole staff. ':'You can open these, make sheets and export. Your head coach has not let you change them. '))+
       '<button id="jbTeamBack">Back to my plays</button></div>'}
   if(jbTeamView)return '<div class="jb-banner jb-banner-team">Team plays from <b>'+esc(jbTeamWho(jbTeamView))+'</b>. '+(jbTeamView.role==='creator'?'You can make sheets and export. Changes to the plays are not saved.':'View only.')+' <button id="jbTeamBack">Back to my plays</button></div>';
