@@ -11920,8 +11920,8 @@ function psLabImg(src,again){ // a picture ready to draw, or null while it loads
   if(hit)return hit.ok?hit.im:null;
   var im=new Image(),rec={im:im,ok:false};_psPicImgs[src]=rec;im.onload=function(){rec.ok=true;if(again)again()};im.src=src;return null;
 }
-function psLabBox(lab,PW,PH){ // -> {x,y,w,h} in page units, centered on the label's spot
-  var sz=(lab.size||12)*1.6,cx=(lab.fx==null?.5:lab.fx)*PW,cy=(lab.fy==null?.5:lab.fy)*PH,w,h;
+function psLabBox(lab,PW,PH,k){ // -> {x,y,w,h} in page units, centered on the label's spot. k: how big a label is on this page
+  var sz=(lab.size||12)*(k||1.6),cx=(lab.fx==null?.5:lab.fx)*PW,cy=(lab.fy==null?.5:lab.fy)*PH,w,h;
   if(lab.kind==='arrow'){var len=sz*2.6,a=(+lab.dir||0)*Math.PI/180;w=Math.max(Math.abs(Math.cos(a))*len,sz);h=Math.max(Math.abs(Math.sin(a))*len,sz)}
   else if(lab.kind==='field'){w=String(lab.text||'FIELD').length*sz*0.66+sz*0.45+sz*1.9;h=sz*1.3}
   else if(lab.kind==='logo'||lab.kind==='pic'){w=sz*4;var ar=lab.ar||1;if(lab.kind==='pic'){var pc=jbPicGet(lab.pic);ar=(pc&&pc.ar)||ar}h=w/ar;if(h>w*2){h=w*2;w=h*ar}}
@@ -11933,8 +11933,15 @@ function psArrow(ctx,len,sw){var hd=Math.max(5,sw*3.2);ctx.lineWidth=sw;ctx.line
 function psDrawLabels(ctx,sh,brand,again){
   var L=sh&&sh.labels;if(!L||!L.length)return;
   ctx.save();ctx.translate(0,-PS_BAR); // labels use whole-page positions; the page is being drawn from under the bar
+  jbDrawLabList(ctx,L,PS_W,PS_H,1.6,again,_psHits);
+  ctx.restore();
+}
+// The same drawing for any page: the Play sheet, and each frame of a Teaching Card
+function jbDrawLabList(ctx,L,PS_W,PS_H,k,again,_psHits){
+  if(!L||!L.length)return;
+  ctx.save();
   L.forEach(function(lab,i){
-    if(!lab)return;var b=psLabBox(lab,PS_W,PS_H),col=lab.color||'#222',sz=b.sz;
+    if(!lab)return;var b=psLabBox(lab,PS_W,PS_H,k),col=lab.color||'#222',sz=b.sz;
     ctx.save();ctx.fillStyle=col;ctx.strokeStyle=col;
     if(lab.kind==='arrow'){ctx.translate(b.cx,b.cy);ctx.rotate((+lab.dir||0)*Math.PI/180);psArrow(ctx,sz*2.6,Math.max(1.5,sz*0.16))}
     else if(lab.kind==='field'){var word=String(lab.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,left=(+lab.dir||0)===180;
@@ -14908,7 +14915,7 @@ function tcCompose(card,opts,cb){
 
 function tcCleanup(){
   if(_tcVideoURL){try{URL.revokeObjectURL(_tcVideoURL)}catch(_){}_tcVideoURL=null;}
-  _tcFilm=null;_tcCanvas=null;
+  _tcFilm=null;_tcCanvas=null;_tcLabHost=null;_tcLabAgain=null;
   var m=document.getElementById('tcModal');if(m)m.remove();
 }
 
@@ -15029,7 +15036,11 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   x.font=fs+'px "JetBrains Mono",monospace';var nw=x.measureText(nm).width,ph=fs*1.9,px=fs*0.7;
   x.fillStyle='rgba(15,15,14,.72)';tcRound(x,fmt.w-nw-px*2-fs*0.6,fmt.h-ph-fs*0.6,nw+px*2,ph,ph/2);x.fill();
   x.fillStyle='rgba(242,241,237,.85)';x.textAlign='right';x.textBaseline='middle';x.fillText(nm,fmt.w-px-fs*0.6,fmt.h-fs*0.6-ph/2);
+  // Labels placed on the Teaching Card itself: on the picture and on every frame of the video
+  try{var tl=_tcLabHost&&_tcLabHost.tcLabels;if(tl&&tl.length){x.save();x.textAlign='left';jbDrawLabList(x,tl,fmt.w,fmt.h,tcLabK(fmt),_tcLabAgain,null);x.restore()}}catch(_){}
 }
+var _tcLabHost=null,_tcLabAgain=null;
+function tcLabK(fmt){return 1.6*Math.min(fmt.w,fmt.h)/1000}
 function tcPickVideoMime(){
   if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';
   var cands=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'];
@@ -15199,6 +15210,9 @@ function openTeachingCard(custom){
   mh+='<div class="tc2-zoom"><label for="tcZoomD">Play</label><input type="range" id="tcZoomD" min="50" max="300" step="5" value="100"/><span id="tcZoomDv">100%</span></div>';
   mh+='<div class="tc2-zoom"><label for="tcZoomF">Film</label><input type="range" id="tcZoomF" min="50" max="300" step="5" value="100"/><span id="tcZoomFv">100%</span></div>';
   mh+='<div class="tc2-zoomfoot"><span>Drag the preview to move. Scroll or pinch on it to zoom.</span><button type="button" id="tcZoomReset">Reset</button></div>';
+  mh+='<div class="tc2-sec">Labels</div>';
+  mh+='<div class="tc2-labrow"><button type="button" class="tc2-pill" id="tcLabAdd" title="Arrows, field direction, your words, your logo and pictures, placed anywhere on the card">+ Label</button><span id="tcLabHint" role="status">Tap a label on the preview to move or change it.</span></div>';
+  mh+='<div class="ps-labbar tc2-labbar" id="tcLabBar" hidden></div>';
   mh+='<div class="tc2-sec">Title bar</div>';
   mh+='<div class="tc2-title-row"><input type="text" id="tcTitle" maxlength="60" placeholder="Play call" aria-label="Title" value="'+esc(tcTitleOf(card))+'"/>';
   mh+='<input type="text" id="tcDD" maxlength="20" placeholder="Down &amp; distance" aria-label="Down and distance" value="'+esc(tcDDOf(card))+'"/></div>';
@@ -15321,6 +15335,41 @@ function openTeachingCard(custom){
     return null;
   }
   var zDrag=null;
+  // Labels on the card: pick one, tap the preview to place it, then drag, resize, recolor or delete it
+  _tcLabHost=card;_tcLabAgain=recomposeSoon;
+  var tlSel=null,tlPlace=null,tlDrag=null,tlOut=document.createElement('div');tlOut.className='tc2-labsel';tlOut.hidden=true;m.appendChild(tlOut);
+  function tlList(make){if(!Array.isArray(card.tcLabels)){if(!make)return [];card.tcLabels=[]}return card.tcLabels}
+  function tlFmt(){return TC_FORMATS[tcFmt]||{w:1080,h:1920}}
+  function tlPt(e){var r=prev.getBoundingClientRect();return {fx:Math.max(.01,Math.min(.99,(e.clientX-r.left)/r.width)),fy:Math.max(.01,Math.min(.99,(e.clientY-r.top)/r.height))}}
+  function tlHit(e){var f=tlFmt(),p=tlPt(e),L=tlList();for(var i=L.length-1;i>=0;i--){var b=psLabBox(L[i],f.w,f.h,tcLabK(f)),pad=f.w*0.012;if(p.fx*f.w>=b.x-pad&&p.fx*f.w<=b.x+b.w+pad&&p.fy*f.h>=b.y-pad&&p.fy*f.h<=b.y+b.h+pad)return i}return -1}
+  function tlHint(t){var hEl=m.querySelector('#tcLabHint');if(hEl)hEl.textContent=t}
+  function tlShow(){
+    var lab=tlSel!=null?tlList()[tlSel]:null,bar=m.querySelector('#tcLabBar');
+    if(!lab){tlOut.hidden=true;if(bar){bar.hidden=true;bar.innerHTML=''}return}
+    var f=tlFmt(),b=psLabBox(lab,f.w,f.h,tcLabK(f)),r=prev.getBoundingClientRect(),kx=r.width/f.w,ky=r.height/f.h;
+    tlOut.hidden=false;tlOut.style.left=(r.left+b.x*kx-4)+'px';tlOut.style.top=(r.top+b.y*ky-4)+'px';tlOut.style.width=(b.w*kx+8)+'px';tlOut.style.height=(b.h*ky+8)+'px';
+    var pic=lab.kind==='logo'||lab.kind==='pic';bar.hidden=false;
+    bar.innerHTML='<span>Label</span><button type="button" data-lb="s-" aria-label="Smaller label">A&minus;</button><button type="button" data-lb="s+" aria-label="Bigger label">A+</button>'+
+      (pic?'':PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',on=String(lab.color||'#222').toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
+        '<button type="button" class="ps-rt-sw'+(String(lab.color||'').toLowerCase()==='#ffffff'?' on':'')+'" data-lb="c" data-c="#ffffff" aria-label="White"><span style="background:#fff"></span></button>')+
+      '<button type="button" data-lb="del">Delete</button><button type="button" data-lb="done">Done</button>';
+  }
+  function tlChanged(){if(typeof autoSave==='function'&&cards.indexOf(card)>=0)autoSave();recompose();tlShow()}
+  prev.addEventListener('load',function(){tlShow()});
+  m.querySelector('#tcLabAdd').addEventListener('click',function(){
+    if(tlPlace){tlPlace=null;tlHint('Tap a label on the preview to move or change it.');return}
+    jbLabelsOpen(function(tpl){tlPlace=tpl;tlSel=null;tlShow();tlHint('Tap the preview where it goes.')})});
+  m.querySelector('#tcLabBar').addEventListener('click',function(e){var b=e.target.closest('[data-lb]');if(!b)return;var lab=tlList()[tlSel],k=b.getAttribute('data-lb');if(!lab)return;
+    if(k==='del'){tlList().splice(tlSel,1);tlSel=null}else if(k==='done'){tlSel=null}else if(k==='c'){lab.color=b.getAttribute('data-c')}else jbTbCmd(lab,k);
+    tlChanged()});
+  prev.addEventListener('pointerdown',function(e){
+    if(tlPlace){var pt=tlPt(e),nl=tlPlace;tlPlace=null;delete nl.x;delete nl.y;nl.fx=pt.fx;nl.fy=pt.fy;tlList(true).push(nl);tlSel=tlList().length-1;tlHint('Tap a label on the preview to move or change it.');tlChanged();e.preventDefault();e.stopImmediatePropagation();return}
+    var hi=tlHit(e);
+    if(hi>=0){var p0=tlPt(e),l0=tlList()[hi];tlSel=hi;tlDrag={i:hi,dx:p0.fx-l0.fx,dy:p0.fy-l0.fy,moved:false};try{prev.setPointerCapture(e.pointerId)}catch(_){}tlShow();e.preventDefault();e.stopImmediatePropagation();return}
+    if(tlSel!=null){tlSel=null;tlShow()}
+  });
+  prev.addEventListener('pointermove',function(e){if(!tlDrag)return;var p1=tlPt(e),lab=tlList()[tlDrag.i];if(!lab)return;lab.fx=Math.max(.01,Math.min(.99,p1.fx-tlDrag.dx));lab.fy=Math.max(.01,Math.min(.99,p1.fy-tlDrag.dy));tlDrag.moved=true;tlShow();e.stopImmediatePropagation()});
+  ['pointerup','pointercancel'].forEach(function(t){prev.addEventListener(t,function(e){if(!tlDrag)return;var mv=tlDrag.moved;tlDrag=null;if(mv)tlChanged();e.stopImmediatePropagation()})});
   prev.addEventListener('pointerdown',function(e){var h=zHit(e);if(!h)return;zDrag={h:h,x:e.clientX,y:e.clientY};prev.setPointerCapture(e.pointerId);e.preventDefault()});
   prev.addEventListener('pointermove',function(e){if(!zDrag)return;var h=zDrag.h,zs=_tcZoom[h.k],s=_tcSlots[h.k]||h.s;
     zs.x-=(e.clientX-zDrag.x)*h.k2/s.dw;zs.y-=(e.clientY-zDrag.y)*h.k2/s.dh;zDrag.x=e.clientX;zDrag.y=e.clientY;zDraw()});

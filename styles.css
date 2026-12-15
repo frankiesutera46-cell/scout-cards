@@ -3377,3 +3377,10 @@ html.jb-phone .tb-view{display:none}
 .ps-labbar button:hover{border-color:var(--c-accent,#8b5cf6)}
 .ps-labbar .ps-rt-sw{min-width:0;width:28px;padding:5px}
 .ps-labbar .ps-rt-sw.on{box-shadow:0 0 0 2px var(--c-accent,#8b5cf6)}
+
+/* Labels on the Teaching Card */
+.tc2-labrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tc2-labrow span{font:12px 'Space Grotesk',sans-serif;color:rgba(242,241,237,.6)}
+.tc2-labbar{margin-top:8px}
+.tc2-labsel{position:fixed;z-index:5;border:2px dashed #8b5cf6;border-radius:4px;pointer-events:none}
+.tc2-labsel[hidden]{display:none}
