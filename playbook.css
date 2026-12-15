@@ -157,3 +157,66 @@
   .pbk-expwrap{position:static}
   .pbk-expmenu{left:10px;right:10px;top:100%;min-width:0}
 }
+
+/* Dictionary: each coach's words, one list per side */
+.pbk-dacts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pbk-bar .pbk-dside{margin-right:0}
+.pbk-bar .pbk-side + .pbk-dside{margin-right:0}
+.pbk-dict{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.pbk-dnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
+.pbk-dnav button{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--c-ink);font-size:12px;font-weight:500;text-align:left;cursor:pointer}
+.pbk-dnav button:hover{background:var(--c-raised)}
+.pbk-dnav button.on{background:var(--c-raised);font-weight:700;box-shadow:inset 3px 0 0 var(--c-accent)}
+.pbk-dnav span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pbk-dnav i{font-style:normal;color:var(--c-ink-dim);font-variant-numeric:tabular-nums}
+.pbk-dnav em,.pbk-cwmiss em{font-style:normal;font-size:10px;font-weight:700;color:#fbbf24;border:1px solid #f59e0b;border-radius:99px;padding:0 7px}
+.pbk-dbody{display:flex;flex-direction:column;gap:20px;min-width:0}
+.pbk-dsec h3,.pbk-datt h3,.pbk-cw h3{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--c-ink-dim);margin:0 0 8px}
+.pbk-dsec h3 b{color:var(--c-ink)}
+.pbk-dsec h3 .pbk-linkbtn{margin-left:8px;text-transform:none;letter-spacing:0;font-size:11px;min-height:24px}
+.pbk-dtable{border:1px solid var(--c-line-strong);border-radius:8px;overflow:hidden}
+.pbk-dw{display:grid;grid-template-columns:minmax(90px,16%) minmax(70px,15%) minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:10px 12px;border-top:1px solid var(--c-line)}
+.pbk-dw:first-child{border-top:0}
+.pbk-dhead{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--c-ink-dim);background:var(--c-panel)}
+.pbk-dw b{font-size:13px;overflow-wrap:anywhere}
+.pbk-da{color:var(--c-ink-dim);overflow-wrap:anywhere}
+.pbk-dd{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.pbk-dd i,.pbk-cwc p i{font-style:normal;color:var(--c-ink-dim)}
+.pbk-dw .pbk-btn{height:28px}
+.pbk-flash{background:var(--c-accent-soft);transition:background .3s}
+.pbk-datt{border:1px solid var(--c-line-strong);border-radius:8px;background:var(--c-panel);padding:12px 14px}
+.pbk-datt h3{color:#fbbf24}
+.pbk-datt ul,.pbk-renlist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;color:var(--c-ink-dim)}
+.pbk-renlist{color:var(--c-ink)}
+.pbk-renlist b{color:var(--c-accent-ink)}
+.pbk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pbk-dpsecs i{font-style:normal;color:var(--c-ink-dim)}
+.pbk-dpsecs label{align-items:flex-start;flex-wrap:wrap}
+.pbk-form textarea#dpText{font-size:12px;line-height:1.5}
+/* Words in an open play */
+.pbk-cw{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-top:1px solid var(--c-line)}
+.pbk-cw h3{margin:4px 0 0}
+.pbk-cwc{border:1px solid var(--c-line);border-radius:8px;background:var(--c-bg);padding:10px 12px}
+.pbk-cwc>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.pbk-cwc b{font-size:14px;color:var(--c-accent-ink)}
+.pbk-cwc em{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-dim)}
+.pbk-cwmiss em{letter-spacing:0;text-transform:none;font-size:10px}
+.pbk-cwc p{margin:6px 0 0;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#pbkCwMore:empty{display:none}
+@media (max-width:820px){
+  .pbk-dict{grid-template-columns:minmax(0,1fr)}
+  .pbk-dnav{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .pbk-dnav button{border:1px solid var(--c-line);background:var(--c-raised)}
+  .pbk-dnav button.on{box-shadow:none;border-color:var(--c-accent);background:var(--c-accent-soft)}
+  .pbk-dnav span{flex:none}
+}
+@media (max-width:640px){
+  .pbk-dhead{display:none}
+  .pbk-dw{grid-template-columns:minmax(0,1fr) auto}
+  .pbk-dw b{grid-column:1}
+  .pbk-dw .pbk-da,.pbk-dw .pbk-dd{grid-column:1 / -1}
+  .pbk-dw .pbk-da:empty{display:none}
+  .pbk-dw>span:last-child:not(.pbk-dd):not(.pbk-da){grid-column:2;grid-row:1}
+  .pbk-dacts{margin-left:0;width:100%}
+  .pbk-dacts .pbk-btn{flex:1;justify-content:center}
+}

@@ -3811,6 +3811,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-15-dictionary',date:'December 15, 2026',items:[
+    ['Playbook dictionary','The Playbook has a third tab, <b>Dictionary</b>: your own words, each with what it means, kept apart for offense and defense. Use <b>Paste to import</b> to bring in a glossary you already have. Open any play and it shows the meaning of the words in its name. Rename a word and the plays that use it can be renamed with it. Your staff can read your dictionary from the Team playbook.']
+  ]},
   {id:'2026-12-14-coaches',date:'December 14, 2026',items:[
     ['Share is now Coaches','The <b>Share</b> button in the top bar is now <b>Coaches</b>. Same window: send plays, messages, what coaches sent you, and your friends. In Select mode, <b>Share</b> is now <b>Export</b>.']
   ]},
