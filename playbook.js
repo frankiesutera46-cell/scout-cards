@@ -511,16 +511,16 @@ function draw(){
   h+='<section class="pbk-step"><h3>2 · Pick a '+w2+(S.a?' in <b>'+esc(S.a)+'</b>':'')+'</h3><div class="pbk-chips">'+chipRow('b',tally(p1,k2),S.b,p1.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>3 · Play cards ('+p2.length+')</h3><div class="pbk-cards">';
   if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
-  p2.slice().sort(function(x,y){return y.snaps-x.snaps||x.name.localeCompare(y.name)}).forEach(function(c){
+  p2.slice().sort(function(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'})}).forEach(function(c){
     var src=imgSrc(c);
     var on=S.selecting&&S.sel[c.id];
     h+='<button class="pbk-card'+(S.selecting?' pbk-selectable':'')+(on?' pbk-on':'')+'" data-act="'+(S.selecting?'tick':'open')+'" data-v="'+esc(c.id)+'"'+(S.selecting?' aria-pressed="'+(on?'true':'false')+'"':'')+'>'+
       (S.selecting?'<span class="pbk-check" aria-hidden="true">'+(on?'&#10003;':'')+'</span>':'')+
       (src?'<img loading="lazy" alt="" src="'+esc(src)+'"/>':'<div class="pbk-noimg">'+(S.view?'No picture':'No picture yet')+'</div>')+
       '<div class="pbk-card-b"><div class="pbk-card-n">'+esc(c.name)+'</div>'+
-      '<div class="pbk-meta"><b>'+esc(frontOf(c))+'</b><span>'+esc(covs(c).join(' / '))+'</span>'+(c.snaps?'<span>'+c.snaps+(c.snaps===1?' snap':' snaps')+'</span>':'')+(c.imgs.length>1?'<span>'+c.imgs.length+' sheets</span>':'')+'</div>'+
+      '<div class="pbk-meta"><b>'+esc(frontOf(c))+'</b><span>'+esc(covs(c).join(' / '))+'</span>'+(c.imgs.length>1?'<span>'+c.imgs.length+' sheets</span>':'')+'</div>'+
       (c.who?'<div class="pbk-meta"><span>'+esc(S.side==='off'&&/^\d{2}$/.test(c.who)?c.who+' personnel':c.who)+'</span></div>':'')+
-      '<div class="pbk-pills"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span>'+(c.tag?'<span class="pbk-tag">'+esc(c.tag)+'</span>':'')+(c.video?'<span class="pbk-tag pbk-vtag">Video</span>':'')+'</div>'+
+      '<div class="pbk-pills"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span>'+(c.video?'<span class="pbk-tag pbk-vtag">Video</span>':'')+'</div>'+
       '</div></button>';
   });
   h+='</div></section>';
@@ -534,8 +534,7 @@ function find(id){for(var i=0;i<S.calls.length;i++)if(S.calls[i].id===id)return 
 
 function openCard(id){
   var c=find(id);if(!c)return;var src=imgSrc(c);
-  var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None'],['Snaps',c.snaps||0]];
-  if(c.tag)rows.push(['Tag',c.tag]);
+  var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None']];
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+
     '<span class="pbk-expwrap"><button class="pbk-btn" data-act="exp" aria-haspopup="menu" aria-expanded="false">Export</button><span class="pbk-expmenu" role="menu" hidden>'+
       '<button role="menuitem" data-act="expdo" data-v="pic|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Play</b><i>'+(src?(c.imgs.length>1?'The '+c.imgs.length+' pictures of this play':'The picture of this play'):'No picture yet')+'</i></button>'+
@@ -611,10 +610,7 @@ function openForm(id){
     '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.typeLabel,'pfType',v.type,'list="pdlT" placeholder="'+esc(sd.ph.type)+'"')+
         pickRow('pfType',sd.types.concat(uniq(function(x){return x.type}).filter(function(t){return sd.types.indexOf(t)<0})),v.type)+'</div>'+
       '<div class="pbk-fcol">'+field(sd.who,'pfWho',v.who,'list="pdlW" placeholder="'+esc(sd.ph.who)+'"')+pickRow('pfWho',uniq(function(x){return x.who}),v.who)+'</div></div>'+
-    '<div class="pbk-f2">'+field('Snaps called','pfSnaps',v.snaps||'','type="number" min="0" inputmode="numeric"')+
-      field('Tag (optional)','pfTag',v.tag,'list="pdlG" placeholder="'+esc(sd.ph.tag)+'"')+'</div>'+
-    '<div class="pbk-f2">'+field('Slides or PDF pages (optional)','pfPage',(v.pages&&v.pages.length?v.pages.join(', '):''),'placeholder="2, 3, 9"')+
-      '<label class="pbk-f"><span>Video (optional)'+(c&&c.video?': '+esc(c.videoName||'a clip is attached')+'. Choosing another replaces it':', up to 40 MB')+'</span><input id="pfVid" type="file" accept="video/*"/></label></div>'+
+      '<label class="pbk-f"><span>Video (optional)'+(c&&c.video?': '+esc(c.videoName||'a clip is attached')+'. Choosing another replaces it':', up to 40 MB')+'</span><input id="pfVid" type="file" accept="video/*"/></label>'+
     (c&&c.video?'<label class="pbk-chk"><input type="checkbox" id="pfVidRm"/> Remove the video from this call</label>':'')+
     '<label class="pbk-f"><span>Notes (optional)</span><textarea id="pfNotes" rows="2">'+esc(v.notes)+'</textarea></label>'+
     (P?'':'<label class="pbk-f"><span>Pictures of the play'+(c&&c.img?' (leave empty to keep the current '+c.imgs.length+'; choosing new ones replaces them)':' (pick more than one for several sheets)')+'</span><input id="pfImg" type="file" accept="image/*" multiple/></label>')+
@@ -641,7 +637,7 @@ async function saveForm(f){
   btn.disabled=true;msg.textContent='Saving…';
   var o=c||{id:newId(),img:'',imgs:[]};
   o.name=name;o.front=val('pfFront');o.coverage=val('pfCov');o.type=val('pfType')||SD().defType;o.who=val('pfWho');
-  o.snaps=parseInt(val('pfSnaps'),10)||0;o.tag=val('pfTag');o.pages=nums(val('pfPage'));o.page=o.pages[0]||0;o.link=o.link||'';o.notes=val('pfNotes');
+  o.snaps=o.snaps||0;o.tag=o.tag||'';o.pages=Array.isArray(o.pages)?o.pages:[];o.page=o.pages[0]||0;o.link=o.link||'';o.notes=val('pfNotes'); // snaps, tag and slide numbers are no longer on the form: what a call already has is kept
   var fi=root.querySelector('#pfImg'),files=fi?[].slice.call(fi.files||[]):[],P=S.pending;
   try{
     if(P){
@@ -754,7 +750,7 @@ function textPage(c){
   var y=140;
   String(c.name).toUpperCase().split(/\s+/).reduce(function(lines,w){var l=lines[lines.length-1];if(l&&x.measureText(l+' '+w).width<1260)lines[lines.length-1]=l+' '+w;else lines.push(w);return lines},[]).forEach(function(l){x.fillText(l,120,y);y+=100});
   x.fillRect(120,y+20,1260,6);y+=90;
-  [[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who],['Tag',c.tag]].forEach(function(r){
+  [[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who]].forEach(function(r){
     if(!r[1])return;x.font='bold 40px Arial, sans-serif';x.fillStyle='#666';x.fillText(String(r[0]).toUpperCase(),120,y);
     x.font='56px Arial, sans-serif';x.fillStyle='#111';x.fillText(r[1],520,y-8);y+=100;
   });
