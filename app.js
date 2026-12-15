@@ -820,7 +820,8 @@ function jbCoachesOpen(tab){
     if(more===c.id)h+='<div class="jb-coach-more">'+(where==='friends'?'<button class="jb-link" data-c="unfriend" data-v="'+id+'">Remove friend</button>':'')+'<button class="jb-link" data-c="block" data-v="'+id+'">Block</button><button class="jb-link" data-c="report" data-v="'+id+'">Report</button></div>';
     return h;
   }
-  function row(c,where){return '<div class="jb-coach-row">'+jbAvatar(c)+'<div class="jb-share-main"><b>'+esc(c.name||c.email||'Coach (no profile yet)')+'</b><span>'+(jbCoachLine(c)||'&nbsp;')+'</span></div><div class="jb-coach-acts">'+rowActs(c,where)+'</div></div>'}
+  function row(c,where){var sub=jbCoachLine(c),em=where==='outgoing'&&c.email?esc(c.email):'';
+    return '<div class="jb-coach-row">'+jbAvatar(c)+'<div class="jb-share-main"><b>'+esc(c.name||c.email||'Coach (no profile yet)')+'</b><span>'+(c.name?[sub,em].filter(Boolean).join(' &middot; '):(em?'No profile yet':sub)||'&nbsp;')+'</span></div><div class="jb-coach-acts">'+rowActs(c,where)+'</div></div>'}
   function body(){
     var inc=jbNet?(jbNet.incoming||[]):[],fr=jbNet?(jbNet.friends||[]):[],out=jbNet?(jbNet.outgoing||[]):[];
     var h='<div class="jb-acct jb-coaches" role="dialog" aria-modal="true" aria-label="Coaches"><div class="jb-acct-h"><h2>Coaches</h2><button class="jb-x" data-c="close" aria-label="Close">&times;</button></div>';
@@ -847,7 +848,9 @@ function jbCoachesOpen(tab){
       if(inc.length)h+='<div class="jb-send-h">Friend requests <span>'+inc.length+'</span></div>'+inc.map(function(c){return row(c,'incoming')}).join('');
       h+='<div class="jb-send-h">Friends <span>'+fr.length+'</span></div>';
       h+=fr.length?fr.map(function(c){return row(c,'friends')}).join(''):'<p class="jb-sub jb-shared-empty">No friends yet. Look under <b>Find coaches</b>, or send a coach plays and he shows up in your Send list either way.</p>';
-      if(out.length)h+='<div class="jb-send-h">Waiting for an answer <span>'+out.length+'</span></div>'+out.map(function(c){return row(c,'outgoing')}).join('');
+      var inv=jbNet?(jbNet.invited||[]):[];
+      if(out.length||inv.length)h+='<div class="jb-send-h">Waiting for an answer <span>'+(out.length+inv.length)+'</span></div>'+out.map(function(c){return row(c,'outgoing')}).join('')+
+        inv.map(function(i){return '<div class="jb-coach-row">'+jbAvatar({name:i.email})+'<div class="jb-share-main"><b>'+esc(i.email)+'</b><span>Not on Juice Box yet &middot; '+(i.emailed?'invited by email':'no invite email sent')+' &middot; your request will be waiting if he signs up</span></div><div class="jb-coach-acts"></div></div>'}).join('');
       if(jbNet&&('unread' in jbNet))h+='<div class="jb-send-h">Add a friend by email</div><div class="jb-inline"><input id="jbCoachEmail" type="email" placeholder="coach@school.org" autocomplete="off"/><button class="jb-btn" data-c="addemail">Add friend</button></div>'+jbFriendMailBox('jbCoachMail')+'<div class="jb-sub">For a coach who is not in the directory. He gets a friend request in his Juice Box.</div>';
       h+='<p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p>';
     }
