@@ -589,7 +589,7 @@ function jbInboxLoad(then){
     jbPhoneHomeSync();
     if(typeof then==='function')then();
     // The link in the email (?shared=1) opens the list once.
-    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}else if(qs.get('coaches')){var cq=qs.get('coaches');history.replaceState(null,'',location.pathname);jbCoachesOpen(cq==='me'?'me':'friends')}else if(qs.get('messages')){history.replaceState(null,'',location.pathname);jbMsgsOpen()}}catch(_){}}
+    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')||qs.get('coaches')||qs.get('messages')){history.replaceState(null,'',location.pathname);jbDeepOpen(qs)}}catch(_){}}
   },function(){})}catch(e){}
 }
 function jbCanSend(){return !!(supabase&&currentUser&&!demoMode&&jbInboxOk)}
@@ -1141,7 +1141,7 @@ function jbPhoneHomeSync(){
       el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='jbPhEmail'){e.preventDefault();jbPhoneHomeAdd()}});
       document.body.appendChild(el);
       jbPH.timer=setInterval(function(){if(!document.hidden&&jbPH.el&&!document.querySelector('.jb-acct-ov')){jbInboxLoad();jbPhoneHomeThreads()}},30000);
-      jbPhoneHomeThreads(true);
+      jbPhoneHomeThreads(true);jbPushCheck();
     }
     // Sit under the trial banner when there is one, so it stays in view.
     var bn=document.querySelector('.jb-banner'),bt=0;
@@ -1161,8 +1161,11 @@ function jbPhoneHomePaint(force){
   h+='<header class="jb-ph-head"><h1>'+title+'</h1><button class="jb-ph-icon" data-ph="account" aria-label="Account">'+jbPhIco('acct')+'</button></header><div class="jb-ph-body">';
   function reqs(){return inc.map(function(c){return '<div class="jb-ph-card"><div class="jb-ph-line">'+jbAvatar(c)+'<div class="jb-ph-main"><b>'+esc(jbNetName(c))+' wants to trade plays</b><span>'+(jbCoachLine(c)||'&nbsp;')+'</span></div></div><div class="jb-ph-two"><button class="jb-ph-btn pri" data-ph="accept" data-v="'+esc(c.id)+'">Accept</button><button class="jb-ph-btn" data-ph="decline" data-v="'+esc(c.id)+'">Not now</button></div></div>'}).join('')}
   var note=jbPH.msg?'<p class="jb-ph-msg" role="status">'+esc(jbPH.msg)+'</p>':'';
+  var pnote=jbPush.msg?'<p class="jb-ph-msg" role="status">'+esc(jbPush.msg)+'</p>':'';
   if(t==='inbox'){
-    h+=note+reqs();
+    var asked=false;try{asked=!!localStorage.getItem('jbPushAsk')}catch(_){}
+    if(jbPush.state==='off'&&!asked)h+='<div class="jb-ph-card jb-ph-push"><div class="jb-ph-main"><b>Know when a coach sends you something</b><span>Get a notification on this phone for plays, messages and friend requests.</span></div><div class="jb-ph-two"><button class="jb-ph-btn pri" data-ph="pushon"'+(jbPush.busy?' disabled':'')+'>Turn on notifications</button><button class="jb-ph-btn" data-ph="pushlater">Not now</button></div></div>';
+    h+=pnote+note+reqs();
     h+=jbInbox.map(function(s){var who=s.fromName?s.fromName+(s.fromSchool?', '+s.fromSchool:(s.fromTeam?', '+s.fromTeam:'')):(s.fromTeam||s.from||'a coach');
       return '<button class="jb-ph-row'+(s.seen?'':' new')+'" data-ph="share" data-v="'+esc(s.id)+'"><span class="jb-ph-main"><b>'+esc(s.title||'Shared plays')+'</b><span>From '+esc(who)+'</span><small>'+jbShareCount(s)+(s.added?' &middot; added to your plays':'')+'</small></span><span class="jb-ph-side"><small>'+jbShareWhen(s.created)+'</small>'+(s.seen?'':'<i class="jb-ph-dot" role="img" aria-label="New"></i>')+'</span></button>'}).join('');
     if(!inc.length&&!jbInbox.length)h+='<p class="jb-ph-empty">Nothing yet. When a coach sends you plays or a friend request, it shows up here.</p>';
@@ -1180,6 +1183,11 @@ function jbPhoneHomePaint(force){
       h+='<div class="jb-ph-h">Friends &middot; '+fr.length+'</div>';
       h+=fr.length?fr.map(function(c){return '<div class="jb-ph-row flat still">'+jbAvatar(c)+'<span class="jb-ph-main"><b>'+esc(jbNetName(c))+'</b><span class="one">'+(jbCoachLine(c)||'&nbsp;')+'</span></span>'+(hasMsg?'<button class="jb-ph-icon line" data-ph="thread" data-v="'+esc(c.id)+'" aria-label="Message '+esc(jbNetName(c))+'">'+jbPhIco('msgs')+'</button>':'')+(c.email&&jbCanSend()&&!jbTeamView?'<button class="jb-ph-icon line" data-ph="sendto" data-v="'+esc(c.email)+'" aria-label="Send plays to '+esc(jbNetName(c))+'">'+jbPhIco('send')+'</button>':'')+'</div>'}).join(''):'<p class="jb-ph-empty">No friends yet. Type a coach&rsquo;s email above.</p>';
       h+='<button class="jb-ph-link" data-ph="directory">Find coaches, your profile and email choices'+jbPhIco('chev')+'</button>';
+      h+='<div class="jb-ph-h">Notifications on this phone</div>'+pnote;
+      if(jbPush.state==='on')h+='<div class="jb-ph-note">On. You get one when a coach sends you plays, a message or a friend request.<button class="jb-ph-btn" data-ph="pushoff">Turn off</button></div>';
+      else if(jbPush.state==='off')h+='<div class="jb-ph-note">Off.<button class="jb-ph-btn" data-ph="pushon"'+(jbPush.busy?' disabled':'')+'>Turn on notifications</button></div>';
+      else if(jbPush.state==='denied')h+='<div class="jb-ph-note">Blocked in your phone&rsquo;s settings. Allow notifications for Juice Box there, then come back.</div>';
+      else h+='<div class="jb-ph-note">On an iPhone, add Juice Box to your Home Screen first (Share, then Add to Home Screen), and open it from there.</div>';
     }
   }else{
     if(jbTeamView)h+='<div class="jb-ph-note">You are looking at your head coach&rsquo;s plays.<button class="jb-ph-btn" data-ph="teamexit">Back to my plays</button></div>';
@@ -1207,6 +1215,9 @@ function jbPhoneHomeClick(e){
   var a=b.getAttribute('data-ph'),v=b.getAttribute('data-v');
   if(a==='tab'){jbPH.tab=v;jbPH.msg='';jbPhoneHomePaint(true);var sc=jbPH.el.querySelector('.jb-ph-body');if(sc)sc.scrollTop=0;if(v==='msgs')jbPhoneHomeThreads(true);if(v==='inbox'||v==='coaches')jbInboxLoad();return}
   if(a==='account'){var ab=document.getElementById('btnAccount');if(ab)ab.click();return}
+  if(a==='pushon')return jbPushOn();
+  if(a==='pushoff'){jbPushOff();return}
+  if(a==='pushlater'){try{localStorage.setItem('jbPushAsk',String(Date.now()))}catch(_){}return jbPhoneHomePaint(true)}
   if(a==='share')return jbSharedOpen('in',v);
   if(a==='sent')return jbSharedOpen('sent');
   if(a==='thread')return jbMsgsOpen(v);
@@ -1226,6 +1237,74 @@ function jbPhoneHomeClick(e){
 }
 document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#btnPhoneHome'))jbPhoneHomeShow()});
 ['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbPhoneHomeSync()})});
+/* ---------- Push notifications on a phone (supabase/coach_push.sql) ----------
+   A coach turns them on from the phone home screen. The phone hands back an address at Apple's or
+   Google's push service; that address is kept for his account, and the notify-email function sends
+   to it when another coach sends plays, a message or a friend request. */
+var jbPush={state:'',busy:false,msg:''}; // state: 'on', 'off', 'denied' (blocked in the phone's settings), 'no' (this browser cannot)
+function jbPushCan(){try{return 'serviceWorker' in navigator&&!!navigator.serviceWorker&&!!window.PushManager&&!!window.Notification}catch(e){return false}}
+function jbPushKeyBytes(t){var b=atob(String(t).replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((String(t).length+3)%4)),o=new Uint8Array(b.length);for(var i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o}
+function jbPushSave(sub){var j=sub.toJSON?sub.toJSON():sub,k=j.keys||{};return supabase.rpc('jb_push_sub',{p_endpoint:j.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_ua:String(navigator.userAgent||'').slice(0,200)})}
+function jbPushSub(){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()})}
+// Where this phone stands. If notifications are already on, the address is sent again (it can change).
+function jbPushCheck(){
+  try{
+    if(!jbPushCan()){jbPush.state='no';return}
+    if(Notification.permission==='denied'){jbPush.state='denied';return}
+    jbPushSub().then(function(sub){
+      jbPush.state=(sub&&Notification.permission==='granted')?'on':'off';
+      if(jbPush.state==='on'&&supabase&&currentUser)jbPushSave(sub).then(function(){},function(){});
+      jbPhoneHomePaint();
+    },function(){jbPush.state='off';jbPhoneHomePaint()});
+  }catch(e){jbPush.state='no'}
+}
+function jbPushOn(){
+  if(jbPush.busy||!jbPushCan()||!supabase||!currentUser)return;
+  jbPush.busy=true;jbPush.msg='';jbPhoneHomePaint(true);
+  var done=function(){jbPush.busy=false;jbPhoneHomePaint(true)};
+  var ask;try{ask=Notification.requestPermission()}catch(e){ask=null}
+  if(!ask||!ask.then)ask=new Promise(function(ok){try{Notification.requestPermission(ok)}catch(e){ok(Notification.permission)}});
+  ask.then(function(perm){
+    if(perm!=='granted'){jbPush.state=perm==='denied'?'denied':'off';jbPush.msg=perm==='denied'?'Notifications are blocked for Juice Box in your phone’s settings.':'';throw new Error('perm')}
+    return supabase.functions.invoke('notify-email',{body:{kind:'pushkey'}});
+  }).then(function(r){
+    var key=r&&r.data&&r.data.key;if(!key)throw new Error('key');
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(old){return old||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:jbPushKeyBytes(key)})})});
+  }).then(function(sub){return jbPushSave(sub)}).then(function(r){
+    if(!r||r.error||!r.data||!r.data.ok)throw new Error('save');
+    jbPush.state='on';jbPush.msg='Notifications are on for this phone.';try{jbTrack('push_on',{})}catch(_){}done();
+  }).then(null,function(e){if(!(e&&e.message==='perm'))jbPush.msg='Could not turn notifications on. Try again.';done()});
+}
+// Off for this phone: forget the address here and in the database.
+function jbPushOff(quiet){
+  if(!jbPushCan())return Promise.resolve();
+  return jbPushSub().then(function(sub){if(!sub)return;
+    var ep=sub.endpoint,gone=function(){return sub.unsubscribe().then(function(){},function(){})};
+    return (supabase&&currentUser?supabase.rpc('jb_push_unsub',{p_endpoint:ep}).then(gone,gone):gone());
+  }).then(function(){jbPush.state=jbPushCan()?(Notification.permission==='denied'?'denied':'off'):'no';if(!quiet){jbPush.msg='Notifications are off for this phone.';jbPhoneHomePaint(true)}},function(){});
+}
+// Signing out: this coach's notifications stop coming to this phone. The phone's own permission is
+// left alone, so the next coach to sign in here (usually the same one) gets his without asking again.
+function jbPushForget(){return jbPushSub().then(function(sub){if(sub&&supabase&&currentUser)return supabase.rpc('jb_push_unsub',{p_endpoint:sub.endpoint}).then(function(){},function(){})},function(){})}
+// A link into the app: from an email, or from tapping a notification.
+function jbDeepOpen(qs){
+  var sh=qs.get('shared'),co=qs.get('coaches'),ms=qs.get('messages');
+  if(!sh&&!co&&!ms)return false;
+  if(jbPhoneHomeOn()){
+    if(jbPV){jbPV.o.after=null;jbPhoneViewClose()}
+    [].forEach.call(document.querySelectorAll('#jbShared,#jbMsgs,#jbCoaches,#jbHub'),function(o){o.remove()});
+    jbPhoneHomeShow(sh?'inbox':ms?'msgs':'coaches');
+    if(ms)jbPhoneHomeThreads(true);else if(co==='me')jbCoachesOpen('me');
+    return true;
+  }
+  if(sh)jbSharedOpen();else if(co)jbCoachesOpen(co==='me'?'me':'friends');else jbMsgsOpen();
+  return true;
+}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){
+  var d=e&&e.data;if(!d||!supabase||!currentUser||demoMode)return;
+  if(d.type==='jb-push'){jbInboxLoad();jbPhoneHomeThreads(true)}
+  if(d.type==='jb-open'){try{jbInboxLoad(function(){jbDeepOpen(new URL(String(d.url||'/'),location.origin).searchParams)})}catch(_){}}
+})}catch(e){}
 /* ---------- Phone play viewer ----------
    One play at a time, full width, on a phone only. It never changes a play: the only buttons are
    send, share as an image, add a shared set to my library, and open the file's export tools. */
@@ -1872,7 +1951,9 @@ window.addEventListener('focus',refreshFromCloudIfNewer);
 function signOut(){
   try{if(window.posthog&&posthog.reset)posthog.reset()}catch(_){}
   if(!supabase)return;
-  supabase.auth.signOut().then(function(){
+  // This device stops getting this coach's notifications (wait a moment for that, never longer).
+  var forget=Promise.resolve();try{if(jbPush.state==='on')forget=Promise.race([jbPushForget(),new Promise(function(ok){setTimeout(ok,1500)})])}catch(_){}
+  forget.then(function(){return supabase.auth.signOut()},function(){return supabase.auth.signOut()}).then(function(){
     currentUser=null;jbFsDir=null;jbFsState='off';
     showLanding();
   });
