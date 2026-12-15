@@ -3407,3 +3407,6 @@ html.jb-phone .tb-view{display:none}
 .jb-bp-wmpick:hover,.jb-bp-wmclear:hover{border-color:var(--c-accent,#8b5cf6)}
 .jb-bp-wmprev{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px}
 .jb-bp-wmnote{flex-basis:100%;margin:0;font-size:12px;color:rgba(242,241,237,.6)}
+
+.sp-bh{align-items:center}
+.sp-bh .sp-mini{margin-right:2px}

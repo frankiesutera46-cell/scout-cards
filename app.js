@@ -2921,7 +2921,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines','blankHash'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -5323,8 +5323,20 @@ function fieldTypeOf(card){
   var ft=card&&card.fieldType;
   return (ft&&FIELD_TYPES[ft])?ft:'hs';
 }
+// A Blank field has no hash marks of its own, so it keeps a hash width: the field it was switched from, or
+// the one picked under Blank (card.blankHash). High school when nothing says otherwise.
+// The hashes moved by delta: players and routes lined up on a hash move with them
+function jbHashShift(card,delta){
+  if(!delta)return;
+  var stores=[card.opos,card.dpos,card.pdOpos,card.pdDpos];
+  for(var si=0;si<stores.length;si++){var st=stores[si];if(!st)continue;
+    var ks=Object.keys(st);for(var ki=0;ki<ks.length;ki++){st[ks[ki]].x+=delta;
+      if(st[ks[ki]].x<SL+15)st[ks[ki]].x=SL+15;if(st[ks[ki]].x>SR-15)st[ks[ki]].x=SR-15;}}
+  if(card.routePts){var rks=Object.keys(card.routePts);for(var ri=0;ri<rks.length;ri++){var rp=card.routePts[rks[ri]];if(rp){for(var rpi=0;rpi<rp.length;rpi++){rp[rpi].x+=delta}}}}
+}
+function blankHashOf(card){var k=card&&card.blankHash;return k==='ncaa'||k==='nfl'?k:'hs'}
 function getHashPositions(card){
-  var cfg=FIELD_TYPES[fieldTypeOf(card)];
+  var ft=fieldTypeOf(card),cfg=FIELD_TYPES[ft==='blank'?blankHashOf(card):ft];
   var ratio=(cfg&&cfg.hashRatio)||0.333;
   var hl=SL+FIELD_W*ratio;
   var hr=SR-FIELD_W*ratio;
@@ -6782,7 +6794,12 @@ function buildSetupPanelHtml(card){
   if(!spShut.field){
     h+='<div class="sp-pills">';
     for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
-    h+='</div><div class="sp-pills" style="margin-top:6px">';
+    h+='</div>';
+    if(curFt==='blank'){var bh=blankHashOf(card);
+      h+='<div class="sp-pills sp-bh" style="margin-top:6px" role="group" aria-label="Hash width on the blank field"><span class="sp-mini">Hashes</span>';
+      [['hs','HS'],['ncaa','College'],['nfl','NFL']].forEach(function(o){h+='<button class="sp-pill'+(bh===o[0]?' on':'')+'" data-spbh="'+o[0]+'" aria-pressed="'+(bh===o[0])+'">'+o[1]+'</button>'});
+      h+='</div>';}
+    h+='<div class="sp-pills" style="margin-top:6px">';
     for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
     h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
@@ -8065,16 +8082,19 @@ function bind(){
   });
   document.querySelectorAll('[data-spft]').forEach(function(b){
     b.addEventListener('click',function(){
-      var oldHo=getHashOffset(card);
-      card.fieldType=this.getAttribute('data-spft');
-      var newHo=getHashOffset(card);var delta=newHo-oldHo;
-      if(delta!==0){
-        var stores=[card.opos,card.dpos,card.pdOpos,card.pdDpos];
-        for(var si=0;si<stores.length;si++){var st=stores[si];if(!st)continue;
-          var ks=Object.keys(st);for(var ki=0;ki<ks.length;ki++){st[ks[ki]].x+=delta;
-            if(st[ks[ki]].x<SL+15)st[ks[ki]].x=SL+15;if(st[ks[ki]].x>SR-15)st[ks[ki]].x=SR-15;}}
-        if(card.routePts){var rks=Object.keys(card.routePts);for(var ri=0;ri<rks.length;ri++){var rp=card.routePts[rks[ri]];if(rp){for(var rpi=0;rpi<rp.length;rpi++){rp[rpi].x+=delta}}}}
-      }
+      var oldHo=getHashOffset(card),was=fieldTypeOf(card),to=this.getAttribute('data-spft');
+      if(to==='blank'&&was!=='blank')card.blankHash=was; // going Blank keeps the hashes where they were
+      card.fieldType=to;
+      jbHashShift(card,getHashOffset(card)-oldHo);
+      render();
+    });
+  });
+  // Blank field: which hash width to use (and where the Hash lines are drawn)
+  document.querySelectorAll('[data-spbh]').forEach(function(b){
+    b.addEventListener('click',function(){
+      pushUndo();var oldHo=getHashOffset(card);
+      card.blankHash=this.getAttribute('data-spbh');
+      jbHashShift(card,getHashOffset(card)-oldHo);
       render();
     });
   });
