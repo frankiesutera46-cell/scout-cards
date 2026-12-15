@@ -6914,6 +6914,18 @@ function spSaveRow(key,inputId,btnId,ph,chip,extra){
   if(spSaveOpen===key)return '<div class="sp-row"><input class="sp-input" type="text" id="'+inputId+'" placeholder="'+ph+'" data-spautofocus="1"/><button class="sp-btn" id="'+btnId+'">Save</button><button class="sp-del" data-spsave="" title="Cancel" aria-label="Cancel">&#x2715;</button></div>';
   return '<div class="sp-row"><button class="sp-pill sp-add" data-spsave="'+key+'">+ '+chip+'</button>'+(extra||'')+'</div>';
 }
+// Look is for the whole file: changing Markers, Shape, Label font, OL letters or Header sets it on every card,
+// so a file never ends up half one way and half the other. One Undo puts every card back.
+function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'?'circle':'oval',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
+function jbLookAll(set){
+  var before=cards.map(jbLookKey);
+  // Try it on copies first: if no card would change there is no undo step and no redraw.
+  var would=cards.some(function(c,i){var t=Object.assign({},c);set(t);return jbLookKey(t)!==before[i]});
+  if(!would)return;
+  pushUndo();cards.forEach(set);render();
+  var others=0;cards.forEach(function(c,i){if(i!==activeIdx&&jbLookKey(c)!==before[i])others++});
+  if(others>0)showToast('Look set on all '+cards.length+' cards. Undo puts them back.');
+}
 function buildSetupPanelHtml(card){
   var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+'" id="setupPanel">';
   // ---- Details: what every card needs first
@@ -7066,7 +7078,7 @@ if(!window._jbSpBound){window._jbSpBound=1;
     if(sv){spSaveOpen=sv.getAttribute('data-spsave')||null;render();var f=document.querySelector('#setupPanel [data-spautofocus]');if(f)try{f.focus()}catch(_){}return}
     if(hp){var hk=hp.getAttribute('data-sphelp');spHelp[hk]=!spHelp[hk];render();return}
     var hd=t.closest('[data-sphdr]');
-    if(hd){var cc=cards[activeIdx];if(cc){cc.showHeader=hd.getAttribute('data-sphdr')==='1';render()}return}
+    if(hd){var hon=hd.getAttribute('data-sphdr')==='1';if(cards[activeIdx])jbLookAll(function(c){c.showHeader=hon});return}
   },true);
 }
 
@@ -8244,26 +8256,24 @@ function bind(){
   }
   document.querySelectorAll('[data-spol]').forEach(function(b){
     b.addEventListener('click',function(){
-      var on=this.getAttribute('data-spol')==='1';if(!!card.olLetters===on)return;
-      pushUndo();if(on)card.olLetters=true;else delete card.olLetters;
-      render();
+      var on=this.getAttribute('data-spol')==='1';
+      jbLookAll(function(c){if(on)c.olLetters=true;else delete c.olLetters});
     });
   });
   document.querySelectorAll('[data-sposhape]').forEach(function(b){
     b.addEventListener('click',function(){
-      var v=this.getAttribute('data-sposhape');if((card.oShape||'oval')===v)return;
-      pushUndo();if(v==='circle')card.oShape='circle';else delete card.oShape;
+      var v=this.getAttribute('data-sposhape');
       try{localStorage.setItem('jbOShape',v)}catch(_){}
-      render();
+      jbLookAll(function(c){if(v==='circle')c.oShape='circle';else delete c.oShape});
     });
   });
   document.querySelectorAll('[data-sppfont]').forEach(function(b){
-    b.addEventListener('click',function(){var v=this.getAttribute('data-sppfont');if((card.pFont||'')===v)return;pushUndo();if(v)card.pFont=v;else delete card.pFont;render()});
+    b.addEventListener('click',function(){var v=this.getAttribute('data-sppfont');jbLookAll(function(c){if(v)c.pFont=v;else delete c.pFont})});
   });
   document.querySelectorAll('[data-spostyle]').forEach(function(b){
     b.addEventListener('click',function(){
-      card.oStyle=this.getAttribute('data-spostyle');
-      render();
+      var v=this.getAttribute('data-spostyle');
+      jbLookAll(function(c){c.oStyle=v});
     });
   });
   var spFieldGrid=document.getElementById('spFieldGrid');
