@@ -5521,7 +5521,9 @@ function jbFullField(card,hh){
   }
   if(px<5)for(var h5=0;h5<=100;h5+=5){var yy=Y(h5);if(yy<hh||yy>FH)continue;[hp.HL,hp.HR].forEach(function(hx){s+='<line x1="'+(hx-3)+'" y1="'+yy.toFixed(1)+'" x2="'+(hx+3)+'" y2="'+yy.toFixed(1)+'" stroke="#b5b5b0" stroke-width="1"/>'})}
   // numbers every 10 yards, both sides, turned the way a real field has them
-  var fsz=Math.max(15,Math.min(34,px*4.3)),nl=SL+(hp.HL-SL)/2,nr=SR-(SR-hp.HR)/2,font="'Bebas Neue', Impact, 'Arial Narrow', sans-serif";
+  // Same spot as on the regular field: high school and college share it, the NFL's sit further in.
+  var nRatio=blankHashOf(card)==='nfl'?FIELD_TYPES.nfl.hashRatio:FIELD_TYPES.hs.hashRatio;
+  var fsz=Math.max(15,Math.min(34,px*4.3)),nl=SL+FIELD_W*nRatio/2,nr=SR-FIELD_W*nRatio/2,font="'Bebas Neue', Impact, 'Arial Narrow', sans-serif";
   for(var n=10;n<=90;n+=10){var ny=Y(n);if(ny<hh+fsz*0.6||ny>FH-fsz*0.6)continue;var lbl=n<=50?n:100-n;
     s+='<text x="'+nl.toFixed(1)+'" y="'+ny.toFixed(1)+'" fill="#b0b0b0" font-size="'+fsz.toFixed(1)+'" letter-spacing="2" font-family="'+font+'" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.55" transform="rotate(90,'+nl.toFixed(1)+','+ny.toFixed(1)+')">'+lbl+'</text>';
     s+='<text x="'+nr.toFixed(1)+'" y="'+ny.toFixed(1)+'" fill="#b0b0b0" font-size="'+fsz.toFixed(1)+'" letter-spacing="2" font-family="'+font+'" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.55" transform="rotate(-90,'+nr.toFixed(1)+','+ny.toFixed(1)+')">'+lbl+'</text>'}
