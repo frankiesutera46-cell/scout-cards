@@ -3326,3 +3326,10 @@ html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
 .app-shell.tb-tighter .tb-view{display:none !important}
 .app-shell.jb-ro .tb-edit,.app-shell.jb-tf-held .tb-edit,html.jb-ph-on .tb-view{display:none !important}
 html.jb-phone .tb-view{display:none}
+
+/* Text tools on a selected card text box: the Play sheet's bar, inside the pop-up */
+.tb-rt-bar{justify-content:center;gap:5px;max-width:330px}
+.tb-rt-bar button{min-height:32px}
+.tb-rt-bar button.on{border-color:var(--c-accent,#8b5cf6);background:rgba(139,92,246,.22);color:#fff}
+.tb-rt-bar .ps-rt-sw.on{box-shadow:0 0 0 2px var(--c-accent,#8b5cf6)}
+.tb-rt-bar .ps-rt-sw span{display:block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
