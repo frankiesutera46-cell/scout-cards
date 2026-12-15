@@ -112,7 +112,8 @@
 .pbk-picks button:hover{border-color:var(--c-accent)}
 .pbk-picks button.on{background:var(--c-accent);border-color:var(--c-accent);color:#fff}
 /* Select & export */
-.pbk-selbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--c-accent-soft);border:1px solid var(--c-accent)}
+/* Solid, so the plays scrolling under it do not show through, with a strip of page color above it */
+.pbk-selbar{position:sticky;top:8px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:linear-gradient(var(--c-accent-soft),var(--c-accent-soft)),var(--c-panel);border:1px solid var(--c-accent);box-shadow:0 -12px 0 4px var(--c-bg),0 10px 24px rgba(0,0,0,.55)}
 .pbk-selbar b{color:var(--c-accent-ink);margin-right:4px}
 .pbk-selgap{flex:1}
 .pbk-selmsg{font-size:11px;color:var(--c-accent-ink)}
@@ -130,3 +131,18 @@
 .pbk-whose{flex:none}
 .pbk-whose button{white-space:nowrap}
 @media (max-width:700px){.pbk-whose{order:-1;width:100%}.pbk-whose button{flex:1}}
+
+/* A play's video, and Export on an open play */
+.pbk-vtag{color:var(--c-accent-ink);border-color:var(--c-accent)}
+.pbk-vid{margin:12px 0 0;border-radius:10px;overflow:hidden;background:#000;position:relative;min-height:60px}
+.pbk-vid video{display:block;width:100%;max-height:62vh;background:#000}
+.pbk-vid span{display:block;padding:18px;text-align:center;font-size:12px;color:var(--c-ink-dim)}
+.pbk-expwrap{position:relative;display:inline-block}
+.pbk-expmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:8;min-width:250px;padding:6px;border-radius:12px;background:var(--c-raised);border:1px solid var(--c-line-strong);box-shadow:0 14px 34px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2px}
+.pbk-expmenu[hidden]{display:none}
+.pbk-expmenu button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:var(--c-ink);cursor:pointer;font:inherit}
+.pbk-expmenu button:hover:not(:disabled),.pbk-expmenu button:focus-visible{background:var(--c-accent-soft);outline:none}
+.pbk-expmenu button:disabled{opacity:.45;cursor:default}
+.pbk-expmenu b{font-size:13px}
+.pbk-expmenu i{font-style:normal;font-size:11px;color:var(--c-ink-dim)}
+.pbk-chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--c-ink-dim);margin:-2px 0 10px}
