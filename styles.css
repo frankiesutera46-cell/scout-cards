@@ -3360,3 +3360,9 @@ html.jb-phone .tb-view{display:none}
 /* Font style buttons on the card text bar: each shows "Aa" in its own font */
 .tb-rt-bar .tb-font{min-width:38px;font-size:14px;font-weight:700;padding:5px 8px}
 .tb-rt-bar{max-width:360px}
+
+/* Watermark: a faint logo behind the plays (Play sheet and Install sheet) */
+.jb-bp-wm{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--c-ink,#eee);cursor:pointer;min-height:28px}
+.jb-bp-wm[hidden]{display:none}
+.jbs-page{position:relative}
+.jbs-wm{position:absolute;left:50%;top:54%;width:62%;max-height:58%;object-fit:contain;transform:translate(-50%,-50%);opacity:.09;mix-blend-mode:multiply;pointer-events:none}

@@ -11905,6 +11905,17 @@ function jbBrandMode(tool){
   return m;
 }
 function jbSetBrandMode(tool,m){try{localStorage.setItem('jbBrandMode_'+tool,m)}catch(_){}}
+// Watermark: a large faint copy of the logo behind the plays. Play sheet and Install sheet only, off until
+// switched on, remembered per tool on this device. It uses the logo as uploaded, not the plated one.
+function jbWmOn(tool){try{return localStorage.getItem('jbWm_'+tool)==='1'}catch(_){return false}}
+function jbSetWm(tool,on){try{localStorage.setItem('jbWm_'+tool,on?'1':'0')}catch(_){}}
+function psWatermark(ctx,brand,W,H){
+  var im=brand&&brand.wm;if(!im)return;
+  var w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height;if(!w0||!h0)return;
+  var k=Math.min(W*0.62/w0,H*0.62/h0),w=w0*k,h=h0*k;
+  ctx.save();ctx.globalAlpha=0.09;try{ctx.globalCompositeOperation='multiply'}catch(_){}
+  ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);ctx.restore();
+}
 function jbLoadImg(src){return new Promise(function(ok){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=src})}
 // Resolved brand for a tool. Same shape as psBrand() plus color (raw hex), src (logo URL for HTML) and mode.
 // Logos that would disappear on the team-color bar get a backing plate automatically. The logo's own
@@ -11933,10 +11944,12 @@ function jbLogoPlate(img,color){
 }
 async function jbBrandFor(tool){
   var b=await jbBrandFor0(tool);
+  var wmOk=(tool==='sheet'||tool==='install')&&jbWmOn(tool)&&b&&b.on&&b.img,wmImg=wmOk?b.img:null,wmSrc=wmOk?(b.src||''):'';
   if(b&&b.on&&b.img&&b.color){var src0=b.src||'',hs=0;for(var hi=0;hi<src0.length;hi+=(src0.length>20000?7:1))hs=(hs*31+src0.charCodeAt(hi))|0;var key=hs+'|'+src0.length+'|'+b.color;
     // the bar is drawn in the team color, or in b.ink (black) when the team color is too light for the play sheet
     if(!(key in _jbPlateCache)){var pc=jbLogoPlate(b.img,b.color)||(b.ink&&b.ink.toLowerCase()!==String(b.color).toLowerCase()?jbLogoPlate(b.img,b.ink):null);_jbPlateCache[key]=pc?{c:pc,u:pc.toDataURL('image/png')}:null}
     var hit=_jbPlateCache[key];if(hit){b=Object.assign({},b,{img:hit.c,src:hit.u,plated:true})}}
+  if(b){b=Object.assign({},b);b.wm=wmImg;b.wmSrc=wmSrc}
   return b;
 }
 async function jbBrandFor0(tool){
@@ -11951,7 +11964,7 @@ async function jbBrandFor0(tool){
   }
   return {mode:mode,on:false,has:false,juice:juice,color:'#8b5cf6',src:'jb-icon-white-256.png',name:'Juice Box Football',problem:''};
 }
-function jbBrandPickerHTML(tool){
+function jbBrandPickerHTML(tool,wm){
   var m=jbBrandMode(tool),p=_jbCustomMem||jbCustomBrand();
   var h='<div class="jb-bp" data-bp="'+tool+'"><div class="jb-bp-seg" role="group" aria-label="Branding">';
   [['team','Team brand'],['juice','Juice Box'],['custom','Custom']].forEach(function(o){
@@ -11962,7 +11975,7 @@ function jbBrandPickerHTML(tool){
   h+='<img class="jb-bp-prev" alt="Custom logo" '+(p.logo?'src="'+p.logo+'"':'hidden')+'/>';
   h+='<label class="jb-bp-color">Color <input type="color" value="'+esc(p.color)+'"/></label>';
   h+='<input type="text" class="jb-bp-name" maxlength="40" placeholder="Name (optional)" value="'+esc(p.name)+'"/>';
-  h+='</div><p class="jb-bp-note"'+(m==='team'&&!psHasBrand()?'':' hidden')+'>No team brand yet. Set one in Account &rarr; Team branding, or use Custom.</p></div>';
+  h+='</div>'+(wm?'<label class="jb-bp-wm"'+(m==='juice'?' hidden':'')+'><input type="checkbox" class="jb-bp-wmc"'+(jbWmOn(tool)?' checked':'')+'/> Faint logo behind the plays</label>':'')+'<p class="jb-bp-note"'+(m==='team'&&!psHasBrand()?'':' hidden')+'>No team brand yet. Set one in Account &rarr; Team branding, or use Custom.</p></div>';
   return h;
 }
 function jbBindBrandPicker(root,tool,onChange){
@@ -11971,7 +11984,9 @@ function jbBindBrandPicker(root,tool,onChange){
   var cur=function(){return _jbCustomMem||jbCustomBrand()};
   var setMode=function(m){jbSetBrandMode(tool,m);
     el.querySelectorAll('[data-bpm]').forEach(function(x){var on=x.getAttribute('data-bpm')===m;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
-    el.querySelector('.jb-bp-custom').hidden=m!=='custom';el.querySelector('.jb-bp-note').hidden=!(m==='team'&&!psHasBrand())};
+    el.querySelector('.jb-bp-custom').hidden=m!=='custom';el.querySelector('.jb-bp-note').hidden=!(m==='team'&&!psHasBrand());
+    var wl=el.querySelector('.jb-bp-wm');if(wl)wl.hidden=m==='juice'};
+  var wc=el.querySelector('.jb-bp-wmc');if(wc)wc.addEventListener('change',function(e){e.stopPropagation();jbSetWm(tool,wc.checked);onChange()});
   el.querySelectorAll('[data-bpm]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();
     var m=b.getAttribute('data-bpm');setMode(m);if(m==='custom'&&!cur().logo)el.querySelector('.jb-bp-file').click();onChange()})});
   el.querySelector('.jb-bp-pick').addEventListener('click',function(e){e.stopPropagation();el.querySelector('.jb-bp-file').click()});
@@ -12560,6 +12575,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     else if(two)psDrawTwo(ctx,Array.isArray(field)?field:[field],sh,aFoot,drawBar);else if(sh.layout==='six')psDrawSix(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else if(sh.layout==='four')psDrawFour(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
     if(aFoot){ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='3px'}catch(_){}
       ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-PS_BAR-aFoot/2-1);try{ctx.letterSpacing='0px'}catch(_){}ctx.textAlign='left'}
+    psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-aFoot);
     return {size:14,over:false};
   }
   if(Array.isArray(field))field=field[0];
@@ -12588,6 +12604,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     try{ctx.letterSpacing='0px'}catch(_){}
     ctx.textAlign='left';
   }
+  psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-footH);
   return fit;
 }
 async function psRenderPage(card,brand){
@@ -12804,7 +12821,7 @@ async function openPlaySheet(){
   }
   function brandRow(){
     var r=ov.querySelector('#psBrandRow');
-    if(!r.querySelector('.jb-bp')){r.innerHTML='<div class="ps-f"><span>Branding</span>'+jbBrandPickerHTML('sheet')+'</div><div id="psBrandWarn"></div>';
+    if(!r.querySelector('.jb-bp')){r.innerHTML='<div class="ps-f"><span>Branding</span>'+jbBrandPickerHTML('sheet',true)+'</div><div id="psBrandWarn"></div>';
       jbBindBrandPicker(r,'sheet',async function(){brand=await jbBrandFor('sheet');brandRow();paint()})}
     r.querySelector('#psBrandWarn').innerHTML=brand.mode!=='team'?'':
       (brand.problem==='link'?'<span class="ps-warn">Your logo is a web link, which can\'t be put into downloads. Upload the logo file in <button class="ps-link" data-ps="branding">Account &rarr; Team branding</button>.</span>':
@@ -13298,7 +13315,7 @@ function jbRenderSheet(){
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
   h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
-  h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install')+'</div></div>';
+  h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install',true)+'</div></div>';
   h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
   for(var gi=0;gi<games.length;gi++){
     var gc=games[gi].cards||[];if(!gc.length)continue;
@@ -13363,6 +13380,10 @@ async function jbSheetApplyBrand(ov){
   ov.querySelectorAll('.jbs-page').forEach(function(pg){pg.style.setProperty('--tc',col);pg.style.setProperty('--tci',jbOnColor(col));pg.style.setProperty('--ta',bc.accent)});
   ov.querySelectorAll('.jbs-logo').forEach(function(im){if(logo){im.src=logo;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}});
   ov.querySelectorAll('.jbs-tn').forEach(function(t){t.textContent=b.name||''});
+  ov.querySelectorAll('.jbs-page').forEach(function(pg){var w=pg.querySelector('.jbs-wm');
+    if(!b.wmSrc){if(w)w.remove();return}
+    if(!w){w=document.createElement('img');w.className='jbs-wm';w.alt='';w.setAttribute('aria-hidden','true');pg.appendChild(w)}
+    if(w.getAttribute('src')!==b.wmSrc)w.src=b.wmSrc});
 }
 async function jbPrintSheet(){
   var filled=jbSheet.slots.filter(Boolean);
@@ -13374,6 +13395,8 @@ async function jbPrintSheet(){
   if(logo&&!/^(data:|https?:)/.test(logo))logo=new URL(logo,location.href).href;
   // Put the logo into the page itself, so the print window never waits on (or misses) a download.
   if(logo&&!/^data:/.test(logo)){try{logo=await new Promise(function(ok){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){try{var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);ok(cv.toDataURL('image/png'))}catch(e){ok(logo)}};im.onerror=function(){ok(logo)};im.src=logo})}catch(e){}}
+  var wmSrc=br.wmSrc||'';
+  if(wmSrc&&!/^data:/.test(wmSrc)){try{wmSrc=await new Promise(function(ok){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){try{var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);ok(cv.toDataURL('image/png'))}catch(e){ok(wmSrc)}};im.onerror=function(){ok('')};im.src=wmSrc})}catch(e){}}
   var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],last=0;
   for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
   var PB=jbPageBoxes(jbTotalBoxes(last+1)),pages=PB.length,imgs={};
@@ -13391,6 +13414,7 @@ async function jbPrintSheet(){
   hh+='.gr{height:'+gridH.toFixed(3)+'in;flex:none;display:grid;grid-template-columns:repeat('+rc[0]+',minmax(0,1fr));grid-template-rows:repeat('+rc[1]+','+rowH.toFixed(3)+'in);gap:'+GAP+'in;margin-top:0.06in}';
   hh+='.ce{border:1.5px solid #161614;display:flex;flex-direction:column;overflow:hidden;height:'+rowH.toFixed(3)+'in}.chd{height:'+CH+'in;flex:none;display:flex;align-items:center;gap:6px;font-size:'+fs+'px;font-weight:700;padding:0 6px;border-bottom:1.5px solid #161614;background:#f2f1ed;white-space:nowrap;overflow:hidden}';
   hh+='.chd span{overflow:hidden;text-overflow:ellipsis}.chd b{background:'+acc+';color:'+jbOnColor(acc)+';min-width:18px;text-align:center;border-radius:3px;padding:0 4px}.im{height:'+imH.toFixed(3)+'in;flex:none;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}.im img{max-width:100%;max-height:'+(imH-0.04).toFixed(3)+'in;object-fit:contain}';
+  hh+='.pg{position:relative}.wm{position:absolute;left:50%;top:'+(HDR+gridH/2).toFixed(3)+'in;width:62%;max-height:'+(gridH*0.62).toFixed(3)+'in;object-fit:contain;transform:translate(-50%,-50%);opacity:.09;mix-blend-mode:multiply;pointer-events:none}';
   hh+='.pf{height:'+FTR+'in;flex:none;display:flex;align-items:flex-end;justify-content:space-between;font-size:9px;color:#555}</style></head><body>';
   for(var p=0;p<pages;p++){
     hh+='<div class="pg"><div class="ph">'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'<div class="pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'</div><div class="gr">';
@@ -13399,7 +13423,7 @@ async function jbPrintSheet(){
       var idx=PB[p][k],cc=jbSheet.slots[idx];
       hh+='<div class="ce"><div class="chd">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(cc?esc(jbCardName(cc)):'&nbsp;')+'</span></div><div class="im">'+(cc&&imgs[idx]?'<img src="'+imgs[idx]+'">':'')+'</div></div>';
     }
-    hh+='</div><div class="pf"><span>'+esc(tname)+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
+    hh+='</div>'+(wmSrc?'<img class="wm" alt="" src="'+esc(wmSrc)+'">':'')+'<div class="pf"><span>'+esc(tname)+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
   }
   hh+='<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
   win.document.open();win.document.write(hh);win.document.close();
