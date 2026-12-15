@@ -12789,11 +12789,12 @@ async function openPlaySheet(){
       '<label class="ps-f ps-no6"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
       '<div class="ps-f"><span>Right box</span>'+psRtBox('psCN','Right box','-Read- #2 attached to the formation\n-Mix -#2 detached from the formation',sh.coverageNotes)+'</div>'+
       '</div>'+
+      '<div class="ps-f" id="psLabF"><span>Labels</span><div class="ps-labrow"><button type="button" class="ps-btn" id="psLabAdd" title="Arrows, field direction, your words, your logo and pictures, placed anywhere on the sheet">+ Label</button><span id="psLabHint" role="status">Tap a label on the preview to move or change it.</span></div><div class="ps-labbar" id="psLabBar" hidden></div></div>'+
       '<div class="ps-f"><span>Font</span><div class="ps-fontrow" id="psFontRow" role="group" aria-label="Font for this sheet">'+
         JB_FONTS.map(function(f){var on=(card.sheetFont||'')===f[0];return '<button type="button" data-psfont="'+f[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" style="font-family:'+PS_FAMS[f[0]].replace(/"/g,"'")+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
       '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
-    '</div><div class="ps-prev"><div class="ps-labrow"><button type="button" class="ps-btn" id="psLabAdd" title="Arrows, field direction, your words, your logo and pictures, placed anywhere on the sheet">+ Label</button><span id="psLabHint" role="status"></span></div><div class="ps-labbar" id="psLabBar" hidden></div><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
+    '</div><div class="ps-prev"><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
@@ -12947,10 +12948,11 @@ async function openPlaySheet(){
   // Labels on the sheet: pick one, tap the preview to place it, then drag, resize, recolor or delete it
   var labSel=null,labPlace=null,ldrag=null;
   function labs(){if(!Array.isArray(card.sheetLabels))card.sheetLabels=[];return card.sheetLabels}
-  function labHint(t){var hEl=ov.querySelector('#psLabHint');if(hEl)hEl.textContent=t||''}
+  function labHint(t){var hEl=ov.querySelector('#psLabHint');if(hEl)hEl.textContent=t||'Tap a label on the preview to move or change it.'}
   function labBar(){var bar=ov.querySelector('#psLabBar');if(!bar)return;var lab=labSel!=null?labs()[labSel]:null;
     if(!lab){if(!bar.hidden){bar.hidden=true;bar.innerHTML=''}return}
-    var pic=lab.kind==='logo'||lab.kind==='pic',key=labSel+'|'+(lab.color||'')+'|'+pic;if(!bar.hidden&&bar._k===key)return;bar._k=key;bar.hidden=false;
+    var pic=lab.kind==='logo'||lab.kind==='pic',key=labSel+'|'+(lab.color||'')+'|'+pic;if(!bar.hidden&&bar._k===key)return;var fresh=bar.hidden||bar._i!==labSel;bar._k=key;bar._i=labSel;bar.hidden=false;
+    if(fresh&&!ldrag&&!lrz)setTimeout(function(){try{ov.querySelector('#psLabF').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}},0); // the tools are in the left column: bring them into view
     bar.innerHTML='<span>Label</span><button type="button" data-lb="s-" aria-label="Smaller label">A&minus;</button><button type="button" data-lb="s+" aria-label="Bigger label">A+</button>'+
       (pic?'':PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',on=String(lab.color||'#222').toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join(''))+
       '<button type="button" data-lb="del">Delete</button><button type="button" data-lb="done">Done</button>'}

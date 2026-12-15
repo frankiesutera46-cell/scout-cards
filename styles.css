@@ -3395,3 +3395,7 @@ html.jb-phone .tb-view{display:none}
 .tc2-labgrip{position:absolute;right:-10px;bottom:-10px;width:18px;height:18px;background:#8b5cf6;border:2px solid #fff;border-radius:3px;pointer-events:auto;cursor:nwse-resize;touch-action:none}
 .tc2-labgrip::after{content:"";position:absolute;inset:-12px}
 .ps-labrow{flex-wrap:wrap}
+
+/* Play sheet: Labels now sit in the left column with the other settings */
+#psLabF .ps-labbar{margin-top:8px}
+#psLabF .ps-labrow span{color:rgba(242,241,237,.6)}
