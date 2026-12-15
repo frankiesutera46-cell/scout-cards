@@ -88,6 +88,13 @@ function fromLine(who: string): string {
   const n = who.replace(/["<>,;:\\@\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
   return n ? `"${n} (Juice Box)" <${ADDR}>` : FROM;
 }
+// What a share is, in words: "3 plays", "2 playbook calls", or the thing from Create ("an install sheet").
+const SHEETS: Record<string, [string, string]> = { install: ["an install sheet", "Install sheet"], callsheet: ["a call sheet", "Call sheet"], playsheet: ["a play sheet", "Play sheet"], wristband: ["wristband cards", "Wristband cards"], teaching: ["a Teaching Card", "Teaching Card"] };
+function whatIs(s: any): string {
+  const n = Number(s.items) || 0;
+  if (s.kind === "sheet") return (SHEETS[String(s.tool || "")] || ["a sheet", "sheet"])[0];
+  return s.kind === "calls" ? n + " playbook call" + (n === 1 ? "" : "s") : n + " play" + (n === 1 ? "" : "s");
+}
 const clip = (t: string, n: number) => { const x = t.replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).trimEnd() + "…" : x; };
 async function send(to: string, replyTo: string, subject: string, m: Mail): Promise<boolean> {
   const r = await fetch("https://api.resend.com/emails", {
@@ -220,29 +227,33 @@ Deno.serve(async (req) => {
       try {
         const pids: string[] = (Array.isArray(body.ids) ? body.ids : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)).slice(0, 10);
         if (pids.length) {
-          const got: any[] = await db("coach_shares?id=in.(" + pids.join(",") + ")&from_user=eq." + me.id + "&push_sent_at=is.null&to_user=not.is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since, { method: "PATCH", body: JSON.stringify({ push_sent_at: now() }) });
+          const got: any[] = await db("coach_shares?id=in.(" + pids.join(",") + ")&from_user=eq." + me.id + "&push_sent_at=is.null&to_user=not.is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since + "&select=id,to_user,kind,title,note,items,tool:payload->>tool", { method: "PATCH", body: JSON.stringify({ push_sent_at: now() }) });
           for (const s of got) {
-            const n = Number(s.items) || 0, what = s.kind === "calls" ? n + " playbook call" + (n === 1 ? "" : "s") : n + " play" + (n === 1 ? "" : "s"), title = String(s.title || "").trim();
+            const what = whatIs(s), title = String(s.title || "").trim();
             await push(s.to_user, { title: who + " sent you " + what, body: title || String(s.note || "").trim() || "Open Juice Box to see them.", url: SITE + "/?shared=1", tag: "share-" + s.id });
           }
         }
       } catch (_) { /* the email below still goes */ }
       const ids: string[] = (Array.isArray(body.ids) ? body.ids : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)).slice(0, 10);
       if (!ids.length) return json({ sent: 0, off: 0 });
-      const rows: any[] = await db("coach_shares?id=in.(" + ids.join(",") + ")&from_user=eq." + me.id + "&email_sent_at=is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since + "&select=id,to_email,to_user,kind,title,note,items");
+      const rows: any[] = await db("coach_shares?id=in.(" + ids.join(",") + ")&from_user=eq." + me.id + "&email_sent_at=is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since + "&select=id,to_email,to_user,kind,title,note,items,tool:payload->>tool");
       let sent = 0, off = 0;
       for (const s of rows) {
         const claimed: any[] = await db("coach_shares?id=eq." + s.id + "&email_sent_at=is.null", { method: "PATCH", body: JSON.stringify({ email_sent_at: now() }) });
         if (!claimed.length) continue;
         if (!(await wants(s.to_user, "shares"))) { off++; continue; }
-        const n = Number(s.items) || 0, title = String(s.title || "").trim(), has = !!s.to_user;
-        const what = s.kind === "calls" ? n + " playbook call" + (n === 1 ? "" : "s") : n + " play" + (n === 1 ? "" : "s");
+        const title = String(s.title || "").trim(), has = !!s.to_user, what = whatIs(s);
+        const sheet = s.kind === "sheet", tool = String(s.tool || ""), mine = sheet ? (SHEETS[tool] || ["", "sheet"])[1] : "";
         const ok = await send(s.to_email, myEmail, (title ? title + ": " : "") + what + " from " + who, {
-          ...base, label: "Plays for you", title: title ? title : "Plays for you", preheader: String(s.note || "").trim() || what + " from " + whoAt + ".",
-          lead: `sent you <b>${what}</b>${title ? " in <b>" + esc(title) + "</b>" : ""}.`, quote: String(s.note || "").trim() || undefined,
-          steps: has ? "They are under <b>Shared with me</b> in your Juice Box. Add them to your own library or playbook and they are yours to edit and export."
+          ...base, label: sheet ? "For you" : "Plays for you", title: title ? title : (sheet ? "Something for you" : "Plays for you"), preheader: String(s.note || "").trim() || what + " from " + whoAt + ".",
+          lead: sheet ? `sent you <b>${what}</b>${title ? ": <b>" + esc(title) + "</b>" : ""}.` : `sent you <b>${what}</b>${title ? " in <b>" + esc(title) + "</b>" : ""}.`, quote: String(s.note || "").trim() || undefined,
+          steps: sheet
+            ? (tool === "teaching"
+              ? (has ? "It is under <b>Shared with me</b> in your Juice Box. Save it to your phone, iPad or computer from there." : "Sign up with this email address (7 days free, no card needed) and it will be waiting under <b>Shared with me</b>, ready to save.")
+              : (has ? `It is under <b>Shared with me</b> in your Juice Box. Open it in your own ${mine} to change it or print it.` : `Sign up with this email address (7 days free, no card needed) and it will be waiting under <b>Shared with me</b>. Open it in your own ${mine} to change it or print it.`))
+            : has ? "They are under <b>Shared with me</b> in your Juice Box. Add them to your own library or playbook and they are yours to edit and export."
             : "Sign up with this email address (7 days free, no card needed) and they will be waiting under <b>Shared with me</b>. Add them to your own library or playbook and they are yours to edit and export.",
-          cta: has ? "Open the plays" : "See Juice Box", link: has ? SITE + "/?shared=1" : SITE + "/?ref=shared-plays",
+          cta: has ? (sheet ? "Open it in Juice Box" : "Open the plays") : "See Juice Box", link: has ? SITE + "/?shared=1" : SITE + "/?ref=shared-plays",
           foot: has ? prefsFoot(myEmail, await phoneLine(s.to_user)) : strangerFoot(myEmail),
         });
         if (ok) sent++; else await db("coach_shares?id=eq." + s.id, { method: "PATCH", body: JSON.stringify({ email_sent_at: null }) }).catch(() => {});

@@ -642,7 +642,7 @@ function jbSendCalls(ids,names){
 }
 function jbSendOpen(o){
   var old=document.getElementById('jbSend');if(old)old.remove();
-  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbSend';
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbSend';if(o.z)ov.style.zIndex=o.z;
   var ppl=null,picked={},extra=[],busy=false,done=null,mail=true,cts=[],ctBy={};
   try{mail=localStorage.getItem('jbSendMail')!=='0'}catch(_){}
   if(o.preset)picked[String(o.preset).toLowerCase()]=1;
@@ -652,7 +652,7 @@ function jbSendOpen(o){
     if(done){
       h+='<p class="jb-send-done">'+done+'</p><div class="jb-acct-f"><button class="jb-btn jb-pri" data-s="close">Done</button></div></div>';return h;
     }
-    h+='<p class="jb-sub">You are sending '+o.what+'. He gets his own copy: he can add it to his library or playbook, change it and export it. Your plays stay as they are, and changes you make later do not reach him.</p>';
+    h+='<p class="jb-sub">You are sending '+o.what+'. '+(o.sub||'He gets his own copy: he can add it to his library or playbook, change it and export it. Your plays stay as they are, and changes you make later do not reach him.')+'</p>';
     if(!ppl){h+='<p class="jb-sub">Loading&hellip;</p></div>';return h}
     var staff=ppl.staff||[];
     var chip=function(e){var c=ctBy[e];return '<button class="jb-chip'+(picked[e]?' on':'')+'" data-s="pick" data-e="'+esc(e)+'" aria-pressed="'+(picked[e]?'true':'false')+'" title="'+esc(e)+(c&&c.school?' &middot; '+esc(c.school):'')+'">'+esc(c&&c.name?c.name:e)+'</button>'};
@@ -696,7 +696,7 @@ function jbSendOpen(o){
     keep();busy=true;paint(o.prepare?'Getting the pictures ready…':'');
     try{
       var payload=o.payload,paths=[];
-      if(o.prepare){var pk=await o.prepare();payload={side:pk.side,calls:pk.calls};paths=pk.paths||[]}
+      if(o.prepare){var pk=await o.prepare();payload=pk.payload||{side:pk.side,calls:pk.calls};paths=pk.paths||[]}
       var r=await supabase.rpc('jb_share_send',{p_emails:to,p_kind:o.kind,p_title:String(o.title||'').slice(0,120),p_payload:payload,p_note:String(o.note||'').slice(0,500),p_paths:paths});
       if(r.error)throw new Error(String(r.error.message||'')||'Could not send');
       var sent=(r.data&&r.data.sent)||[],ids=sent.map(function(s){return s.id}),mailed=null;
@@ -728,7 +728,7 @@ function jbSendOpen(o){
     supabase.rpc('jb_share_contacts').then(function(cr){cts=(cr&&!cr.error&&Array.isArray(cr.data))?cr.data:[];ctBy={};cts.forEach(function(c){ctBy[c.email]=c});fin()},function(){fin()})},function(){ppl={staff:[],outside:true};paint()});
 }
 function jbShareWhen(iso){try{var d=new Date(iso),n=Date.now()-d.getTime();if(n<36e5)return Math.max(1,Math.round(n/6e4))+' min ago';if(n<864e5)return Math.round(n/36e5)+' hr ago';return jbFmtDate(iso)}catch(e){return ''}}
-function jbShareCount(s){var n=s.items||0;return s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play card'+(n===1?'':'s')}
+function jbShareCount(s){var n=s.items||0;if(s.kind==='sheet')return jbSheetName(s)+(n>1&&s.tool!=='callsheet'&&s.tool!=='teaching'?' &middot; '+n+(s.tool==='wristband'?' calls':' plays'):'');return s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play card'+(n===1?'':'s')}
 function jbShareThumb(c,pd){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true,!!pd))}catch(e){return ''}}
 // Add shared cards to my library as new files. Never touches a file I already have.
 function jbShareAddGames(list){
@@ -776,6 +776,24 @@ function jbSharedOpen(tab,openId,after,plain){
           return '<figure>'+(u?'<img alt="" loading="lazy" src="'+u+'"/>':'<div class="jb-share-nopic"></div>')+'<figcaption>'+esc(x[0].play||'Unnamed')+'</figcaption></figure>'}).join('')+'</div>'+(all.length>60?'<p class="jb-sub">and '+(all.length-60)+' more</p>':'')}).join('');
       h+='<p class="jb-sub">Add them and they are yours: each file lands in your Library as a new file, where you can edit, print and export like any other. Nothing you already have is changed.</p>';
       h+='<p class="jb-msg" id="jbSharedMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn" data-h="back">Back</button><button class="jb-btn jb-pri" data-h="addlib"'+(busy?' disabled':'')+'>'+(busy||'Add to my library')+'</button></div>';
+    }else if(open.kind==='sheet'){
+      var sp=open.payload||{},tool=sp.tool,tn=jbSheetName(sp),phone=jbPhoneHomeOn();
+      h+='<div class="jb-send-h">'+tn+'</div>';
+      if(tool==='teaching'){
+        var tf=sp.file||{},tu=tf.path&&urls[tf.path];
+        h+='<div class="jb-sheet-file">'+(!tu?'<p class="jb-sub">Loading&hellip;</p>':(tf.video?'<video controls playsinline preload="metadata" src="'+esc(tu)+'"></video>':'<img alt="'+esc(open.title||'Teaching Card')+'" src="'+esc(tu)+'"/>'))+'</div>';
+        h+='<p class="jb-sub">This is a finished '+(tf.video?'video':'picture')+'. Save it to this device to keep it or pass it on.</p>';
+        h+='<p class="jb-msg" id="jbSharedMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn" data-h="back">Back</button><button class="jb-btn jb-pri" data-h="savefile"'+(busy||!tu?' disabled':'')+'>'+(busy||'Save to my device')+'</button></div>';
+      }else{
+        var sg=((sp.games||[])[0])||null,sc=sg?jbShareVisible(sg):[];
+        if(sc.length)h+='<div class="jb-share-grid">'+sc.slice(0,60).map(function(c){var u=jbShareThumb(c,0);return '<figure>'+(u?'<img alt="" loading="lazy" src="'+u+'"/>':'<div class="jb-share-nopic"></div>')+'<figcaption>'+esc(c.play||'Unnamed')+'</figcaption></figure>'}).join('')+'</div>';
+        if(tool==='callsheet'){var secs=((sp.sheet&&sp.sheet.sections)||[]).filter(function(x){return x&&String(x.calls||'').trim()});
+          h+='<div class="jb-sheet-text">'+(secs.length?secs.slice(0,12).map(function(x){var ls=String(x.calls||'').split('\n').filter(function(t){return t.trim()});return '<div><b>'+esc(x.n||'')+'</b><span>'+ls.slice(0,4).map(esc).join(' &middot; ')+(ls.length>4?' &middot; +'+(ls.length-4)+' more':'')+'</span></div>'}).join(''):'<div><span>'+(sp.side==='off'?'Offensive':'Defensive')+' call sheet'+(sp.sheet&&sp.sheet.opp?' vs '+esc(sp.sheet.opp):'')+'</span></div>')+'</div>'}
+        if(tool==='wristband'&&sp.wb&&sp.wb.src==='typed'){var tl=String(sp.wb.typed||'').split('\n').filter(function(t){return t.trim()});
+          h+='<div class="jb-sheet-text"><div><b>'+tl.length+' typed call'+(tl.length===1?'':'s')+'</b><span>'+tl.slice(0,8).map(esc).join(' &middot; ')+(tl.length>8?' &middot; +'+(tl.length-8)+' more':'')+'</span></div></div>'}
+        h+='<p class="jb-sub">'+(phone?'Add it and it lands in your Library as a new file. Open it in your '+tn+' on your iPad or laptop to change or print it.':'It opens in your own '+tn+' as a new file in your Library, with your logo and colors. Change it, print it or export it from there. Nothing you already have is changed.')+'</p>';
+        h+='<p class="jb-msg" id="jbSharedMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn" data-h="back">Back</button><button class="jb-btn jb-pri" data-h="opensheet"'+(busy?' disabled':'')+'>'+(busy||(phone?'Add to my library':'Open in my '+tn))+'</button></div>';
+      }
     }else{
       var cs=(open.payload&&open.payload.calls)||[];
       h+='<div class="jb-send-h">'+(open.payload&&open.payload.side==='off'?'Offense':'Defense')+' <span>'+cs.length+' call'+(cs.length===1?'':'s')+'</span></div><div class="jb-share-grid">'+cs.map(function(c){var p=(c.imgs||[])[0],u=p&&urls[p];
@@ -791,7 +809,7 @@ function jbSharedOpen(tab,openId,after,plain){
   function openOne(v){msg='Opening…';paint();supabase.rpc('jb_share_open',{p_id:v}).then(function(r){
         if(!r||r.error||!r.data||!r.data.ok){msg='That one is no longer available. The coach may have taken it back.';jbInboxLoad(paint);return paint()}
         open=r.data;msg='';urls={};jbInbox.forEach(function(s){if(s.id===v)s.seen=true});paint();render();
-        if(open.kind==='calls'&&(open.paths||[]).length){supabase.storage.from('playbook-cards').createSignedUrls(open.paths,3600).then(function(sr){((sr&&sr.data)||[]).forEach(function(d){if(d&&d.signedUrl)urls[d.path]=d.signedUrl});if(open)paint()},function(){})}
+        if((open.kind==='calls'||open.kind==='sheet')&&(open.paths||[]).length){supabase.storage.from('playbook-cards').createSignedUrls(open.paths,3600).then(function(sr){((sr&&sr.data)||[]).forEach(function(d){if(d&&d.signedUrl)urls[d.path]=d.signedUrl});if(open)paint()},function(){})}
       },function(){msg='Could not open it. Check your connection and try again.';paint()})}
   function loadSent(){supabase.rpc('jb_share_sent').then(function(r){sent=(r&&!r.error&&Array.isArray(r.data))?r.data:[];paint()},function(){sent=[];paint()})}
   function canChange(){
@@ -813,6 +831,16 @@ function jbSharedOpen(tab,openId,after,plain){
         supabase.rpc('jb_share_mark',{p_id:open.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(s){if(s.id===open.id)s.added=true});
         showToast('Added to your library: '+made.join(', '));try{jbTrack('shared_added',{kind:'cards'})}catch(_){}close();render();
       }catch(err){msg=err.message||'Could not add those plays.';paint()}return}
+    if(a==='opensheet'){if(!canChange())return paint();
+      try{var phoneNow=jbPhoneHomeOn(),nm=jbSheetTake(open,!phoneNow);
+        supabase.rpc('jb_share_mark',{p_id:open.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(s){if(s.id===open.id)s.added=true});
+        showToast('Added to your library: '+nm);try{jbTrack('shared_added',{kind:'sheet',tool:open.payload.tool})}catch(_){}
+        after=null;close();document.querySelectorAll('#jbMsgs,#jbHub,#jbCoaches').forEach(function(o){o.remove()});
+      }catch(err){msg=err.message||'Could not open that.';paint()}return}
+    if(a==='savefile'){var sf=(open.payload&&open.payload.file)||{},su=urls[sf.path];if(!su)return;
+      busy='Saving…';msg='';paint();
+      jbSaveSharedFile(su,sf).then(function(){busy='';msg='';supabase.rpc('jb_share_mark',{p_id:open.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(s){if(s.id===open.id)s.added=true});if(document.body.contains(ov))paint()},
+        function(){busy='';msg='Could not get the file. The coach may have taken it back.';if(document.body.contains(ov))paint()});return}
     if(a==='addpb'){if(!canChange())return paint();
       if(!window.JBPlaybook||!window.JBPlaybook.addShared){msg='The Playbook is not available right now.';return paint()}
       busy='Adding…';msg='';paint();
@@ -1051,7 +1079,7 @@ function jbMsgsOpen(withId){
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbMsgs';
   var threads=null,cur=withId||null,msgs=null,shares=null,coach=null,draft='',err='',sending=false,timer=null,narrow=function(){return window.innerWidth<700};
   function friendEmail(id){var f=jbNet?(jbNet.friends||[]).filter(function(x){return x.id===id})[0]:null;return f?f.email:''}
-  function shareCard(s){var n=s.items||0,what=s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play'+(n===1?'':'s');
+  function shareCard(s){var n=s.items||0,what=s.kind==='sheet'?jbSheetName(s):s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play'+(n===1?'':'s');
     return '<div class="jb-bub jb-bub-share'+(s.mine?' mine':'')+'"><div class="jb-bub-card"><small>'+(s.mine?'You sent plays':'Plays for you')+'</small><b>'+esc(s.title||'Plays')+'</b><span>'+what+'</span>'+(s.note?'<p>&ldquo;'+esc(s.note)+'&rdquo;</p>':'')+
       (s.mine?'<em>'+(s.back?'Taken back':s.added?'Added to his plays':s.seen?'Opened':'Not opened yet')+'</em>':'<button class="jb-btn jb-pri" data-m="openshare" data-v="'+esc(s.id)+'">'+(s.added?'Open again':'Open')+'</button>'+(s.added?'<em>Added to your plays</em>':''))+'</div><span>'+fmt(s.at)+'</span></div>'}
   function fmt(iso){try{var d=new Date(iso),t=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});return (Date.now()-d.getTime()<864e5&&d.getDate()===new Date().getDate())?t:d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+t}catch(e){return ''}}
@@ -1365,9 +1393,9 @@ function jbPhoneView(o){
       if(window.JBAccess&&!window.JBAccess.canEdit()){jbPV.msg='Adding plays changes your library, so it needs an active plan.';return paint()}
       if(!cloudLoaded){jbPV.msg='Your own plays are still loading. Try again in a moment.';return paint()}
       if(jbTeamView){jbPV.msg='Switch to My plays first, then add these.';return paint()}
-      try{var made=jbShareAddGames((sh.payload&&sh.payload.games)||[]);
+      try{var made=sh.kind==='sheet'?[jbSheetTake(sh,false)]:jbShareAddGames((sh.payload&&sh.payload.games)||[]);
         supabase.rpc('jb_share_mark',{p_id:sh.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(x){if(x.id===sh.id)x.added=true});
-        jbPV.added=true;jbPV.msg='Added to your library: '+made.join(', ')+'.';try{jbTrack('shared_added',{kind:'cards',where:'phone'})}catch(_){}paint();jbPhoneHomePaint();
+        jbPV.added=true;jbPV.msg='Added to your library: '+made.join(', ')+'.'+(sh.kind==='sheet'?' Open it in your '+jbSheetName(sh.payload)+' on your iPad or laptop.':'');try{jbTrack('shared_added',{kind:'cards',where:'phone'})}catch(_){}paint();jbPhoneHomePaint();
       }catch(err){jbPV.msg=err.message||'Could not add those plays.';paint()}return}
   });
   // Swipe left or right for the next or the last play (not while zoomed in, where a drag pans the play).
@@ -1382,12 +1410,113 @@ function jbPhoneViewShare(id,after){
   supabase.rpc('jb_share_open',{p_id:id}).then(function(r){
     if(!r||r.error||!r.data||!r.data.ok){showToast('That one is no longer available. The coach may have taken it back.');jbInboxLoad();if(typeof after==='function')after();return}
     var d=r.data;jbInbox.forEach(function(x){if(x.id===id)x.seen=true});render();jbPhoneHomePaint();
-    if(d.kind!=='cards')return jbSharedOpen('in',id,after,true);
+    var sheet=d.kind==='sheet'&&d.payload&&d.payload.tool!=='teaching';
+    if(d.kind!=='cards'&&!sheet)return jbSharedOpen('in',id,after,true);
     var items=[];((d.payload&&d.payload.games)||[]).forEach(function(g){var isPd=!(g.cards||[]).length;jbShareVisible(g).forEach(function(c){items.push({c:c,pd:isPd,file:g.name||''})})});
     if(!items.length)return jbSharedOpen('in',id,after,true);
     var inb=jbInbox.filter(function(x){return x.id===id})[0];if(inb&&inb.added)d.added=true;
     jbPhoneView({title:d.title||'Shared plays',from:d.from,note:d.note,items:items,share:d,after:after});
   },function(){showToast('Could not open it. Check your connection and try again.');if(typeof after==='function')after()});
+}
+/* ---------- Sending what Create makes ----------
+   Install sheets, call sheets, play sheets and wristband cards travel as the thing itself (the plays
+   and the sheet's settings), so the coach who gets one opens it in his own builder, with his own
+   branding, and prints or changes it there. A Teaching Card travels as the finished picture or video,
+   for him to save. All of them are a share of kind 'sheet' (supabase/coach_sheets.sql). */
+var JB_SHEET_TOOLS={install:{n:'Install sheet',a:'an install sheet'},callsheet:{n:'Call sheet',a:'a call sheet'},playsheet:{n:'Play sheet',a:'a play sheet'},wristband:{n:'Wristband cards',a:'wristband cards'},teaching:{n:'Teaching Card',a:'a Teaching Card'}};
+function jbSheetName(s){var t=JB_SHEET_TOOLS[(s&&(s.tool||(s.payload&&s.payload.tool)))||''];return t?t.n:'Sheet'}
+function jbSheetGame(name,list){return {name:String(name||'Shared plays').slice(0,120),cards:list.map(jbShareCard),playDesigns:[],scoutReports:[]}}
+function jbSendSheet(tool,title,what,payload,extra){
+  if(!jbSendGuard())return;
+  payload.tool=tool;
+  var o={kind:'sheet',title:String(title||JB_SHEET_TOOLS[tool].n).slice(0,120),what:what,payload:payload,z:tool==='callsheet'?10060:0,
+    sub:tool==='teaching'?'He can look at it and save it to his device. It is a finished picture or video, so he cannot change it.':'He gets his own copy and opens it in his own '+JB_SHEET_TOOLS[tool].n+', with his own logo and colors, to change or print. Yours stays as it is.'};
+  if(extra)for(var k in extra)o[k]=extra[k];
+  jbSendOpen(o);
+}
+function jbSendInstall(){
+  var used=[],slots=jbSheet.slots.map(function(c){if(!c)return null;var i=used.indexOf(c);if(i<0){used.push(c);i=used.length-1}return i});
+  if(!used.length){showToast('Put at least one play on the sheet first.');return}
+  var t=jbSheet.title||'Install';
+  jbSendSheet('install',t,'the install sheet <b>'+esc(t)+'</b> ('+used.length+' play'+(used.length===1?'':'s')+')',{count:used.length,sheet:{title:t,per:jbSheet.per,num:!!jbSheet.num,slots:slots},games:[jbSheetGame(t,used)]});
+}
+function jbSendCallSheet(side,cs){
+  var t=String(cs.title||'Call sheet').trim()+(String(cs.opp||'').trim()?' vs '+String(cs.opp).trim():'');
+  jbSendSheet('callsheet',t,'the '+(side==='off'?'offensive':'defensive')+' call sheet <b>'+esc(t)+'</b>',{count:1,side:side==='off'?'off':'def',sheet:JSON.parse(JSON.stringify(cs))});
+}
+function jbSendPlaySheet(card){
+  var list=[card],plays=null;
+  if(Array.isArray(card.sheetPlays))plays=card.sheetPlays.map(function(sp){var c=null;for(var i=0;i<cards.length;i++)if(cards[i].id===sp.id){c=cards[i];break}if(!c)return -1;var k=list.indexOf(c);if(k<0){list.push(c);k=list.length-1}return k});
+  var t=(psPlain(psSheet(card).title)||card.play||'Play sheet').trim().slice(0,120);
+  jbSendSheet('playsheet',t,'the play sheet <b>'+esc(t)+'</b>',{count:list.length,sheet:{main:0,plays:plays},games:[jbSheetGame(t,list)]});
+}
+function jbSendWristband(){
+  var typed=jbWb.src==='typed',calls=typed?jbWbTypedList().length:jbWbPlays().length,t=jbWb.title||gameTitle||'Wristband';
+  if(!calls){showToast('There are no calls on the wristband yet.');return}
+  var off=[];for(var k in jbWb.off)if(jbWb.off[k])off.push(+k);
+  jbSendSheet('wristband',t,'the wristband cards <b>'+esc(t)+'</b> ('+calls+' call'+(calls===1?'':'s')+')',{count:calls,
+    wb:{style:jbWb.style,size:jbWb.size,w:jbWb.w,h:jbWb.h,cols:jbWb.cols,rows:jbWb.rows,per:jbWb.per,copies:jbWb.copies,numCol:jbWb.numCol,src:typed?'typed':'plays',typed:typed?String(jbWb.typed||'').slice(0,20000):'',off:off},
+    games:typed?[]:[jbSheetGame(t,cards.slice())]});
+}
+// A Teaching Card: the finished file goes up to this coach's shared folder, and the share points at it.
+var JB_TEACH_MAX=40*1024*1024;
+function jbSendTeaching(blob,name,title){
+  if(!blob){showToast('Nothing to send yet.');return}
+  if(blob.size>JB_TEACH_MAX){showToast('That video is over 40 MB, too big to send. Trim the clip and try again.');return}
+  var video=/^video\//.test(blob.type||''),ext=video?((blob.type||'').indexOf('mp4')>=0?'mp4':'webm'):'png',t=String(title||'Teaching Card').slice(0,120);
+  jbSendSheet('teaching',t,'the Teaching Card '+(video?'video':'picture')+' <b>'+esc(t)+'</b>',{count:1},{prepare:async function(){
+    var path=currentUser.id+'/shared/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'/teaching.'+ext;
+    var up=await supabase.storage.from('playbook-cards').upload(path,blob,{contentType:blob.type||(video?'video/mp4':'image/png'),upsert:true});
+    if(up&&up.error)throw new Error('The Teaching Card did not upload. Check your connection and try again.');
+    return {payload:{tool:'teaching',count:1,file:{path:path,type:blob.type||'',name:String(name||('teaching.'+ext)).replace(/[^\w.\- ]+/g,'_').slice(0,80),size:blob.size,video:video}},paths:[path]};
+  }});
+}
+// Put a sheet a coach sent me into my own library as a new file, and (on an iPad or laptop) open it in
+// the builder it came from. Nothing I already have is touched. Returns the name of the new file.
+function jbSheetTake(d,open){
+  var p=(d&&d.payload)||{},tool=p.tool,sh=p.sheet||{},title=String(d.title||jbSheetName(p)).slice(0,120);
+  if(!JB_SHEET_TOOLS[tool]||tool==='teaching')throw new Error('That cannot be added to your library.');
+  var src=(Array.isArray(p.games)?p.games:[]).filter(function(g){return jbShareVisible(g||{}).length})[0],name;
+  if(src){name=jbShareAddGames([{name:title,cards:jbShareVisible(src),playDesigns:[]}])[0]}
+  else{jbSyncActive();var taken={};games.forEach(function(g){taken[g.name]=1});name=title;for(var k=2;taken[name];k++)name=title+' (shared'+(k>2?' '+(k-1):'')+')';
+    var ng=mkGame(name);ng.updatedAt=Date.now();games.push(ng);jbFixIds()}
+  var gi=games.length-1;switchGame(gi);
+  var g=games[gi],cs=cards;
+  if(tool==='install'){
+    var per=[2,4,6,8,10,12].indexOf(+sh.per)>=0?+sh.per:6;
+    jbSheet={id:null,per:per,title:String(sh.title||title).slice(0,120),num:sh.num!==false,slots:(Array.isArray(sh.slots)?sh.slots:[]).slice(0,12).map(function(i){return (i==null||!cs[i])?null:cs[i]}),sel:-1,_g:g};
+    jbSheetStore();if(open)jbOpenInstallSheet();
+  }else if(tool==='playsheet'){
+    var main=cs[+sh.main||0]||cs[0];
+    if(main&&Array.isArray(main.sheetPlays)&&Array.isArray(sh.plays))main.sheetPlays.forEach(function(sp,k){var t=cs[sh.plays[k]];if(t)sp.id=t.id});
+    activeIdx=Math.max(0,cs.indexOf(main));selPlayer=null;render();autoSave();if(open)openPlaySheet();
+  }else if(tool==='callsheet'){
+    var side=p.side==='off'?'off':'def';
+    if(!sh||typeof sh!=='object'||!Array.isArray(sh.sections))throw new Error('That call sheet could not be read.');
+    if(!g.callSheets)g.callSheets={};g.callSheets[side]=JSON.parse(JSON.stringify(sh));g.updatedAt=Date.now();autoSave();
+    if(open)csOpen(side);
+  }else if(tool==='wristband'){
+    var wb=p.wb||{};
+    if(wb.src==='typed'){try{localStorage.setItem(jbWbTypedKey(),String(wb.typed||'').slice(0,20000))}catch(_){}}
+    if(open){jbOpenWristband();
+      if(wb.style==='list'||wb.style==='diag')jbWb.style=wb.style;
+      jbWb.cols=jbWbNum(wb.cols,1,3,jbWb.cols)|0;jbWb.rows=jbWbNum(wb.rows,4,20,jbWb.rows)|0;jbWb.copies=jbWbNum(wb.copies,1,40,jbWb.copies)|0;if(JB_WB_DIAG[wb.per])jbWb.per=wb.per;
+      var pz=JB_WB_SIZES.filter(function(z){return z.k===wb.size})[0];if(pz){jbWb.size=pz.k;jbWb.w=pz.w;jbWb.h=pz.h}else if(wb.size==='x'){jbWb.size='x';jbWb.w=jbWbNum(wb.w,2,7.5,jbWb.w);jbWb.h=jbWbNum(wb.h,1.25,9.5,jbWb.h)}
+      jbWb.src=wb.src==='typed'?'typed':'plays';if(jbWb.src==='typed')jbWb.typed=String(wb.typed||'').slice(0,20000);
+      jbWb.off={};(Array.isArray(wb.off)?wb.off:[]).forEach(function(i){if(cs[+i])jbWb.off[+i]=1});
+      jbWbRender()}
+  }
+  return name;
+}
+// Save a file a coach sent (a Teaching Card) to this device: the share sheet on a phone or iPad, a download otherwise.
+function jbSaveSharedFile(url,file){
+  return fetch(url).then(function(r){if(!r.ok)throw new Error('gone');return r.blob()}).then(function(blob){
+    var name=String((file&&file.name)||'teaching-card').replace(/[^\w.\- ]+/g,'_'),type=(file&&file.type)||blob.type||'';
+    var f=null;try{f=new File([blob],name,{type:type})}catch(_){}
+    if(f&&jbUseShareSheet()&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name}).then(function(){return true},function(){return false});
+    var u=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=u;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+    showToast('Saved '+name+' to your Downloads');return true;
+  });
 }
 function jbShareHub(){
   if(!supabase||!currentUser||demoMode)return;
@@ -3097,6 +3226,11 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-14',date:'December 14, 2026',items:[
+    ['Send what you make in Create','Install sheet, Call sheet, Play sheet, Wristband cards and Scout packet each have <b>Send to a coach</b>. He opens it in his own builder, with his own logo and colors, to change or print. A Teaching Card goes as the finished picture or video for him to save.'],
+    ['Juice Box on your phone','On an iPhone, Juice Box opens to your Inbox, Messages, Coaches and plays. Look through plays full screen, send them, and save them as pictures. Drawing stays on the iPad, Chromebook, Mac or PC.'],
+    ['Notifications','Add Juice Box to your iPhone Home Screen and turn on notifications to hear right away when a coach sends you plays, a message or a friend request.']
+  ]},
   {id:'2026-12-10',date:'December 10, 2026',items:[
     ['Build, Create and Export menus','The Tools menu is now three menus by job. Branding moved to Account, and the arrow next to Playbook adds the card you are on.'],
     ['Call sheets','Create &rarr; Call sheet: one page of calls by situation, with separate Offense and Defense sheets. Defense also has a two-page Game plan layout, color-coded by coverage.'],
@@ -11650,23 +11784,11 @@ async function psExport(kind,msgEl){
 // pass / Offense run) and the name from the title. Front and coverage are picked in the Playbook.
 // Send this play sheet to another coach. It travels as one playbook call with the sheet as its
 // picture, so he can add it to his own Playbook. The picture is made and uploaded when Send is pressed.
+// Send this play sheet to another coach: the play (and any other plays on the sheet) with everything
+// typed on the sheet, so he opens it in his own Play sheet.
 function psToCoach(card,msgEl){
-  var say=function(t){if(msgEl)msgEl.textContent=t};
-  if(!jbSendGuard())return;
-  var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
-  var name=(psPlain(sh.title)||card.play||'Play sheet').trim().slice(0,120);
-  say('');
-  jbSendOpen({kind:'calls',title:name,what:'the play sheet <b>'+esc(name)+'</b>',prepare:async function(){
-    var page=await psRenderPage(card,await jbBrandFor('sheet'));
-    var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
-    var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
-    var blob=await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',.85)});
-    if(!blob)throw new Error('The sheet picture could not be made.');
-    var path=currentUser.id+'/shared/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'/0.jpg';
-    var up=await supabase.storage.from('playbook-cards').upload(path,blob,{contentType:'image/jpeg',upsert:true});
-    if(up&&up.error)throw new Error('The sheet picture did not upload. Check your connection and try again.');
-    return {side:side,calls:[{name:name,front:'',coverage:'',type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',who:'',tag:'',notes:'',link:'',imgs:[path]}],paths:[path]};
-  }});
+  if(msgEl)msgEl.textContent='';
+  jbSendPlaySheet(card);
 }
 async function psToPlaybook(card,msgEl,closeEditor,target){
   var say=function(t){if(msgEl)msgEl.textContent=t};
@@ -12035,6 +12157,7 @@ function pkRender(){
   h+='<button class="pk-go" data-pkout="print"'+(total?'':' disabled')+'>Print / PDF</button>';
   h+='<button class="pk-go" data-pkout="sheet"'+(total?'':' disabled')+'>Install sheet</button>';
   h+='<button class="pk-go" data-pkout="file"'+(total?'':' disabled')+'>Copy to a new file</button>';
+  if(jbCanSend()&&!jbTeamView)h+='<button class="pk-go" data-pkout="send"'+(total?'':' disabled')+' title="Send these plays, in this order, to another coach as one file">Send to a coach</button>';
   h+='</div></div></div></div>';
   ov.innerHTML=h;
   var q=ov.querySelector('#pkQ'),t=0;
@@ -12053,6 +12176,10 @@ function pkRender(){
 function pkOutput(kind){
   var groups=pkGroups().filter(function(g){return g.items.length}),name=(PK.name||'').trim()||pkAutoName();
   var flat=[];groups.forEach(function(g){g.items.forEach(function(it){flat.push(it.c)})});
+  if(kind==='send'){
+    if(!jbSendGuard())return;
+    return jbSendOpen({kind:'cards',title:name,what:'<b>'+flat.length+' play'+(flat.length===1?'':'s')+'</b> from the packet <b>'+esc(name)+'</b>',payload:{games:[jbSheetGame(name,flat)]}});
+  }
   if(kind==='print'){
     var list=[];
     if(PK.group!=='none')groups.forEach(function(g){list.push({__title:g.label,__sub:name,__n:g.items.length});g.items.forEach(function(it){list.push(it.c)})});
@@ -12286,7 +12413,7 @@ function jbRenderSheet(){
   h+='<label class="jbs-lbl" for="jbsTitle">Title</label><input id="jbsTitle" class="jbs-in" maxlength="40" value="'+esc(jbSheet.title)+'"/>';
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
-  h+='<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
+  h+=(jbCanSend()&&!jbTeamView?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install')+'</div></div>';
   h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
   for(var gi=0;gi<games.length;gi++){
@@ -12335,6 +12462,7 @@ function jbRenderSheet(){
   ov.querySelector('#jbsClose').onclick=function(){jbSheetStore();jbSaveNow();ov.style.display='none'};
   jbSheetSaveTick();
   ov.querySelector('#jbsPrint').onclick=function(){jbPrintSheet()};
+  var jbsSend=ov.querySelector('#jbsSend');if(jbsSend)jbsSend.onclick=function(){jbSendInstall()};
   ov.onclick=function(e){if(e.target===ov)ov.style.display='none'};
   jbBindBrandPicker(ov,'install',function(){jbSheetApplyBrand(ov)});
   jbSheetApplyBrand(ov);
@@ -12513,7 +12641,7 @@ function jbWbRender(){
   h+='<label class="wb-sw wb-sw-c'+(cust?' on':'')+'" title="Pick any color"'+(cust?' style="background:'+jbWb.numCol+'"':'')+'><input type="color" id="wbNumCol" value="'+(jbWb.numCol||'#8b5cf6')+'" aria-label="Pick any number color"/></label></span>';
   h+='<span class="wb-pair"><label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/></span>';
   h+='<span class="wb-pair"><label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/></span>';
-  h+='<button class="jbs-print" id="wbPrint">Print cards</button><button class="jbs-print wb-print2" id="wbSheet" title="A full page for the coach: every call with its number, by number and A to Z">Print call sheet</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
+  h+=(jbCanSend()&&!jbTeamView?'<button class="jbs-print jbs-send" id="wbSend" title="Send these wristband cards to another coach. He opens them in his own Wristband cards.">Send to a coach</button>':'')+'<button class="jbs-print" id="wbPrint">Print cards</button><button class="jbs-print wb-print2" id="wbSheet" title="A full page for the coach: every call with its number, by number and A to Z">Print call sheet</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('wrist')+'</div></div>';
   var nOn=jbWbPlays().length;
   h+='<div class="jbs-body"><div class="jbs-lib">';
@@ -12556,6 +12684,7 @@ function jbWbRender(){
   ov.querySelector('#wbClose').onclick=function(){ov.style.display='none'};
   ov.onclick=function(e){if(e.target===ov)ov.style.display='none'};
   ov.querySelector('#wbPrint').onclick=function(){jbWbPrint()};
+  var wbSend=ov.querySelector('#wbSend');if(wbSend)wbSend.onclick=function(){jbSendWristband()};
   jbBindBrandPicker(ov,'wrist',function(){jbWbPreview()});
   jbWbPreview();
 }
@@ -14085,7 +14214,9 @@ function openTeachingCard(){
   // The three finish buttons. On a phone this group is pinned to the bottom of the screen; elsewhere it lays out as before.
   mh+='<div class="tc2-actions"><button class="tc2-btn tc2-cta" id="tcVideoBtn" style="display:none">&#127909; Create Video</button>';
   mh+='<button class="tc2-btn tc2-cta" id="tcShare">&#8679; Share</button>';
-  mh+='<button class="tc2-btn" id="tcSave">Save PNG</button></div>';
+  mh+='<button class="tc2-btn" id="tcSave">Save PNG</button>';
+  if(jbCanSend()&&!jbTeamView)mh+='<button class="tc2-btn" id="tcSend" title="Send this picture to another coach to save">Send to a coach</button><button class="tc2-btn" id="tcSendVid" style="display:none" title="Send the video you just made to another coach to save">Send the video to a coach</button>';
+  mh+='</div>';
   mh+='</div></div>';
   m.innerHTML=mh;
   document.body.appendChild(m);
@@ -14222,6 +14353,7 @@ function openTeachingCard(){
       btn.disabled=false;btn.innerHTML='&#127909; Create Video';
       if(!blob){showToast('Video export failed');return;}
       try{window.__tcLastVideo=blob}catch(_){} // test hook — verification reads the produced blob
+      tcLastVid=blob;var sv=document.getElementById('tcSendVid');if(sv)sv.style.display='';
       var ext=(blob.type||'').indexOf('mp4')>=0?'mp4':'webm';
       var vname=((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_'+tcFmt.replace('v','')+'.'+ext;
       shareVideoFileNative(blob,vname,card.play||'Teaching card').then(function(ok){
@@ -14243,6 +14375,17 @@ function openTeachingCard(){
   });
 
   function tcName(){return ((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.png';}
+  var tcLastVid=null,tcSendBtn=document.getElementById('tcSend'),tcSendVidBtn=document.getElementById('tcSendVid');
+  if(tcSendBtn)tcSendBtn.addEventListener('click',function(){
+    if(!_tcCanvas){showToast('Preview still building, one sec');return}
+    try{_tcCanvas.toBlob(function(b){if(!b){showToast('Could not make the picture. Try again.');return}jbSendTeaching(b,tcName(),card.play||'Teaching Card')},'image/png')}
+    catch(e){showToast(e&&e.name==='SecurityError'?'This film frame cannot be sent as a picture. Try another clip.':'Could not make the picture. Try again.')}
+  });
+  if(tcSendVidBtn)tcSendVidBtn.addEventListener('click',function(){
+    if(!tcLastVid){showToast('Make the video first.');return}
+    var ext=(tcLastVid.type||'').indexOf('mp4')>=0?'mp4':'webm';
+    jbSendTeaching(tcLastVid,((card.play||'play').replace(/[^a-zA-Z0-9]/g,'_'))+'_teaching.'+ext,card.play||'Teaching Card');
+  });
   document.getElementById('tcShare').addEventListener('click',function(){
     if(!_tcCanvas){showToast('Preview still building, one sec');return;}
     sharePngFileNative(_tcCanvas,tcName(),(card.play||'Teaching card')).then(function(ok){
@@ -14784,7 +14927,7 @@ function csOpen(side){
     '<div class="cs-row cs-acts">'+(CB?'':'<button data-cs="fill">'+(side==='off'?'Fill from this file&rsquo;s cards and your offensive Playbook':'Fill from your defensive Playbook')+'</button>')+'<button data-cs="clear">Clear calls</button></div>'+
     (GP?'':'<div class="cs-over" id="csOver" role="alert" hidden></div>')+
     (CB?'<div id="csSecs">'+cbEditorHTML(cs)+'</div>':GP?'<div id="csSecs">'+gpEditorHTML(cs)+'</div>':PG?'<div id="csSecs">'+pgEditorHTML(cs)+'</div>':'<div class="cs-secs" id="csSecs">'+secHTML()+'</div>')+'</div>'+
-    '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG||CB?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button></div><div class="cs-msg" id="csMsg"></div></div></div></div>';
+    '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG||CB?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button>'+(jbCanSend()&&!jbTeamView?'<button data-cs="send" title="Send this call sheet to another coach. He opens it in his own Call sheet.">Send to a coach</button>':'')+'</div><div class="cs-msg" id="csMsg"></div></div></div></div>';
   document.body.appendChild(ov);
   var cv=ov.querySelector('#csCv'),t=null,brand=null;
   var paint=async function(){await paint0();csRtFields(ov);csRtSync(ov);inlPlace()};
@@ -14847,6 +14990,7 @@ function csOpen(side){
   ov.addEventListener('click',async function(e){var b=e.target.closest('[data-cs]');if(!b){if(e.target===ov)close();return}var a=b.getAttribute('data-cs'),msg=ov.querySelector('#csMsg');
     if(a==='close'){close();return}
     if(a==='nodl'){msg.textContent='Not downloaded. Cut the lists marked in red, then download again.';return}
+    if(a==='send'){save();autoSave();jbSendCallSheet(side,cs);return}
     if(a==='side'){var v=b.getAttribute('data-v');if(v!==side){save();ov.remove();csOpen(v)}return}
     if(a==='style'){var st=b.getAttribute('data-v');if(st!==(GP?'gp':PG?'pers':CB?'bands':'grid')){save();cs.style=st;autoSave();ov.remove();csOpen(side);try{jbTrack('call_sheet_style',{style:st})}catch(_){}}return}
     if(a==='fill'&&GP){save();msg.textContent='Looking through your Playbook…';var gn=await gpFill(cs);inlClose();ov.querySelector('#csSecs').innerHTML=gpEditorHTML(cs);paint();autoSave();
