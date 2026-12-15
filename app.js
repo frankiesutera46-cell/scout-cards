@@ -1801,7 +1801,11 @@ function saveToCloud(){
     if(res.data&&res.data.length>0){
       supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
     }else{
-      supabase.from('cards').insert({user_id:currentUser.id,cards_data:payload,updated_at:iso}).then(saved,failed);
+      // One library row per coach (supabase/cards_one_row.sql). If another tab made the row a moment ago,
+      // the insert is refused: save into that row instead.
+      supabase.from('cards').insert({user_id:currentUser.id,cards_data:payload,updated_at:iso}).then(function(r){
+        if(r&&r.error&&(r.error.code==='23505'||/duplicate key/i.test(r.error.message||'')))return supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
+        saved(r)},failed);
     }
   },failed);
   // Also keep localStorage as backup
