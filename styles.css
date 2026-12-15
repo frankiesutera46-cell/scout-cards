@@ -3483,3 +3483,8 @@ html.jb-phone .tb-view{display:none}
 .jbs-grid.nobar .jbs-ch span{visibility:hidden}
 .jbs-grid.nobar .jbs-ch .jbs-zm,.jbs-grid.nobar .jbs-ch .jbs-rm{background:rgba(242,241,237,.92);border-radius:4px}
 .jbs-grid.nobar .jbs-cell.empty .jbs-ch b{opacity:.55}
+
+/* Layout: one button to set every card in the file */
+.sp-condall{margin-top:6px}
+.sp-condall .sp-btn{flex:1}
+.sp-condall .sp-btn:disabled{opacity:.55;cursor:default}
