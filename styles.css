@@ -3129,3 +3129,62 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .jb-hometip-ok{display:block;width:100%;min-height:40px;border:0;border-radius:10px;background:#f4f3ee;color:#161614;font:700 14px/1 "Inter Tight",sans-serif;cursor:pointer}
 .jb-hometip-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:#b9b7ad;font-size:22px;line-height:1;cursor:pointer}
 @media print{.jb-hometip{display:none !important}}
+
+/* ===== Phone home (jbPhoneHome in app.js) =====
+   The Home button is in the top bar on every screen but only a signed-in phone shows it, and the
+   .jb-ph layer is only ever created on a phone. Nothing here applies to an iPad or a laptop. */
+.v2-phone-home{display:none}
+html.jb-ph-on .v2-top .v2-brand{display:none}
+html.jb-ph-on .v2-phone-home{display:inline-flex;order:1;align-items:center;gap:6px;flex:none;height:38px;padding:0 11px 0 7px;border-radius:10px;border:1px solid rgba(242,241,237,.18);background:#262624;color:#f2f1ed;font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+html.jb-ph-on .v2-phone-home img{border-radius:5px}
+/* The Home button is wider than the logo it replaces; What's new gives up its spot on the phone. */
+html.jb-ph-on #btnWhatsNew{display:none}
+html.jb-ph-home .app-shell{visibility:hidden}
+.jb-ph{position:fixed;left:0;right:0;top:0;bottom:0;z-index:8400;display:flex;flex-direction:column;background:#161614;color:#f2f1ed;font-family:'Inter Tight',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.jb-ph svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.jb-ph button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jb-ph-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) 10px calc(env(safe-area-inset-left) + 20px)}
+.jb-ph.under-banner .jb-ph-head{padding-top:14px}
+.jb-ph-head h1{margin:0;font:800 28px/1.1 'Inter Tight',system-ui,sans-serif;letter-spacing:-.01em;color:#f2f1ed}
+.jb-ph-icon{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid #3a3a38;background:transparent;color:#f2f1ed;padding:0}
+.jb-ph-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:4px calc(env(safe-area-inset-right) + 12px) 18px calc(env(safe-area-inset-left) + 12px)}
+.jb-ph-row{flex:none;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:64px;padding:12px;border-radius:8px;border:1px solid #3a3a38;background:#1c1c1a;color:#f2f1ed;text-align:left}
+.jb-ph-row.flat{border-width:0 0 1px;border-radius:0;background:transparent;padding:12px 4px}
+.jb-ph-row.still{cursor:default}
+.jb-ph-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.jb-ph-main b{font:700 15px/1.3 'Inter Tight',system-ui,sans-serif;overflow-wrap:anywhere}
+.jb-ph-main span{font:400 13.5px/1.35 'Inter Tight',system-ui,sans-serif;color:#a9a8a2;overflow-wrap:anywhere}
+.jb-ph-main span.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-ph-row.new .jb-ph-main span.one{color:#f2f1ed;font-weight:600}
+.jb-ph small{font:500 11px/1.3 'JetBrains Mono',monospace;letter-spacing:.04em;color:#a9a8a2;text-transform:uppercase}
+.jb-ph-side{flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px}
+.jb-ph-side.mid{justify-content:center;color:#a9a8a2}
+.jb-ph-dot{width:9px;height:9px;border-radius:50%;background:#8b5cf6;display:block}
+.jb-ph-card{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:8px;border:1px solid #3a3a38;background:#1c1c1a}
+.jb-ph-line{display:flex;align-items:center;gap:12px}
+.jb-ph-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jb-ph-btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a3a38;background:transparent;color:#f2f1ed;font:700 14px/1 'Inter Tight',system-ui,sans-serif}
+.jb-ph-btn.pri{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.jb-ph-btn.light{background:#f2f1ed;border-color:#f2f1ed;color:#161614}
+.jb-ph-btn:disabled{opacity:.55}
+.jb-ph-icon.line{color:#f2f1ed}
+.jb-ph-h{flex:none;font:700 11px/1.3 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#a9a8a2;padding:10px 8px 0}
+.jb-ph-add{flex:none;display:flex;gap:8px;padding:0 0 2px}
+.jb-ph .jb-ph-add input#jbPhEmail{flex:1;min-width:0;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #6a6a66 !important;background:#1c1c1a !important;color:#f2f1ed !important;font:400 16px/1.2 'Inter Tight',system-ui,sans-serif !important;letter-spacing:0;text-transform:none}
+.jb-ph .jb-ph-add input#jbPhEmail::placeholder{color:#a9a8a2;opacity:1}
+.jb-ph-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.jb-ph-msg{flex:none;margin:0;padding:10px 12px;border-radius:8px;border:1px solid #3a3a38;border-left:2px solid #8b5cf6;font:400 13.5px/1.45 'Inter Tight',system-ui,sans-serif;color:#f2f1ed}
+.jb-ph-empty{flex:none;margin:0;padding:22px 10px;font:400 15px/1.5 'Inter Tight',system-ui,sans-serif;color:#a9a8a2;text-align:center}
+.jb-ph-empty b{color:#f2f1ed}
+.jb-ph-note{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:8px;border:1px solid #3a3a38;border-left:2px solid #8b5cf6;font:400 13.5px/1.45 'Inter Tight',system-ui,sans-serif;color:#a9a8a2}
+.jb-ph-link{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border-radius:8px;border:1px solid #3a3a38;background:transparent;color:#f2f1ed;font:700 14px/1.3 'Inter Tight',system-ui,sans-serif;text-align:left}
+.jb-ph-link svg{color:#a9a8a2}
+.jb-ph-tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #3a3a38;background:#1c1c1a;padding:0 calc(env(safe-area-inset-right) + 6px) env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 6px)}
+.jb-ph-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:9px 0 8px;border:0;border-top:2px solid transparent;margin-top:-1px;background:none;color:#a9a8a2}
+.jb-ph-tabs button.on{color:#f2f1ed;border-top-color:#8b5cf6}
+.jb-ph-tabs span{font:700 10px/1.2 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.jb-ph-tabs em{position:absolute;top:5px;left:calc(50% + 8px);min-width:17px;height:17px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#8b5cf6;color:#fff;font:700 10px/17px 'JetBrains Mono',monospace;font-style:normal;text-align:center}
+html.jb-phone-land .jb-ph-head{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:6px}
+html.jb-phone-land .jb-ph-head h1{font-size:22px}
+html.jb-phone-land .jb-ph-tabs button{flex-direction:row;gap:8px;min-height:46px;padding:6px 0}
+@media print{.jb-ph{display:none !important}}
