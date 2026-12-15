@@ -3472,3 +3472,14 @@ html.jb-phone .tb-view{display:none}
 .jbs-zm{background:none;border:none;color:#6b6a65;cursor:pointer;font-size:13px;font-weight:700;line-height:1;min-width:22px;min-height:20px;padding:0}
 .jbs-zm:hover,.jbs-rm:hover{color:#161614}
 .jbs-ch span{flex:1;min-width:0}
+
+/* Install sheet: Titles off (no name bar over each box) and Spacing off (boxes touch) */
+.jbs-grid.tight{gap:0}
+.jbs-grid.tight .jbs-cell{margin:0 -1.5px -1.5px 0}
+.jbs-grid.tight .jbs-cell.sel{position:relative;z-index:3}
+.jbs-grid.nobar .jbs-cell{position:relative}
+.jbs-grid.nobar .jbs-ch{position:absolute;left:0;right:0;top:0;z-index:2;background:transparent;border:none;padding:3px;min-height:0;pointer-events:none}
+.jbs-grid.nobar .jbs-ch>*{pointer-events:auto}
+.jbs-grid.nobar .jbs-ch span{visibility:hidden}
+.jbs-grid.nobar .jbs-ch .jbs-zm,.jbs-grid.nobar .jbs-ch .jbs-rm{background:rgba(242,241,237,.92);border-radius:4px}
+.jbs-grid.nobar .jbs-cell.empty .jbs-ch b{opacity:.55}

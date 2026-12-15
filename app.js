@@ -1484,7 +1484,7 @@ function jbPackSheet(tool,arg){
     var used=[],slots=jbSheet.slots.map(function(c){if(!c)return null;var i=used.indexOf(c);if(i<0){used.push(c);i=used.length-1}return i});
     if(!used.length){showToast('Put at least one play on the sheet first.');return null}
     var t=jbSheet.title||'Install';
-    return {tool:tool,title:t,what:'the install sheet <b>'+esc(t)+'</b> ('+used.length+' play'+(used.length===1?'':'s')+')',payload:{count:used.length,sheet:(function(){var sh={title:t,per:jbSheet.per,num:!!jbSheet.num,slots:slots},vw=jbsViewsKeep();if(vw){sh.views={};for(var k in vw)sh.views[k]={z:vw[k].z,x:vw[k].x,y:vw[k].y}}return sh})(),games:[jbSheetGame(t,used)]}};
+    return {tool:tool,title:t,what:'the install sheet <b>'+esc(t)+'</b> ('+used.length+' play'+(used.length===1?'':'s')+')',payload:{count:used.length,sheet:(function(){var sh={title:t,per:jbSheet.per,num:!!jbSheet.num,slots:slots},vw=jbsViewsKeep();if(jbSheet.bar===false)sh.bar=false;if(jbSheet.tight)sh.tight=true;if(vw){sh.views={};for(var k in vw)sh.views[k]={z:vw[k].z,x:vw[k].x,y:vw[k].y}}return sh})(),games:[jbSheetGame(t,used)]}};
   }
   if(tool==='callsheet'){
     var cs=arg.cs,side=arg.side==='off'?'off':'def',ct=String(cs.title||'Call sheet').trim()+(String(cs.opp||'').trim()?' vs '+String(cs.opp).trim():'');
@@ -1610,6 +1610,7 @@ function jbSheetTake(d,open,from){
     if(fresh){
       var per=[2,4,6,8,10,12].indexOf(+sh.per)>=0?+sh.per:6;
       jbSheet={id:null,per:per,title:String(sh.title||title).slice(0,120),num:sh.num!==false,slots:(Array.isArray(sh.slots)?sh.slots:[]).slice(0,12).map(function(i){return (i==null||!cs[i])?null:cs[i]}),sel:-1,_g:g};
+      jbSheet.bar=sh.bar!==false;jbSheet.tight=!!sh.tight;
       if(sh.views&&typeof sh.views==='object'){jbSheet.views={};Object.keys(sh.views).forEach(function(k){var v=sh.views[k],c=jbSheet.slots[+k];if(c&&v&&v.z>0)jbSheet.views[k]={z:+v.z||1,x:+v.x,y:+v.y,c:c.id}})}
       jbSheetStore();
     }else jbSheet._g=null; // pick up the install kept in that file
@@ -13694,11 +13695,11 @@ function jbInstallName(base){var L=jbInstalls().map(function(r){return (r.title|
 function jbSheetStore(){var L=jbInstalls(),has=jbSheet.slots.some(Boolean),at=-1;for(var i=0;i<L.length;i++)if(L[i].id===jbSheet.id)at=i;
   if(at<0&&!has)return; // nothing worth saving yet
   if(!jbSheet.id)jbSheet.id='in'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
-  var rec={id:jbSheet.id,title:jbSheet.title||'Install',per:jbSheet.per,num:!!jbSheet.num,slots:jbSheet.slots.map(jbSlotRef),at:Date.now()};var _vw=jbsViewsKeep();if(_vw)rec.views=_vw;
+  var rec={id:jbSheet.id,title:jbSheet.title||'Install',per:jbSheet.per,num:!!jbSheet.num,slots:jbSheet.slots.map(jbSlotRef),at:Date.now()};var _vw=jbsViewsKeep();if(_vw)rec.views=_vw;if(jbSheet.bar===false)rec.bar=false;if(jbSheet.tight)rec.tight=true;
   if(at<0)L.push(rec);else L[at]=rec;
   var g=games[activeGameIdx];g.lastInstall=rec.id;g.updatedAt=Date.now();autoSave()}
-function jbSheetLoad(rec){jbSheet={id:rec.id,per:rec.per||6,title:rec.title||'Install',num:rec.num!==false,slots:(rec.slots||[]).map(jbSlotCard),sel:-1,_g:games[activeGameIdx],views:rec.views?JSON.parse(JSON.stringify(rec.views)):null};var g=games[activeGameIdx];if(g)g.lastInstall=rec.id}
-function jbSheetNew(title){jbSheet={id:null,per:jbSheet.per||6,title:jbInstallName(title),num:jbSheet.num!==false,slots:[],sel:-1,_g:games[activeGameIdx]}}
+function jbSheetLoad(rec){jbSheet={id:rec.id,per:rec.per||6,title:rec.title||'Install',num:rec.num!==false,slots:(rec.slots||[]).map(jbSlotCard),sel:-1,_g:games[activeGameIdx],views:rec.views?JSON.parse(JSON.stringify(rec.views)):null,bar:rec.bar!==false,tight:!!rec.tight};var g=games[activeGameIdx];if(g)g.lastInstall=rec.id}
+function jbSheetNew(title){jbSheet={id:null,per:jbSheet.per||6,title:jbInstallName(title),num:jbSheet.num!==false,bar:jbSheet.bar!==false,tight:!!jbSheet.tight,slots:[],sel:-1,_g:games[activeGameIdx]}}
 // Saving / Saved next to the install name, kept current while the builder is open.
 var _jbsTick=null;
 function jbSheetSaveTick(){var show=function(){var ov=document.getElementById('jbSheetOv'),el=ov&&ov.querySelector('#jbsSave');if(!ov||ov.style.display==='none'||!el){clearInterval(_jbsTick);_jbsTick=null;return}
@@ -13732,6 +13733,9 @@ function jbRenderSheet(){
   [2,4,6,8,10,12].forEach(function(n){h+='<button class="jbs-chip'+(jbSheet.per===n?' on':'')+'" data-jbs-per="'+n+'">'+n+'</button>'});
   h+='<label class="jbs-lbl" for="jbsTitle">Title</label><input id="jbsTitle" class="jbs-in" maxlength="40" value="'+esc(jbSheet.title)+'"/>';
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
+  // Titles: the bar with the play's name over each box. Spacing: the gap between boxes. Both on unless turned off.
+  h+='<button class="jbs-chip'+(jbSheet.bar!==false?' on':'')+'" id="jbsBar" aria-pressed="'+(jbSheet.bar!==false)+'" title="The bar with the play name over each box">Titles</button>';
+  h+='<button class="jbs-chip'+(jbSheet.tight?'':' on')+'" id="jbsGap" aria-pressed="'+(!jbSheet.tight)+'" title="The space between the boxes">Spacing</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
   h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
   h+='</div>';
@@ -13752,7 +13756,7 @@ function jbRenderSheet(){
   var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+2,jbSheet.sel+1))),pages=PB.length;
   for(var p=0;p<pages;p++){
     h+='<div class="jbs-page"><div class="jbs-ph"><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
-    h+='<div class="jbs-grid" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
+    h+='<div class="jbs-grid'+(jbSheet.tight?' tight':'')+(jbSheet.bar===false?' nobar':'')+'" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){h+='<div class="jbs-cell jbs-none" aria-hidden="true"></div>';continue}
       var idx=PB[p][k],c=jbSheet.slots[idx];
@@ -13791,6 +13795,8 @@ function jbRenderSheet(){
   q('[data-jbs-rm]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var i=+b.getAttribute('data-jbs-rm');jbSheet.slots[i]=null;jbSheetChanged()}});
   var ti=ov.querySelector('#jbsTitle');if(ti)ti.oninput=function(){jbSheet.title=ti.value;jbSheetStore();var po=ov.querySelector('#jbsPick option:checked');if(po)po.textContent=po.textContent.replace(/^.*( \([^()]*\))$/,(ti.value||'Install')+'$1');ov.querySelectorAll('.jbs-pt').forEach(function(t){t.textContent=ti.value||'Install'})};
   ov.querySelector('#jbsNum').onclick=function(){jbSheet.num=!jbSheet.num;jbSheetChanged()};
+  ov.querySelector('#jbsBar').onclick=function(){jbSheet.bar=jbSheet.bar===false;jbSheetChanged()};
+  ov.querySelector('#jbsGap').onclick=function(){jbSheet.tight=!jbSheet.tight;jbSheetChanged()};
   ov.querySelector('#jbsClear').onclick=function(){jbSheet.slots=[];jbSheet.sel=-1;jbSheetChanged()};
   var mkNew=function(){jbSheetNew();jbSheet.resumed=false;jbRenderSheet();var t2=ov.querySelector('#jbsTitle');if(t2){t2.focus();t2.select()}};
   ov.querySelector('#jbsNew').onclick=mkNew;var n2=ov.querySelector('#jbsNew2');if(n2)n2.onclick=mkNew;
@@ -13843,7 +13849,7 @@ async function jbPrintSheet(){
   var d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
   var hh='<!DOCTYPE html><html><head><title>'+esc(jbSheet.title||'Install sheet')+'</title><style>@page{size:letter portrait;margin:0.35in}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#161614}';
   // Fixed inch sizes (not flex guesses) so each page prints on exactly one sheet.
-  var GAP=0.08,HDR=0.62,FTR=0.22,CH=0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
+  var GAP=jbSheet.tight?0:0.08,HDR=0.62,FTR=0.22,CH=jbSheet.bar===false?0:0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
   hh+='.pg{height:'+PG+'in;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}';
   // Solid team-color bar across the top (same as the play sheet), so a white or light logo shows up.
   hh+='*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
@@ -13854,7 +13860,8 @@ async function jbPrintSheet(){
   hh+='.ce{border:1.5px solid #161614;display:flex;flex-direction:column;overflow:hidden;height:'+rowH.toFixed(3)+'in}.chd{height:'+CH+'in;flex:none;display:flex;align-items:center;gap:6px;font-size:'+fs+'px;font-weight:700;padding:0 6px;border-bottom:1.5px solid #161614;background:#f2f1ed;white-space:nowrap;overflow:hidden}';
   hh+='.chd span{overflow:hidden;text-overflow:ellipsis}.chd b{background:'+acc+';color:'+jbOnColor(acc)+';min-width:18px;text-align:center;border-radius:3px;padding:0 4px}.im{height:'+imH.toFixed(3)+'in;flex:none;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}.im img{max-width:100%;max-height:'+(imH-0.04).toFixed(3)+'in;object-fit:contain}';
   var prA=((7.8-GAP*(rc[0]-1))/rc[0]-0.03-4/96)/(imH-4/96); // a box's width / height on paper (letter, 0.35in margins)
-  hh+='.im{position:relative}';
+  hh+='.im{position:relative}.ce{position:relative}.nb{position:absolute;left:3px;top:3px;z-index:2;font-size:'+fs+'px;font-weight:700;background:'+acc+';color:'+jbOnColor(acc)+';min-width:18px;text-align:center;border-radius:3px;padding:0 4px}';
+  if(jbSheet.tight)hh+='.ce{margin:0 -1.5px -1.5px 0;height:calc('+rowH.toFixed(3)+'in + 1.5px)}';
   hh+='.pg{position:relative}.wm{position:absolute;left:50%;top:'+(HDR+gridH/2).toFixed(3)+'in;width:62%;max-height:'+(gridH*0.62).toFixed(3)+'in;object-fit:contain;transform:translate(-50%,-50%);opacity:.09;mix-blend-mode:multiply;pointer-events:none}';
   hh+='.pf{height:'+FTR+'in;flex:none;display:flex;align-items:flex-end;justify-content:space-between;font-size:9px;color:#555}</style></head><body>';
   for(var p=0;p<pages;p++){
@@ -13862,7 +13869,7 @@ async function jbPrintSheet(){
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){hh+='<div></div>';continue}
       var idx=PB[p][k],cc=jbSheet.slots[idx];
-      hh+='<div class="ce"><div class="chd">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(cc?esc(jbCardName(cc)):'&nbsp;')+'</span></div><div class="im">'+(cc&&imgs[idx]?'<img src="'+imgs[idx]+'"'+(jbsViewCss(jbsView(idx),prA)?' style="'+jbsViewCss(jbsView(idx),prA)+'"':'')+'>':'')+'</div></div>';
+      hh+='<div class="ce">'+(jbSheet.bar===false?(jbSheet.num&&cc?'<b class="nb">'+(idx+1)+'</b>':''):'<div class="chd">'+(jbSheet.num?'<b>'+(idx+1)+'</b>':'')+'<span>'+(cc?esc(jbCardName(cc)):'&nbsp;')+'</span></div>')+'<div class="im">'+(cc&&imgs[idx]?'<img src="'+imgs[idx]+'"'+(jbsViewCss(jbsView(idx),prA)?' style="'+jbsViewCss(jbsView(idx),prA)+'"':'')+'>':'')+'</div></div>';
     }
     hh+='</div>'+(wmSrc?'<img class="wm" alt="" src="'+esc(wmSrc)+'">':'')+'<div class="pf"><span>'+esc(tname)+'</span><span>'+ds+' &middot; Page '+(p+1)+' of '+pages+'</span></div></div>';
   }
