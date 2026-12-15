@@ -3311,3 +3311,10 @@ html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
 .jb-send-h.jb-hub-fh em .sh-badge{margin-left:4px}
 .jb-hub-addbox{margin-top:10px;padding:12px;border-radius:10px;border:1px dashed rgba(242,241,237,.2)}
 @media (max-width:560px){.jb-hub-people{grid-template-columns:1fr}}
+/* View controls on the field's top-right strip: Offense / Defense, Flip, Reset (the same as View in the left panel) */
+.tb-seg{display:inline-flex;align-items:center}
+.tb-seg .fc-btn{font:700 13px 'JetBrains Mono',monospace;width:30px}
+.app-shell.tb-tight .tb-more{display:none !important}
+.app-shell.tb-tighter .tb-view{display:none !important}
+.app-shell.jb-ro .tb-edit,.app-shell.jb-tf-held .tb-edit,html.jb-ph-on .tb-view{display:none !important}
+html.jb-phone .tb-view{display:none}
