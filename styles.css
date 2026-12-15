@@ -3464,3 +3464,11 @@ html.jb-phone .tb-view{display:none}
 
 /* Condensed layout: the note under the Layout switch */
 .sp-condnote{margin:6px 0 0;font-size:10.5px;line-height:1.35;color:var(--c-ink-faint)}
+
+/* Install sheet: the play in a box can be zoomed and moved */
+.jbs-img{position:relative;overflow:hidden;touch-action:none}
+.jbs-cell:not(.empty) .jbs-img{cursor:grab}
+.jbs-img img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.jbs-zm{background:none;border:none;color:#6b6a65;cursor:pointer;font-size:13px;font-weight:700;line-height:1;min-width:22px;min-height:20px;padding:0}
+.jbs-zm:hover,.jbs-rm:hover{color:#161614}
+.jbs-ch span{flex:1;min-width:0}
