@@ -78,11 +78,19 @@ const strip = (h: string) => h.replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, 
 function plain(m: Mail): string {
   return `${m.title}\n\nFrom ${m.who}${m.whoLine ? " (" + m.whoLine + ")" : ""}\n\n${strip(m.lead)}\n\n${m.quote ? '"' + m.quote + '"\n\n' : ""}${m.steps ? strip(m.steps) + "\n\n" : ""}${m.cta}: ${m.link}\n\n${strip(m.foot)}`;
 }
+// These read as mail from the coach, not from a network: his name on the From line (always marked
+// as coming through Juice Box, and always from the Juice Box address), and subjects a coach would write.
+const ADDR = (/<([^>]+)>/.exec(FROM) || [])[1] || "hello@juiceboxfootball.cc";
+function fromLine(who: string): string {
+  const n = who.replace(/["<>,;:\\@\r\n\t]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  return n ? `"${n} (Juice Box)" <${ADDR}>` : FROM;
+}
+const clip = (t: string, n: number) => { const x = t.replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).trimEnd() + "…" : x; };
 async function send(to: string, replyTo: string, subject: string, m: Mail): Promise<boolean> {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: "Bearer " + Deno.env.get("RESEND_API_KEY"), "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [to], reply_to: replyTo, subject, html: layout(m), text: plain(m) }),
+    body: JSON.stringify({ from: fromLine(m.who), to: [to], reply_to: replyTo, subject: clip(subject, 120), html: layout(m), text: plain(m) }),
   });
   return r.ok;
 }
@@ -118,6 +126,8 @@ Deno.serve(async (req) => {
     const whoLine = [String(p.role || "").trim(), String(p.school || "").trim() || (p.name ? team : "")].filter(Boolean).join(" · ") || (who === myEmail ? "" : myEmail);
     const color = String(p.color || "");
     const base = { who, whoLine, color };
+    const school = String(p.school || "").trim() || team;
+    const whoAt = who + (school && who !== school ? " at " + school : "");
 
     if (kind === "share") {
       const ids: string[] = (Array.isArray(body.ids) ? body.ids : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)).slice(0, 10);
@@ -130,8 +140,8 @@ Deno.serve(async (req) => {
         if (!(await wants(s.to_user, "shares"))) { off++; continue; }
         const n = Number(s.items) || 0, title = String(s.title || "").trim(), has = !!s.to_user;
         const what = s.kind === "calls" ? n + " playbook call" + (n === 1 ? "" : "s") : n + " play" + (n === 1 ? "" : "s");
-        const ok = await send(s.to_email, myEmail, who + " sent you plays on Juice Box", {
-          ...base, label: "Plays for you", title: title ? title : "Plays for you", preheader: who + " sent you " + what + ".",
+        const ok = await send(s.to_email, myEmail, (title ? title + ": " : "") + what + " from " + who, {
+          ...base, label: "Plays for you", title: title ? title : "Plays for you", preheader: String(s.note || "").trim() || what + " from " + whoAt + ".",
           lead: `sent you <b>${what}</b>${title ? " in <b>" + esc(title) + "</b>" : ""}.`, quote: String(s.note || "").trim() || undefined,
           steps: has ? "They are under <b>Shared with me</b> in your Juice Box. Add them to your own library or playbook and they are yours to edit and export."
             : "Sign up with this email address (7 days free, no card needed) and they will be waiting under <b>Shared with me</b>. Add them to your own library or playbook and they are yours to edit and export.",
@@ -158,14 +168,14 @@ Deno.serve(async (req) => {
       const to = await emailOf(other);
       if (!to) return json({ sent: 0 });
       const ok = kind === "request"
-        ? await send(to, myEmail, who + " wants to connect on Juice Box", {
-          ...base, label: "Friend request", title: "New friend request", preheader: who + " wants to connect with you.",
-          lead: "wants to connect with you on Juice Box.", steps: "Friends can send each other plays and messages. Accept or decline under <b>Share &rarr; Coaches</b>. If you do not know him, you can block him from the same screen.",
-          cta: "See the request", link: SITE + "/?coaches=1", foot: prefsFoot(myEmail),
+        ? await send(to, myEmail, whoAt + " wants to trade plays with you", {
+          ...base, label: "Coaches", title: "A coach wants to trade plays", preheader: "Say yes and you can send each other plays and notes.",
+          lead: "wants to add you to his coaches in Juice Box, so the two of you can trade plays and notes.", steps: "Say yes or no under <b>Share &rarr; Coaches</b>. If you do not know him, you can block him from the same screen.",
+          cta: "Answer him", link: SITE + "/?coaches=1", foot: prefsFoot(myEmail),
         })
-        : await send(to, myEmail, who + " accepted your friend request", {
-          ...base, label: "Friends", title: "You are now friends", preheader: who + " accepted your friend request.",
-          lead: "accepted your friend request.", steps: "He now shows by name when you send plays, and you can message each other under <b>Share &rarr; Messages</b>.",
+        : await send(to, myEmail, who + " said yes: you can trade plays now", {
+          ...base, label: "Coaches", title: "You can trade plays now", preheader: who + " added you back.",
+          lead: "said yes. You are on each other&#39;s coaches list.", steps: "He now shows by name when you send plays, and you can write to each other under <b>Share &rarr; Messages</b>.",
           cta: "Open Juice Box", link: SITE + "/?coaches=1", foot: prefsFoot(myEmail),
         });
       if (!ok) await db("coach_links?a=eq." + a + "&b=eq." + b, { method: "PATCH", body: JSON.stringify({ [col]: null }) }).catch(() => {});
@@ -177,10 +187,10 @@ Deno.serve(async (req) => {
       if (!EMAIL.test(email) || email === myEmail || !String(p.name || "").trim()) return json({ sent: 0 });
       const claimed: any[] = await db("coach_invites?from_user=eq." + me.id + "&to_email=eq." + encodeURIComponent(email) + "&email_sent_at=is.null&claimed_at=is.null&created_at=gt." + since, { method: "PATCH", body: JSON.stringify({ email_sent_at: now() }) });
       if (!claimed.length) return json({ sent: 0 });
-      const ok = await send(email, myEmail, who + " invited you to Juice Box Football", {
-        ...base, label: "Invitation", title: "A coach wants to connect", preheader: who + " invited you to Juice Box Football.",
-        lead: "wants to connect with you on Juice Box Football, where coaches draw scout cards and play sheets and send plays to each other.",
-        steps: "Sign up with this email address (7 days free, no card needed) and his friend request will be waiting.",
+      const ok = await send(email, myEmail, whoAt + " wants to trade plays with you", {
+        ...base, label: "From a coach", title: "A coach wants to trade plays", preheader: "He draws his scout cards and play sheets in Juice Box Football.",
+        lead: "wants to trade plays with you. He draws his scout cards and play sheets in Juice Box Football, where coaches send plays to each other.",
+        steps: "Sign up with this email address (7 days free, no card needed) and his request will be waiting for you.",
         cta: "See Juice Box", link: SITE + "/?ref=coach-invite",
         foot: `Replying to this email goes to ${esc(myEmail)}. This is a one-time invitation from that coach; you will not get another from Juice Box unless you sign up.`,
       });
@@ -204,9 +214,9 @@ Deno.serve(async (req) => {
       const to = await emailOf(msg.to_user);
       if (!to) return json({ sent: 0 });
       const text = String(msg.body || ""), cut = text.length > 400 ? text.slice(0, 400).trimEnd() + "…" : text;
-      const ok = await send(to, myEmail, who + " sent you a message on Juice Box", {
-        ...base, label: "Message", title: "New message", preheader: cut.replace(/\s+/g, " ").slice(0, 110),
-        lead: "sent you a message.", quote: cut, steps: "Reply under <b>Share &rarr; Messages</b>. If more messages come in the next hour they will be waiting there; you will not get an email for each one.",
+      const ok = await send(to, myEmail, who + ": " + clip(text, 70), {
+        ...base, label: "Note", title: "Note from " + who, preheader: cut.replace(/\s+/g, " ").slice(0, 110),
+        lead: "wrote:", quote: cut, steps: "Write back under <b>Share &rarr; Messages</b>. If he writes more in the next hour it will be waiting there; you will not get an email for each one.",
         cta: "Reply in Juice Box", link: SITE + "/?messages=1", foot: prefsFoot(myEmail),
       });
       if (!ok) await db("coach_messages?id=eq." + id, { method: "PATCH", body: JSON.stringify({ emailed_at: null }) }).catch(() => {});
@@ -221,7 +231,7 @@ Deno.serve(async (req) => {
       const claimed: any[] = await db("team_members?team_id=eq." + own[0].id + "&email=eq." + encodeURIComponent(email) + "&invite_emailed_at=is.null&invited_at=gt." + since, { method: "PATCH", body: JSON.stringify({ invite_emailed_at: now() }) });
       if (!claimed.length) return json({ sent: 0 });
       const joined = !!claimed[0].user_id, tn = String(own[0].name || "").trim();
-      const ok = await send(email, myEmail, who + " added you to " + (tn ? "the " + tn + " staff" : "his staff") + " on Juice Box", {
+      const ok = await send(email, myEmail, who + " added you to " + (tn ? "the " + tn + " staff" : "his staff"), {
         ...base, label: "Staff", title: tn ? "You are on the " + tn + " staff" : "You were added to a staff", preheader: who + " added you to his staff on Juice Box Football.",
         lead: `added you to ${tn ? "the <b>" + esc(tn) + "</b> staff" : "his staff"} on Juice Box Football. Your seat is covered by his plan.`,
         steps: joined ? "Open Juice Box and you are on the staff. If he shared his plays with you, they are under <b>Library &rarr; Team plays</b>."
