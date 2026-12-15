@@ -3239,3 +3239,13 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-ph-steps li>i{flex:none;width:22px;height:22px;border-radius:50%;background:#8b5cf6;color:#fff;font:700 12px/22px 'JetBrains Mono',monospace;font-style:normal;text-align:center}
 .jb-ph-steps svg{width:17px;height:17px;vertical-align:-3px}
 .jb-ph-steps b{font-weight:700}
+
+/* Sheets from Create that a coach sent (jbSheetTake and friends in app.js) */
+.jbs-print.jbs-send{background:transparent;color:#f2f1ed;border:1px solid rgba(242,241,237,.3)}
+.jb-sheet-file{margin:0 0 10px;border-radius:8px;overflow:hidden;border:1px solid rgba(242,241,237,.18);background:#0f0f0e;display:flex;justify-content:center}
+.jb-sheet-file img,.jb-sheet-file video{display:block;max-width:100%;max-height:56vh}
+.jb-sheet-file .jb-sub{padding:28px 12px}
+.jb-sheet-text{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(242,241,237,.18);background:#1c1c1a}
+.jb-sheet-text div{display:flex;flex-direction:column;gap:1px}
+.jb-sheet-text b{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#f2f1ed}
+.jb-sheet-text span{font:400 13px/1.4 'Inter Tight',system-ui,sans-serif;color:#a9a8a2;overflow-wrap:anywhere}
