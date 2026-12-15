@@ -3384,3 +3384,9 @@ html.jb-phone .tb-view{display:none}
 .tc2-labbar{margin-top:8px}
 .tc2-labsel{position:fixed;z-index:5;border:2px dashed #8b5cf6;border-radius:4px;pointer-events:none}
 .tc2-labsel[hidden]{display:none}
+
+/* Play sheet font choice */
+.ps-fontrow{display:flex;flex-wrap:wrap;gap:6px}
+.ps-fontrow button{min-height:36px;padding:6px 14px;background:var(--c-raised,#2a2a29);border:1px solid var(--c-line,#3a3a39);border-radius:8px;color:var(--c-ink,#eee);font-size:14px;font-weight:700;cursor:pointer}
+.ps-fontrow button:hover{border-color:var(--c-accent,#8b5cf6)}
+.ps-fontrow button.on{border-color:var(--c-accent,#8b5cf6);background:rgba(139,92,246,.22);color:#fff}

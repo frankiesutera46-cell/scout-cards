@@ -11633,7 +11633,7 @@ window.jbOpenCardSrc=jbOpenCardSrc;
 var _psPbTarget=null;
 // Everything a card holds about its play sheet. A copy is kept with each sheet sent to the Playbook, so
 // Edit notes reopens that sheet as it was sent, even if the card's sheet has been changed since.
-var PS_KEYS=['sheetTitle','sheetField','frontTitle','frontNotes','covTitle','coverageNotes','sheetLayout','sheetPlays','sheetCapOn','sheetOnly','sheetPlayer','sheetZoom','sheetHeads','sheetCol3','sheetCx','sheetRows','sheetPkgHead','sheetPkgSec','sheetSide','sheetLabels'];
+var PS_KEYS=['sheetTitle','sheetField','frontTitle','frontNotes','covTitle','coverageNotes','sheetLayout','sheetPlays','sheetCapOn','sheetOnly','sheetPlayer','sheetZoom','sheetHeads','sheetCol3','sheetCx','sheetRows','sheetPkgHead','sheetPkgSec','sheetSide','sheetLabels','sheetFont'];
 function psSnap(card){var o={};PS_KEYS.forEach(function(k){if(card[k]!==undefined)o[k]=JSON.parse(JSON.stringify(card[k]))});return o}
 window.jbEditSheetSrc=function(src,target){
   if(!jbOpenCardSrc(src))return false;
@@ -12073,6 +12073,7 @@ function psSheet(card){
     covTitle:card.covTitle||t.cov,coverageNotes:card.coverageNotes||'',
     layout:card.sheetLayout||'notes',
     labels:Array.isArray(card.sheetLabels)?card.sheetLabels:[],
+    font:card.sheetFont||'',
     plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){var old=p.tag==null&&card.sheetLayout==='stack';return {id:p.id,cap:old?'':(p.cap||''),tag:p.tag!=null?p.tag:(old?p.cap||'':''),z:p.z||1,x:p.x==null?.5:p.x,y:p.y==null?.5:p.y}}):[{id:card.id,cap:'',tag:'',z:1,x:.5,y:.5}],
     capOn:card.sheetCapOn!=null?!!card.sheetCapOn:(card.sheetLayout||'notes')!=='stack',
     only:card.sheetOnly||'',player:!!card.sheetPlayer,
@@ -12548,7 +12549,11 @@ function psRtSync(root){
 function psRtBind(root){
   root.querySelectorAll('.ps-rt').forEach(function(box){psRtAttach(box.querySelector('.ps-rt-ed'),box.querySelector('.ps-rt-bar'),box.querySelector('textarea'))});
 }
-function psFont(size,bold){return (bold?'bold ':'')+size+'px Calibri, Carlito, "Segoe UI", Arial, sans-serif'}
+// The Play sheet's text font. One choice for the whole sheet (card.sheetFont), set only while that sheet is
+// being drawn, so the Call sheet and the other tools that share psFont() keep the standard font.
+var _psFam='',PS_FAMS={'':'Calibri, Carlito, "Segoe UI", Arial, sans-serif',serif:'"Times New Roman", Times, Georgia, serif',
+  cond:'"Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", "DIN Condensed", Arial, sans-serif',mono:'Menlo, Consolas, "Courier New", monospace'};
+function psFont(size,bold){return (bold?'bold ':'')+size+'px '+(PS_FAMS[_psFam]||PS_FAMS[''])}
 // Lay text out inside a width. Returns lines of [text,red] runs and how tall they are.
 function psLayout(ctx,text,width,size,lh){
   ctx.font=psFont(size,false);
@@ -12593,6 +12598,10 @@ function psFitText(ctx,a,b,width,height){
   var s=steps[steps.length-1];return {size:s[0],lh:s[1],a:psLayout(ctx,a,width,s[0],s[1]),b:psLayout(ctx,b,width,s[0],s[1]),over:true};
 }
 function psDrawSheet(canvas,field,sh,scale,brand){
+  _psFam=sh&&PS_FAMS[sh.font]?sh.font:'';
+  try{return psDrawSheet0(canvas,field,sh,scale,brand)}finally{_psFam=''}
+}
+function psDrawSheet0(canvas,field,sh,scale,brand){
   var ctx=canvas.getContext('2d');
   var B=brand&&brand.on?brand:null,ink=B?B.ink:'#000';
   // The four-play layout is a landscape page (10in x 7.5in); every other layout is portrait.
@@ -12780,6 +12789,8 @@ async function openPlaySheet(){
       '<label class="ps-f ps-no6"><span>Right box title</span><input id="psCT" value="'+esc(sh.covTitle)+'"/></label>'+
       '<div class="ps-f"><span>Right box</span>'+psRtBox('psCN','Right box','-Read- #2 attached to the formation\n-Mix -#2 detached from the formation',sh.coverageNotes)+'</div>'+
       '</div>'+
+      '<div class="ps-f"><span>Font</span><div class="ps-fontrow" id="psFontRow" role="group" aria-label="Font for this sheet">'+
+        JB_FONTS.map(function(f){var on=(card.sheetFont||'')===f[0];return '<button type="button" data-psfont="'+f[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" style="font-family:'+PS_FAMS[f[0]].replace(/"/g,"'")+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
       '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
     '</div><div class="ps-prev"><div class="ps-labrow"><button type="button" class="ps-btn" id="psLabAdd" title="Arrows, field direction, your words, your logo and pictures, placed anywhere on the sheet">+ Label</button><span id="psLabHint" role="status"></span></div><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-labbar" id="psLabBar" hidden></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
@@ -12879,7 +12890,7 @@ async function openPlaySheet(){
   }
   var raf=0;
   function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
-    var shNow=cur();shNow.labels=labs();cv._again=paint;
+    var shNow=cur();shNow.labels=labs();shNow.font=card.sheetFont||'';cv._again=paint;
     _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,shNow,1,brand);hitsLast=_psHits;_psHits=null;lastFit=fit;inlPlace();psRtSync(ov);
     if(labSel!=null&&labs()[labSel]){var lb=psLabBox(labs()[labSel],cv._pw||PS_W,cv._ph||PS_H),lx=cv.getContext('2d');lx.save();lx.setTransform(1,0,0,1,0,0);lx.strokeStyle='#8b5cf6';lx.lineWidth=2;lx.setLineDash([6,4]);lx.strokeRect(lb.x-6,lb.y-6,lb.w+12,lb.h+12);lx.restore()}
     labBar();
@@ -12928,6 +12939,10 @@ async function openPlaySheet(){
     setTimeout(function(){f.focus({preventScroll:true});
       var rg=document.createRange();rg.selectNodeContents(f);if(multi)rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)},0);
   }
+  ov.querySelector('#psFontRow').addEventListener('click',function(e){var b=e.target.closest('[data-psfont]');if(!b)return;e.stopPropagation();
+    var v=b.getAttribute('data-psfont');if(v)card.sheetFont=v;else delete card.sheetFont;
+    ov.querySelectorAll('#psFontRow [data-psfont]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
+    if(typeof autoSave==='function')autoSave();paint()});
   // Labels on the sheet: pick one, tap the preview to place it, then drag, resize, recolor or delete it
   var labSel=null,labPlace=null,ldrag=null;
   function labs(){if(!Array.isArray(card.sheetLabels))card.sheetLabels=[];return card.sheetLabels}
