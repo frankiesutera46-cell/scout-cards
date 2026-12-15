@@ -6919,7 +6919,7 @@ function render0(){
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
-    (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?tmI('btnSendCoach','Send to a coach','He gets his own copy of this card to edit'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?tmI('btnCardToTeam','Copy to Team files','Put a copy of this card in a team file your staff works in'):'')+
+    (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?jbScopeItem('btnSendCoach','sendScope','Send','Send to a coach','He gets his own copy to edit: one card, all of them, or the ones you pick'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?jbScopeItem('btnCardToTeam','teamScope','Team','Copy to Team files','Into a file your staff works in: one card, all of them, or the ones you pick'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
@@ -9304,7 +9304,8 @@ function bind(){
   var btnPDF=document.getElementById('btnExportPDF');
   var pdS=document.getElementById('pdfScope');
   if(btnPDF&&pdS)btnPDF.addEventListener('click',function(){var o=pdS.style.display==='none';pdS.style.display=o?'flex':'none';btnPDF.setAttribute('aria-expanded',String(o));if(o){var c=pdS.querySelector('button');if(c)c.focus()}});
-  var hideM=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})};
+  var jbShutScopes=function(){document.querySelectorAll('.tm-scope').forEach(function(x){x.style.display='none';var pb=x.previousElementSibling;if(pb&&pb.hasAttribute('aria-expanded'))pb.setAttribute('aria-expanded','false')})};
+  var hideM=function(){document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'});jbShutScopes()};
   var bD1=document.getElementById('btnPdfOne');if(bD1)bD1.addEventListener('click',function(){hideM();exportPrintView([cards[activeIdx]],{title:cards[activeIdx].play||gameTitle})});
   var bDA=document.getElementById('btnPdfAll');if(bDA)bDA.addEventListener('click',function(){hideM();exportPrintView()});
   var bDP=document.getElementById('btnPdfPick');if(bDP)bDP.addEventListener('click',function(){hideM();jbPickCards('pdf')});
@@ -9314,9 +9315,14 @@ function bind(){
   var bP1=document.getElementById('btnPptxOne');if(bP1)bP1.addEventListener('click',function(){hideTools();jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle)});
   var bPA=document.getElementById('btnPptxAll');if(bPA)bPA.addEventListener('click',function(){hideTools();jbExportPptx(cards.slice(),gameTitle)});
   var bSh=document.getElementById('btnShareMenu');if(bSh)bSh.addEventListener('click',function(){jbShareHub()});
-  var btnCardToTeam=document.getElementById('btnCardToTeam');if(btnCardToTeam)btnCardToTeam.addEventListener('click',function(){if(cards[activeIdx])jbTfCardsIn([cards[activeIdx]])});
   var selToTeam=document.getElementById('selToTeam');if(selToTeam)selToTeam.addEventListener('click',function(){jbTfCardsIn(cardSel.slice().sort(function(x,y){return x-y}).map(function(i){return cards[i]}).filter(Boolean))});
-  var btnSendCoach=document.getElementById('btnSendCoach');if(btnSendCoach)btnSendCoach.addEventListener('click',function(){if(cards[activeIdx])jbSendCards([cards[activeIdx]])});
+  [['btnSendCoach','sendScope','Send',function(l){jbSendCards(l)},'send'],['btnCardToTeam','teamScope','Team',function(l){jbTfCardsIn(l)},'team']].forEach(function(r){
+    var bt=document.getElementById(r[0]),sc=document.getElementById(r[1]);if(!bt||!sc)return;
+    bt.addEventListener('click',function(){var o=sc.style.display==='none';sc.style.display=o?'flex':'none';bt.setAttribute('aria-expanded',String(o));if(o){var c=sc.querySelector('button');if(c)c.focus()}});
+    var one=document.getElementById('btn'+r[2]+'One'),all=document.getElementById('btn'+r[2]+'All'),pick=document.getElementById('btn'+r[2]+'Pick');
+    if(one)one.addEventListener('click',function(){hideM();if(cards[activeIdx])r[3]([cards[activeIdx]])});
+    if(all)all.addEventListener('click',function(){hideM();r[3](cards.slice())});
+    if(pick)pick.addEventListener('click',function(){hideM();jbPickCards(r[4])})});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
   var btnPS=document.getElementById('btnPlaySheet');
@@ -9395,7 +9401,7 @@ function bind(){
 
   var jbMenus=[].slice.call(document.querySelectorAll('.v2-menu')),jbCloseMenus=function(except){jbMenus.forEach(function(m){if(m!==except){m.style.display='none'}});
     document.querySelectorAll('[data-menu]').forEach(function(b){b.setAttribute('aria-expanded',String(!!except&&b.getAttribute('data-menu')===(except.id||'').replace(/^menu/,'')))});
-    var sc=document.getElementById('pptxScope');if(sc&&!except)sc.style.display='none'};
+    if(!except)jbShutScopes()};
   document.querySelectorAll('[data-menu]').forEach(function(btn){var m=document.getElementById('menu'+btn.getAttribute('data-menu'));if(!m)return;
     btn.addEventListener('click',function(e){e.stopPropagation();var open=m.style.display==='none';jbCloseMenus(open?m:null);m.style.display=open?'block':'none';
       if(open){var f=m.querySelector('button');if(f&&e.detail===0)f.focus()}});
@@ -16098,22 +16104,28 @@ async function jbExportPptx(list,name){
 
 // Pick which cards in this file to export, from a grid of previews like the library window.
 // kind: 'pdf' or 'pptx' decides which button is the main one; both are offered.
+// An Export menu row that opens "Which cards?": This card, All in this file, Pick cards.
+function jbScopeItem(id,scopeId,pre,name,sub){
+  return '<button class="v2-menu-item tm-item" role="menuitem" id="'+id+'" data-keepopen="1" aria-expanded="false"><span class="tm-n">'+name+'</span><span class="tm-s">'+sub+'</span></button>'+
+    '<div class="tm-scope" id="'+scopeId+'" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btn'+pre+'One">This card</button><button class="v2-menu-chip" id="btn'+pre+'All">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btn'+pre+'Pick">Pick cards&hellip;</button></div>';
+}
 function jbPickCards(kind){
   var old=document.getElementById('jbPick');if(old)old.remove();
-  var ov=document.createElement('div');ov.id='jbPick';ov.className='fb-ov jbl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Pick cards to export');
+  var ov=document.createElement('div');ov.id='jbPick';ov.className='fb-ov jbl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');var out=kind==='send'?'send':kind==='team'?'copy to Team files':'export';ov.setAttribute('aria-label','Pick cards to '+out);
   var sel={},lastI=null;sel[activeIdx]=true;
   var thumb=function(c){try{var cr=psCrop(c);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,560,Math.round(560*cr.h/cr.w)))}catch(_){return ''}};
-  ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2>Pick cards to export</h2><span>'+esc(gameTitle)+' &middot; '+cards.length+' card'+(cards.length===1?'':'s')+'</span></div><span class="fb-sp" style="flex:1"></span><button class="fb-x" data-p="close" aria-label="Close">&times;</button></div>'+
+  ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2>Pick cards to '+out+'</h2><span>'+esc(gameTitle)+' &middot; '+cards.length+' card'+(cards.length===1?'':'s')+'</span></div><span class="fb-sp" style="flex:1"></span><button class="fb-x" data-p="close" aria-label="Close">&times;</button></div>'+
     '<div class="fb-grid" id="jbPickGrid">'+cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
       return '<button class="fb-tile'+(sel[i]?' on':'')+'" data-pi="'+i+'" aria-pressed="'+(!!sel[i])+'" aria-label="'+esc(c.play||('Card '+(i+1)))+'"><span class="fb-img"><img alt="" loading="lazy" src="'+thumb(c)+'"/></span><span class="fb-name">'+(i+1)+'. '+esc(c.play||('Card '+(i+1)))+'</span><span class="fb-meta">'+esc(meta)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('')+'</div>'+
     '<div class="fb-bar"><span id="jbPickCount" aria-live="polite"></span><button data-p="all">Select all</button><button data-p="none">Clear</button><span class="fb-sp"></span>'+
-    '<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button></div></div>';
+    (kind==='send'?'<button class="fb-pri" data-p="send">Send to a coach</button>':kind==='team'?'<button class="fb-pri" data-p="team">Copy to Team files</button>':
+    '<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button>')+'</div></div>';
   document.body.appendChild(ov);
   var tiles=[].slice.call(ov.querySelectorAll('[data-pi]'));
   function picked(){return cards.filter(function(c,i){return sel[i]})}
   function upd(){var n=picked().length;tiles.forEach(function(t,i){t.classList.toggle('on',!!sel[i]);t.setAttribute('aria-pressed',String(!!sel[i]))});
-    ov.querySelector('#jbPickCount').textContent=n?n+' of '+cards.length+' selected. They export in file order.':'Click cards to select them. Shift-click selects a range.';
-    ov.querySelectorAll('[data-p="pdf"],[data-p="pptx"],[data-p="none"]').forEach(function(b){b.disabled=!n})}
+    ov.querySelector('#jbPickCount').textContent=n?n+' of '+cards.length+' selected. They '+(kind==='send'?'go':kind==='team'?'are copied':'export')+' in file order.':'Click cards to select them. Shift-click selects a range.';
+    ov.querySelectorAll('[data-p="pdf"],[data-p="pptx"],[data-p="send"],[data-p="team"],[data-p="none"]').forEach(function(b){b.disabled=!n})}
   function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   document.addEventListener('keydown',onKey,true);upd();
@@ -16128,6 +16140,8 @@ function jbPickCards(kind){
     var list=picked();if(!list.length)return;
     var name=list.length===1?(list[0].play||gameTitle):gameTitle;
     close();
+    if(act==='send'){jbSendCards(list);try{jbTrack('send_picked',{cards:list.length,of:cards.length})}catch(_){}return}
+    if(act==='team'){jbTfCardsIn(list);return}
     if(act==='pdf')exportPrintView(list,{title:name});else jbExportPptx(list,name);
     try{jbTrack('export_picked',{kind:act,cards:list.length,of:cards.length})}catch(_){}
   });
