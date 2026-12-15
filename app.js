@@ -1607,21 +1607,40 @@ function jbShareHub(){
   var old=document.getElementById('jbHub');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbHub';
   var tile=function(id,name,sub,badge,pri){return '<button class="jb-hub-tile'+(pri?' pri':'')+'" id="'+id+'"><b>'+name+(badge?'<em>'+badge+'</em>':'')+'</b><span>'+sub+'</span></button>'};
-  var hubMsg='';
+  var hubMsg='',hubAdd=false,hubStaff=null;
+  // Staff: the coaches on the same staff as this one (emails). Loaded once when the window opens.
+  try{supabase.rpc('jb_share_people').then(function(r){hubStaff=(r&&!r.error&&r.data&&r.data.ok&&Array.isArray(r.data.staff))?r.data.staff:[];if(document.body.contains(ov))repaint()},function(){hubStaff=[]})}catch(_){hubStaff=[]}
+  function person(f,staff,hasMsg){
+    var isFriend=!!f.id,sub=staff?(f.school?esc(f.school):'On your staff'):(esc(f.school||'')||'&nbsp;');
+    return '<div class="jb-hub-row">'+jbAvatar(f)+'<div class="jb-hub-who"><b title="'+esc(f.email||'')+'">'+esc(jbNetName(f))+'</b><span>'+(sub||'&nbsp;')+'</span></div><div class="jb-hub-acts">'+
+      (hasMsg&&isFriend?'<button class="jb-link jb-link-plain" data-hub="msg" data-v="'+esc(f.id)+'">Message</button>':(hasMsg&&staff&&f.email?'<button class="jb-link jb-link-plain" data-hub="befriend" data-v="'+esc(f.email)+'" title="Friends can message each other">Add friend</button>':''))+
+      (jbElsewhere()||!f.email?'':'<button class="jb-link jb-link-plain" data-hub="sendto" data-v="'+esc(f.email)+'">Send plays</button>')+'</div></div>'}
   function body(){
     var c=cards[activeIdx],nIn=jbInboxUnread(),nRq=jbNetNew(),nMs=jbMsgUnread(),fr=jbNet?(jbNet.friends||[]):[],hasMsg=!!jbNet&&('unread' in jbNet);
     var h='<div class="jb-acct jb-hub" role="dialog" aria-modal="true" aria-label="Coaches"><div class="jb-acct-h"><h2>Coaches</h2><button class="jb-x" data-hub="close" aria-label="Close">&times;</button></div>';
-    h+='<div class="jb-send-h">Send to a coach</div>';
+    // 1. What came in: this is what the number on the Coaches button counts.
+    h+='<div class="jb-hub-grid jb-hub-in">'+(jbNet&&hasMsg?tile('btnShareMsgs','Messages','Talk with your friends',nMs?nMs+' new':''):'')+tile('btnShareInbox','Shared with me','Plays coaches sent you',nIn?nIn+' new':'')+tile('btnShareSent','Sent','What you sent, and if it was opened','')+'</div>';
+    // 2. Send
+    h+='<div class="jb-send-h">Send plays</div>';
     if(jbTF)h+='<p class="jb-note">You are in Team files. Switch to <b>My plays</b> at the top of the Library to send your own.</p>';
     if(jbTeamView)h+='<p class="jb-note">You are looking at your head coach&rsquo;s plays. Switch to <b>My plays</b> at the top of the Library to send your own.</p>';
-    else h+='<div class="jb-hub-grid two">'+tile('btnShareOne','This play',esc((c&&c.play)||'The open card'),'',1)+tile('btnSharePick','Choose from a file','Open any file, see every play drawn, and tick one, some or all','',1)+'</div>';
-    if(jbNet){
-      h+='<div class="jb-send-h">Friends <span>'+fr.length+'</span></div>';
-      h+=fr.length?'<div class="jb-hub-friends">'+fr.slice(0,24).map(function(f){return '<div class="jb-hub-friend">'+jbAvatar(f)+'<b title="'+esc(f.email||'')+'">'+esc(jbNetName(f))+'</b><span>'+(esc(f.school||'')||'&nbsp;')+'</span><div>'+(hasMsg?'<button class="jb-link jb-link-plain" data-hub="msg" data-v="'+esc(f.id)+'">Message</button>':'')+(jbTeamView?'':'<button class="jb-link jb-link-plain" data-hub="sendto" data-v="'+esc(f.email||'')+'">Send plays</button>')+'</div></div>'}).join('')+'</div>'
-        :'<p class="jb-sub">No friends yet. Add a coach by his email below, or look through <b>Coaches</b>.</p>';
-      if(hasMsg)h+='<div class="jb-inline jb-hub-add"><input id="jbHubEmail" type="email" placeholder="Add a friend by email: coach@school.org" autocomplete="off"/><button class="jb-btn" data-hub="addemail">Add friend</button></div>'+jbFriendMailBox('jbHubMail')+'<p class="jb-msg" id="jbHubMsg" role="status">'+esc(hubMsg)+'</p>';
+    else h+='<div class="jb-hub-grid two">'+tile('btnShareOne','This play',esc((c&&c.play)||'The open card'),'',1)+tile('btnSharePick','Choose from a file','See every play drawn and tick the ones to send','',1)+'</div>';
+    // 3. People: staff first, then friends. A coach who is both shows once, under staff.
+    var byEmail={};fr.forEach(function(f){if(f.email)byEmail[String(f.email).toLowerCase()]=f});
+    var staff=(hubStaff||[]).map(function(e){var k=String(e).toLowerCase();return byEmail[k]||{email:e}}),onStaff={};
+    (hubStaff||[]).forEach(function(e){onStaff[String(e).toLowerCase()]=1});
+    var friends=fr.filter(function(f){return !(f.email&&onStaff[String(f.email).toLowerCase()])});
+    if(staff.length){
+      h+='<div class="jb-send-h">Your staff <span>'+staff.length+'</span></div><div class="jb-hub-people">'+staff.slice(0,40).map(function(f){return person(f,true,hasMsg)}).join('')+'</div>';
     }
-    h+='<div class="jb-send-h">From other coaches</div><div class="jb-hub-grid">'+(jbNet&&hasMsg?tile('btnShareMsgs','Messages','Talk with coaches you are friends with',nMs?nMs+' new':''):'')+tile('btnShareInbox','Shared with me','Plays and notes coaches sent you',nIn?nIn+' new':'')+tile('btnShareSent','Sent','What you sent, and whether it was opened','')+(jbNet?tile('btnShareCoaches','Friends','Your profile, friend requests, and coaches to add',nRq?nRq+' request'+(nRq===1?'':'s'):''):'')+'</div>';
+    if(jbNet){
+      h+='<div class="jb-send-h jb-hub-fh"><i>Friends <span>'+friends.length+'</span></i><em>'+(hasMsg?'<button class="jb-link jb-link-plain" data-hub="toggleadd" aria-expanded="'+(hubAdd||!friends.length)+'">+ Add friend</button>':'')+
+        '<button class="jb-link jb-link-plain" id="btnShareCoaches" data-hub="coaches" title="Your profile, friend requests, and coaches to add">Find coaches and my profile'+(nRq?' <b class="sh-badge">'+nRq+' request'+(nRq===1?'':'s')+'</b>':'')+'</button></em></div>';
+      h+=friends.length?'<div class="jb-hub-people">'+friends.slice(0,40).map(function(f){return person(f,false,hasMsg)}).join('')+'</div>'
+        :'<p class="jb-sub">'+(staff.length&&fr.length?'Every friend you have is on your staff.':'No friends yet. Add a coach by his email, or look through <b>Find coaches</b>.')+'</p>';
+      if(hasMsg&&(hubAdd||!friends.length))h+='<div class="jb-hub-addbox"><div class="jb-inline jb-hub-add"><input id="jbHubEmail" type="email" placeholder="coach@school.org" aria-label="Add a friend by email" autocomplete="off"/><button class="jb-btn" data-hub="addemail">Add friend</button></div>'+jbFriendMailBox('jbHubMail')+'</div>';
+      if(hasMsg)h+='<p class="jb-msg" id="jbHubMsg" role="status">'+esc(hubMsg)+'</p>';
+    }
     return h+'</div>';
   }
   function repaint(){var e=ov.querySelector('#jbHubEmail'),v=e?e.value:'';ov.innerHTML=body();e=ov.querySelector('#jbHubEmail');if(e)e.value=v}
@@ -1635,6 +1654,9 @@ function jbShareHub(){
     var hb=e.target.closest('[data-hub]');
     if(hb){var ha=hb.getAttribute('data-hub'),hv=hb.getAttribute('data-v');
       if(ha==='addemail')return addByEmail();
+      if(ha==='toggleadd'){hubAdd=!hubAdd;repaint();if(hubAdd){var ie=ov.querySelector('#jbHubEmail');if(ie)ie.focus()}return}
+      if(ha==='coaches'){close();return jbCoachesOpen()}
+      if(ha==='befriend'){hubMsg='Sending…';repaint();return jbFriendByEmail(hv,function(t){hubMsg=t;jbNetLoad(function(){if(document.body.contains(ov))repaint()});repaint()})}
       if(ha==='msg'){close();return jbMsgsOpen(hv)}
       if(ha==='sendto'){close();return jbPickOpen(hv)}
       return}
@@ -1644,7 +1666,6 @@ function jbShareHub(){
     if(id==='btnShareMsgs')return jbMsgsOpen();
     if(id==='btnShareInbox')return jbSharedOpen();
     if(id==='btnShareSent')return jbSharedOpen('sent');
-    if(id==='btnShareCoaches')return jbCoachesOpen();
   });
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);ov.innerHTML=body();
