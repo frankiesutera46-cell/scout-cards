@@ -3249,3 +3249,6 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-sheet-text div{display:flex;flex-direction:column;gap:1px}
 .jb-sheet-text b{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#f2f1ed}
 .jb-sheet-text span{font:400 13px/1.4 'Inter Tight',system-ui,sans-serif;color:#a9a8a2;overflow-wrap:anywhere}
+
+/* Create, Saved (jbSavedOpen in app.js) */
+.jb-savedw{max-width:620px}
