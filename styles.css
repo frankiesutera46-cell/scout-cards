@@ -3112,3 +3112,20 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .jb-bub-card p{margin:2px 0 0;padding:0;background:none;font:12.5px/1.45 'Inter Tight',system-ui,sans-serif;color:rgba(242,241,237,.85);border-radius:0}
 .jb-bub-card em{font-style:normal;font-size:11px;color:rgba(242,241,237,.6)}
 .jb-bub-card .jb-btn{margin-top:6px}
+
+/* iPad Safari: Add to Home Screen card (jbHomeTip in app.js) */
+.jb-hometip{position:fixed;top:calc(env(safe-area-inset-top) + 64px);right:16px;z-index:940;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px 16px 14px;border-radius:14px;background:#161614;color:#f4f3ee;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.38);font-family:"Inter Tight",system-ui,sans-serif;animation:jbHomeTipIn .28s ease-out}
+@keyframes jbHomeTipIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.jb-hometip-head{display:flex;align-items:center;gap:12px;padding-right:26px}
+.jb-hometip-head img{border-radius:10px;flex:none}
+.jb-hometip-t{font:700 15px/1.25 "Space Grotesk","Inter Tight",sans-serif}
+.jb-hometip-s{font-size:12.5px;line-height:1.35;color:#b9b7ad;margin-top:2px}
+.jb-hometip-steps{list-style:none;margin:14px 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.jb-hometip-steps li{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;line-height:1.4}
+.jb-hometip-steps b{font-weight:700}
+.jb-hometip-steps i{font-style:normal;color:#b9b7ad;font-size:12px}
+.jb-hometip-steps svg{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.jb-hometip-n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:700 12px/22px "JetBrains Mono",monospace;text-align:center}
+.jb-hometip-ok{display:block;width:100%;min-height:40px;border:0;border-radius:10px;background:#f4f3ee;color:#161614;font:700 14px/1 "Inter Tight",sans-serif;cursor:pointer}
+.jb-hometip-x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:#b9b7ad;font-size:22px;line-height:1;cursor:pointer}
+@media print{.jb-hometip{display:none !important}}

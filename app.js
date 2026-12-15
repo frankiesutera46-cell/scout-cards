@@ -47,6 +47,46 @@ jbPhoneCheck();
 ['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,jbPhoneCheck)});
 jbFillScreen();
 ['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbFillScreen();setTimeout(jbFillScreen,350)})});
+// ===== iPAD: ADD TO HOME SCREEN CARD =====
+// A coach who opens Juice Box in Safari on an iPad sees one card showing the three taps that put it on
+// his Home Screen. It never shows once the app is opened from the Home Screen, in any other browser
+// (their steps differ), or after he closes it.
+function jbIsIpadSafari(){
+  try{
+    var ua=navigator.userAgent||'';
+    var ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+    var safari=/Safari\//.test(ua)&&/Version\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(ua);
+    return ipad&&safari;
+  }catch(e){return false}
+}
+var jbHomeTipDone=false;
+function jbHomeTip(){
+  try{
+    if(jbHomeTipDone||document.getElementById('jbHomeTip'))return;
+    if(navigator.standalone===true||!jbIsIpadSafari()||jbIsPhone())return;
+    if(localStorage.getItem('jbHomeTip'))return;
+    jbHomeTipDone=true;
+    var share='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+    var plus='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+    var d=document.createElement('div');d.id='jbHomeTip';d.className='jb-hometip';d.setAttribute('role','dialog');d.setAttribute('aria-label','Add Juice Box to your Home Screen');
+    d.innerHTML='<button class="jb-hometip-x" data-ht="close" aria-label="Close">&times;</button>'+
+      '<div class="jb-hometip-head"><img src="icon-192.png" alt="" width="44" height="44"/><div><div class="jb-hometip-t">Add Juice Box to your Home Screen</div><div class="jb-hometip-s">It opens full screen, like an app.</div></div></div>'+
+      '<ol class="jb-hometip-steps">'+
+        '<li><span class="jb-hometip-n">1</span><span>Tap <b>Share</b> '+share+' in Safari&rsquo;s toolbar</span></li>'+
+        '<li><span class="jb-hometip-n">2</span><span>Tap <b>Add to Home Screen</b> '+plus+' <i>(scroll the list if you don&rsquo;t see it)</i></span></li>'+
+        '<li><span class="jb-hometip-n">3</span><span>Tap <b>Add</b></span></li>'+
+      '</ol>'+
+      '<button class="jb-hometip-ok" data-ht="close">Got it</button>';
+    d.addEventListener('click',function(e){
+      if(!e.target.closest('[data-ht="close"]'))return;
+      try{localStorage.setItem('jbHomeTip',String(Date.now()))}catch(_){}
+      d.remove();if(typeof jbTrack==='function')jbTrack('home_tip_closed',{});
+    });
+    document.body.appendChild(d);
+    if(typeof jbTrack==='function')jbTrack('home_tip_shown',{});
+  }catch(e){}
+}
+
 document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(jbFillScreen,200)});
 
 // ===== SUPABASE AUTH =====
@@ -258,6 +298,7 @@ function initAuth(){
       authScreen.classList.add('hidden');
       hideLanding();
       if(!initialLoadDone){initialLoadDone=true;loadFromCloud();loadAccess();jbHandleReturn()}
+      setTimeout(jbHomeTip,1500);
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
       initialLoadDone=false;
