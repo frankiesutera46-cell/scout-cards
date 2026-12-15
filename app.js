@@ -2921,7 +2921,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -5361,6 +5361,13 @@ function buildField(card){
     for(var gx=CX%gxp;gx<=SR;gx+=gxp){if(gx<SL)continue;s+='<line class="jb-grid" x1="'+gx.toFixed(1)+'" y1="'+hh+'" x2="'+gx.toFixed(1)+'" y2="'+FH+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
   }
 
+  // Optional hash lines: a faint dashed line down each hash, top to bottom. Made for the Blank field, where
+  // nothing else shows where the hashes are; a Blank field uses the high school width.
+  if(card.hashLines){
+    var hp=getHashPositions(card);
+    [hp.HL,hp.HR].forEach(function(hx){s+='<line class="jb-hashline" x1="'+hx.toFixed(1)+'" y1="'+hh+'" x2="'+hx.toFixed(1)+'" y2="'+FH+'" stroke="#b9b9b3" stroke-width="1" stroke-dasharray="6,6"/>'});
+  }
+
   // Where the end zone sits on this card, if one shows. Offense attacks UP, so in the red zone and at
   // the goal line the end zone is above the LOS; backed up, the offense's own end zone is below it.
   // ez = {a,b} top and bottom of the end zone, goal = the goal line, end = the end line (back of it).
@@ -6759,7 +6766,7 @@ function buildSetupPanelHtml(card){
   var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
   var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
   var curBall=jbBallOn(card);if(curBall)znN='Ball on '+jbBallLabel(curBall);
-  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':''].filter(Boolean).join(' · '));
+  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':'',card.hashLines?'Hash lines':''].filter(Boolean).join(' · '));
   if(!spShut.field){
     h+='<div class="sp-pills">';
     for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
@@ -6767,6 +6774,7 @@ function buildSetupPanelHtml(card){
     for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
     h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
+    h+='<button class="sp-pill'+(card.hashLines?' on':'')+'" id="spHashLines" aria-pressed="'+(card.hashLines?'true':'false')+'" title="A faint dashed line down each hash. Handy on a Blank field">Hash lines</button>';
     h+='</div>';
     // Ball on: any yard line. Left end of the slider is the offense's own goal line.
     h+='<div class="sp-ball'+(curBall?' on':'')+'"><div class="sp-ball-h"><span class="sp-mini">Ball on</span><b id="spBallLbl">'+(curBall?jbBallLabel(curBall):'Any yard line')+'</b>'+(curBall?'<button class="sp-ball-x" id="spBallClear" title="Go back to the plain field" aria-label="Clear the yard line">&#x2715;</button>':'')+'</div>';
@@ -8036,6 +8044,8 @@ function bind(){
   });
   var spFieldGrid=document.getElementById('spFieldGrid');
   if(spFieldGrid)spFieldGrid.addEventListener('click',function(){pushUndo();card.fieldGrid=!card.fieldGrid;render()});
+  var spHashLines=document.getElementById('spHashLines');
+  if(spHashLines)spHashLines.addEventListener('click',function(){pushUndo();card.hashLines=!card.hashLines;render()});
   var spRedLine=document.getElementById('spRedLine');
   if(spRedLine)spRedLine.addEventListener('click',function(){
     card.redLine=!card.redLine;
