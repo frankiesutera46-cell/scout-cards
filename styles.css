@@ -3293,3 +3293,21 @@ html:not(.jb-phone) #btnDarkField svg,html:not(.jb-phone) #btnHelp svg{width:17p
 html.jb-phone #btnShareMenu{font-size:0;gap:0;min-width:38px;height:38px;padding:0 8px;justify-content:center;flex:none}
 html.jb-phone #btnShareMenu svg{width:18px;height:18px}
 html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
+
+/* Coaches window: what came in, then send, then people (staff, friends) as rows */
+.jb-hub-grid.jb-hub-in{margin-top:14px}
+.jb-hub-in .jb-hub-tile{min-height:0;padding:11px 12px}
+.jb-hub-grid.two .jb-hub-tile{min-height:0;padding:11px 12px}
+.jb-hub-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.jb-hub-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(242,241,237,.12);background:#232321;min-width:0}
+.jb-hub-row .jb-av{flex:none}
+.jb-hub-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.jb-hub-who b{font:700 12.5px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-hub-who span{font-size:10.5px;color:rgba(242,241,237,.55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-hub-acts{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.jb-send-h.jb-hub-fh{align-items:center}
+.jb-send-h.jb-hub-fh i{font-style:normal;display:flex;gap:8px}
+.jb-send-h.jb-hub-fh em{font-style:normal;display:flex;gap:14px;text-transform:none;letter-spacing:0;font-weight:500}
+.jb-send-h.jb-hub-fh em .sh-badge{margin-left:4px}
+.jb-hub-addbox{margin-top:10px;padding:12px;border-radius:10px;border:1px dashed rgba(242,241,237,.2)}
+@media (max-width:560px){.jb-hub-people{grid-template-columns:1fr}}
