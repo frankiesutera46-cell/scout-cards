@@ -105,7 +105,7 @@ async function send(to: string, replyTo: string, subject: string, m: Mail): Prom
   return r.ok;
 }
 const prefsFoot = (sender: string, phone = "") =>
-  `Replying to this email goes to ${esc(sender)}. You can choose which of these emails you get under <a href="${SITE}/?coaches=me" style="color:#6d3fe0">Share &rarr; Coaches &rarr; My profile</a> in Juice Box.${phone}`;
+  `Replying to this email goes to ${esc(sender)}. You can choose which of these emails you get under <a href="${SITE}/?coaches=me" style="color:#6d3fe0">Coaches &rarr; Friends &rarr; My profile</a> in Juice Box.${phone}`;
 // One line for a coach with no phone set up yet: how to get these as notifications. Empty once he has.
 async function phoneLine(userId: string | null): Promise<string> {
   if (!userId) return "";
@@ -289,12 +289,12 @@ Deno.serve(async (req) => {
       const ok = kind === "request"
         ? await send(to, myEmail, whoAt + " wants to trade plays with you", {
           ...base, label: "Coaches", title: "A coach wants to trade plays", preheader: "Say yes and you can send each other plays and notes.",
-          lead: "wants to add you to his coaches in Juice Box, so the two of you can trade plays and notes.", steps: "Say yes or no under <b>Share &rarr; Coaches</b>. If you do not know him, you can block him from the same screen.",
+          lead: "wants to add you to his coaches in Juice Box, so the two of you can trade plays and notes.", steps: "Say yes or no under <b>Coaches &rarr; Friends</b>. If you do not know him, you can block him from the same screen.",
           cta: "Answer him", link: SITE + "/?coaches=1", foot: prefsFoot(myEmail, phone),
         })
         : await send(to, myEmail, who + " said yes: you can trade plays now", {
           ...base, label: "Coaches", title: "You can trade plays now", preheader: who + " added you back.",
-          lead: "said yes. You are on each other&#39;s coaches list.", steps: "He now shows by name when you send plays, and you can write to each other under <b>Share &rarr; Messages</b>.",
+          lead: "said yes. You are on each other&#39;s coaches list.", steps: "He now shows by name when you send plays, and you can write to each other under <b>Coaches &rarr; Messages</b>.",
           cta: "Open Juice Box", link: SITE + "/?coaches=1", foot: prefsFoot(myEmail, phone),
         });
       if (!ok) await db("coach_links?a=eq." + a + "&b=eq." + b, { method: "PATCH", body: JSON.stringify({ [col]: null }) }).catch(() => {});
@@ -339,7 +339,7 @@ Deno.serve(async (req) => {
       const text = String(msg.body || ""), cut = text.length > 400 ? text.slice(0, 400).trimEnd() + "…" : text;
       const ok = await send(to, myEmail, who + ": " + clip(text, 70), {
         ...base, label: "Note", title: "Note from " + who, preheader: cut.replace(/\s+/g, " ").slice(0, 110),
-        lead: "wrote:", quote: cut, steps: "Write back under <b>Share &rarr; Messages</b>. If he writes more in the next hour it will be waiting there; you will not get an email for each one.",
+        lead: "wrote:", quote: cut, steps: "Write back under <b>Coaches &rarr; Messages</b>. If he writes more in the next hour it will be waiting there; you will not get an email for each one.",
         cta: "Reply in Juice Box", link: SITE + "/?messages=1", foot: prefsFoot(myEmail, await phoneLine(msg.to_user)),
       });
       if (!ok) await db("coach_messages?id=eq." + id, { method: "PATCH", body: JSON.stringify({ emailed_at: null }) }).catch(() => {});
