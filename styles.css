@@ -3265,3 +3265,7 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .pt-who{margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(253,230,138,.18);color:#fde68a;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .jb-tfed{display:inline-flex;align-items:center;gap:5px;flex:none;color:rgba(242,241,237,.75);font:500 11px 'Inter Tight',system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .jb-tfed input{accent-color:#8b5cf6;width:15px;height:15px;margin:0}
+/* Your staff: the row wraps instead of squeezing the email and "Edits team files" down to "fr…" and "Edits t…" */
+.jb-member{flex-wrap:wrap;row-gap:6px}
+.jb-member>span{flex:1 1 190px}
+.jb-member .jb-tfed span{flex:none;min-width:0;overflow:visible;text-overflow:clip}
