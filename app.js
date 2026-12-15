@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -641,6 +641,9 @@ function jbSendCalls(ids,names){
     prepare:function(){return window.JBPlaybook.packShare(ids)}});
 }
 function jbSendOpen(o){
+  // plays that use an uploaded picture take the picture with them
+  try{if(o&&o.payload&&Array.isArray(o.payload.games))o.payload.games.forEach(function(g){var pp=jbPicsFor((g.cards||[]).concat(g.playDesigns||[]));if(Object.keys(pp).length)g.pics=pp})}catch(_){}
+
   var old=document.getElementById('jbSend');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbSend';if(o.z)ov.style.zIndex=o.z;
   var ppl=null,picked={},extra=[],busy=false,done=null,mail=true,cts=[],ctBy={};
@@ -733,7 +736,7 @@ function jbShareCount(s){var n=s.items||0;if(s.kind==='sheet')return jbSheetName
 function jbShareThumb(c,pd){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true,!!pd))}catch(e){return ''}}
 // Add shared cards to my library as new files. Never touches a file I already have.
 function jbShareAddGames(list){
-  var d=jbBackupParse(JSON.stringify({games:(list||[]).map(function(g){return {name:g&&g.name,cards:jbShareVisible(g||{}),playDesigns:[]}}).filter(function(g){return g.cards.length})}));if(!d)throw new Error('Those plays could not be read.');
+  var d=jbBackupParse(JSON.stringify({games:(list||[]).map(function(g){return {name:g&&g.name,cards:jbShareVisible(g||{}),playDesigns:[],pics:jbPicsClean(g&&g.pics)}}).filter(function(g){return g.cards.length})}));if(!d)throw new Error('Those plays could not be read.');
   var copy=d.games;
   try{var tC=mkCard(),tP=mkPlayCard(),fill=function(c,t){for(var k in t){if(k!=='id'&&c[k]===undefined)c[k]=JSON.parse(JSON.stringify(t[k]))}};
     copy.forEach(function(g){g.cards.forEach(function(c){delete c._offPreset;delete c._defPreset;delete c.id;fill(c,tC)});g.playDesigns.forEach(function(c){delete c._offPreset;delete c._defPreset;delete c.id;fill(c,tP)})})}catch(_){}
@@ -5116,7 +5119,47 @@ function getCurTB(card){var k=getCurTBKey();if(!card[k])card[k]=[];return card[k
    (the team logo, read from Branding when drawn, so nothing heavy is stored on the card). */
 var jbPlace=null;
 var JB_ARROWS=[[270,'Up'],[315,'Up right'],[0,'Right'],[45,'Down right'],[90,'Down'],[135,'Down left'],[180,'Left'],[225,'Up left']];
-function jbIsStamp(tb){return tb&&(tb.kind==='arrow'||tb.kind==='field'||tb.kind==='logo')?tb.kind:''}
+function jbIsStamp(tb){return tb&&(tb.kind==='arrow'||tb.kind==='field'||tb.kind==='logo'||tb.kind==='pic')?tb.kind:''}
+/* Uploaded pictures (an opponent's logo, say). The picture itself is kept once per file, in game.pics
+   {id:{d:dataURL,n:name,ar:width/height}}; a card only holds {kind:'pic',pic:id}. So forty cards with the
+   same logo cost one small picture, and a staff coach who opens the file gets the pictures with it. */
+var JB_PIC_MAX=30;
+function jbPicAll(){
+  var o={},take=function(list){(list||[]).forEach(function(g){var p=g&&g.pics;if(p&&typeof p==='object')Object.keys(p).forEach(function(id){if(!o[id]&&p[id]&&/^data:image\/(png|jpeg);base64,/.test(p[id].d||''))o[id]=p[id]})})};
+  take(games);try{if(jbOwnStash)take(jbOwnStash.games)}catch(_){}
+  return o;
+}
+// The pictures a set of cards points at, to send along with them
+function jbPicsFor(list){
+  var all=jbPicAll(),o={};
+  (list||[]).forEach(function(c){['textBoxes','textBoxesOff','pdTextBoxes'].forEach(function(k){(c&&c[k]||[]).forEach(function(t){if(t&&t.kind==='pic'&&t.pic&&all[t.pic]&&!o[t.pic])o[t.pic]={d:all[t.pic].d,n:all[t.pic].n||'',ar:all[t.pic].ar||1}})})});
+  return o;
+}
+// Pictures that arrive from another coach: only small png/jpeg data, at most 30
+function jbPicsClean(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))return undefined;
+  var o={},n=0;Object.keys(p).forEach(function(id){var x=p[id];if(n>=JB_PIC_MAX||!x||typeof x.d!=='string'||x.d.length>120000||!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(x.d)||!/^[a-z0-9]{3,40}$/i.test(id))return;o[id]={d:x.d,n:String(x.n||'').slice(0,40),ar:+x.ar>0?+x.ar:1};n++});
+  return n?o:undefined;
+}
+function jbPicGet(id){var g=games[activeGameIdx],p=g&&g.pics&&g.pics[id];return p&&p.d?p:(jbPicAll()[id]||null)}
+// A card copied in from another file brings a picture this file does not hold yet: take a copy
+function jbPicKeep(id){var g=games[activeGameIdx];if(!g||!id)return;if(!g.pics||typeof g.pics!=='object')g.pics={};if(!g.pics[id]){var p=jbPicAll()[id];if(p)g.pics[id]={d:p.d,n:p.n||'',ar:p.ar||1}}}
+function jbPicsHeal(){try{var g=games[activeGameIdx];if(!g)return;['textBoxes','textBoxesOff','pdTextBoxes'].forEach(function(k){(cards||[]).forEach(function(c){(c&&c[k]||[]).forEach(function(t){if(t&&t.kind==='pic'&&t.pic&&!(g.pics&&g.pics[t.pic]))jbPicKeep(t.pic)})})})}catch(_){}}
+// Shrink an uploaded image so it is light to keep: 240px on its long side, transparent parts kept
+function jbPicRead(file,done){
+  if(!file||!/^image\//.test(file.type||''))return done(null,'That file is not a picture.');
+  var url=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){
+    var make=function(max,type){var k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+      var x=cv.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height)}x.drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL(type,0.85)};
+    var d='';try{d=make(240,'image/png');if(d.length>80000)d=make(160,'image/png');if(d.length>80000)d=make(240,'image/jpeg')}catch(e){d=''}
+    URL.revokeObjectURL(url);
+    if(!d)return done(null,'That picture could not be read.');
+    done({d:d,n:String(file.name||'Picture').replace(/\.[a-z0-9]+$/i,'').slice(0,40),ar:im.width/Math.max(1,im.height)});
+  };
+  im.onerror=function(){URL.revokeObjectURL(url);done(null,'That picture could not be read. Try a PNG or JPG.')};
+  im.src=url;
+}
 function jbLogoSrc(){var b=teamBranding||{};return b.logoData||b.logoUrl||''}
 function jbArrowPath(len,sw){var hd=Math.max(5,sw*3.2);return '<line x1="'+(-len/2).toFixed(1)+'" y1="0" x2="'+(len/2-hd*0.8).toFixed(1)+'" y2="0" stroke-width="'+sw.toFixed(1)+'" stroke-linecap="round"/><polygon points="'+(len/2).toFixed(1)+',0 '+(len/2-hd).toFixed(1)+','+(-hd*0.6).toFixed(1)+' '+(len/2-hd).toFixed(1)+','+(hd*0.6).toFixed(1)+'" stroke="none"/>'}
 // -> {svg, w, h}: the drawing, centered on the label's x,y, and the box it fills
@@ -5131,6 +5174,11 @@ function jbStampSvg(tb){
     var tx=left?x-W/2+al+gap+tw/2:x-W/2+tw/2,ax=left?x-W/2+al/2:x+W/2-al/2;
     return {svg:'<text x="'+tx.toFixed(1)+'" y="'+(y+sz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="bold" letter-spacing="'+(sz*0.06).toFixed(1)+'">'+esc(word)+'</text>'+
       '<g transform="translate('+ax.toFixed(1)+','+y+') rotate('+(left?180:0)+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(al,sw2)+'</g>',w:W,h:sz*1.3};
+  }
+  if(k==='pic'){
+    var pc=jbPicGet(tb.pic),pw=sz*4,ar=(pc&&pc.ar)||tb.ar||1,ph=pw/ar;if(ph>pw*2){ph=pw*2;pw=ph*ar}
+    return {svg:pc?'<image href="'+esc(pc.d)+'" x="'+(x-pw/2).toFixed(1)+'" y="'+(y-ph/2).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="'+ph.toFixed(1)+'" preserveAspectRatio="xMidYMid meet"/>':
+      '<rect x="'+(x-pw/2)+'" y="'+(y-ph/2)+'" width="'+pw+'" height="'+ph+'" rx="4" fill="none" stroke="#999" stroke-dasharray="4,3"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#888" font-size="9" font-family="Arial,sans-serif">Picture</text>',w:pw,h:ph};
   }
   var side=sz*4,src=jbLogoSrc();
   return {svg:src?'<image href="'+esc(src)+'" x="'+(x-side/2)+'" y="'+(y-side/2)+'" width="'+side+'" height="'+side+'" preserveAspectRatio="xMidYMid meet"/>':
@@ -5151,15 +5199,34 @@ function jbLabelsOpen(){
   h+='<h3>Field direction</h3><div class="jb-lab-grid jb-lab-wide">'+[['FIELD',0],['FIELD',180],['BOUNDARY',0],['BOUNDARY',180]].map(function(f){return add({kind:'field',dir:f[1],text:f[0],color:'#222',size:11},(f[0]==='FIELD'?'Field':'Boundary')+(f[1]?' to the left':' to the right'))}).join('')+'</div>';
   h+='<h3>Your words <button type="button" class="jb-lab-edit" data-a="words">Edit list</button></h3>'+
     (quickTexts.length?'<div class="jb-lab-grid jb-lab-words">'+quickTexts.map(function(t){return add({text:String(t),color:'#222',size:12},'','jb-lab-word')}).join('')+'</div>':'<p class="jb-sub">No words yet. Use Edit list to add the ones you write most.</p>');
-  var lg=jbLogoSrc();
-  h+='<h3>Logo</h3>'+(lg?'<div class="jb-lab-grid">'+add({kind:'logo',text:'logo',size:14},'Your logo')+'</div>':'<p class="jb-sub">Add your logo in Account, under Team branding, and it shows up here.</p>');
+  var lg=jbLogoSrc(),pics=jbPicAll(),pids=Object.keys(pics).slice(0,JB_PIC_MAX);
+  h+='<h3>Logo and pictures</h3><div class="jb-lab-grid jb-lab-pics">'+(lg?add({kind:'logo',text:'logo',size:14},'Your logo'):'')+
+    pids.map(function(id){return add({kind:'pic',pic:id,text:'picture',size:14,ar:pics[id].ar||1},pics[id].n||'Picture')}).join('')+
+    '<button type="button" class="jb-lab jb-lab-up" data-a="upload"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V5"/><path d="M7 10l5-5 5 5"/><path d="M4 19h16"/></svg><i>Upload a picture</i></button></div>'+
+    '<input type="file" id="jbLabFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden/>'+
+    '<p class="jb-sub" id="jbLabMsg" role="status">'+(lg?'':'Your team logo shows up here once you add it in Account, under Team branding. ')+'An uploaded picture is kept with the file you place it in, so your staff see it too.</p>';
   ov.innerHTML=h+'</div>';
+  var fi=ov.querySelector('#jbLabFile');
+  if(fi)fi.addEventListener('change',function(){
+    var f=fi.files&&fi.files[0],msg=ov.querySelector('#jbLabMsg');if(!f)return;
+    if(Object.keys(jbPicAll()).length>=JB_PIC_MAX){if(msg)msg.textContent='You have '+JB_PIC_MAX+' pictures, which is the most. ';return}
+    if(msg)msg.textContent='Reading the picture\u2026';
+    jbPicRead(f,function(pic,err){
+      if(!pic){if(msg)msg.textContent=err;fi.value='';return}
+      var g=games[activeGameIdx];if(!g.pics||typeof g.pics!=='object')g.pics={};
+      var id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);g.pics[id]=pic;
+      jbPlace={kind:'pic',pic:id,text:'picture',size:14,ar:pic.ar};close();
+      textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;readMode=false;selTextBox=null;selPlayer=null;
+      render();showToast('Tap the card where the picture goes. Esc cancels.');
+    });
+  });
   function close(){document.removeEventListener('keydown',onKey,true);ov.remove()}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   ov.addEventListener('click',function(e){
     if(e.target===ov)return close();
     var a=e.target.closest('[data-a]');
     if(a&&a.getAttribute('data-a')==='close')return close();
+    if(a&&a.getAttribute('data-a')==='upload'){var fu=ov.querySelector('#jbLabFile');if(fu)fu.click();return}
     if(a&&a.getAttribute('data-a')==='words'){close();var qe=document.getElementById('qtEditBtn');if(qe)qe.click();return}
     var b=e.target.closest('[data-lab]');if(!b)return;
     jbPlace=items[+b.getAttribute('data-lab')];close();
@@ -5177,7 +5244,7 @@ function jbTbBarHtml(tb){
   var col=String(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
   var on=function(v){return v?' class="on" aria-pressed="true"':' aria-pressed="false"'};
   var stamp=jbIsStamp(tb),noStyle=tb.badge||stamp;
-  if(stamp==='logo')return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Logo tools"><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger">A+</button></div>';
+  if(stamp==='logo'||stamp==='pic')return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Picture tools"><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger">A+</button></div>';
   return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Text tools">'+
     (noStyle?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
       '<button type="button" data-tbrt="i" title="Italic" aria-label="Italic"'+on(!!tb.italic)+'><i>I</i></button>'+
@@ -7036,7 +7103,7 @@ function focusLibSearch(){
 }
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
-function render(){try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
+function render(){jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
   var out=render0.apply(this,arguments);try{jbTbFit()}catch(_){}return out}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
 function render0(){
@@ -8191,7 +8258,7 @@ function bind(){
       // A label picked from the Labels window goes where the card is tapped next
       if(jbPlace){
         var plc=svgPoint(svg,e),plTBs=getCurTB(cards[activeIdx]),nb=JSON.parse(JSON.stringify(jbPlace));
-        pushUndo();nb.id=tbNid++;nb.x=Math.round(plc.x);nb.y=Math.round(plc.y);plTBs.push(nb);
+        pushUndo();nb.id=tbNid++;nb.x=Math.round(plc.x);nb.y=Math.round(plc.y);plTBs.push(nb);if(nb.kind==='pic')jbPicKeep(nb.pic);
         jbPlace=null;selTextBox=plTBs.length-1;selPlayer=null;selLine=null;selLabel=null;
         textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;
         render();bindDrag();e.preventDefault();return;
