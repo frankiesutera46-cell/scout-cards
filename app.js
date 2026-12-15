@@ -309,7 +309,7 @@ function initAuth(){
       jbPhoneHomeSync();
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
-      jbSavedSig=null;jbSaved=null;if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
+      jbSavedSig=null;jbSaved=null;if(jbTeamBrand){jbTeamBrand=null;jbBrandApply()}if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
       jbPhoneHomeSync();
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
@@ -2131,7 +2131,7 @@ function loadAccess(then){
   supabase.rpc('jb_access').then(function(r){
     if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
     else jbAccess=r.data;
-    jbTeamMetaLoad();jbTfMetaLoad();jbInboxLoad();jbSavedLoad();
+    jbTeamMetaLoad();jbTfMetaLoad();jbTeamBrandLoad();jbInboxLoad();jbSavedLoad();
     if(typeof then==='function')then();
     render();
     var jbIntent=null;try{jbIntent=sessionStorage.getItem('jbIntent');if(jbAccess&&jbIntent)sessionStorage.removeItem('jbIntent')}catch(_){}
@@ -2211,7 +2211,7 @@ function openAccount(isPaywall){
   function body(){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
-    h+='<div class="jb-brandrow"><div><b>Team branding</b><span>Default logo and colors for sheets, cards and exports. Each sheet builder can still switch brands for a one-off.</span></div><button class="jb-btn" data-a="branding">Edit team branding</button></div>';
+    h+='<div class="jb-brandrow"><div><b>Team branding</b><span>'+(jbTeamBrand?'Your head coach sets the logo and colors for the whole staff.':'Default logo and colors for sheets, cards and exports. '+(a&&a.role==='owner'&&a.members&&a.members.length?'Your staff use these too. ':'')+'Each sheet builder can still switch brands for a one-off.')+'</span></div><button class="jb-btn" data-a="branding">'+(jbTeamBrand?'See team branding':'Edit team branding')+'</button></div>';
     h+='<div class="jb-brandrow"><div><b>Backup</b><span>Download every file and card in your library as one file. Keep it somewhere safe. Juice Box also keeps a daily copy on the server for a week.</span></div><div class="jb-btn-col"><button class="jb-btn" data-a="backup">Download backup</button><button class="jb-btn" data-a="restore">Restore from a backup</button></div></div>';
     h+=jbFsRowHTML();
     h+='<div class="jb-brandrow"><div><b>Take everything with you</b><span>One zip with every file as editable PowerPoint and as PDF, plus the backup. Yours to keep, with or without a plan.</span></div><button class="jb-btn" data-a="takeall">Download everything</button></div>';
@@ -2606,7 +2606,7 @@ window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMo
 // device does not overwrite the newer copy with what it had in memory.
 var refreshingCloud=false;
 function refreshFromCloudIfNewer(){
-  jbTeamMetaLoad();jbTfMetaLoad();jbInboxLoad();
+  jbTeamMetaLoad();jbTfMetaLoad();jbTeamBrandLoad();jbInboxLoad();
   if(jbTF){jbTfTick(true);return}
   if(jbTeamView)return;
   if(!supabase||!currentUser||!cloudLoaded||autoSaveTimer||settingsSyncTimer||settingsDirty||savingToCloud||refreshingCloud||loadingCloud)return;
@@ -3199,8 +3199,28 @@ var selLine=null; // index of selected drawn line
 
 // ===== TEAM BRANDING =====
 var teamBranding={logoUrl:'',teamName:'',primaryColor:'#8b5cf6'};
-function loadBranding(){try{var r=localStorage.getItem(lsKey('scoutBranding'));if(r)teamBranding=Object.assign(teamBranding,JSON.parse(r))}catch(e){}}
-function saveBranding(){try{localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding))}catch(e){}syncSettingsSoon()}
+// TEAM BRANDING FOR THE STAFF. A coach on a staff uses the head coach's team name, logo and color,
+// so everything off the staff looks the same. While that is in force his own branding is parked in
+// jbOwnBranding: it is what gets saved with his settings, and it comes back if he leaves the staff.
+var jbTeamBrand=null,jbOwnBranding=null;
+function jbBrandOwn(){return jbOwnBranding||teamBranding}
+function jbBrandSetOwn(b){if(jbTeamBrand)jbOwnBranding=b;else teamBranding=b}
+function jbBrandApply(){
+  if(jbTeamBrand){if(!jbOwnBranding)jbOwnBranding=teamBranding;
+    teamBranding={logoUrl:jbTeamBrand.logoUrl||'',logoData:jbTeamBrand.logoData||'',teamName:jbTeamBrand.teamName||'',primaryColor:/^#[0-9a-f]{6}$/i.test(jbTeamBrand.primaryColor||'')?jbTeamBrand.primaryColor:'#8b5cf6'}}
+  else if(jbOwnBranding){teamBranding=jbOwnBranding;jbOwnBranding=null}
+  try{psBrandCache=null}catch(_){}
+}
+function jbTeamBrandLoad(){
+  if(!supabase||!currentUser||demoMode){if(jbTeamBrand){jbTeamBrand=null;jbBrandApply()}return}
+  try{supabase.rpc('jb_team_branding').then(function(r){
+    var d=r&&!r.error&&r.data&&r.data.ok&&r.data.branding?r.data.branding:null,was=JSON.stringify(jbTeamBrand);
+    if(r&&r.error)return; // not set up yet, or offline: leave things as they are
+    jbTeamBrand=d;if(JSON.stringify(jbTeamBrand)!==was){jbBrandApply();render()}
+  },function(){})}catch(e){}
+}
+function loadBranding(){try{var r=localStorage.getItem(lsKey('scoutBranding'));if(r)jbBrandSetOwn(Object.assign(jbBrandOwn(),JSON.parse(r)))}catch(e){}}
+function saveBranding(){try{localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(jbBrandOwn()))}catch(e){}syncSettingsSoon()}
 loadBranding();
 
 // ===== PERSISTENT PLAYBOOKS =====
@@ -3304,7 +3324,7 @@ function savePresets(){
 // keeps an already-open device from writing an older copy over a newer one.
 function buildSettings(){
   return {v:1,presets:{off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages},
-    branding:teamBranding,playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript,prefs:jbPrefs};
+    branding:jbBrandOwn(),playbooks:userPlaybooks,glossary:glossaryPdf||null,quickTexts:quickTexts,script:practiceScript,prefs:jbPrefs};
 }
 function syncSettingsSoon(){
   if(!supabase||!currentUser||!cloudLoaded)return;
@@ -3319,7 +3339,7 @@ function syncSettingsSoon(){
 function writeSettingsLocal(){ // the same keys the load*/save* functions use
   try{
     localStorage.setItem(lsKey('scoutPresets'),JSON.stringify({off:offPresets,def:defPresets,route:routePresets,croutes:customRoutes,schemes:customSchemes,savedPlays:savedPlays,concepts:customConcepts,coverages:customCoverages}));
-    localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(teamBranding));
+    localStorage.setItem(lsKey('scoutBranding'),JSON.stringify(jbBrandOwn()));
     localStorage.setItem(lsKey('scoutPlaybooks'),JSON.stringify(userPlaybooks));
     localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));
     localStorage.setItem(lsKey('scoutScript'),JSON.stringify(practiceScript));
@@ -3360,8 +3380,8 @@ function applyCloudSettings(st){
   if(Array.isArray(st.quickTexts))quickTexts=st.quickTexts;else upload=true;
   if(st.prefs&&typeof st.prefs==='object'&&!Array.isArray(st.prefs))jbPrefs=st.prefs;else if(Object.keys(jbPrefs).length)upload=true;
   var cb=st.branding,cloudHasBrand=!!(cb&&(cb.teamName||cb.logoUrl));
-  if(cloudHasBrand||!first)teamBranding=Object.assign({logoUrl:'',teamName:'',primaryColor:'#8b5cf6'},cb||{});
-  else if(teamBranding.teamName||teamBranding.logoUrl)upload=true;
+  if(cloudHasBrand||!first)jbBrandSetOwn(Object.assign({logoUrl:'',teamName:'',primaryColor:'#8b5cf6'},cb||{}));
+  else if(jbBrandOwn().teamName||jbBrandOwn().logoUrl)upload=true;
   if(st.glossary||!first)glossaryPdf=st.glossary||null;
   else if(glossaryPdf)upload=true;
   if((Array.isArray(st.script)&&st.script.length)||!first)practiceScript=Array.isArray(st.script)?st.script:[];
@@ -6951,6 +6971,7 @@ function render0(){
   h+='<div id="brandingModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:24px;width:400px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.25)">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:16px;color:#8b5cf6">Team Branding</span><button id="brandingClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">&times;</button></div>';
+  if(jbTeamBrand)h+='<div id="brandTeamNote" style="margin:-8px 0 14px;padding:10px 12px;border-radius:6px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);font:500 12px/1.45 \'Space Grotesk\',sans-serif;color:#3A3A38">This is your team&rsquo;s branding. Your head coach sets it, and everyone on the staff uses it, so every sheet and card looks the same. A sheet builder can still switch brands for a one-off.</div>';
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Team Name</label>';
   h+='<input id="brandTeamName" type="text" value="'+esc(teamBranding.teamName)+'" placeholder="e.g. Corner Canyon Chargers" style="width:100%;padding:8px 10px;border:1px solid rgba(58,58,56,.15);border-radius:2px;font-family:\'Space Grotesk\',sans-serif;font-size:13px"/></div>';
   h+='<div style="margin-bottom:14px"><label style="font-family:\'JetBrains Mono\',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(58,58,56,.45);display:block;margin-bottom:4px;font-weight:500">Logo URL</label>';
@@ -9375,7 +9396,10 @@ function bind(){
     });
     var brandRm=document.getElementById('brandLogoRemove');
     if(brandRm)brandRm.addEventListener('click',function(){pendingLogo='';var u=document.getElementById('brandLogoUrl').value.trim();if(brandPrev){if(u)brandPrev.src=u;else brandPrev.style.display='none'}this.textContent='Removed. Save to keep this.'});
+    if(jbTeamBrand){['brandTeamName','brandLogoUrl','brandLogoFile','brandColor'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=true});
+      ['brandingSave','brandLogoRemove'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none'})}
     document.getElementById('brandingSave').addEventListener('click',function(){
+      if(jbTeamBrand)return; // the head coach's, not his to change
       teamBranding.teamName=document.getElementById('brandTeamName').value.trim();
       teamBranding.logoUrl=document.getElementById('brandLogoUrl').value.trim();
       teamBranding.primaryColor=document.getElementById('brandColor').value;
