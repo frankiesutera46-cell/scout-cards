@@ -4973,8 +4973,11 @@ function getPDDefPlayersOffView(card){
 //      squeezed in, just enough that the sideline still lands on the sideline (jbCondSqX).
 // A card that is not condensed never reaches any of this: jbCondCard hands the same card straight back.
 var JB_COND_K=1.3,JB_COND_B=95;
+// With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits one
+// yard higher. The other view has the ball well clear of both edges and is left alone.
+var JB_COND_UP=14;
 function jbCond(card){return !!(card&&card.cond)}
-function jbCondGeo(card){return {bx:CX+getHashOffset(card),by:jbLosY(),k:JB_COND_K}}
+function jbCondGeo(card){var by=jbLosY();return {bx:CX+getHashOffset(card),by:by,k:JB_COND_K,dy:by===LOS_Y?-JB_COND_UP:0}}
 function jbCondSqX(g,x){
   var d=x-g.bx,ad=Math.abs(d),side=d<0?g.bx-SL:SR-g.bx,lim=side/g.k,B=Math.min(JB_COND_B,lim*0.8);
   if(ad<=B||side<=B)return x;
@@ -5005,7 +5008,7 @@ function jbCondCard(card){
   if(card.routePts)c.routePts=jbCondWalk(g,JSON.parse(JSON.stringify(card.routePts)));
   if(card[tk]&&card[tk].length)c[tk]=card[tk].map(function(tb){
     var t=Object.assign({},tb);
-    if(tb.kind==='logo'||tb.kind==='pic'){t.x=g.bx+(tb.x-g.bx)/g.k;t.y=g.by+(tb.y-g.by)/g.k;t.size=(tb.size||14)/g.k}
+    if(tb.kind==='logo'||tb.kind==='pic'){t.x=g.bx+(tb.x-g.bx)/g.k;t.y=g.by+(tb.y-g.by-g.dy)/g.k;t.size=(tb.size||14)/g.k}
     else t.x=jbCondSqX(g,tb.x);
     return t});
   return c;
@@ -5014,7 +5017,7 @@ function jbCondCard(card){
 function jbCondOpen(card){
   if(!jbCond(card))return '';
   var g=jbCondGeo(card),hh=hdrH(card);
-  return '<g clip-path="url(#jbCondClip)"><clipPath id="jbCondClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath><g class="jb-cond" transform="translate('+g.bx.toFixed(2)+' '+g.by.toFixed(2)+') scale('+g.k+') translate('+(-g.bx).toFixed(2)+' '+(-g.by).toFixed(2)+')">';
+  return '<g clip-path="url(#jbCondClip)"><clipPath id="jbCondClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath><g class="jb-cond" transform="translate('+g.bx.toFixed(2)+' '+(g.by+g.dy).toFixed(2)+') scale('+g.k+') translate('+(-g.bx).toFixed(2)+' '+(-g.by).toFixed(2)+')">';
 }
 function jbCondClose(card){return jbCond(card)?'</g></g>':''}
 // On screen a condensed card is the same drawing an export gets. It is view only for now: the drawing tools
