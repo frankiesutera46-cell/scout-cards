@@ -6922,9 +6922,9 @@ function render0(){
     (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?tmI('btnSendCoach','Send to a coach','He gets his own copy of this card to edit'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?tmI('btnCardToTeam','Copy to Team files','Put a copy of this card in a team file your staff works in'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
-  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
+  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnWhatsNew" title="What&rsquo;s new"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What&rsquo;s new<span class="wn-dot" id="wnDot" hidden></span></button>';
-  h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
+  h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
   h+='</div></div>';
 
   // Team Branding Modal

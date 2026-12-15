@@ -3277,3 +3277,6 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-tfpick:empty{display:none}
 /* Three choices at the top of the Library: each label goes on two lines instead of being cut to "TEAM PL…" */
 .lib-team.three .lib-team-b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;letter-spacing:.05em;padding:6px 4px}
+/* Dark, What's new and Help are icons only at every width (they already were on iPad). The name shows on hover. */
+html:not(.jb-phone) #btnDarkField,html:not(.jb-phone) #btnWhatsNew,html:not(.jb-phone) #btnHelp{font-size:0;gap:0;width:38px;padding:0;justify-content:center;position:relative;flex:none}
+html:not(.jb-phone) #btnDarkField svg,html:not(.jb-phone) #btnWhatsNew svg,html:not(.jb-phone) #btnHelp svg{width:17px;height:17px}
