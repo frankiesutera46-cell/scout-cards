@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbTeamView},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -309,7 +309,7 @@ function initAuth(){
       jbPhoneHomeSync();
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
-      jbSavedSig=null;jbSaved=null;
+      jbSavedSig=null;jbSaved=null;if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
       jbPhoneHomeSync();
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
@@ -619,7 +619,7 @@ function jbShareGame(g){
 function jbShareVisible(g){var c=Array.isArray(g.cards)?g.cards:[];return c.length?c:(Array.isArray(g.playDesigns)?g.playDesigns:[])}
 function jbSendGuard(){
   if(demoMode||!currentUser){showToast('Sign up to send plays to another coach.');return false}
-  if(jbTeamView){showToast('You can only send your own plays. Switch to My plays first.');return false}
+  if(jbElsewhere()){showToast('You can only send your own plays. Switch to My plays first.');return false}
   if(!jbInboxOk){showToast('Sending plays is not switched on yet.');return false}
   return true;
 }
@@ -816,7 +816,7 @@ function jbSharedOpen(tab,openId,after,plain){
   function canChange(){
     if(window.JBAccess&&!window.JBAccess.canEdit()){msg='Adding plays changes your library, so it needs an active plan.';return false}
     if(!cloudLoaded){msg='Your own plays are still loading. Try again in a moment.';return false}
-    if(jbTeamView){msg='Switch to My plays first (top of the Library), then add these.';return false}
+    if(jbElsewhere()){msg='Switch to My plays first (top of the Library), then add these.';return false}
     return true}
   ov.addEventListener('click',function(e){
     if(e.target===ov&&!busy)return close();
@@ -896,7 +896,7 @@ function jbCoachesOpen(tab){
     var id=esc(c.id),h='';
     if(where==='incoming')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button><button class="jb-btn" data-c="decline" data-v="'+id+'">Decline</button>';
     else if(where==='outgoing')h+='<button class="jb-link jb-link-plain" data-c="unfriend" data-v="'+id+'">Cancel request</button>';
-    else if(where==='friends')h+=(jbNet&&('unread' in jbNet)?'<button class="jb-btn" data-c="msg" data-v="'+id+'">Message</button>':'')+(c.email&&jbCanSend()&&!jbTeamView?'<button class="jb-btn jb-pri" data-c="send" data-v="'+esc(c.email)+'">Send plays</button>':'');
+    else if(where==='friends')h+=(jbNet&&('unread' in jbNet)?'<button class="jb-btn" data-c="msg" data-v="'+id+'">Message</button>':'')+(c.email&&jbCanSend()&&!jbElsewhere()?'<button class="jb-btn jb-pri" data-c="send" data-v="'+esc(c.email)+'">Send plays</button>':'');
     else if(c.rel==='friend')h+='<em class="jb-share-tag ok">Friends</em>';
     else if(c.rel==='sent')h+='<em class="jb-share-tag">Requested</em>';
     else if(c.rel==='received')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button>';
@@ -1096,7 +1096,7 @@ function jbMsgsOpen(withId){
       if(!cur)h+='<p class="jb-sub jb-shared-empty">Pick a coach to start.</p>';
       else{
         var who=coach||threads.filter(function(t){return t.id===cur})[0]||{};
-        h+='<div class="jb-msg-head">'+jbAvatar(who)+'<div class="jb-share-main"><b>'+esc(jbNetName(who))+'</b><span>'+(jbCoachLine(who)||'&nbsp;')+'</span></div>'+(shares&&friendEmail(cur)&&jbCanSend()&&!jbTeamView?'<button class="jb-btn" data-m="sendplays" title="Pick plays to send to this coach">Send plays</button>':'')+'</div>';
+        h+='<div class="jb-msg-head">'+jbAvatar(who)+'<div class="jb-share-main"><b>'+esc(jbNetName(who))+'</b><span>'+(jbCoachLine(who)||'&nbsp;')+'</span></div>'+(shares&&friendEmail(cur)&&jbCanSend()&&!jbElsewhere()?'<button class="jb-btn" data-m="sendplays" title="Pick plays to send to this coach">Send plays</button>':'')+'</div>';
         h+='<div class="jb-msg-log" id="jbMsgLog" aria-live="polite">'+(!msgs?'<p class="jb-sub">Loading&hellip;</p>':!(msgs.length+(shares||[]).length)?'<p class="jb-sub jb-shared-empty">No messages yet. Say hello.</p>':msgs.map(function(m){return {t:m.at,m:m}}).concat((shares||[]).map(function(s){return {t:s.at,s:s}})).sort(function(x,y){return x.t<y.t?-1:x.t>y.t?1:0}).map(function(x){var m=x.m;return x.s?shareCard(x.s):'<div class="jb-bub'+(m.mine?' mine':'')+(m.pending?' pending':'')+'"><p>'+esc(m.body).replace(/\n/g,'<br/>')+'</p><span>'+(m.pending?'Sending&hellip;':fmt(m.at))+'</span></div>'}).join(''))+'</div>';
         h+='<div class="jb-msg-send"><textarea id="jbMsgText" rows="2" maxlength="2000" placeholder="Message '+esc(jbNetName(who))+'">'+esc(draft)+'</textarea><button class="jb-btn jb-pri" data-m="send"'+(sending?' disabled':'')+'>Send</button></div><p class="jb-msg" id="jbMsgErr" role="status">'+esc(err)+'</p>';
       }
@@ -1221,7 +1221,7 @@ function jbPhoneHomePaint(force){
       h+='<div class="jb-ph-add"><label class="jb-ph-sr" for="jbPhEmail">Add a coach by email</label><input id="jbPhEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="Add a coach by email"/><button class="jb-ph-btn light" data-ph="add">Add</button></div>'+note;
       if(inc.length)h+='<div class="jb-ph-h">Requests &middot; '+inc.length+'</div>'+reqs();
       h+='<div class="jb-ph-h">Friends &middot; '+fr.length+'</div>';
-      h+=fr.length?fr.map(function(c){return '<div class="jb-ph-row flat still">'+jbAvatar(c)+'<span class="jb-ph-main"><b>'+esc(jbNetName(c))+'</b><span class="one">'+(jbCoachLine(c)||'&nbsp;')+'</span></span>'+(hasMsg?'<button class="jb-ph-icon line" data-ph="thread" data-v="'+esc(c.id)+'" aria-label="Message '+esc(jbNetName(c))+'">'+jbPhIco('msgs')+'</button>':'')+(c.email&&jbCanSend()&&!jbTeamView?'<button class="jb-ph-icon line" data-ph="sendto" data-v="'+esc(c.email)+'" aria-label="Send plays to '+esc(jbNetName(c))+'">'+jbPhIco('send')+'</button>':'')+'</div>'}).join(''):'<p class="jb-ph-empty">No friends yet. Type a coach&rsquo;s email above.</p>';
+      h+=fr.length?fr.map(function(c){return '<div class="jb-ph-row flat still">'+jbAvatar(c)+'<span class="jb-ph-main"><b>'+esc(jbNetName(c))+'</b><span class="one">'+(jbCoachLine(c)||'&nbsp;')+'</span></span>'+(hasMsg?'<button class="jb-ph-icon line" data-ph="thread" data-v="'+esc(c.id)+'" aria-label="Message '+esc(jbNetName(c))+'">'+jbPhIco('msgs')+'</button>':'')+(c.email&&jbCanSend()&&!jbElsewhere()?'<button class="jb-ph-icon line" data-ph="sendto" data-v="'+esc(c.email)+'" aria-label="Send plays to '+esc(jbNetName(c))+'">'+jbPhIco('send')+'</button>':'')+'</div>'}).join(''):'<p class="jb-ph-empty">No friends yet. Type a coach&rsquo;s email above.</p>';
       h+='<button class="jb-ph-link" data-ph="directory">Find coaches, your profile and email choices'+jbPhIco('chev')+'</button>';
       h+='<div class="jb-ph-h">Notifications on this phone</div>'+pnote;
       if(jbPush.state==='on')h+='<div class="jb-ph-note">On. You get one when a coach sends you plays, a message or a friend request.<button class="jb-ph-btn" data-ph="pushoff">Turn off</button></div>';
@@ -1371,7 +1371,7 @@ function jbPhoneView(o){
     if(st.msg)h+='<p class="jb-ph-msg" role="status">'+esc(st.msg)+'</p>';
     h+='</div><div class="jb-pv-acts">';
     if(o.share)h+='<button class="jb-ph-btn pri" data-pv="add"'+(st.added||st.busy?' disabled':'')+'>'+(st.added?'Added to your library':'Add to my library')+'</button>';
-    else if(o.own&&jbCanSend()&&!jbTeamView)h+='<button class="jb-ph-btn pri" data-pv="send">'+jbPhIco('send')+'Send to a coach</button>';
+    else if(o.own&&jbCanSend()&&!jbElsewhere())h+='<button class="jb-ph-btn pri" data-pv="send">'+jbPhIco('send')+'Send to a coach</button>';
     h+='<div class="jb-pv-row"><button class="jb-ph-btn" data-pv="share"'+(st.busy?' disabled':'')+'>Share image</button>'+(o.own?'<button class="jb-ph-btn" data-pv="tools">Export and Teaching Card</button>':'')+'</div></div>';
     var sc=el.querySelector('.jb-pv-body'),top=sc?sc.scrollTop:0;el.innerHTML=h;var s2=el.querySelector('.jb-pv-body');if(s2)s2.scrollTop=top;
   }
@@ -1393,7 +1393,7 @@ function jbPhoneView(o){
     if(a==='add'){var sh=o.share;
       if(window.JBAccess&&!window.JBAccess.canEdit()){jbPV.msg='Adding plays changes your library, so it needs an active plan.';return paint()}
       if(!cloudLoaded){jbPV.msg='Your own plays are still loading. Try again in a moment.';return paint()}
-      if(jbTeamView){jbPV.msg='Switch to My plays first, then add these.';return paint()}
+      if(jbElsewhere()){jbPV.msg='Switch to My plays first, then add these.';return paint()}
       try{var made=sh.kind==='sheet'?[jbSheetTake(sh,false)]:jbShareAddGames((sh.payload&&sh.payload.games)||[]);
         supabase.rpc('jb_share_mark',{p_id:sh.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(x){if(x.id===sh.id)x.added=true});
         jbPV.added=true;jbPV.msg='Added to your library: '+made.join(', ')+'.'+(sh.kind==='sheet'?' Open it in your '+jbSheetName(sh.payload)+' on your iPad or laptop.':'');try{jbTrack('shared_added',{kind:'cards',where:'phone'})}catch(_){}paint();jbPhoneHomePaint();
@@ -1518,6 +1518,7 @@ function jbSavedOpen(){
       if(!confirm('Delete the saved copy of '+((it&&it.title)||'this sheet')+'? A file you already opened from it stays in your Library.'))return;
       supabase.rpc('jb_saved_delete',{p_id:v}).then(function(){msg='Deleted.';jbSavedLoad(function(){if(document.body.contains(ov))paint()})},function(){msg='Could not delete it. Try again.';paint()});return}
     if(a==='open'){
+      if(jbElsewhere()){msg='Switch to My plays first (top of the Library), then open it.';return paint()}
       if(window.JBAccess&&!window.JBAccess.canEdit()){msg='Opening a saved sheet adds a file to your library, so it needs an active plan.';return paint()}
       if(!cloudLoaded){msg='Your plays are still loading. Try again in a moment.';return paint()}
       busy=v;msg='';paint();
@@ -1611,6 +1612,7 @@ function jbShareHub(){
     var c=cards[activeIdx],nIn=jbInboxUnread(),nRq=jbNetNew(),nMs=jbMsgUnread(),fr=jbNet?(jbNet.friends||[]):[],hasMsg=!!jbNet&&('unread' in jbNet);
     var h='<div class="jb-acct jb-hub" role="dialog" aria-modal="true" aria-label="Share"><div class="jb-acct-h"><h2>Share</h2><button class="jb-x" data-hub="close" aria-label="Close">&times;</button></div>';
     h+='<div class="jb-send-h">Send to a coach</div>';
+    if(jbTF)h+='<p class="jb-note">You are in Team files. Switch to <b>My plays</b> at the top of the Library to send your own.</p>';
     if(jbTeamView)h+='<p class="jb-note">You are looking at your head coach&rsquo;s plays. Switch to <b>My plays</b> at the top of the Library to send your own.</p>';
     else h+='<div class="jb-hub-grid two">'+tile('btnShareOne','This play',esc((c&&c.play)||'The open card'),'',1)+tile('btnSharePick','Choose from a file','Open any file, see every play drawn, and tick one, some or all','',1)+'</div>';
     if(jbNet){
@@ -1651,7 +1653,7 @@ function jbShareHub(){
 }
 function jbTeamWho(t){return (t&&(t.teamName||t.ownerEmail))||'your head coach'}
 function jbTeamEnter(){
-  if(!jbTeam||jbTeamView||!supabase||!currentUser)return;
+  if(!jbTeam||jbTeamView||jbTF||!supabase||!currentUser)return; // never from inside team files: what is on screen there is not his own library
   if(!cloudLoaded){showToast('Your own plays are still loading. Try again in a moment.');return}
   // His own library first: send whatever is in it now and wait for that to land, so no change of his
   // own is left unsaved behind the team view (where nothing is saved).
@@ -1688,6 +1690,356 @@ function jbTeamExit(){
   render();
   if(!s)loadFromCloud();
 }
+// ===== TEAM FILES =====
+// A shared space the whole staff works in: not the head coach's library and not any coach's own.
+// While it is on screen the coach's own library is parked in jbOwnStash (as with team plays) and
+// NOTHING is written to it. Team files are saved a piece at a time (one card, one install sheet, the
+// file's name...) through jb_tf_push, so two coaches on different cards never write over each other,
+// and jb_tf_pull brings in what the others changed every few seconds.
+// A card one coach has open is his: the others see it, cannot change it, and are told who has it.
+var jbTFMeta=null; // {canEdit, owner, teamName, files} when this coach has a team space
+var jbTF=null;     // set while team files are on screen
+function jbElsewhere(){return !!(jbTeamView||jbTF)}
+function jbTfUuid(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}
+// The same text for the same content whatever order its fields are in (the database hands them back sorted).
+function jbCanon(v){
+  if(v===null||typeof v!=='object'){var s=JSON.stringify(v);return s===undefined?'null':s}
+  if(typeof v.toJSON==='function')return jbCanon(v.toJSON());
+  if(Array.isArray(v)){var a=[];for(var i=0;i<v.length;i++)a.push(jbCanon(v[i]));return '['+a.join(',')+']'}
+  var ks=Object.keys(v).sort(),p=[];
+  for(var j=0;j<ks.length;j++){var x=v[ks[j]];if(x===undefined||typeof x==='function')continue;p.push(JSON.stringify(ks[j])+':'+jbCanon(x))}
+  return '{'+p.join(',')+'}';
+}
+function jbTfAssign(t,src){Object.keys(t).forEach(function(k){delete t[k]});Object.keys(src).forEach(function(k){t[k]=src[k]})}
+function jbTfMetaLoad(){
+  if(!supabase||!currentUser||demoMode){jbTFMeta=null;return}
+  try{supabase.rpc('jb_tf_meta').then(function(r){
+    var was=jbTFMeta,d=r&&!r.error&&r.data&&r.data.ok?r.data:null;
+    jbTFMeta=d?{canEdit:!!d.canEdit,owner:!!d.owner,teamName:d.teamName||'',files:d.files||0}:null;
+    if(!jbTFMeta&&jbTF&&r&&!r.error){jbTfExit();try{showToast('You are no longer on that staff. You are back on your own plays.')}catch(_){}return}
+    if(!!was!==!!jbTFMeta||(was&&jbTFMeta&&was.canEdit!==jbTFMeta.canEdit))render();
+  },function(){})}catch(e){}
+}
+// Every card in a team file carries an id of its own that never changes (tid); so does the file.
+// Two cards in one list never share a card number: the one that came second gets a new number.
+var JB_TF_SKIP={cards:1,playDesigns:1,tid:1,updatedAt:1,scrollTop:1,order:1,pdOrder:1};
+function jbTfIds(){
+  var fs={};
+  games.forEach(function(g){if(!g)return;if(!g.tid||fs[g.tid])g.tid=jbTfUuid();fs[g.tid]=1;
+    [g.cards,g.playDesigns].forEach(function(L){if(!Array.isArray(L))return;var seen={},byId={};
+      L.forEach(function(c){if(!c)return;if(!c.tid||seen[c.tid])c.tid=jbTfUuid();seen[c.tid]=1});
+      L.forEach(function(c){if(!c)return;var o=byId[c.id];if(typeof c.id!=='number'){c.id=nid++;return}if(!o){byId[c.id]=c;return}
+        if(c.tid<o.tid){byId[c.id]=c;o.id=nid++}else c.id=nid++})})});
+}
+function jbTfSplit(K,v){ // 'ids': a list of things that each have an id; 'keys': a set of named things; null: saved whole
+  if(K.length>24||K.indexOf(':')>=0||!v||typeof v!=='object')return null;
+  if(Array.isArray(v)){if(!v.length)return null;var s={};
+    for(var i=0;i<v.length;i++){var e=v[i];if(!e||typeof e!=='object'||Array.isArray(e))return null;var id=e.id;
+      if((typeof id!=='string'&&typeof id!=='number')||String(id)===''||String(id).length>40||s[id])return null;s[id]=1}
+    return 'ids'}
+  var ks=Object.keys(v);if(!ks.length)return null;
+  for(var j=0;j<ks.length;j++){var x=v[ks[j]];if(!x||typeof x!=='object'||ks[j]===''||ks[j].length>40)return null}
+  return 'keys';
+}
+// A file as its pieces: {key: text}. c:<tid> a card, p:<tid> a play design, m:<name> anything else,
+// x:<name>:<id> one thing out of a list (one install sheet, one side's call sheet).
+function jbTfFlat(g){
+  var o={},ord=[],po=[];
+  (g.cards||[]).forEach(function(c){if(!c)return;o['c:'+c.tid]=jbCanon(c);ord.push(c.tid)});
+  (g.playDesigns||[]).forEach(function(c){if(!c)return;o['p:'+c.tid]=jbCanon(c);po.push(c.tid)});
+  o['m:order']=jbCanon(ord);o['m:pdOrder']=jbCanon(po);
+  Object.keys(g).forEach(function(K){
+    if(JB_TF_SKIP[K]||K.charAt(0)==='_'||K.length>60)return;var v=g[K];if(v===undefined||typeof v==='function')return;
+    var how=jbTfSplit(K,v);
+    if(how==='ids'){o['m:'+K]=jbCanon({$ids:v.map(function(e){return e.id})});v.forEach(function(e){o['x:'+K+':'+e.id]=jbCanon(e)})}
+    else if(how==='keys'){var ks=Object.keys(v).sort();o['m:'+K]=jbCanon({$keys:ks});ks.forEach(function(k){o['x:'+K+':'+k]=jbCanon(v[k])})}
+    else o['m:'+K]=jbCanon(v)});
+  return o;
+}
+function jbTfIsMark(d,f){return !!(d&&typeof d==='object'&&!Array.isArray(d)&&Array.isArray(d[f])&&Object.keys(d).length===1)}
+function jbTfSort(L,ids){var at={};ids.forEach(function(t,i){at[t]=i});
+  var keyed=L.map(function(c,i){return {c:c,i:i,o:(c&&at[c.tid]!==undefined)?at[c.tid]:1e9}});
+  keyed.sort(function(a,b){return a.o-b.o||a.i-b.i});for(var i=0;i<L.length;i++)L[i]=keyed[i].c}
+// Put one piece from the cloud into a file that is in memory. Cards are changed in place, so
+// whatever is holding the card on screen keeps holding the same one.
+function jbTfApply(g,k,d,del,marks){
+  var t=k.charAt(0),rest=k.slice(2);
+  if(t==='c'||t==='p'){
+    var L=t==='c'?(Array.isArray(g.cards)?g.cards:(g.cards=[])):(Array.isArray(g.playDesigns)?g.playDesigns:(g.playDesigns=[])),at=-1;
+    for(var i=0;i<L.length;i++)if(L[i]&&L[i].tid===rest)at=i;
+    if(del){if(at>=0)L.splice(at,1)}
+    else if(!d||typeof d!=='object')return;
+    else if(at>=0)jbTfAssign(L[at],d);
+    else{d.tid=rest;L.push(d)}
+    return;
+  }
+  if(t==='x'){
+    var ci=rest.indexOf(':');if(ci<1)return;var K=rest.slice(0,ci),id=rest.slice(ci+1),cur=g[K];
+    if(cur===undefined||cur===null||typeof cur!=='object'){if(del)return;cur=g[K]=(marks&&marks[K]==='keys')?{}:[]}
+    if(Array.isArray(cur)){var a=-1;for(var q=0;q<cur.length;q++)if(cur[q]&&String(cur[q].id)===id)a=q;
+      if(del){if(a>=0)cur.splice(a,1)}else if(a>=0)cur[a]=d;else cur.push(d)}
+    else{if(del)delete cur[id];else cur[id]=d}
+    return;
+  }
+  if(t!=='m')return;
+  if(rest==='order'){if(!del&&Array.isArray(d)&&Array.isArray(g.cards))jbTfSort(g.cards,d);return}
+  if(rest==='pdOrder'){if(!del&&Array.isArray(d)&&Array.isArray(g.playDesigns))jbTfSort(g.playDesigns,d);return}
+  if(JB_TF_SKIP[rest])return;
+  if(del){delete g[rest];return}
+  if(jbTfIsMark(d,'$ids')){var arr=Array.isArray(g[rest])?g[rest]:(g[rest]=[]),pos={};d.$ids.forEach(function(x,i){pos[String(x)]=i});
+    var kk=arr.map(function(e,i){return {e:e,i:i,o:(e&&pos[String(e.id)]!==undefined)?pos[String(e.id)]:1e9}});kk.sort(function(a,b){return a.o-b.o||a.i-b.i});
+    for(var z=0;z<arr.length;z++)arr[z]=kk[z].e;return}
+  if(jbTfIsMark(d,'$keys')){if(!g[rest]||typeof g[rest]!=='object'||Array.isArray(g[rest]))g[rest]={};return}
+  g[rest]=d;
+}
+function jbTfFile(fid){for(var i=0;i<games.length;i++)if(games[i]&&games[i].tid===fid)return games[i];return null}
+function jbTfCurKey(){ // the card on screen, as the cloud knows it
+  if(!jbTF)return null;var g=games[activeGameIdx],c=cards&&cards[activeIdx];
+  if(!g||!c||!g.tid||!c.tid||!jbTF.synced[g.tid])return null;
+  return {f:g.tid,k:(appMode==='playdesign'?'p:':'c:')+c.tid};
+}
+// Who else has the card on screen open (their name), or null.
+function jbTfHeld(){if(!jbTF||!jbTF.canEdit)return null;var k=jbTfCurKey();return k?(jbTF.locks[k.f+'|'+k.k]||null):null}
+function jbTfBlankSig(g){return JSON.stringify(g,function(k,v){return (k==='tid'||k==='updatedAt'||k==='lastView'||k==='id')?undefined:v})}
+function jbTfEnter(){
+  if(!jbTFMeta||jbTF||!supabase||!currentUser)return;
+  if(!cloudLoaded){showToast('Your own plays are still loading. Try again in a moment.');return}
+  if(jbTeamView)jbTeamExit();
+  // His own library first: send whatever is in it now and wait for that to land.
+  if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}
+  jbSyncActive();saveToCloud();
+  showToast('Opening team files…');
+  var waits=0;
+  (function go(){
+    if(jbSavePending()&&waits++<60){setTimeout(go,120);return}
+    if(jbTF||jbTeamView)return;
+    supabase.rpc('jb_tf_pull',{p_since:0,p_file:null,p_key:null,p_active:false}).then(function(r){
+      var d=r&&r.data;
+      if(!d||r.error||!d.ok){jbTFMeta=null;render();showToast('Team files are not available. Ask your head coach to check your access.');return}
+      if(jbTF||jbTeamView)return;
+      jbSyncActive();
+      jbOwnStash={games:games,activeGameIdx:activeGameIdx,activeIdx:activeIdx,gameTitle:gameTitle,appMode:appMode,undo:undoStack,redo:redoStack,nid:nid};
+      jbTF={teamName:d.teamName||'',canEdit:!!d.canEdit,owner:!!d.owner,since:0,synced:{},locks:{},gen:0,pushing:false,again:false,pulling:false,hold:null,retry:null,timer:null,lastAct:Date.now(),down:false,blank:null,cur:''};
+      // New cards made here get numbers no other coach's new cards can have.
+      nid=Math.floor(Date.now()/1000)*100000+Math.floor(Math.random()*90000);
+      appMode='scout';games=[];activeGameIdx=0;activeIdx=0;
+      jbTfTake(d,true);
+      if(!games.length){var bg=mkGame('Team file');games=[bg];jbTF.blank={g:bg,sig:jbTfBlankSig(bg)}}
+      games.forEach(function(g){if(!Array.isArray(g.cards))g.cards=[];if(!Array.isArray(g.playDesigns))g.playDesigns=[]});
+      activeGameIdx=0;cards=games[0].cards;gameTitle=games[0].name;activeIdx=0;
+      undoStack=[];redoStack=[];fieldVB=null;selPlayer=null;selLabel=null;selLine=null;selTextBox=null;
+      try{exitSelectMode()}catch(_){}
+      jbTfStart();render();try{jbTrack('team_files_opened',{edit:!!d.canEdit,files:games.length})}catch(_){}
+    },function(){showToast('Could not open team files. Check your connection and try again.')});
+  })();
+}
+function jbTfStart(){
+  var T=jbTF;if(!T)return;
+  T.timer=setInterval(function(){jbTfTick(false)},5000);
+  T.onAct=function(e){if(!jbTF)return;jbTF.lastAct=Date.now();if(e.type==='pointerdown')jbTF.down=true;else if(e.type==='pointerup'||e.type==='pointercancel')jbTF.down=false};
+  ['pointerdown','pointerup','pointercancel','keydown'].forEach(function(ev){document.addEventListener(ev,T.onAct,true)});
+}
+function jbTfStop(){
+  var T=jbTF;if(!T)return;
+  if(T.timer)clearInterval(T.timer);if(T.retry)clearTimeout(T.retry);if(T.curT)clearTimeout(T.curT);if(T.holdT)clearTimeout(T.holdT);
+  if(T.onAct)['pointerdown','pointerup','pointercancel','keydown'].forEach(function(ev){document.removeEventListener(ev,T.onAct,true)});
+}
+function jbTfExit(force){
+  if(!jbTF)return;
+  var T=jbTF;
+  // What is still waiting goes out first (and is waited for, a few seconds at most); then the card he
+  // had open is let go.
+  if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}
+  if(!force&&T.canEdit){
+    try{jbSyncActive();if(!T.pushing)jbTfSave();else T.again=true}catch(_){}
+    if(T.pushing||T.again){if(!T.leaving){T.leaving=Date.now();try{showToast('Saving team files…')}catch(_){}}
+      if(Date.now()-T.leaving<6000){setTimeout(function(){if(jbTF===T)jbTfExit()},120);return}}
+  }
+  jbTfStop();
+  try{supabase.rpc('jb_tf_pull',{p_since:9007199254740991,p_file:null,p_key:null,p_active:false}).then(function(){},function(){})}catch(_){}
+  var s=jbOwnStash;jbTF=null;jbOwnStash=null;
+  if(s){games=s.games;activeGameIdx=s.activeGameIdx;appMode=s.appMode;gameTitle=s.gameTitle;if(s.nid)nid=s.nid;
+    cards=appMode==='playdesign'?(games[activeGameIdx].playDesigns||(games[activeGameIdx].playDesigns=[mkPlayCard()])):games[activeGameIdx].cards;
+    activeIdx=Math.min(s.activeIdx,cards.length-1);undoStack=s.undo||[];redoStack=s.redo||[]}
+  selPlayer=null;selLabel=null;selLine=null;selTextBox=null;fieldVB=null;
+  render();
+  if(!s)loadFromCloud();else if(settingsDirty)saveToCloud();
+  jbTfMetaLoad();
+}
+// Is the coach in the middle of something a redraw would break (dragging, typing in a box)?
+function jbTfBusy(){
+  if(!jbTF)return false;if(jbTF.down)return true;
+  var a=document.activeElement;return !!(a&&a!==document.body&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable));
+}
+// Ask the cloud what changed, and say which card is on screen so it is kept for this coach.
+function jbTfTick(now){
+  var T=jbTF;if(!T||T.pulling||T.pushing)return;
+  if(document.hidden&&!now)return;
+  var key=jbTfCurKey(),active=T.canEdit&&!document.hidden&&(Date.now()-T.lastAct<120000),gen=T.gen;
+  T.pulling=true;
+  supabase.rpc('jb_tf_pull',{p_since:T.since,p_file:key?key.f:null,p_key:key?key.k:null,p_active:!!active}).then(function(r){
+    T.pulling=false;if(jbTF!==T)return;
+    if(!r||r.error||!r.data)return;
+    if(!r.data.ok){jbTfExit();jbTFMeta=null;render();try{showToast('You are no longer on that staff. You are back on your own plays.')}catch(_){}return}
+    if(T.gen!==gen)return; // a save went out meanwhile: this answer is older than what is here (the save asks again when it lands)
+    T.hold={d:r.data,gen:gen,key:key};jbTfDrain();
+  },function(){T.pulling=false});
+}
+function jbTfDrain(){
+  var T=jbTF;if(!T||!T.hold)return;
+  if(T.holdT){clearTimeout(T.holdT);T.holdT=null}
+  if(T.hold.gen!==T.gen){T.hold=null;return}
+  if(jbTfBusy()){T.holdT=setTimeout(jbTfDrain,400);return}
+  var h=T.hold;T.hold=null;
+  var before=jbTfHeld(),wasEdit=T.canEdit;
+  var changed=jbTfTake(h.d,false);
+  if(changed||before!==jbTfHeld()||wasEdit!==T.canEdit)render();
+}
+// Take an answer from jb_tf_pull into memory. Returns true when something on screen may have changed.
+function jbTfTake(d,first){
+  var T=jbTF;if(!T)return false;
+  var changed=false;
+  T.canEdit=!!d.canEdit;T.owner=!!d.owner;if(d.teamName)T.teamName=d.teamName;
+  if(jbTFMeta)jbTFMeta.canEdit=T.canEdit;
+  var lk={};(d.locks||[]).forEach(function(l){if(!l.mine)lk[l.f+'|'+l.k]=l.who||'Another coach'});T.locks=lk;
+  var files=d.files||[],parts=d.parts||[];
+  if(files.length||parts.length){
+    if(!first){jbSyncActive();jbTfIds()}
+    var curG=games[activeGameIdx],curF=curG&&curG.tid,curC=cards&&cards[activeIdx]&&cards[activeIdx].tid,fresh={},gone=null;
+    files.forEach(function(f){
+      if(f.del){var gi=-1;for(var i=0;i<games.length;i++)if(games[i]&&games[i].tid===f.id)gi=i;
+        delete T.synced[f.id];if(gi>=0){if(games[gi].tid===curF)gone=games[gi].name||'That file';games.splice(gi,1);changed=true}return}
+      if(!T.synced[f.id])T.synced[f.id]={};
+      var g=jbTfFile(f.id);
+      if(!g){g={tid:f.id,name:'File',cards:[],playDesigns:[]};fresh[f.id]=1;games.push(g);changed=true;
+        if(T.blank){var bi=games.indexOf(T.blank.g);if(bi>=0&&jbTfBlankSig(T.blank.g)===T.blank.sig){games.splice(bi,1);if(curG===T.blank.g)curF=f.id}T.blank=null}}
+      if(f.at){var ft=Date.parse(f.at);if(ft&&(!g.updatedAt||ft>g.updatedAt))g.updatedAt=ft}
+    });
+    var by={};parts.forEach(function(p){(by[p.f]||(by[p.f]=[])).push(p)});
+    Object.keys(by).forEach(function(fid){
+      var g=jbTfFile(fid),syn=T.synced[fid];if(!g||!syn)return;
+      var flat=fresh[fid]?{}:jbTfFlat(g),list=by[fid],marks={},todo=[];
+      list.forEach(function(p){if(p.k.charAt(0)==='m'&&!p.del){if(jbTfIsMark(p.d,'$keys'))marks[p.k.slice(2)]='keys';else if(jbTfIsMark(p.d,'$ids'))marks[p.k.slice(2)]='ids'}});
+      list.sort(function(a,b){return (a.k.charAt(0)==='m'?1:0)-(b.k.charAt(0)==='m'?1:0)}); // the things first, then their order
+      list.forEach(function(p){
+        var was=syn[p.k],now=p.del?undefined:jbCanon(p.d),loc=flat[p.k];
+        if(p.del)delete syn[p.k];else syn[p.k]=now;
+        if(!fresh[fid]){if(loc===now)return;       // already what is here (this coach's own save coming back)
+          if(loc!==was)return}                      // changed here and not sent yet: his is kept and goes out with the next save
+        jbTfApply(g,p.k,p.del?null:p.d,!!p.del,marks);changed=true});
+    });
+    if(!games.length){var bg=mkGame('Team file');games=[bg];T.blank={g:bg,sig:jbTfBlankSig(bg)}}
+    if(!first){
+      // Stay on the file and the card he was on.
+      var ni=-1;for(var q=0;q<games.length;q++)if(games[q]&&games[q].tid===curF)ni=q;
+      if(ni<0){ni=Math.min(activeGameIdx,games.length-1);if(gone){try{showToast('"'+gone+'" was deleted by another coach.')}catch(_){}}curC=null;undoStack=[];redoStack=[]}
+      activeGameIdx=ni;var ng=games[ni];
+      if(!Array.isArray(ng.cards))ng.cards=[];if(!Array.isArray(ng.playDesigns))ng.playDesigns=[];
+      if(appMode==='playdesign'&&!ng.playDesigns.length)appMode='scout';
+      cards=appMode==='playdesign'?ng.playDesigns:ng.cards;gameTitle=ng.name;
+      var ci=-1;for(var w=0;w<cards.length;w++)if(cards[w]&&cards[w].tid===curC)ci=w;
+      if(ci<0){ci=Math.max(0,Math.min(activeIdx,cards.length-1));if(curC){selPlayer=null;selLabel=null;selLine=null;selTextBox=null}}
+      activeIdx=ci;
+    }
+  }
+  if(typeof d.rev==='number'&&d.rev>T.since)T.since=d.rev;
+  return changed;
+}
+// Save what changed in the team files: only the pieces that differ from what the cloud has.
+function jbTfSave(){
+  var T=jbTF;if(!T||!T.canEdit||!supabase||!currentUser)return;
+  if(T.pushing){T.again=true;return}
+  if(T.retry){clearTimeout(T.retry);T.retry=null}
+  jbSyncActive();jbTfIds();
+  var ops=[],sent={},made={},here={},dropCards=0,haveCards=0;
+  Object.keys(T.synced).forEach(function(f){Object.keys(T.synced[f]).forEach(function(k){var c=k.charAt(0);if(c==='c'||c==='p')haveCards++})});
+  games.forEach(function(g){
+    if(!g)return;
+    if(T.blank&&T.blank.g===g){if(jbTfBlankSig(g)===T.blank.sig)return;T.blank=null}
+    var f=g.tid,syn=T.synced[f],flat=jbTfFlat(g);here[f]=1;
+    if(!syn){ops.push({f:f});made[f]=1;syn={}}
+    Object.keys(flat).forEach(function(k){if(flat[k]!==syn[k]){ops.push({f:f,k:k,d:JSON.parse(flat[k])});(sent[f]||(sent[f]={}))[k]=flat[k]}});
+    Object.keys(syn).forEach(function(k){if(!(k in flat)){ops.push({f:f,k:k});(sent[f]||(sent[f]={}))[k]=null;var c=k.charAt(0);if(c==='c'||c==='p')dropCards++}});
+  });
+  var dels=[];
+  Object.keys(T.synced).forEach(function(f){if(!here[f]){dels.push(f);Object.keys(T.synced[f]).forEach(function(k){var c=k.charAt(0);if(c==='c'||c==='p')dropCards++})}});
+  dels.forEach(function(f){ops.push({f:f,del:true})});
+  if(!ops.length)return;
+  // A save that would remove most of the team's cards is never silent.
+  if(jbBigDrop(haveCards,haveCards-dropCards)){
+    if(T.dropBlocked)return;
+    if(!confirm('This would remove '+dropCards+' of the '+haveCards+' cards in your team files, for every coach.\n\nOK: yes, remove them.\nCancel: do not save. Leave team files and come back to get them all again.')){
+      T.dropBlocked=true;try{showToast('Not saved. Go to My plays and back to Team files to load them again.')}catch(_){}return}
+  }
+  // Sent in batches so one save is never too big to go through.
+  var batches=[],cur=[],size=0;
+  ops.forEach(function(o){var n=o.d!==undefined?JSON.stringify(o.d).length+80:80;if(cur.length&&(size+n>900000||cur.length>=1500)){batches.push(cur);cur=[];size=0}cur.push(o);size+=n});
+  if(cur.length)batches.push(cur);
+  T.pushing=true;T.gen++;T.hold=null;
+  var refused=[];
+  function fail(err){
+    T.pushing=false;if(jbTF!==T)return;
+    var m=String((err&&err.message)||'');
+    if(/JB_TF_VIEW|JB_TF_NONE/.test(m)){T.canEdit=false;if(jbTFMeta)jbTFMeta.canEdit=false;T.again=false;render();try{showToast('Your head coach turned off editing for you. Team files are view only now.')}catch(_){}return}
+    T.again=false;T.fails=(T.fails||0)+1;if(T.fails===3){try{showToast('Team files are not saving. Check your connection: your changes stay on this screen and go out when it is back.')}catch(_){}}
+    T.retry=setTimeout(function(){if(jbTF===T){T.retry=null;jbTfSave()}},8000);
+  }
+  function done(){
+    T.pushing=false;T.fails=0;if(jbTF!==T)return;
+    var no={};refused.forEach(function(r){no[r.f+'|'+(r.k||'')]=r});
+    Object.keys(made).forEach(function(f){if(!no[f+'|']&&!T.synced[f])T.synced[f]={}});
+    Object.keys(sent).forEach(function(f){var syn=T.synced[f];if(!syn)return;Object.keys(sent[f]).forEach(function(k){if(no[f+'|'+k])return;if(sent[f][k]===null)delete syn[k];else syn[k]=sent[f][k]})});
+    dels.forEach(function(f){delete T.synced[f]});
+    var back=false,msg='';
+    refused.forEach(function(r){
+      if(r.why==='open'){var g=jbTfFile(r.f),s=T.synced[r.f]&&T.synced[r.f][r.k];
+        if(g&&s!==undefined){jbTfApply(g,r.k,JSON.parse(s),false);back=true}
+        msg=(r.who||'Another coach')+' has that card open. Your change to it was not kept.'}
+      else if(r.why==='big')msg=msg||'One part of that file is too big to save in team files.';
+      else if(r.why==='full')msg=msg||'Team files are full. Delete some to make room.';
+    });
+    if(back){var g2=games[activeGameIdx];cards=appMode==='playdesign'?g2.playDesigns:g2.cards;activeIdx=Math.max(0,Math.min(activeIdx,cards.length-1));render()}
+    if(msg){try{showToast(msg)}catch(_){}}
+    if(T.again){T.again=false;jbTfSave()}else if(!autoSaveTimer)jbTfTick(true);
+  }
+  (function next(i){
+    if(i>=batches.length)return done();
+    supabase.rpc('jb_tf_push',{p_ops:batches[i]}).then(function(r){
+      if(!r||r.error)return fail(r&&r.error);
+      (r.data&&r.data.refused||[]).forEach(function(x){refused.push(x)});next(i+1)},fail);
+  })(0);
+}
+// Copy one of his own files into the team's space. His own file is not changed.
+function jbTfCopyIn(gi){
+  if(!jbTFMeta||!jbTFMeta.canEdit||jbElsewhere()||!supabase||!currentUser)return;
+  jbSyncActive();var src=games[gi];if(!src)return;
+  var g=JSON.parse(JSON.stringify(src));
+  delete g.shareId;delete g.folder;delete g.savedFrom;delete g.updatedAt;delete g.scrollTop;
+  g.tid=jbTfUuid();[g.cards,g.playDesigns].forEach(function(L){(L||[]).forEach(function(c){if(c)c.tid=jbTfUuid()})});
+  var flat=jbTfFlat(g),ops=[{f:g.tid}],batches=[],cur=[],size=0;
+  Object.keys(flat).forEach(function(k){ops.push({f:g.tid,k:k,d:JSON.parse(flat[k])})});
+  ops.forEach(function(o){var n=o.d!==undefined?JSON.stringify(o.d).length+80:80;if(cur.length&&(size+n>900000||cur.length>=1500)){batches.push(cur);cur=[];size=0}cur.push(o);size+=n});
+  if(cur.length)batches.push(cur);
+  showToast('Copying to Team files…');
+  var bad=0;
+  function fail(err){var m=String((err&&err.message)||'');showToast(/JB_TF_VIEW/.test(m)?'Your head coach has not let you change team files.':'Could not copy that to Team files. Check your connection and try again.')}
+  (function next(i){
+    if(i>=batches.length){
+      if(bad)showToast('Copied to Team files, but '+bad+' part'+(bad===1?'':'s')+' did not fit.');
+      else showToast('"'+(g.name||'File')+'" is now in Team files. Your own copy stays yours.');
+      if(jbTFMeta)jbTFMeta.files=(jbTFMeta.files||0)+1;try{jbTrack('team_file_copied_in',{cards:(g.cards||[]).length})}catch(_){}
+      return}
+    supabase.rpc('jb_tf_push',{p_ops:batches[i]}).then(function(r){if(!r||r.error)return fail(r&&r.error);bad+=((r.data&&r.data.refused)||[]).length;next(i+1)},fail);
+  })(0);
+}
+// Called on every redraw: when the card on screen is a different one, say so to the cloud at once.
+function jbTfSeen(){
+  var T=jbTF;if(!T)return;var k=jbTfCurKey(),id=k?k.f+'|'+k.k:'';
+  if(id===T.cur)return;T.cur=id;
+  if(T.curT)clearTimeout(T.curT);
+  T.curT=setTimeout(function(){T.curT=null;if(jbTF===T)jbTfTick(true)},150);
+}
 var jbAccess=null; // null = unknown / billing not set up (full access)
 window.JBAccess={canEdit:function(){return !jbAccess||jbAccess.active!==false}};
 function jbDaysLeft(a){if(!a||!a.trialEnds)return 0;return Math.max(0,Math.ceil((Date.parse(a.trialEnds)-Date.now())/86400000))}
@@ -1698,7 +2050,7 @@ function loadAccess(then){
   supabase.rpc('jb_access').then(function(r){
     if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
     else jbAccess=r.data;
-    jbTeamMetaLoad();jbInboxLoad();jbSavedLoad();
+    jbTeamMetaLoad();jbTfMetaLoad();jbInboxLoad();jbSavedLoad();
     if(typeof then==='function')then();
     render();
     var jbIntent=null;try{jbIntent=sessionStorage.getItem('jbIntent');if(jbAccess&&jbIntent)sessionStorage.removeItem('jbIntent')}catch(_){}
@@ -1730,6 +2082,10 @@ function jbHandleReturn(){
   })})();
 }
 function jbBanner(){
+  if(jbTF){var hw=jbTfHeld();
+    return '<div class="jb-banner jb-banner-team jb-banner-tf">'+(hw?'<b class="jb-tf-who">'+esc(hw)+' has this card open.</b> You can look at it. It opens for you when he moves to another card. ':
+      'Team files'+(jbTF.teamName?' &middot; <b>'+esc(jbTF.teamName)+'</b>':'')+'. '+(jbTF.canEdit?'Changes here are for the whole staff. ':'You can open these, make sheets and export. Your head coach has not let you change them. '))+
+      '<button id="jbTeamBack">Back to my plays</button></div>'}
   if(jbTeamView)return '<div class="jb-banner jb-banner-team">Team plays from <b>'+esc(jbTeamWho(jbTeamView))+'</b>. '+(jbTeamView.role==='creator'?'You can make sheets and export. Changes to the plays are not saved.':'View only.')+' <button id="jbTeamBack">Back to my plays</button></div>';
   var a=jbAccess;if(!a||demoMode)return '';
   if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can still open and export everything, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
@@ -1816,19 +2172,24 @@ function openAccount(isPaywall){
     var cap=a.status==='comped'?(a.staffSeats>0?a.staffSeats+1:null):(a.status==='trialing'?5:a.seats);
     h+='<div class="jb-staff"><div class="jb-plan-h">Your staff <span>'+(cap?a.used+' of '+cap+' seat'+(cap===1?'':'s')+' used'+(a.status==='trialing'?' during the trial':''):a.used+' coach'+(a.used===1?'':'es'))+'</span></div>'+
       '<div class="jb-member"><span>'+esc(currentUser.email)+'</span><em>You</em></div>'+
-      (a.members||[]).map(function(m){var rl=jbRoles?(jbRoles[m.email]||'none'):null;return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em>'+(rl!==null?'<select class="jb-role" data-role-e="'+esc(m.email)+'" aria-label="What '+esc(m.email)+' can do with your plays">'+['none','viewer','creator'].map(function(k){return '<option value="'+k+'"'+(k===rl?' selected':'')+'>'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+(jbCanSend()?'<button class="jb-link jb-link-plain" data-a="sendto" data-e="'+esc(m.email)+'" title="Send the open file to this coach">Send plays</button>':'')+'<button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
+      (a.members||[]).map(function(m){var rl=jbRoles?(jbRoles[m.email]||'none'):null;return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em>'+(rl!==null?'<select class="jb-role" data-role-e="'+esc(m.email)+'" aria-label="What '+esc(m.email)+' can do with your plays">'+['none','viewer','creator'].map(function(k){return '<option value="'+k+'"'+(k===rl?' selected':'')+'>'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+(jbTfEd?'<label class="jb-tfed" title="Let this coach change the files in Team files. Off: he can open them, make sheets and export."><input type="checkbox" data-tfed-e="'+esc(m.email)+'"'+(jbTfEd[m.email]?' checked':'')+'/><span>Edits team files</span></label>':'')+(jbCanSend()?'<button class="jb-link jb-link-plain" data-a="sendto" data-e="'+esc(m.email)+'" title="Send the open file to this coach">Send plays</button>':'')+'<button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
       '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/>'+(jbRoles?'<select class="jb-role" id="jbInviteRole" aria-label="What this coach can do with your plays">'+['viewer','creator','none'].map(function(k){return '<option value="'+k+'">'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+'<button class="jb-btn" data-a="invite">Invite</button></div>'+
-      '<div class="jb-sub">They sign in to Juice Box with that email. Every coach has his own cards and playbook on your plan.'+(jbRoles?' You choose what each coach can do with <b>your</b> plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (opens your files, read only), or <b>Can view and make sheets</b> (also makes play sheets, install sheets, wristbands, teaching cards and exports from them). Nobody on your staff can change or delete your plays.':'')+' To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
+      '<div class="jb-sub">They sign in to Juice Box with that email. Every coach has his own cards and playbook on your plan.'+(jbRoles?' You choose what each coach can do with <b>your</b> plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (opens your files, read only), or <b>Can view and make sheets</b> (also makes play sheets, install sheets, wristbands, teaching cards and exports from them). Nobody on your staff can change or delete your plays.':'')+(jbTfEd?' <b>Team files</b> (top of the Library) are a separate set of files your whole staff can open. Tick <b>Edits team files</b> for each coach who should be able to change them; you always can. A card one coach has open cannot be changed by another until he moves on.':'')+' To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
     if(jbShareSw!==null)h+='<label class="jb-sharesw"><input type="checkbox" id="jbShareOutside"'+(jbShareSw?' checked':'')+'/><span><b>Staff can send plays to coaches outside the staff</b><br/>Turn this off and your staff can send plays to each other and to you only. You can always send to anyone.</span></label>';
     h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
     return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button>'+(isPaywall&&a.active===false?'<button class="jb-btn" data-a="close">Just look around</button>':'')+'</div></div>';
   }
   var seats=Math.max(1,(a&&a.used)||1);
   // Staff roles: loaded when the window opens. If the database has no roles yet, the pickers stay hidden.
+  var jbTfEd=null; // who can change team files, once loaded (stays hidden if the database has no team files yet)
+  function loadTfEd(){if(!supabase||!a||a.role!=='owner')return;try{supabase.rpc('jb_tf_staff').then(function(r){if(r&&!r.error&&Array.isArray(r.data)){jbTfEd={};r.data.forEach(function(m){jbTfEd[m.email]=!!m.edit});var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}},function(){})}catch(e){}}
   var jbRoles=null,jbShareSw=null; // jbShareSw: the head coach's outside-staff switch, once loaded
   function loadShareSw(){if(!supabase||!a||a.role!=='owner'||!jbInboxOk)return;try{supabase.rpc('jb_share_people').then(function(r){if(r&&!r.error&&r.data&&r.data.ok){jbShareSw=r.data.shareOutside!==false;var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}},function(){})}catch(e){}}
   function loadRoles(){if(!supabase||!a||a.role!=='owner')return;try{supabase.rpc('jb_team_roles').then(function(r){if(r&&!r.error&&Array.isArray(r.data)){jbRoles={};r.data.forEach(function(m){jbRoles[m.email]=m.role});var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}},function(){})}catch(e){}}
   ov.addEventListener('change',function(e){if(e.target&&e.target.id==='jbShareOutside'){var on=!!e.target.checked;supabase.rpc('jb_set_share_outside',{p_on:on}).then(function(r){if(r.error){say(r.error.message.replace(/^.*?: /,''));e.target.checked=!on;return}jbShareSw=on;say(on?'Your staff can send plays to any coach.':'Your staff can now send plays inside the staff only.')},function(){e.target.checked=!on;say('Could not change that. Try again.')});return}
+    var tb=e.target.closest('[data-tfed-e]');
+    if(tb){var te=tb.getAttribute('data-tfed-e'),on=!!tb.checked;
+      supabase.rpc('jb_tf_set_edit',{p_email:te,p_on:on}).then(function(r){if(r.error){say(r.error.message.replace(/^.*?: /,''));tb.checked=!on;return}if(jbTfEd)jbTfEd[te]=on;say(te+(on?' can now change team files.':' can open team files but not change them.'));jbTfMetaLoad()},function(){tb.checked=!on;say('Could not change that. Try again.')});return}
     var sl=e.target.closest('[data-role-e]');if(!sl)return;var em=sl.getAttribute('data-role-e'),rv=sl.value;
     supabase.rpc('jb_set_member_role',{p_email:em,p_role:rv}).then(function(r){if(r.error){say(r.error.message.replace(/^.*?: /,''));loadRoles();return}jbRoles[em]=rv;say(em+': '+JB_ROLE_NAMES[rv].toLowerCase()+'.')},function(){say('Could not change that. Try again.');loadRoles()})});
   function paint(){ov.innerHTML=body();var n=ov.querySelector('#jbSeatN');if(n){seats=Math.max(seats,1);n.textContent=seats;upd()}}
@@ -1841,6 +2202,7 @@ function openAccount(isPaywall){
     var b=e.target.closest('[data-a]');if(!b)return;var act=b.getAttribute('data-a');
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     if(act==='close')return close();
+    if((act==='backup'||act==='restore'||act==='takeall')&&jbElsewhere()){showToast('Switch to My plays first (top of the Library).');return}
     if(act==='backup'){try{if(!cloudLoaded){showToast('Your files are still loading. Try again in a moment.');return}
         jbSyncActive();var bp=buildSavePayload(),bn=jbCountCards(bp.games);
         psDownload(new Blob([JSON.stringify(bp)],{type:'application/json'}),'JuiceBox_backup_'+new Date().toISOString().slice(0,10)+'.json');
@@ -1868,7 +2230,7 @@ function openAccount(isPaywall){
     if(act==='remove'){var e2=b.getAttribute('data-e');jbCall('jb_remove_member',{p_email:e2}).then(function(){a=jbAccess;paint();say('Removed '+e2+'.')},function(err){say(err.message)});return}
   });
   document.addEventListener('keydown',onKey,true);
-  document.body.appendChild(ov);paint();loadRoles();loadShareSw();
+  document.body.appendChild(ov);paint();loadRoles();loadShareSw();loadTfEd();
 }
 
 function showApp(){
@@ -1960,7 +2322,7 @@ function loadGamesFromData(d){
 // keepPlace: stay on the file and card the coach is looking at (used when another device's changes
 // are pulled in while the app is already open).
 function loadFromCloud(keepPlace){
-  if(jbTeamView)return; // team plays are on screen: his own library is parked and comes back when he switches
+  if(jbElsewhere())return; // team plays or team files are on screen: his own library is parked and comes back when he switches
   if(!supabase||!currentUser||loadingCloud)return; // sign-in fires this twice; one load is enough
   loadingCloud=true;jbSavedSig=null; // the cloud copy is about to be read again: assume nothing about it
   var keepName=keepPlace?gameTitle:null,keepIdx=keepPlace?activeIdx:0;
@@ -2060,7 +2422,7 @@ function jbTrackFirstCard(payload){
 var saveAgain=false;
 function jbMarkUnsaved(on){try{if(on)localStorage.setItem(lsKey('jbUnsaved'),String(Date.now()));else localStorage.removeItem(lsKey('jbUnsaved'))}catch(e){}}
 function jbSyncActive(){if(!games[activeGameIdx])return;if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}else{games[activeGameIdx].cards=cards}games[activeGameIdx].name=gameTitle}
-function jbSavePending(){return !!(autoSaveTimer||savingToCloud||saveAgain)}
+function jbSavePending(){return !!(autoSaveTimer||savingToCloud||saveAgain||(jbTF&&(jbTF.pushing||jbTF.retry)))}
 // 'off' = nothing is kept (demo or signed out), 'saving', 'saved'
 function jbSaveStatus(){return (!supabase||!currentUser||demoMode)?'off':jbSavePending()?'saving':'saved'}
 // Save right now instead of waiting out the 2 second pause after an edit.
@@ -2077,6 +2439,8 @@ function jbRouteBase(card,key){var rs=card&&card.routeStyle&&card.routeStyle[key
 function jbSaveSig(payload){try{return JSON.stringify(payload,function(k,v){return k==='updatedAt'?undefined:v})}catch(e){return null}}
 function saveToCloud(){
   if(jbTeamView)return; // viewing the head coach's plays: nothing is saved anywhere
+  if(jbTF)return jbTfSave(); // team files save card by card, into the team's space: never into his own library
+  if(jbOwnStash)return; // his own library is parked: what is on screen is not his to save
   if(!supabase||!currentUser)return;
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
   if(!cloudLoaded)return; // never save over the cloud copy before it has been read
@@ -2119,12 +2483,13 @@ function saveToCloud(){
 
 function autoSave(){
   if(jbTeamView)return;
+  if(jbTF&&!jbTF.canEdit)return;
   if(skipNextAutoSave)return;
   // Signed in but the library has not loaded yet: what is on screen is the blank starting file, and
   // saving it would replace the real library in the cloud.
   if(supabase&&currentUser&&!demoMode&&!cloudLoaded)return;
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
-  if(supabase&&currentUser&&!demoMode)jbMarkUnsaved(true);
+  if(supabase&&currentUser&&!demoMode&&!jbTF)jbMarkUnsaved(true); // the marker is about his own library only
   autoSaveTimer=setTimeout(function(){
     autoSaveTimer=null; // so "is a save pending?" checks are true only while one really is
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
@@ -2137,7 +2502,7 @@ function autoSave(){
 // A change is saved two seconds later, as always. In a big library, while a coach keeps drawing, saves
 // are spaced ten seconds apart, because every save sends the whole library. Leaving the tab still saves
 // at once.
-function jbSaveDelay(){if(jbSigLen<JB_BIG_LIBRARY)return 2000;var since=Date.now()-jbLastWrite;return since>=10000?2000:Math.max(2000,10000-since)}
+function jbSaveDelay(){if(jbTF||jbSigLen<JB_BIG_LIBRARY)return 2000;var since=Date.now()-jbLastWrite;return since>=10000?2000:Math.max(2000,10000-since)}
 var JB_BIG_LIBRARY=300000; // characters: about 300 KB. Smaller libraries are cheap to write and save every time.
 
 // Flush any pending save immediately when leaving the tab
@@ -2152,7 +2517,7 @@ document.addEventListener('visibilitychange',function(){
 
 // Refresh or close while a change has not reached the cloud yet: the request may be cut off, so write
 // this device's backup now. The next load picks it up (see jbUnsavedLocal) and sends it to the cloud.
-window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded||jbTeamView)return;
+window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded||jbElsewhere())return;
   if(jbSavePending()){jbSyncActive();try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()));jbMarkUnsaved(true)}catch(e){}}});
 
 // Coming back to the app (tab shown again, iPad woken up, window focused): if another device has
@@ -2160,7 +2525,8 @@ window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMo
 // device does not overwrite the newer copy with what it had in memory.
 var refreshingCloud=false;
 function refreshFromCloudIfNewer(){
-  jbTeamMetaLoad();jbInboxLoad();
+  jbTeamMetaLoad();jbTfMetaLoad();jbInboxLoad();
+  if(jbTF){jbTfTick(true);return}
   if(jbTeamView)return;
   if(!supabase||!currentUser||!cloudLoaded||autoSaveTimer||settingsSyncTimer||settingsDirty||savingToCloud||refreshingCloud||loadingCloud)return;
   refreshingCloud=true;
@@ -2175,6 +2541,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)refr
 window.addEventListener('focus',refreshFromCloudIfNewer);
 
 function signOut(){
+  if(jbTF){try{jbTfSave()}catch(_){}jbTfExit(true)}
   try{if(window.posthog&&posthog.reset)posthog.reset()}catch(_){}
   if(!supabase)return;
   // This device stops getting this coach's notifications (wait a moment for that, never longer).
@@ -2580,11 +2947,24 @@ function pushUndo(preserveRedo){
   // Remember which view (offense or defense at the bottom) each card was last edited in, so sheets
   // and prints of other cards draw them the way they were built.
   try{if(cards[activeIdx])cards[activeIdx].lastView=viewPerspective}catch(e){}
+  if(jbTF)jbTfIds();
   undoStack.push(JSON.stringify(cards));
   if(undoStack.length>MAX_UNDO)undoStack.shift();
   if(!preserveRedo)redoStack=[];
 }
+// In team files, undo and redo change the card on screen only: every other card may have been changed
+// by another coach since, and must not be put back to how it was.
+function jbTfStep(from,to){
+  var cur=cards[activeIdx];if(!cur||jbTfHeld())return false;
+  jbTfIds();var now=JSON.stringify(cards),same=jbCanon(cur);
+  while(from.length){
+    var snap=JSON.parse(from.pop()),old=null;for(var i=0;i<snap.length;i++)if(snap[i]&&snap[i].tid===cur.tid)old=snap[i];
+    if(old&&jbCanon(old)!==same){to.push(now);if(to.length>MAX_UNDO)to.shift();jbTfAssign(cur,old);selPlayer=null;selLine=null;selTextBox=null;selLabel=null;return true}
+  }
+  return false;
+}
 function popUndo(){
+  if(jbTF)return jbTfStep(undoStack,redoStack);
   if(undoStack.length===0)return false;
   redoStack.push(JSON.stringify(cards));
   if(redoStack.length>MAX_UNDO)redoStack.shift();
@@ -2595,6 +2975,7 @@ function popUndo(){
   return true;
 }
 function popRedo(){
+  if(jbTF)return jbTfStep(redoStack,undoStack);
   if(redoStack.length===0)return false;
   pushUndo(true);
   var snap=JSON.parse(redoStack.pop());
@@ -3320,6 +3701,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-14-team',date:'December 14, 2026',items:[
+    ['Team files','Head coaches with a staff: the Library now has <b>Team files</b>, a set of files your whole staff works in together, separate from your own. Use <b>Copy to Team files</b> on any file to put a copy there. In Account, tick <b>Edits team files</b> for each coach who should be able to change them. When one coach has a card open, the others see his name on it and can change it once he moves on.']
+  ]},
   {id:'2026-12-14',date:'December 14, 2026',items:[
     ['Send what you make in Create','Install sheet, Call sheet, Play sheet, Wristband cards and Scout packet each have <b>Send to a coach</b>. He opens it in his own builder, with his own logo and colors, to change or print. A Teaching Card goes as the finished picture or video for him to save.'],
     ['Juice Box on your phone','On an iPhone, Juice Box opens to your Inbox, Messages, Coaches and plays. Look through plays full screen, send them, and save them as pictures. Drawing stays on the iPad, Chromebook, Mac or PC.'],
@@ -6203,9 +6587,11 @@ function libFileRow(fidx,fg,inFolder){
 }
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
-  if(jbTeam||jbTeamView)h+='<div class="lib-team" role="group" aria-label="Whose plays"><button class="lib-team-b'+(jbTeamView?'':' on')+'" id="libMine" aria-pressed="'+(jbTeamView?'false':'true')+'">My plays</button><button class="lib-team-b'+(jbTeamView?' on':'')+'" id="libTeam" aria-pressed="'+(jbTeamView?'true':'false')+'" title="'+esc(jbTeamWho(jbTeamView||jbTeam))+'">Team plays</button></div>';
-  if(jbInboxOk&&!jbTeamView)h+='<button class="lib-shared'+(jbInboxUnread()?' new':'')+'" id="libShared" title="Plays other coaches sent you, and what you have sent"><span>Shared with me</span>'+(jbInboxUnread()?'<b>'+jbInboxUnread()+' new</b>':(jbInbox.length?'<small>'+jbInbox.length+'</small>':''))+'</button>';
-  h+='<div class="lib-head"><span class="lib-title">'+(jbTeamView?'Team library':'Library')+' <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
+  if(jbTeam||jbTeamView||jbTFMeta||jbTF)h+='<div class="lib-team" role="group" aria-label="Whose plays"><button class="lib-team-b'+(jbElsewhere()?'':' on')+'" id="libMine" aria-pressed="'+(jbElsewhere()?'false':'true')+'">My plays</button>'+
+    (jbTeam||jbTeamView?'<button class="lib-team-b'+(jbTeamView?' on':'')+'" id="libTeam" aria-pressed="'+(jbTeamView?'true':'false')+'" title="'+esc(jbTeamWho(jbTeamView||jbTeam))+'">Team plays</button>':'')+
+    (jbTFMeta||jbTF?'<button class="lib-team-b'+(jbTF?' on':'')+'" id="libTF" aria-pressed="'+(jbTF?'true':'false')+'" title="Files the whole staff works in">Team files</button>':'')+'</div>';
+  if(jbInboxOk&&!jbElsewhere())h+='<button class="lib-shared'+(jbInboxUnread()?' new':'')+'" id="libShared" title="Plays other coaches sent you, and what you have sent"><span>Shared with me</span>'+(jbInboxUnread()?'<b>'+jbInboxUnread()+' new</b>':(jbInbox.length?'<small>'+jbInbox.length+'</small>':''))+'</button>';
+  h+='<div class="lib-head"><span class="lib-title">'+(jbTF?'Team files':jbTeamView?'Team library':'Library')+' <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
   h+='<span class="lib-tools"><button class="lib-ibtn" id="libSort" title="Sort files">'+(filesSort==='az'?'AZ':'&#8635;')+'</button><button class="lib-ibtn lib-ibtn-txt" id="libNewFile" title="New file" aria-label="New file">+ File</button></span></div>';
   var _lq=libSearch.trim();
   h+='<div class="lib-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -6290,7 +6676,8 @@ function buildLibPanelHtml(){
   h+='<div class="lib-prop"><span>Cards</span><b>'+cards.length+'</b></div>';
   if(games[activeGameIdx]&&games[activeGameIdx].updatedAt)h+='<div class="lib-prop"><span>Updated</span><b>'+new Date(games[activeGameIdx].updatedAt).toLocaleDateString()+'</b></div>';
   h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libRen" style="flex:1">Rename</button><button class="sp-btn" id="libDelFile" style="flex:1">Delete</button></div>';
-  if(jbCanSend()&&!jbTeamView)h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libSendFile" style="flex:1" title="Send this whole file to another coach">Send to a coach</button></div>';
+  if(jbCanSend()&&!jbElsewhere())h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libSendFile" style="flex:1" title="Send this whole file to another coach">Send to a coach</button></div>';
+  if(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode)h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libToTeam" style="flex:1" title="Put a copy of this file in Team files, where your staff can work on it. Your own file stays as it is.">Copy to Team files</button></div>';
   h+='<span class="lib-sync">'+(demoMode?'Local only':(currentUser?'Synced':'Local'))+'</span>';
   h+='</div>';
   h+='</div>'; // libBrowse
@@ -6408,7 +6795,7 @@ function focusLibSearch(){
 }
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
-function render(){try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0)}catch(_){}
+function render(){try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
   return render0.apply(this,arguments)}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
 function render0(){
@@ -6439,7 +6826,7 @@ function render0(){
   syncRouteSpace(card); // keep green-dot routes glued to players across view flips
   var oPlayers=getOffPlayers(card);
   var dPlayers=getDefPlayers(card);
-  var h='<div class="app-shell v2'+(coachView?' coach-view':'')+(coachView&&coachFit?' coach-fit':'')+(jbTeamView?' jb-ro jb-ro-'+jbTeamView.role:'')+'">';
+  var h='<div class="app-shell v2'+(coachView?' coach-view':'')+(coachView&&coachFit?' coach-fit':'')+(jbTeamView?' jb-ro jb-ro-'+jbTeamView.role:'')+(jbTF?(jbTF.canEdit?' jb-tf'+(jbTfHeld()?' jb-tf-held':''):' jb-ro jb-ro-creator jb-tf'):'')+'">';
 
   // Demo banner
   h+=jbBanner();
@@ -6468,7 +6855,7 @@ function render0(){
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
-    (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbTeamView?tmI('btnSendCoach','Send to a coach','He gets his own copy of this card to edit'):'')+
+    (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?tmI('btnSendCoach','Send to a coach','He gets his own copy of this card to edit'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
@@ -7193,7 +7580,9 @@ function render0(){
     var ptSel=cardSelectMode&&cardSel.indexOf(pti)>=0;
     h+='<button class="pt-tab'+((ptOn&&!cardSelectMode)||ptSel?' on':'')+'" data-ci="'+pti+'"'+(cardSelectMode?'':' draggable="true"')+'>';
     h+='<span class="pt-name">#'+(pti+1)+' '+(esc(ptc.play)||'Unnamed')+'</span>';
-    if(ptOn&&!cardSelectMode)h+='<span class="pt-x" data-cdel="'+pti+'" title="Delete card">&#x2715;</span>';
+    var ptWho=jbTF&&ptc.tid&&games[activeGameIdx]?jbTF.locks[games[activeGameIdx].tid+'|'+(appMode==='playdesign'?'p:':'c:')+ptc.tid]:null;
+    if(ptWho)h+='<span class="pt-who" title="'+esc(ptWho)+' has this card open">'+esc(String(ptWho).split(' ')[0].slice(0,12))+'</span>';
+    if(ptOn&&!cardSelectMode&&!ptWho)h+='<span class="pt-x" data-cdel="'+pti+'" title="Delete card">&#x2715;</span>';
     h+='</button>';
   }
   h+='</div>';
@@ -7389,9 +7778,12 @@ function bind(){
     });
   });
   var libMine=document.getElementById('libMine'),libTeam=document.getElementById('libTeam'),teamBack=document.getElementById('jbTeamBack');
-  if(libMine)libMine.addEventListener('click',function(){jbTeamExit()});
-  if(libTeam)libTeam.addEventListener('click',function(){jbTeamEnter()});
-  if(teamBack)teamBack.addEventListener('click',function(){jbTeamExit()});
+  if(libMine)libMine.addEventListener('click',function(){if(jbTF)jbTfExit();else jbTeamExit()});
+  if(libTeam)libTeam.addEventListener('click',function(){if(!jbTF)return jbTeamEnter();jbTfExit();var n=0;(function w(){if(jbTF){if(n++<80)setTimeout(w,100);return}jbTeamEnter()})()});
+  if(teamBack)teamBack.addEventListener('click',function(){if(jbTF)jbTfExit();else jbTeamExit()});
+  var libTF=document.getElementById('libTF'),libToTeam=document.getElementById('libToTeam');
+  if(libTF)libTF.addEventListener('click',function(){jbTfEnter()});
+  if(libToTeam)libToTeam.addEventListener('click',function(){jbTfCopyIn(activeGameIdx)});
   // Panel edge toggles
   var togSetup=document.getElementById('togSetup');
   if(togSetup)togSetup.addEventListener('click',function(){
@@ -8829,6 +9221,7 @@ function bind(){
   var btnSv=document.getElementById('btnSv');
   if(btnSv)btnSv.addEventListener('click',function(){
     if(jbTeamView){showToast('Team plays are view only.');return}
+    if(jbTF){jbSaveNow();return}
     games[activeGameIdx].cards=cards;games[activeGameIdx].name=gameTitle;
     saveToCloud();
     try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}
@@ -11964,7 +12357,7 @@ async function openPlaySheet(){
       (pbTarget?'<button class="ps-btn ps-primary" data-ps="playbook" title="Replace this sheet&rsquo;s picture in your Playbook with what is shown here">Update in Playbook</button>'
         :'<button class="ps-btn" data-ps="playbook" title="Put this sheet on a call in your Playbook">+ Add to Playbook</button>')+
       (!pbTarget&&jbSavedCan()?'<button class="ps-btn" data-ps="keep" title="Keep a frozen copy of this play sheet under Create, Saved">Save a copy</button>':'')+
-      (!pbTarget&&jbCanSend()&&!jbTeamView?'<button class="ps-btn" data-ps="sendcoach" title="Send this play sheet to another coach">Send to a coach</button>':'')+
+      (!pbTarget&&jbCanSend()&&!jbElsewhere()?'<button class="ps-btn" data-ps="sendcoach" title="Send this play sheet to another coach">Send to a coach</button>':'')+
       '<button class="ps-btn ps-primary" data-ps="pdf">Download PDF</button></div>'+
   '</div>';
   document.body.appendChild(ov);psRtBind(ov);psRtFields(ov);
@@ -12283,7 +12676,7 @@ function pkRender(){
   h+='<button class="pk-go" data-pkout="print"'+(total?'':' disabled')+'>Print / PDF</button>';
   h+='<button class="pk-go" data-pkout="sheet"'+(total?'':' disabled')+'>Install sheet</button>';
   h+='<button class="pk-go" data-pkout="file"'+(total?'':' disabled')+'>Copy to a new file</button>';
-  if(jbCanSend()&&!jbTeamView)h+='<button class="pk-go" data-pkout="send"'+(total?'':' disabled')+' title="Send these plays, in this order, to another coach as one file">Send to a coach</button>';
+  if(jbCanSend()&&!jbElsewhere())h+='<button class="pk-go" data-pkout="send"'+(total?'':' disabled')+' title="Send these plays, in this order, to another coach as one file">Send to a coach</button>';
   h+='</div></div></div></div>';
   ov.innerHTML=h;
   var q=ov.querySelector('#pkQ'),t=0;
@@ -12539,7 +12932,7 @@ function jbRenderSheet(){
   h+='<label class="jbs-lbl" for="jbsTitle">Title</label><input id="jbsTitle" class="jbs-in" maxlength="40" value="'+esc(jbSheet.title)+'"/>';
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
-  h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbTeamView?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
+  h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install')+'</div></div>';
   h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
   for(var gi=0;gi<games.length;gi++){
@@ -12768,7 +13161,7 @@ function jbWbRender(){
   h+='<label class="wb-sw wb-sw-c'+(cust?' on':'')+'" title="Pick any color"'+(cust?' style="background:'+jbWb.numCol+'"':'')+'><input type="color" id="wbNumCol" value="'+(jbWb.numCol||'#8b5cf6')+'" aria-label="Pick any number color"/></label></span>';
   h+='<span class="wb-pair"><label class="jbs-lbl" for="wbTitle">Title</label><input id="wbTitle" class="jbs-in" maxlength="30" value="'+esc(jbWb.title)+'"/></span>';
   h+='<span class="wb-pair"><label class="jbs-lbl" for="wbCopies">Copies</label><input id="wbCopies" class="jbs-in wb-num" type="number" min="1" max="40" step="1" value="'+jbWb.copies+'"/></span>';
-  h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="wbKeep" title="Keep a frozen copy of these wristband cards under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbTeamView?'<button class="jbs-print jbs-send" id="wbSend" title="Send these wristband cards to another coach. He opens them in his own Wristband cards.">Send to a coach</button>':'')+'<button class="jbs-print" id="wbPrint">Print cards</button><button class="jbs-print wb-print2" id="wbSheet" title="A full page for the coach: every call with its number, by number and A to Z">Print call sheet</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
+  h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="wbKeep" title="Keep a frozen copy of these wristband cards under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="wbSend" title="Send these wristband cards to another coach. He opens them in his own Wristband cards.">Send to a coach</button>':'')+'<button class="jbs-print" id="wbPrint">Print cards</button><button class="jbs-print wb-print2" id="wbSheet" title="A full page for the coach: every call with its number, by number and A to Z">Print call sheet</button><button class="jbs-x" id="wbClose" aria-label="Close">&#x2715;</button></div>';
   h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('wrist')+'</div></div>';
   var nOn=jbWbPlays().length;
   h+='<div class="jbs-body"><div class="jbs-lib">';
@@ -14343,7 +14736,7 @@ function openTeachingCard(){
   mh+='<div class="tc2-actions"><button class="tc2-btn tc2-cta" id="tcVideoBtn" style="display:none">&#127909; Create Video</button>';
   mh+='<button class="tc2-btn tc2-cta" id="tcShare">&#8679; Share</button>';
   mh+='<button class="tc2-btn" id="tcSave">Save PNG</button>';
-  if(jbCanSend()&&!jbTeamView)mh+='<button class="tc2-btn" id="tcSend" title="Send this Teaching Card to another coach to save: the video if your film is a clip, the picture if not">Send to a coach</button>';
+  if(jbCanSend()&&!jbElsewhere())mh+='<button class="tc2-btn" id="tcSend" title="Send this Teaching Card to another coach to save: the video if your film is a clip, the picture if not">Send to a coach</button>';
   mh+='</div>';
   mh+='</div></div>';
   m.innerHTML=mh;
@@ -15056,7 +15449,7 @@ function csOpen(side){
     '<div class="cs-row cs-acts">'+(CB?'':'<button data-cs="fill">'+(side==='off'?'Fill from this file&rsquo;s cards and your offensive Playbook':'Fill from your defensive Playbook')+'</button>')+'<button data-cs="clear">Clear calls</button></div>'+
     (GP?'':'<div class="cs-over" id="csOver" role="alert" hidden></div>')+
     (CB?'<div id="csSecs">'+cbEditorHTML(cs)+'</div>':GP?'<div id="csSecs">'+gpEditorHTML(cs)+'</div>':PG?'<div id="csSecs">'+pgEditorHTML(cs)+'</div>':'<div class="cs-secs" id="csSecs">'+secHTML()+'</div>')+'</div>'+
-    '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG||CB?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button>'+(jbSavedCan()?'<button data-cs="keep" title="Keep a frozen copy of this call sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbTeamView?'<button data-cs="send" title="Send this call sheet to another coach. He opens it in his own Call sheet.">Send to a coach</button>':'')+'</div><div class="cs-msg" id="csMsg"></div></div></div></div>';
+    '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG||CB?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button>'+(jbSavedCan()?'<button data-cs="keep" title="Keep a frozen copy of this call sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button data-cs="send" title="Send this call sheet to another coach. He opens it in his own Call sheet.">Send to a coach</button>':'')+'</div><div class="cs-msg" id="csMsg"></div></div></div></div>';
   document.body.appendChild(ov);
   var cv=ov.querySelector('#csCv'),t=null,brand=null;
   var paint=async function(){await paint0();csRtFields(ov);csRtSync(ov);inlPlace()};
