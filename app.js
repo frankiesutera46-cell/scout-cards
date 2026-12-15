@@ -5192,8 +5192,28 @@ function jbPicRead(file,done){
   im.onerror=function(){URL.revokeObjectURL(url);done(null,'That picture could not be read. Try a PNG or JPG.')};
   im.src=url;
 }
+// Is this picture mostly dark or mostly light? Its tile in the Labels window takes the other tone so you can see it.
+// cb('dark'|'light'|'mid'): 'mid' means it could not be measured (a logo on another site that won't let us read it),
+// and a middle grey tile shows a white logo and a dark one alike.
+function jbPicTone(src,cb){
+  if(!src)return;var im=new Image(),web=/^https?:/i.test(src);
+  if(web)im.crossOrigin='anonymous';
+  im.onload=function(){try{var c=document.createElement('canvas');c.width=c.height=24;var x=c.getContext('2d');x.drawImage(im,0,0,24,24);
+    var d=x.getImageData(0,0,24,24).data,sum=0,n=0;for(var i=0;i<d.length;i+=4){if(d[i+3]>60){sum+=(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255;n++}}
+    cb(!n?'mid':sum/n<0.42?'dark':sum/n>0.6?'light':'mid')}catch(e){cb('mid')}};
+  im.onerror=function(){cb('mid')};im.src=src;
+}
 function jbLogoSrc(){var b=teamBranding||{};return b.logoData||b.logoUrl||''}
 function jbArrowPath(len,sw){var hd=Math.max(5,sw*3.2);return '<line x1="'+(-len/2).toFixed(1)+'" y1="0" x2="'+(len/2-hd*0.8).toFixed(1)+'" y2="0" stroke-width="'+sw.toFixed(1)+'" stroke-linecap="round"/><polygon points="'+(len/2).toFixed(1)+',0 '+(len/2-hd).toFixed(1)+','+(-hd*0.6).toFixed(1)+' '+(len/2-hd).toFixed(1)+','+(hd*0.6).toFixed(1)+'" stroke="none"/>'}
+// Width of a bold Arial word at size sz with the label's letter spacing. Measured, because a guess per letter
+// ran BOUNDARY into its arrow. Falls back to a safe per-letter width where a canvas can't measure.
+var _jbWordW={};
+function jbWordW(word,sz){
+  var u=_jbWordW[word];
+  if(u==null){u=0;try{var c=document.createElement('canvas').getContext('2d');c.font='bold 100px Arial, sans-serif';u=c.measureText(word).width/100}catch(e){}
+    if(!(u>0))u=word.length*0.74;_jbWordW[word]=u}
+  return u*sz+word.length*sz*0.06;
+}
 // -> {svg, w, h}: the drawing, centered on the label's x,y, and the box it fills
 function jbStampSvg(tb){
   var k=tb.kind,sz=tb.size||12,col=jbTbCol(tb.color),x=tb.x,y=tb.y;
@@ -5202,7 +5222,7 @@ function jbStampSvg(tb){
     return {svg:'<g transform="translate('+x+','+y+') rotate('+a+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(len,sw)+'</g>',w:Math.max(bw,pad),h:Math.max(bh,pad)};
   }
   if(k==='field'){
-    var word=String(tb.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,W=tw+gap+al,left=(+tb.dir||0)===180,sw2=Math.max(1.5,sz*0.15);
+    var word=String(tb.text||'FIELD'),tw=jbWordW(word,sz),al=sz*1.9,gap=sz*0.55,W=tw+gap+al,left=(+tb.dir||0)===180,sw2=Math.max(1.5,sz*0.15);
     var tx=left?x-W/2+al+gap+tw/2:x-W/2+tw/2,ax=left?x-W/2+al/2:x+W/2-al/2;
     return {svg:'<text x="'+tx.toFixed(1)+'" y="'+(y+sz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="bold" letter-spacing="'+(sz*0.06).toFixed(1)+'">'+esc(word)+'</text>'+
       '<g transform="translate('+ax.toFixed(1)+','+y+') rotate('+(left?180:0)+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(al,sw2)+'</g>',w:W,h:sz*1.3};
@@ -5218,16 +5238,17 @@ function jbStampSvg(tb){
 }
 // A small picture of a label for its tile in the Labels window
 function jbStampTile(tb){
-  var o=JSON.parse(JSON.stringify(tb));o.x=0;o.y=0;var st=jbStampSvg(o),mw=Math.max(st.w,30)/2+4,mh=Math.max(st.h,tb.kind==='field'?16:30)/2+4;
+  var o=JSON.parse(JSON.stringify(tb));o.x=0;o.y=0;if(o.kind==='arrow'||o.kind==='field')o.color='#f2f1ed';var st=jbStampSvg(o),mw=Math.max(st.w,30)/2+4,mh=Math.max(st.h,tb.kind==='field'?16:30)/2+4;
   return '<svg viewBox="'+(-mw).toFixed(1)+' '+(-mh).toFixed(1)+' '+(2*mw).toFixed(1)+' '+(2*mh).toFixed(1)+'" aria-hidden="true">'+st.svg+'</svg>';
 }
 function jbLabelsOpen(onPick){
   var old=document.getElementById('jbLabelsOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbLabelsOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Labels');
-  var items=[],add=function(tb,cap,cls){items.push(tb);return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+'" data-lab="'+(items.length-1)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+'<i>'+esc(cap)+'</i></button>'};
+  var items=[],add=function(tb,cap,cls){items.push(tb);var pic=tb.kind==='pic'||tb.kind==='logo',name=cap||String(tb.text||'');
+    return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+(pic?' jb-lab-pic':'')+'" data-lab="'+(items.length-1)+'" aria-label="'+esc(name)+'" title="'+esc(name)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+(pic?'<i>'+esc(cap)+'</i>':'')+'</button>'};
   var h='<div class="jb-acct jb-labels"><div class="jb-acct-h"><h2>Labels</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
     '<p class="jb-sub">Pick one, then tap the card where it goes. After that you can drag it, resize it, recolor it or copy it like text.</p>';
-  h+='<h3>Arrows</h3><div class="jb-lab-grid">'+JB_ARROWS.map(function(a){return add({kind:'arrow',dir:a[0],text:'arrow',color:'#222',size:12},a[1])}).join('')+'</div>';
+  h+='<h3>Arrows</h3><div class="jb-lab-grid jb-lab-arrows">'+JB_ARROWS.map(function(a){return add({kind:'arrow',dir:a[0],text:'arrow',color:'#222',size:12},a[1])}).join('')+'</div>';
   h+='<h3>Field direction</h3><div class="jb-lab-grid jb-lab-wide">'+[['FIELD',0],['FIELD',180],['BOUNDARY',0],['BOUNDARY',180]].map(function(f){return add({kind:'field',dir:f[1],text:f[0],color:'#222',size:11},(f[0]==='FIELD'?'Field':'Boundary')+(f[1]?' to the left':' to the right'))}).join('')+'</div>';
   h+='<h3>Your words <button type="button" class="jb-lab-edit" data-a="words">Edit list</button></h3>'+
     (quickTexts.length?'<div class="jb-lab-grid jb-lab-words">'+quickTexts.map(function(t){return add({text:String(t),color:'#222',size:12},'','jb-lab-word')}).join('')+'</div>':'<p class="jb-sub">No words yet. Use Edit list to add the ones you write most.</p>');
@@ -5268,6 +5289,7 @@ function jbLabelsOpen(onPick){
     render();showToast('Tap the card where it goes. Esc cancels.');
   });
   document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);
+  [].forEach.call(ov.querySelectorAll('.jb-lab-pic'),function(b){var tb=items[+b.getAttribute('data-lab')],pc=tb.kind==='pic'?jbPicGet(tb.pic):null;jbPicTone(pc?pc.d:(tb.kind==='logo'?jbLogoSrc():''),function(tone){if(tone==='dark')b.classList.add('jb-lab-lt');else if(tone==='mid')b.classList.add('jb-lab-md')})});
   var f=ov.querySelector('[data-lab]');if(f)f.focus();
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&jbPlace){jbPlace=null;render()}});
