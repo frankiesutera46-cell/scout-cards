@@ -544,7 +544,7 @@ function jbInboxLoad(then){
     jbNetLoad();
     if(typeof then==='function')then();
     // The link in the email (?shared=1) opens the list once.
-    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{if(new URLSearchParams(location.search).get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}}catch(_){}}
+    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}else if(qs.get('coaches')){history.replaceState(null,'',location.pathname);jbCoachesOpen('friends')}}catch(_){}}
   },function(){})}catch(e){}
 }
 function jbCanSend(){return !!(supabase&&currentUser&&!demoMode&&jbInboxOk)}
@@ -840,13 +840,14 @@ function jbCoachesOpen(tab){
       if(!found)h+='<p class="jb-sub">Loading&hellip;</p>';
       else if(!found.length)h+='<p class="jb-sub jb-shared-empty">'+(q||st?'No listed coaches match that.':'No coaches are listed yet. Turn on <b>List me in the coach directory</b> under My profile and you will be the first.')+'</p>';
       else h+=found.map(function(c){return row(c,'find')}).join('');
+      if(jbNet&&('unread' in jbNet))h+=jbFriendMailBox('jbFindMail');
       h+='<p class="jb-sub">Only coaches who chose to be listed show here. Know his email? You can send plays to any coach from <b>Share</b> without being friends.</p><p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p>';
     }else{
       if(inc.length)h+='<div class="jb-send-h">Friend requests <span>'+inc.length+'</span></div>'+inc.map(function(c){return row(c,'incoming')}).join('');
       h+='<div class="jb-send-h">Friends <span>'+fr.length+'</span></div>';
       h+=fr.length?fr.map(function(c){return row(c,'friends')}).join(''):'<p class="jb-sub jb-shared-empty">No friends yet. Look under <b>Find coaches</b>, or send a coach plays and he shows up in your Send list either way.</p>';
       if(out.length)h+='<div class="jb-send-h">Waiting for an answer <span>'+out.length+'</span></div>'+out.map(function(c){return row(c,'outgoing')}).join('');
-      if(jbNet&&('unread' in jbNet))h+='<div class="jb-send-h">Add a friend by email</div><div class="jb-inline"><input id="jbCoachEmail" type="email" placeholder="coach@school.org" autocomplete="off"/><button class="jb-btn" data-c="addemail">Add friend</button></div><div class="jb-sub">For a coach who is not in the directory. He gets a friend request in his Juice Box.</div>';
+      if(jbNet&&('unread' in jbNet))h+='<div class="jb-send-h">Add a friend by email</div><div class="jb-inline"><input id="jbCoachEmail" type="email" placeholder="coach@school.org" autocomplete="off"/><button class="jb-btn" data-c="addemail">Add friend</button></div>'+jbFriendMailBox('jbCoachMail')+'<div class="jb-sub">For a coach who is not in the directory. He gets a friend request in his Juice Box.</div>';
       h+='<p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p>';
     }
     return h+'</div>';
@@ -869,7 +870,9 @@ function jbCoachesOpen(tab){
     if(a==='close')return close();
     if(a==='tab'){keepForm();view=v;msg='';more=null;paint();if(v==='find'){found=null;paint();search()}return}
     if(a==='more'){more=more===v?null:v;return paint()}
-    if(a==='add'){if(prof&&!prof.saved){view='me';msg='Add your name and save, then you can ask coaches to be friends.';return paint()}return call('jb_friend_request',{p_user:v},'Request sent.')}
+    if(a==='add'){if(prof&&!prof.saved){view='me';msg='Add your name and save, then you can ask coaches to be friends.';return paint()}msg='';supabase.rpc('jb_friend_request',{p_user:v}).then(function(r){if(r.error){msg=err(r,'Could not do that. Try again.');paint();return}
+        more=null;if(r.data&&r.data.rel==='friend'){msg='You are now friends.';reload();paint();return}
+        jbFriendMail({user:v}).then(function(m){msg='Request sent'+(m===true?', and he got an email about it.':'.');reload();paint()})},function(){msg='Could not do that. Check your connection and try again.';paint()});return}
     if(a==='accept')return call('jb_friend_respond',{p_user:v,p_accept:true},'You are now friends.');
     if(a==='decline')return call('jb_friend_respond',{p_user:v,p_accept:false},'Request declined.');
     if(a==='unfriend')return call('jb_friend_remove',{p_user:v},'Removed.');
@@ -940,13 +943,29 @@ function jbPickOpen(preset){
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);paint();
 }
+// Whether to email a coach when I ask him to be friends (remembered on this device).
+function jbFriendMailOn(){try{return localStorage.getItem('jbFriendMail')!=='0'}catch(e){return true}}
+function jbFriendMailBox(id){return '<label class="jb-sharesw jb-sendmail jb-friendmail"><input type="checkbox" id="'+id+'" data-friendmail="1"'+(jbFriendMailOn()?' checked':'')+'/><span><b>Email him too</b><br/>He gets an email about your request. A coach who is not on Juice Box yet gets a one-time invite to sign up. Unchecked, he only sees it in the app.</span></label>'}
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-friendmail')){try{localStorage.setItem('jbFriendMail',t.checked?'1':'0')}catch(_){}}});
+// The email for a friend request ({user:id}) or an invite ({email}). Resolves true if it went out.
+function jbFriendMail(body){
+  if(!jbFriendMailOn())return Promise.resolve(null);
+  try{return supabase.functions.invoke('friend-email',{body:body}).then(function(r){return !!(r&&!r.error&&r.data&&r.data.sent>0)},function(){return false})}catch(e){return Promise.resolve(false)}
+}
 // Ask a coach to be friends by his email. say(text, ok).
 function jbFriendByEmail(email,say){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return say('That does not look like an email address.',false);
   supabase.rpc('jb_friend_request_email',{p_email:email}).then(function(r){
     if(r.error)return say(/does not exist|schema cache/i.test(r.error.message||'')?'Adding by email is not switched on yet.':(r.error.message||'Could not do that. Try again.'),false);
-    var d=r.data||{};if(!d.found)return say('No Juice Box account uses '+email+'. Send him plays from Share and the email will tell him how to sign up.',false);
-    say(d.rel==='friend'?'You and '+email+' are now friends.':'Request sent to '+email+'. He shows under Friends once he accepts.',true);
+    var d=r.data||{};
+    if(d.found){
+      if(d.rel==='friend')return say('You and '+email+' are now friends.',true);
+      if(!d.id)return say('Request sent to '+email+'. He shows under Friends once he accepts.',true);
+      return jbFriendMail({user:d.id}).then(function(m){say('Request sent to '+email+(m===true?', and he got an email about it':m===false?'. The email did not go out this time, so he will see it in the app':'. No email was sent, so he will see it in the app')+'. He shows under Friends once he accepts.',true)});
+    }
+    if(!d.invited)return say('No Juice Box account uses '+email+'. Send him plays from Share and the email will tell him how to sign up.',false);
+    if(d.already)return say('You already invited '+email+'. Your friend request will be waiting when he signs up with that email.',true);
+    return jbFriendMail({email:email}).then(function(m){say(email+' is not on Juice Box yet. '+(m===true?'He got an invite by email, and your':m===false?'The invite email did not go out this time, but your':'No email was sent. Your')+' friend request will be waiting if he signs up with that email.',true)});
   },function(){say('Could not do that. Check your connection and try again.',false)});
 }
 /* ---------- Messages between friends (supabase/coach_messages.sql) ---------- */
@@ -1031,7 +1050,7 @@ function jbShareHub(){
       h+='<div class="jb-send-h">Friends <span>'+fr.length+'</span></div>';
       h+=fr.length?'<div class="jb-hub-friends">'+fr.slice(0,24).map(function(f){return '<div class="jb-hub-friend">'+jbAvatar(f)+'<b title="'+esc(f.email||'')+'">'+esc(jbNetName(f))+'</b><span>'+(esc(f.school||'')||'&nbsp;')+'</span><div>'+(hasMsg?'<button class="jb-link jb-link-plain" data-hub="msg" data-v="'+esc(f.id)+'">Message</button>':'')+(jbTeamView?'':'<button class="jb-link jb-link-plain" data-hub="sendto" data-v="'+esc(f.email||'')+'">Send plays</button>')+'</div></div>'}).join('')+'</div>'
         :'<p class="jb-sub">No friends yet. Add a coach by his email below, or look through <b>Coaches</b>.</p>';
-      if(hasMsg)h+='<div class="jb-inline jb-hub-add"><input id="jbHubEmail" type="email" placeholder="Add a friend by email: coach@school.org" autocomplete="off"/><button class="jb-btn" data-hub="addemail">Add friend</button></div><p class="jb-msg" id="jbHubMsg" role="status">'+esc(hubMsg)+'</p>';
+      if(hasMsg)h+='<div class="jb-inline jb-hub-add"><input id="jbHubEmail" type="email" placeholder="Add a friend by email: coach@school.org" autocomplete="off"/><button class="jb-btn" data-hub="addemail">Add friend</button></div>'+jbFriendMailBox('jbHubMail')+'<p class="jb-msg" id="jbHubMsg" role="status">'+esc(hubMsg)+'</p>';
     }
     h+='<div class="jb-send-h">From other coaches</div><div class="jb-hub-grid">'+(jbNet&&hasMsg?tile('btnShareMsgs','Messages','Talk with coaches you are friends with',nMs?nMs+' new':''):'')+tile('btnShareInbox','Shared with me','Plays and notes coaches sent you',nIn?nIn+' new':'')+tile('btnShareSent','Sent','What you sent, and whether it was opened','')+(jbNet?tile('btnShareCoaches','Coaches','Your profile, friend requests, and coaches to add',nRq?nRq+' request'+(nRq===1?'':'s'):''):'')+'</div>';
     return h+'</div>';
@@ -2644,7 +2663,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too; with <b>Email him too</b> checked he gets an email about it, and a coach who is not on Juice Box yet gets a one-time invite. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
