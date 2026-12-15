@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -2953,7 +2953,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines','blankHash'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -4964,14 +4964,83 @@ function getPDDefPlayersOffView(card){
   if(card.pdDposOff){var ks=Object.keys(card.pdDposOff);for(var i=0;i<ks.length;i++){if(base[ks[i]]){base[ks[i]].x=card.pdDposOff[ks[i]].x;base[ks[i]].y=card.pdDposOff[ks[i]].y}}}
   return base;
 }
+// ===== CONDENSED LAYOUT =====
+// card.cond: draw the play bigger around the ball (players, gaps, routes and text all 1.3x) on a field that
+// stays true, the way many coaches draw their install cards. It is only a way of DRAWING: everything on the
+// card is still saved to scale, so switching it off shows the card exactly as it was.
+//   1. Everything in the play is scaled JB_COND_K about the ball (one group, see jbCondOpen).
+//   2. So the wideouts don't end up past the sideline, anything wider than JB_COND_B from the ball is first
+//      squeezed in, just enough that the sideline still lands on the sideline (jbCondSqX).
+// A card that is not condensed never reaches any of this: jbCondCard hands the same card straight back.
+var JB_COND_K=1.3,JB_COND_B=95;
+function jbCond(card){return !!(card&&card.cond)}
+function jbCondGeo(card){return {bx:CX+getHashOffset(card),by:jbLosY(),k:JB_COND_K}}
+function jbCondSqX(g,x){
+  var d=x-g.bx,ad=Math.abs(d),side=d<0?g.bx-SL:SR-g.bx,lim=side/g.k,B=Math.min(JB_COND_B,lim*0.8);
+  if(ad<=B||side<=B)return x;
+  ad=B+(ad-B)*(lim-B)/(side-B);
+  return g.bx+(d<0?-ad:ad);
+}
+function jbCondWalk(g,o){
+  if(!o||typeof o!=='object')return o;
+  if(Array.isArray(o)){for(var i=0;i<o.length;i++)jbCondWalk(g,o[i]);return o}
+  for(var k in o){var v=o[k];
+    if((k==='x'||k==='x1'||k==='x2')&&typeof v==='number')o[k]=jbCondSqX(g,v);
+    else if(v&&typeof v==='object')jbCondWalk(g,v)}
+  return o;
+}
+// The players of a condensed card, squeezed. Only the drawing copy (card._cv) asks for this; every tool
+// that moves or measures players works on the real card, to scale.
+function jbCondPl(card,p){
+  if(!card||!card._cv)return p;
+  var g=jbCondGeo(card);Object.keys(p).forEach(function(k){p[k].x=jbCondSqX(g,p[k].x)});return p;
+}
+// A copy of the card to draw from: same card, with this view's lines, routes and text squeezed. A logo or
+// picture is furniture, not part of the play, so it is placed to come out where and how big it was.
+function jbCondCard(card){
+  if(!jbCond(card)||card._cv)return card;
+  var g=jbCondGeo(card),c=Object.assign({},card),lk=getCurLinesKey(),tk=getCurTBKey();c._cv=1;
+  getCurLines(card); // keeps branch lines attached on the real card first; the copy is not re-synced
+  if(card[lk]&&card[lk].length)c[lk]=jbCondWalk(g,JSON.parse(JSON.stringify(card[lk])));
+  if(card.routePts)c.routePts=jbCondWalk(g,JSON.parse(JSON.stringify(card.routePts)));
+  if(card[tk]&&card[tk].length)c[tk]=card[tk].map(function(tb){
+    var t=Object.assign({},tb);
+    if(tb.kind==='logo'||tb.kind==='pic'){t.x=g.bx+(tb.x-g.bx)/g.k;t.y=g.by+(tb.y-g.by)/g.k;t.size=(tb.size||14)/g.k}
+    else t.x=jbCondSqX(g,tb.x);
+    return t});
+  return c;
+}
+// The group the play is drawn in. Clipped to the field so a deep route can't run over the header.
+function jbCondOpen(card){
+  if(!jbCond(card))return '';
+  var g=jbCondGeo(card),hh=hdrH(card);
+  return '<g clip-path="url(#jbCondClip)"><clipPath id="jbCondClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath><g class="jb-cond" transform="translate('+g.bx.toFixed(2)+' '+g.by.toFixed(2)+') scale('+g.k+') translate('+(-g.bx).toFixed(2)+' '+(-g.by).toFixed(2)+')">';
+}
+function jbCondClose(card){return jbCond(card)?'</g></g>':''}
+// On screen a condensed card is the same drawing an export gets. It is view only for now: the drawing tools
+// still work to scale, so the field takes no taps until you switch back (jbCondGuard).
+function jbCondScreen(card){
+  var s=buildFullSVG(card,appMode==='playdesign');
+  return s.slice(s.indexOf('>')+1,s.lastIndexOf('</svg>'))+'<rect x="0" y="0" width="'+FW+'" height="'+FH+'" fill="transparent" data-condlock="1"/>';
+}
+var _jbCondToast=0;
+function jbCondGuard(e){
+  var t=e.target;if(!t||!t.closest||!t.closest('#fSvg'))return;
+  if(!jbCond(cards[activeIdx]))return;
+  if(e.touches&&e.touches.length>1)return; // two fingers still zoom
+  e.stopPropagation();
+  if(e.type==='contextmenu'||e.type==='dblclick')e.preventDefault();
+  if((e.type==='pointerdown'||e.type==='mousedown'||e.type==='touchstart')&&Date.now()-_jbCondToast>4000){_jbCondToast=Date.now();showToast('Condensed is view only for now. Switch Layout to To scale to edit.')}
+}
+['pointerdown','mousedown','touchstart','click','dblclick','contextmenu'].forEach(function(ev){document.addEventListener(ev,jbCondGuard,true)});
 // Unified helper: get the right players for current mode+perspective
 function getCurOffPlayers(card){
-  if(appMode==='playdesign') return viewPerspective==='off'?getPDOffPlayersOffView(card):getPDOffPlayers(card);
-  return viewPerspective==='off'?getScoutFlippedOff(card):getOffPlayers(card);
+  if(appMode==='playdesign') return jbCondPl(card,viewPerspective==='off'?getPDOffPlayersOffView(card):getPDOffPlayers(card));
+  return jbCondPl(card,viewPerspective==='off'?getScoutFlippedOff(card):getOffPlayers(card));
 }
 function getCurDefPlayers(card){
-  if(appMode==='playdesign') return viewPerspective==='off'?getPDDefPlayersOffView(card):getPDDefPlayers(card);
-  return viewPerspective==='off'?getScoutFlippedDef(card):getDefPlayers(card);
+  if(appMode==='playdesign') return jbCondPl(card,viewPerspective==='off'?getPDDefPlayersOffView(card):getPDDefPlayers(card));
+  return jbCondPl(card,viewPerspective==='off'?getScoutFlippedDef(card):getDefPlayers(card));
 }
 // Unified helper: get the right position store key
 function getCurPosStore(isDef){
@@ -5081,7 +5150,7 @@ function getCurLinesKey(){
   if(appMode==='playdesign') return viewPerspective==='off'?'linesOffPd':'linesPd';
   return viewPerspective==='off'?'linesOff':'lines';
 }
-function getCurLines(card){var k=getCurLinesKey();var a=card[k]||(card[k]=[]);if(a.length)syncBranches(card,a);return a}
+function getCurLines(card){var k=getCurLinesKey();var a=card[k]||(card[k]=[]);if(a.length&&!card._cv)syncBranches(card,a);return a}
 // ===== BRANCH LINES =====
 // A line started on top of another drawn line or a player's route snaps onto it and stays attached:
 // it remembers how far along the parent it starts (bf = 0..1 of the parent's length) and follows
@@ -6844,7 +6913,7 @@ function buildSetupPanelHtml(card){
   var curFt=card.fieldType||'hs',curZone=card.fieldZone||'mid';
   var ftN=(SP_FIELDS.filter(function(x){return x[0]===curFt})[0]||SP_FIELDS[0])[1],znN=(SP_ZONES.filter(function(x){return x[0]===curZone})[0]||SP_ZONES[0])[1];
   var curBall=jbBallOn(card);if(curBall)znN='Ball on '+jbBallLabel(curBall);
-  h+=spSecOpen('field','Field',[ftN,znN,card.redLine?'Line to gain':'',card.fieldGrid?'Grid':'',card.hashLines?'Hash lines':''].filter(Boolean).join(' · '));
+  h+=spSecOpen('field','Field',[ftN,znN,jbCond(card)?'Condensed':'',card.redLine?'Line to gain':'',card.fieldGrid?'Grid':'',card.hashLines?'Hash lines':''].filter(Boolean).join(' · '));
   if(!spShut.field){
     h+='<div class="sp-pills">';
     for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
@@ -6853,6 +6922,11 @@ function buildSetupPanelHtml(card){
       h+='<div class="sp-pills sp-bh" style="margin-top:6px" role="group" aria-label="Hash width on the blank field"><span class="sp-mini">Hashes</span>';
       [['hs','HS'],['ncaa','College'],['nfl','NFL']].forEach(function(o){h+='<button class="sp-pill'+(bh===o[0]?' on':'')+'" data-spbh="'+o[0]+'" aria-pressed="'+(bh===o[0])+'">'+o[1]+'</button>'});
       h+='</div>';}
+    // Layout: to scale, or the condensed look (play drawn bigger around the ball, field unchanged)
+    h+='<div class="sp-pills sp-cond" style="margin-top:6px" role="group" aria-label="Layout"><span class="sp-mini">Layout</span>'+
+      '<button class="sp-pill'+(jbCond(card)?'':' on')+'" data-spcond="0" aria-pressed="'+(!jbCond(card))+'">To scale</button>'+
+      '<button class="sp-pill'+(jbCond(card)?' on':'')+'" data-spcond="1" aria-pressed="'+jbCond(card)+'" title="Players and spacing drawn bigger around the ball. The field stays true">Condensed</button></div>';
+    if(jbCond(card))h+='<p class="sp-condnote">Condensed is view only for now: it shows, exports and prints. To move or draw, switch to To scale.</p>';
     h+='<div class="sp-pills" style="margin-top:6px">';
     for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
@@ -7696,6 +7770,7 @@ function render0(){
   // them DOWN to fill the container — the field still grows to fill the space, never capped at 720.
   var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+FH);
   h+='<div class="field-wrap"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(FH*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+'>';
+  if(jbCond(card)){h+=jbCondScreen(card)}else{
   h+=buildField(card);h+=buildZones(getCurLines(card));
   var rOff=getCurOffPlayers(card);
   var rDef=getCurDefPlayers(card);
@@ -7727,6 +7802,7 @@ function render0(){
     h+=buildDrawnLines(getCurLines(card));
     h+=buildTextLabels(card);h+=buildTextBoxes(card);
     h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
+  }
   }
   h+='</svg>';
   // Floating two-level player context popup — categories on bottom, sub-options on top when active
@@ -8140,6 +8216,14 @@ function bind(){
       if(to==='blank'&&was!=='blank')card.blankHash=was; // going Blank keeps the hashes where they were
       card.fieldType=to;
       jbHashShift(card,getHashOffset(card)-oldHo);
+      render();
+    });
+  });
+  document.querySelectorAll('[data-spcond]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var on=this.getAttribute('data-spcond')==='1';if(on===jbCond(card))return;
+      pushUndo();if(on)card.cond=1;else delete card.cond;
+      selPlayer=null;selLine=null;selTextBox=null;selLabel=null;popupCat=null;if(typeof multiSel!=='undefined')multiSel=[];
       render();
     });
   });
@@ -11606,7 +11690,9 @@ function buildFullSVGInner(card,forPlayDesign){
   // Notes section removed — Play Designer exports now match the scout card height (no extra 180px band).
   var totalH=FH;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
-  _jbPxField=buildField(card);svg += _jbPxField;svg += buildZones(getCurLines(card));
+  _jbPxField=buildField(card);svg += _jbPxField;
+  var realCard=card;card=jbCondCard(card);svg += jbCondOpen(card);
+  svg += buildZones(getCurLines(card));
   // Same four layouts as the on-screen field (render()), so an export matches the card in the view it
   // is drawn in: players, routes, drawings and text all come from that view.
   var rOff=getCurOffPlayers(card),rDef=getCurDefPlayers(card);
@@ -11624,8 +11710,9 @@ function buildFullSVGInner(card,forPlayDesign){
     svg += buildPlayers(rOff,card.asgn,null,'o_',false,card.cl,card.routePts);
   }
   svg += buildDrawnLines(getCurLines(card));
-  svg += buildTextLabels(card);
-  svg += buildTextBoxes(card);
+  svg += jbCondClose(card);
+  svg += buildTextLabels(realCard);
+  svg += jbCondOpen(card)+buildTextBoxes(card)+jbCondClose(card);
   svg += '</svg>';
   appMode=prevMode;
   _bpCardOverride=null;
@@ -12449,8 +12536,10 @@ function psCardSVG(card,viewBox,w,h){
   // No header (the title box replaces it) and no card notes line (the two boxes replace it).
   var c=Object.assign({},card,{showHeader:false,notes:''});
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+viewBox+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet">';
-  svg+=buildField(c);svg+=buildZones(getCurLines(c));
-  svg+='<g id="psContent">';
+  svg+=buildField(c);
+  var c0=c;c=jbCondCard(c);
+  svg+=jbCondOpen(c)+buildZones(getCurLines(c))+jbCondClose(c);
+  svg+='<g id="psContent">'+jbCondOpen(c);
   // Same order and view as the field on screen, so a Defense-view card exports offense-on-top.
   var rOff=getCurOffPlayers(c),rDef=getCurDefPlayers(c);
   if(viewPerspective==='off'){
@@ -12461,7 +12550,7 @@ function psCardSVG(card,viewBox,w,h){
     svg+=buildPlayers(rOff,c.asgn,null,'o_',false,c.cl,c.routePts);
   }
   svg+=buildDrawnLines(getCurLines(c));
-  svg+=buildTextLabels(c);svg+=buildTextBoxes(c);
+  svg+=jbCondClose(c)+buildTextLabels(c0)+jbCondOpen(c)+buildTextBoxes(c)+jbCondClose(c);
   svg+='</g></svg>';
   appMode=prevMode;_bpCardOverride=null;
   return svg;
@@ -13388,11 +13477,13 @@ async function exportPrintView(subsetCards,pvOpts){
       // For PD: render field-only SVG (no notes baked in)
       var prevM=appMode;appMode='playdesign';
       var pdSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+FH+'" width="'+FW*2+'" height="'+FH*2+'">';
-      pdSvg+=buildField(card);pdSvg+=buildZones(getCurLines(card));pdSvg+=buildDrawnLines(getCurLines(card));
-      var fOff=getPDOffPlayers(card);var fDef=getPDDefPlayers(card);
-      pdSvg+=buildPlayers(fOff,{},null,'o_',false,card.cl,null,false);
-      pdSvg+=buildPlayers(fDef,card.asgn,null,'d_',true,card.cl,card.routePts,true,true,card.pn);
-      pdSvg+=buildTextLabels(card);pdSvg+=buildTextBoxes(card);
+      pdSvg+=buildField(card);
+      var cc=jbCondCard(card);pdSvg+=jbCondOpen(cc);
+      pdSvg+=buildZones(getCurLines(cc));pdSvg+=buildDrawnLines(getCurLines(cc));
+      var fOff=jbCondPl(cc,getPDOffPlayers(cc));var fDef=jbCondPl(cc,getPDDefPlayers(cc));
+      pdSvg+=buildPlayers(fOff,{},null,'o_',false,cc.cl,null,false);
+      pdSvg+=buildPlayers(fDef,cc.asgn,null,'d_',true,cc.cl,cc.routePts,true,true,cc.pn);
+      pdSvg+=jbCondClose(cc)+buildTextLabels(card)+jbCondOpen(cc)+buildTextBoxes(cc)+jbCondClose(cc);
       pdSvg+='</svg>';
       appMode=prevM;
       var canvas=await svgToCanvas(pdSvg,FW*2,FH*2);
