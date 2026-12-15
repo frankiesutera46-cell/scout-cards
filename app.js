@@ -299,8 +299,10 @@ function initAuth(){
       hideLanding();
       if(!initialLoadDone){initialLoadDone=true;loadFromCloud();loadAccess();jbHandleReturn()}
       setTimeout(jbHomeTip,1500);
+      jbPhoneHomeSync();
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
+      jbPhoneHomeSync();
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
       if(window.JBPlaybook)window.JBPlaybook.close();
@@ -583,6 +585,7 @@ function jbInboxLoad(then){
     if(!r||r.error||!Array.isArray(r.data)){jbInboxOk=false;jbInbox=[]}else{jbInboxOk=true;jbInbox=r.data}
     if(had!==jbInboxOk||was!==jbInboxUnread())render();
     jbNetLoad();
+    jbPhoneHomeSync();
     if(typeof then==='function')then();
     // The link in the email (?shared=1) opens the list once.
     if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}else if(qs.get('coaches')){var cq=qs.get('coaches');history.replaceState(null,'',location.pathname);jbCoachesOpen(cq==='me'?'me':'friends')}else if(qs.get('messages')){history.replaceState(null,'',location.pathname);jbMsgsOpen()}}catch(_){}}
@@ -823,6 +826,7 @@ function jbNetLoad(then){
     jbNet=(r&&!r.error&&r.data&&r.data.ok)?r.data:null;
     if(had!==!!jbNet||was!==jbNetNew()+':'+jbMsgUnread())render();
     if(typeof then==='function')then();
+    jbPhoneHomeSync();jbPhoneHomeThreads();
   },function(){})}catch(e){}
 }
 function jbNetNew(){return jbNet?(jbNet.incoming||[]).length:0}
@@ -1101,6 +1105,121 @@ function jbMsgsOpen(withId){
   timer=setInterval(function(){if(!document.body.contains(ov)){clearInterval(timer);return}if(document.hidden||sending)return;loadThreads();if(cur)loadThread()},12000);
 }
 // The Share window: everything about sending and receiving plays in one place.
+/* ---------- Phone home: the screen an iPhone opens to ----------
+   Inbox, Messages, Coaches and My plays, with tabs along the bottom. It is built only on a phone
+   (html.jb-phone) for a signed-in coach; an iPad or a laptop never creates it. Every row opens the
+   same windows the Share button opens everywhere else. */
+var jbPH={open:true,tab:'inbox',threads:null,threadsAt:0,msg:'',el:null,timer:null};
+function jbPhoneHomeOn(){try{return !!(jbIsPhone()&&supabase&&currentUser&&!demoMode)}catch(e){return false}}
+function jbPhIco(n){
+  var p={inbox:'<path d="M4 13l2.5-7h11L20 13"/><path d="M4 13v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5h-5a3 3 0 0 1-6 0z"/>',
+    msgs:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+    coaches:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.3"/><path d="M16 14.5a4.5 4.5 0 0 1 4.5 4.5"/>',
+    plays:'<rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="9" cy="14" r="1.6"/><path d="M14 10l3 3M17 10l-3 3"/>',
+    chev:'<path d="M9.5 5.5L16 12l-6.5 6.5"/>',send:'<path d="M20 4L3.5 10.5l6.5 3 3 6.5z"/><path d="M10 13.5L20 4"/>',
+    acct:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'}[n]||'';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+}
+function jbPhoneHomeShow(tab){jbPH.open=true;if(tab)jbPH.tab=tab;jbPH.msg='';jbPhoneHomeSync()}
+function jbPhoneHomeHide(){jbPH.open=false;jbPhoneHomeSync()}
+function jbPhoneHomeThreads(force){
+  if(!jbPhoneHomeOn()||!jbNet||!('unread' in jbNet))return;
+  if(!force&&Date.now()-jbPH.threadsAt<3000)return;
+  jbPH.threadsAt=Date.now();
+  try{supabase.rpc('jb_msg_threads').then(function(r){jbPH.threads=(r&&!r.error&&Array.isArray(r.data))?r.data:(jbPH.threads||[]);jbPhoneHomePaint()},function(){if(!jbPH.threads)jbPH.threads=[];jbPhoneHomePaint()})}catch(e){}
+}
+function jbPhoneHomeSync(){
+  try{
+    var on=jbPhoneHomeOn(),root=document.documentElement,show=on&&jbPH.open;
+    root.classList.toggle('jb-ph-on',on);root.classList.toggle('jb-ph-home',show);
+    if(!show){if(jbPH.el){jbPH.el.remove();jbPH.el=null}if(jbPH.timer){clearInterval(jbPH.timer);jbPH.timer=null}return}
+    if(!jbPH.el){
+      var el=document.createElement('div');el.id='jbPhoneHome';el.className='jb-ph';jbPH.el=el;
+      el.addEventListener('click',jbPhoneHomeClick);
+      el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='jbPhEmail'){e.preventDefault();jbPhoneHomeAdd()}});
+      document.body.appendChild(el);
+      jbPH.timer=setInterval(function(){if(!document.hidden&&jbPH.el&&!document.querySelector('.jb-acct-ov')){jbInboxLoad();jbPhoneHomeThreads()}},30000);
+      jbPhoneHomeThreads(true);
+    }
+    // Sit under the trial banner when there is one, so it stays in view.
+    var bn=document.querySelector('.jb-banner'),bt=0;
+    if(bn){var br=bn.getBoundingClientRect();if(br.height>0&&br.top<=1)bt=Math.round(br.bottom)}
+    jbPH.el.style.top=bt+'px';jbPH.el.classList.toggle('under-banner',bt>0);
+    jbPhoneHomePaint();
+  }catch(e){}
+}
+function jbPhoneHomePaint(force){
+  var el=jbPH.el;if(!el)return;
+  var inp=el.querySelector('#jbPhEmail');
+  if(!force&&inp&&document.activeElement===inp)return; // never redraw under a coach who is typing
+  var val=inp?inp.value:'',sc=el.querySelector('.jb-ph-body'),top=sc?sc.scrollTop:0;
+  var inc=jbNet?(jbNet.incoming||[]):[],fr=jbNet?(jbNet.friends||[]):[],hasMsg=!!jbNet&&('unread' in jbNet);
+  var nIn=jbInboxUnread()+inc.length,nMs=jbMsgUnread(),t=jbPH.tab,h='';
+  var title={inbox:'Inbox',msgs:'Messages',coaches:'Coaches',plays:'My plays'}[t];
+  h+='<header class="jb-ph-head"><h1>'+title+'</h1><button class="jb-ph-icon" data-ph="account" aria-label="Account">'+jbPhIco('acct')+'</button></header><div class="jb-ph-body">';
+  function reqs(){return inc.map(function(c){return '<div class="jb-ph-card"><div class="jb-ph-line">'+jbAvatar(c)+'<div class="jb-ph-main"><b>'+esc(jbNetName(c))+' wants to trade plays</b><span>'+(jbCoachLine(c)||'&nbsp;')+'</span></div></div><div class="jb-ph-two"><button class="jb-ph-btn pri" data-ph="accept" data-v="'+esc(c.id)+'">Accept</button><button class="jb-ph-btn" data-ph="decline" data-v="'+esc(c.id)+'">Not now</button></div></div>'}).join('')}
+  var note=jbPH.msg?'<p class="jb-ph-msg" role="status">'+esc(jbPH.msg)+'</p>':'';
+  if(t==='inbox'){
+    h+=note+reqs();
+    h+=jbInbox.map(function(s){var who=s.fromName?s.fromName+(s.fromSchool?', '+s.fromSchool:(s.fromTeam?', '+s.fromTeam:'')):(s.fromTeam||s.from||'a coach');
+      return '<button class="jb-ph-row'+(s.seen?'':' new')+'" data-ph="share" data-v="'+esc(s.id)+'"><span class="jb-ph-main"><b>'+esc(s.title||'Shared plays')+'</b><span>From '+esc(who)+'</span><small>'+jbShareCount(s)+(s.added?' &middot; added to your plays':'')+'</small></span><span class="jb-ph-side"><small>'+jbShareWhen(s.created)+'</small>'+(s.seen?'':'<i class="jb-ph-dot" role="img" aria-label="New"></i>')+'</span></button>'}).join('');
+    if(!inc.length&&!jbInbox.length)h+='<p class="jb-ph-empty">Nothing yet. When a coach sends you plays or a friend request, it shows up here.</p>';
+    h+='<button class="jb-ph-link" data-ph="sent">What you sent'+jbPhIco('chev')+'</button>';
+  }else if(t==='msgs'){
+    if(!hasMsg)h+='<p class="jb-ph-empty">Messages are for coaches you are friends with. Add a coach in <b>Coaches</b> first.</p>';
+    else if(!jbPH.threads)h+='<p class="jb-ph-empty">Loading&hellip;</p>';
+    else if(!jbPH.threads.length)h+='<p class="jb-ph-empty">No conversations yet. Add a coach in <b>Coaches</b>, then message him from there.</p>';
+    else h+=jbPH.threads.map(function(c){return '<button class="jb-ph-row flat'+(c.unread?' new':'')+'" data-ph="thread" data-v="'+esc(c.id)+'">'+jbAvatar(c)+'<span class="jb-ph-main"><b>'+esc(jbNetName(c))+'</b><span class="one">'+(c.last?(c.lastMine?'You: ':'')+esc(c.last):'No messages yet. Say hello.')+'</span></span><span class="jb-ph-side"><small>'+(c.lastAt?jbShareWhen(c.lastAt):'')+'</small>'+(c.unread?'<i class="jb-ph-dot" role="img" aria-label="'+c.unread+' new"></i>':'')+'</span></button>'}).join('');
+  }else if(t==='coaches'){
+    if(!jbNet)h+='<p class="jb-ph-empty">Loading&hellip;</p>';
+    else{
+      h+='<div class="jb-ph-add"><label class="jb-ph-sr" for="jbPhEmail">Add a coach by email</label><input id="jbPhEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="Add a coach by email"/><button class="jb-ph-btn light" data-ph="add">Add</button></div>'+note;
+      if(inc.length)h+='<div class="jb-ph-h">Requests &middot; '+inc.length+'</div>'+reqs();
+      h+='<div class="jb-ph-h">Friends &middot; '+fr.length+'</div>';
+      h+=fr.length?fr.map(function(c){return '<div class="jb-ph-row flat still">'+jbAvatar(c)+'<span class="jb-ph-main"><b>'+esc(jbNetName(c))+'</b><span class="one">'+(jbCoachLine(c)||'&nbsp;')+'</span></span>'+(hasMsg?'<button class="jb-ph-icon line" data-ph="thread" data-v="'+esc(c.id)+'" aria-label="Message '+esc(jbNetName(c))+'">'+jbPhIco('msgs')+'</button>':'')+(c.email&&jbCanSend()&&!jbTeamView?'<button class="jb-ph-icon line" data-ph="sendto" data-v="'+esc(c.email)+'" aria-label="Send plays to '+esc(jbNetName(c))+'">'+jbPhIco('send')+'</button>':'')+'</div>'}).join(''):'<p class="jb-ph-empty">No friends yet. Type a coach&rsquo;s email above.</p>';
+      h+='<button class="jb-ph-link" data-ph="directory">Find coaches, your profile and email choices'+jbPhIco('chev')+'</button>';
+    }
+  }else{
+    if(jbTeamView)h+='<div class="jb-ph-note">You are looking at your head coach&rsquo;s plays.<button class="jb-ph-btn" data-ph="teamexit">Back to my plays</button></div>';
+    h+=games.map(function(g,i){var n=jbShareVisible(g).length;return '<button class="jb-ph-row" data-ph="file" data-v="'+i+'"><span class="jb-ph-main"><b>'+esc(g.name||'Untitled file')+'</b><small>'+n+' card'+(n===1?'':'s')+(i===activeGameIdx?' &middot; open now':'')+'</small></span><span class="jb-ph-side mid">'+jbPhIco('chev')+'</span></button>'}).join('');
+    h+='<button class="jb-ph-link" data-ph="playbook">Playbook'+jbPhIco('chev')+'</button>';
+    if(jbTeam&&!jbTeamView)h+='<button class="jb-ph-link" data-ph="team">Team plays'+(jbTeam.teamName?' &middot; '+esc(jbTeam.teamName):'')+jbPhIco('chev')+'</button>';
+  }
+  h+='</div><nav class="jb-ph-tabs" aria-label="Sections">';
+  [['inbox','Inbox',nIn],['msgs','Messages',nMs],['coaches','Coaches',0],['plays','My plays',0]].forEach(function(x){
+    h+='<button data-ph="tab" data-v="'+x[0]+'"'+(t===x[0]?' class="on" aria-current="page"':'')+'>'+jbPhIco(x[0])+'<span>'+x[1]+'</span>'+(x[2]?'<em>'+x[2]+'</em>':'')+'</button>'});
+  el.innerHTML=h+'</nav>';
+  var i2=el.querySelector('#jbPhEmail');if(i2&&val)i2.value=val;
+  var s2=el.querySelector('.jb-ph-body');if(s2&&top)s2.scrollTop=top;
+}
+function jbPhoneHomeAdd(){
+  var el=jbPH.el,inp=el&&el.querySelector('#jbPhEmail'),v=inp?inp.value.trim().toLowerCase():'';
+  if(!v){jbPH.msg='Type the coach’s email first.';return jbPhoneHomePaint(true)}
+  jbPH.msg='Sending…';jbPhoneHomePaint(true);
+  jbFriendByEmail(v,function(txt,ok){jbPH.msg=txt;var i=jbPH.el&&jbPH.el.querySelector('#jbPhEmail');if(ok&&i)i.value='';jbPhoneHomePaint(true);jbNetLoad()});
+}
+function jbPhoneHomeClick(e){
+  var b=e.target.closest('[data-ph]');if(!b)return;
+  var a=b.getAttribute('data-ph'),v=b.getAttribute('data-v');
+  if(a==='tab'){jbPH.tab=v;jbPH.msg='';jbPhoneHomePaint(true);var sc=jbPH.el.querySelector('.jb-ph-body');if(sc)sc.scrollTop=0;if(v==='msgs')jbPhoneHomeThreads(true);if(v==='inbox'||v==='coaches')jbInboxLoad();return}
+  if(a==='account'){var ab=document.getElementById('btnAccount');if(ab)ab.click();return}
+  if(a==='share')return jbSharedOpen('in',v);
+  if(a==='sent')return jbSharedOpen('sent');
+  if(a==='thread')return jbMsgsOpen(v);
+  if(a==='sendto')return jbPickOpen(v);
+  if(a==='directory')return jbCoachesOpen('friends');
+  if(a==='add')return jbPhoneHomeAdd();
+  if(a==='accept'||a==='decline'){var yes=a==='accept';b.disabled=true;
+    supabase.rpc('jb_friend_respond',{p_user:v,p_accept:yes}).then(function(r){
+      if(r.error){jbPH.msg='Could not do that. Try again.'}else{jbPH.msg=yes?'You are now friends.':'Request declined.';if(yes&&r.data&&r.data.ok)jbNotify({kind:'accepted',user:v})}
+      jbPhoneHomePaint(true);jbNetLoad()},function(){jbPH.msg='Could not do that. Check your connection and try again.';jbPhoneHomePaint(true)});return}
+  if(a==='file'){var gi=+v;jbPhoneHomeHide();if(gi!==activeGameIdx)switchGame(gi);return}
+  if(a==='playbook'){jbPhoneHomeHide();if(window.JBPlaybook)window.JBPlaybook.open();return}
+  if(a==='team'){jbPhoneHomeHide();return jbTeamEnter()}
+  if(a==='teamexit'){jbTeamExit();return jbPhoneHomePaint(true)}
+}
+document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#btnPhoneHome'))jbPhoneHomeShow()});
+['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbPhoneHomeSync()})});
 function jbShareHub(){
   if(!supabase||!currentUser||demoMode)return;
   var old=document.getElementById('jbHub');if(old)old.remove();
@@ -5904,6 +6023,7 @@ function render0(){
   // Topbar
   h+='<div class="v2-top">';
   h+='<div class="v2-brand"><img src="jb-icon.svg" alt="Juice Box" width="28" height="28"/></div>';
+  h+='<button class="v2-phone-home" id="btnPhoneHome" aria-label="Home"><img src="jb-icon.svg" alt="" width="22" height="22"/>Home</button>';
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
   if(demoMode){h+='<span class="v2-user" style="color:#b69cfb">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
