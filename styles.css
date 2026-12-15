@@ -3188,3 +3188,46 @@ html.jb-phone-land .jb-ph-head{padding-top:calc(env(safe-area-inset-top) + 8px);
 html.jb-phone-land .jb-ph-head h1{font-size:22px}
 html.jb-phone-land .jb-ph-tabs button{flex-direction:row;gap:8px;min-height:46px;padding:6px 0}
 @media print{.jb-ph{display:none !important}}
+
+/* ===== Phone play viewer (jbPhoneView in app.js). Built only on a phone. ===== */
+.jb-ph-view{flex:none;margin:0 0 2px;padding:10px 12px;border-radius:8px;border:1px solid #3a3a38;border-left:2px solid #8b5cf6;font:400 13.5px/1.45 'Inter Tight',system-ui,sans-serif;color:#a9a8a2}
+.jb-ph-thumb{flex:none;width:92px;height:64px;border-radius:6px;overflow:hidden;border:1px solid #3a3a38;background:#f7f7f5;display:block}
+.jb-ph-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.jb-pv{position:fixed;inset:0;z-index:8450;display:flex;flex-direction:column;background:#161614;color:#f2f1ed;font-family:'Inter Tight',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.jb-pv svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.jb-pv button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jb-pv-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 8px);border-bottom:1px solid #3a3a38}
+.jb-pv-back{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:44px;min-width:84px;padding:0 8px 0 2px;border:0;background:none;color:#c9b6ff;font:600 15px/1 'Inter Tight',system-ui,sans-serif}
+.jb-pv-pad{flex:none;width:84px}
+.jb-pv-ttl{flex:1;min-width:0;text-align:center}
+.jb-pv-ttl h1{margin:0;font:700 15px/1.25 'Inter Tight',system-ui,sans-serif;color:#f2f1ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-pv small{font:500 11px/1.3 'JetBrains Mono',monospace;letter-spacing:.04em;color:#a9a8a2;text-transform:uppercase}
+.jb-pv-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:14px calc(env(safe-area-inset-right) + 12px) 16px calc(env(safe-area-inset-left) + 12px)}
+.jb-pv-stage{flex:none;display:block;width:100%;padding:0;border-radius:8px;border:1px solid #3a3a38;background:#f7f7f5;overflow:hidden;touch-action:pan-y}
+.jb-pv-stage img{display:block;width:100%;height:auto}
+.jb-pv-stage.zoom{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;max-height:62vh}
+.jb-pv-stage.zoom img{width:240%;max-width:none}
+.jb-pv-nav{flex:none;display:flex;align-items:center;gap:10px}
+.jb-pv-nav .jb-ph-icon:disabled{opacity:.35}
+.jb-pv-name{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;gap:2px}
+.jb-pv-name b{font:700 16px/1.3 'Inter Tight',system-ui,sans-serif;overflow-wrap:anywhere}
+.jb-pv-note{flex:none;padding:10px 12px;border-radius:8px;border:1px solid #3a3a38;background:#1c1c1a}
+.jb-pv-note p{margin:4px 0 0;font:400 14px/1.45 'Inter Tight',system-ui,sans-serif;color:#f2f1ed;white-space:pre-line;overflow-wrap:anywhere}
+.jb-pv-hint{flex:none;margin:0;text-align:center;font:500 11px/1.4 'JetBrains Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:#a9a8a2}
+.jb-pv-acts{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 12px);border-top:1px solid #3a3a38;background:#1c1c1a}
+.jb-pv-acts .jb-ph-btn{min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;font-size:14px;line-height:1.15}
+.jb-pv-row{display:flex;gap:8px}
+.jb-pv-row .jb-ph-btn{flex:1;min-width:0}
+html.jb-phone-land .jb-pv-stage img{width:auto;max-width:100%;max-height:calc(100vh - 150px);margin:0 auto}
+@media print{.jb-pv{display:none !important}}
+
+/* The phone file screen is for viewing and exporting: the drawing tools, the Setup and Library panels,
+   Build, adding and closing cards are put away, and the field does not take touches. Signed-in phones
+   only (html.jb-ph-on); an iPad or a laptop keeps every one of them. */
+html.jb-ph-on .fc.fc-tc,html.jb-ph-on #tbUndo,html.jb-ph-on #tbRedo,html.jb-ph-on #tbDel,html.jb-ph-on #tbClear,html.jb-ph-on .fc .fc-sep,
+html.jb-ph-on #togSetup,html.jb-ph-on #setupPanel,html.jb-ph-on #togLib,html.jb-ph-on #libPanel,
+html.jb-ph-on #btnA,html.jb-ph-on .pt-tab .pt-x,html.jb-ph-on .pen-strip{display:none !important}
+html.jb-ph-on .v2-menu-wrap:has(> #btnBuildMenu){display:none !important}
+html.jb-ph-on .field-wrap{pointer-events:none}
+html.jb-ph-on #v2Title{pointer-events:none}
+html.jb-ph-on #btnBuildMenu{display:none !important}

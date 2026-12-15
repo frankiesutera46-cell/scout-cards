@@ -735,8 +735,9 @@ function jbShareAddGames(list){
   jbFixIds();ensureRenderableData();render();saveToCloud();
   return made;
 }
-function jbSharedOpen(tab,openId,after){
+function jbSharedOpen(tab,openId,after,plain){
   if(!supabase||!currentUser||demoMode)return;
+  if(openId&&!plain&&jbPhoneHomeOn())return jbPhoneViewShare(openId,after);
   var old=document.getElementById('jbShared');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbShared';
   var view=tab==='sent'?'sent':'in',sent=null,open=null,busy='',msg='',urls={};
@@ -1116,7 +1117,7 @@ function jbPhIco(n){
     msgs:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
     coaches:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.3"/><path d="M16 14.5a4.5 4.5 0 0 1 4.5 4.5"/>',
     plays:'<rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="9" cy="14" r="1.6"/><path d="M14 10l3 3M17 10l-3 3"/>',
-    chev:'<path d="M9.5 5.5L16 12l-6.5 6.5"/>',send:'<path d="M20 4L3.5 10.5l6.5 3 3 6.5z"/><path d="M10 13.5L20 4"/>',
+    chev:'<path d="M9.5 5.5L16 12l-6.5 6.5"/>',back:'<path d="M14.5 5.5L8 12l6.5 6.5"/>',send:'<path d="M20 4L3.5 10.5l6.5 3 3 6.5z"/><path d="M10 13.5L20 4"/>',
     acct:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'}[n]||'';
   return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 }
@@ -1181,7 +1182,9 @@ function jbPhoneHomePaint(force){
     }
   }else{
     if(jbTeamView)h+='<div class="jb-ph-note">You are looking at your head coach&rsquo;s plays.<button class="jb-ph-btn" data-ph="teamexit">Back to my plays</button></div>';
-    h+=games.map(function(g,i){var n=jbShareVisible(g).length;return '<button class="jb-ph-row" data-ph="file" data-v="'+i+'"><span class="jb-ph-main"><b>'+esc(g.name||'Untitled file')+'</b><small>'+n+' card'+(n===1?'':'s')+(i===activeGameIdx?' &middot; open now':'')+'</small></span><span class="jb-ph-side mid">'+jbPhIco('chev')+'</span></button>'}).join('');
+    jbSyncActive();
+    h+='<p class="jb-ph-view">View, export and send from your phone. Draw on your iPad, Chromebook, Mac or PC.</p>';
+    h+=games.map(function(g,i){var vis=jbShareVisible(g),n=vis.length,th=n?jbShareThumb(vis[0],(g.cards||[]).length?0:1):'';return '<button class="jb-ph-row" data-ph="file" data-v="'+i+'">'+(th?'<span class="jb-ph-thumb"><img alt="" loading="lazy" src="'+th+'"/></span>':'')+'<span class="jb-ph-main"><b>'+esc(g.name||'Untitled file')+'</b><small>'+n+' card'+(n===1?'':'s')+(i===activeGameIdx?' &middot; open now':'')+'</small></span><span class="jb-ph-side mid">'+jbPhIco('chev')+'</span></button>'}).join('');
     h+='<button class="jb-ph-link" data-ph="playbook">Playbook'+jbPhIco('chev')+'</button>';
     if(jbTeam&&!jbTeamView)h+='<button class="jb-ph-link" data-ph="team">Team plays'+(jbTeam.teamName?' &middot; '+esc(jbTeam.teamName):'')+jbPhIco('chev')+'</button>';
   }
@@ -1213,13 +1216,87 @@ function jbPhoneHomeClick(e){
     supabase.rpc('jb_friend_respond',{p_user:v,p_accept:yes}).then(function(r){
       if(r.error){jbPH.msg='Could not do that. Try again.'}else{jbPH.msg=yes?'You are now friends.':'Request declined.';if(yes&&r.data&&r.data.ok)jbNotify({kind:'accepted',user:v})}
       jbPhoneHomePaint(true);jbNetLoad()},function(){jbPH.msg='Could not do that. Check your connection and try again.';jbPhoneHomePaint(true)});return}
-  if(a==='file'){var gi=+v;jbPhoneHomeHide();if(gi!==activeGameIdx)switchGame(gi);return}
+  if(a==='file'){var gi=+v,g=games[gi];if(!g)return;jbSyncActive();var isPd=!(g.cards||[]).length,its=jbShareVisible(g).map(function(c){return {c:c,pd:isPd,file:g.name||''}});
+    if(!its.length){showToast('That file has no plays yet.');return}
+    return jbPhoneView({title:g.name||'Untitled file',items:its,idx:gi===activeGameIdx?activeIdx:0,own:true,gameIdx:gi,backLabel:'My plays'})}
   if(a==='playbook'){jbPhoneHomeHide();if(window.JBPlaybook)window.JBPlaybook.open();return}
   if(a==='team'){jbPhoneHomeHide();return jbTeamEnter()}
   if(a==='teamexit'){jbTeamExit();return jbPhoneHomePaint(true)}
 }
 document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#btnPhoneHome'))jbPhoneHomeShow()});
 ['resize','orientationchange','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){jbPhoneHomeSync()})});
+/* ---------- Phone play viewer ----------
+   One play at a time, full width, on a phone only. It never changes a play: the only buttons are
+   send, share as an image, add a shared set to my library, and open the file's export tools. */
+var jbPV=null;
+function jbPhoneViewClose(){if(!jbPV)return;var a=jbPV.o.after;try{jbPV.el.remove()}catch(_){}jbPV=null;document.documentElement.classList.remove('jb-pv-on');if(typeof a==='function'){try{a()}catch(_){}}}
+function jbPhoneViewPic(it){
+  try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(buildFullSVG(it.c,!!it.pd))}catch(e){}
+  return jbShareThumb(it.c,it.pd?1:0);
+}
+function jbPhoneView(o){
+  if(jbPV)jbPhoneViewClose();
+  if(!o||!o.items||!o.items.length)return;
+  var el=document.createElement('div');el.id='jbPhoneView';el.className='jb-pv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.title||'Plays');
+  jbPV={el:el,o:o,i:Math.max(0,Math.min(o.items.length-1,o.idx||0)),zoom:false,msg:'',busy:false,added:!!(o.share&&o.share.added)};
+  function paint(){
+    var st=jbPV,n=o.items.length,it=o.items[st.i],c=it.c,nm=c.play||'Unnamed play',h='';
+    h+='<header class="jb-pv-head"><button class="jb-pv-back" data-pv="close">'+jbPhIco('back')+(o.backLabel||'Back')+'</button><div class="jb-pv-ttl"><h1>'+esc(o.title||'Plays')+'</h1><small>'+(st.i+1)+' of '+n+'</small></div><span class="jb-pv-pad"></span></header>';
+    h+='<div class="jb-pv-body"><button class="jb-pv-stage'+(st.zoom?' zoom':'')+'" data-pv="zoom" aria-label="'+(st.zoom?'Zoom out':'Zoom in')+'"><img alt="'+esc(nm)+'" src="'+jbPhoneViewPic(it)+'"/></button>';
+    h+='<div class="jb-pv-nav"><button class="jb-ph-icon" data-pv="prev" aria-label="Previous play"'+(st.i?'':' disabled')+'>'+jbPhIco('back')+'</button><div class="jb-pv-name"><b>'+esc(nm)+'</b>'+(it.file&&it.file!==o.title?'<small>'+esc(it.file)+'</small>':'')+'</div><button class="jb-ph-icon" data-pv="next" aria-label="Next play"'+(st.i<n-1?'':' disabled')+'>'+jbPhIco('chev')+'</button></div>';
+    if(o.share&&(o.from||o.note))h+='<div class="jb-pv-note"><small>From '+esc(o.from||'a coach')+'</small>'+(o.note?'<p>'+esc(o.note)+'</p>':'')+'</div>';
+    if(c.notes&&String(c.notes).trim())h+='<div class="jb-pv-note"><small>Notes</small><p>'+esc(String(c.notes).trim())+'</p></div>';
+    h+='<p class="jb-pv-hint">'+(n>1?'Swipe for the next play. ':'')+'Tap the play to zoom.</p>';
+    if(st.msg)h+='<p class="jb-ph-msg" role="status">'+esc(st.msg)+'</p>';
+    h+='</div><div class="jb-pv-acts">';
+    if(o.share)h+='<button class="jb-ph-btn pri" data-pv="add"'+(st.added||st.busy?' disabled':'')+'>'+(st.added?'Added to your library':'Add to my library')+'</button>';
+    else if(o.own&&jbCanSend()&&!jbTeamView)h+='<button class="jb-ph-btn pri" data-pv="send">'+jbPhIco('send')+'Send to a coach</button>';
+    h+='<div class="jb-pv-row"><button class="jb-ph-btn" data-pv="share"'+(st.busy?' disabled':'')+'>Share image</button>'+(o.own?'<button class="jb-ph-btn" data-pv="tools">Export and Teaching Card</button>':'')+'</div></div>';
+    var sc=el.querySelector('.jb-pv-body'),top=sc?sc.scrollTop:0;el.innerHTML=h;var s2=el.querySelector('.jb-pv-body');if(s2)s2.scrollTop=top;
+  }
+  function go(d){var k=jbPV.i+d;if(k<0||k>=o.items.length)return;jbPV.i=k;jbPV.zoom=false;jbPV.msg='';paint();var sc=el.querySelector('.jb-pv-body');if(sc)sc.scrollTop=0}
+  el.addEventListener('click',function(e){
+    var b=e.target.closest('[data-pv]');if(!b||!jbPV)return;var a=b.getAttribute('data-pv'),it=o.items[jbPV.i];
+    if(a==='close')return jbPhoneViewClose();
+    if(a==='prev')return go(-1);
+    if(a==='next')return go(1);
+    if(a==='zoom'){jbPV.zoom=!jbPV.zoom;return paint()}
+    if(a==='send'){if(!jbSendGuard())return;
+      return jbSendOpen({kind:'cards',title:it.c.play||'One play',what:'the play <b>'+esc(it.c.play||'Unnamed')+'</b>',payload:{games:[{name:String(it.file||o.title||'Shared plays').slice(0,120),cards:it.pd?[]:[jbShareCard(it.c)],playDesigns:it.pd?[jbShareCard(it.c)]:[],scoutReports:[]}]}})}
+    if(a==='share'){jbPV.busy=true;jbPV.msg='';paint();var nm=String(it.c.play||'play').replace(/[^\w\- ]+/g,'').trim().slice(0,60)||'play';
+      svgToCanvas(buildFullSVG(it.c,!!it.pd),FW*2,FH*2).then(function(cv){if(!cv)throw new Error('none');
+        return sharePngFileNative(cv,nm+'.png',it.c.play||'Play').then(function(ok){return ok?true:jbDownloadCanvas(cv,nm+'.png')})
+      }).then(function(){if(jbPV){jbPV.busy=false;paint()}},function(){if(jbPV){jbPV.busy=false;jbPV.msg='Could not make the image. Try again.';paint()}});return}
+    if(a==='tools'){var gi=o.gameIdx,ci=jbPV.i;jbPV.o.after=null;jbPhoneViewClose();jbPhoneHomeHide();
+      if(gi!=null&&gi!==activeGameIdx)switchGame(gi);if(ci>=0&&ci<cards.length&&ci!==activeIdx){activeIdx=ci;selPlayer=null;render()}return}
+    if(a==='add'){var sh=o.share;
+      if(window.JBAccess&&!window.JBAccess.canEdit()){jbPV.msg='Adding plays changes your library, so it needs an active plan.';return paint()}
+      if(!cloudLoaded){jbPV.msg='Your own plays are still loading. Try again in a moment.';return paint()}
+      if(jbTeamView){jbPV.msg='Switch to My plays first, then add these.';return paint()}
+      try{var made=jbShareAddGames((sh.payload&&sh.payload.games)||[]);
+        supabase.rpc('jb_share_mark',{p_id:sh.id,p_what:'added'}).then(function(){},function(){});jbInbox.forEach(function(x){if(x.id===sh.id)x.added=true});
+        jbPV.added=true;jbPV.msg='Added to your library: '+made.join(', ')+'.';try{jbTrack('shared_added',{kind:'cards',where:'phone'})}catch(_){}paint();jbPhoneHomePaint();
+      }catch(err){jbPV.msg=err.message||'Could not add those plays.';paint()}return}
+  });
+  // Swipe left or right for the next or the last play (not while zoomed in, where a drag pans the play).
+  var sx=0,sy=0,on=false;
+  el.addEventListener('touchstart',function(e){var t=e.touches&&e.touches[0];on=!!t&&e.touches.length===1&&!!e.target.closest('.jb-pv-stage')&&!jbPV.zoom;if(on){sx=t.clientX;sy=t.clientY}},{passive:true});
+  el.addEventListener('touchend',function(e){if(!on||!jbPV)return;on=false;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();go(dx<0?1:-1)}});
+  document.body.appendChild(el);document.documentElement.classList.add('jb-pv-on');paint();
+}
+// Plays a coach sent me, straight into the viewer. Playbook calls keep the window they had.
+function jbPhoneViewShare(id,after){
+  supabase.rpc('jb_share_open',{p_id:id}).then(function(r){
+    if(!r||r.error||!r.data||!r.data.ok){showToast('That one is no longer available. The coach may have taken it back.');jbInboxLoad();if(typeof after==='function')after();return}
+    var d=r.data;jbInbox.forEach(function(x){if(x.id===id)x.seen=true});render();jbPhoneHomePaint();
+    if(d.kind!=='cards')return jbSharedOpen('in',id,after,true);
+    var items=[];((d.payload&&d.payload.games)||[]).forEach(function(g){var isPd=!(g.cards||[]).length;jbShareVisible(g).forEach(function(c){items.push({c:c,pd:isPd,file:g.name||''})})});
+    if(!items.length)return jbSharedOpen('in',id,after,true);
+    var inb=jbInbox.filter(function(x){return x.id===id})[0];if(inb&&inb.added)d.added=true;
+    jbPhoneView({title:d.title||'Shared plays',from:d.from,note:d.note,items:items,share:d,after:after});
+  },function(){showToast('Could not open it. Check your connection and try again.');if(typeof after==='function')after()});
+}
 function jbShareHub(){
   if(!supabase||!currentUser||demoMode)return;
   var old=document.getElementById('jbHub');if(old)old.remove();
