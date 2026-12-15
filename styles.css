@@ -3269,3 +3269,6 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-member{flex-wrap:wrap;row-gap:6px}
 .jb-member>span{flex:1 1 190px}
 .jb-member .jb-tfed span{flex:none;min-width:0;overflow:visible;text-overflow:clip}
+.jb-tfpick{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;border:1px solid rgba(242,241,237,.12);border-radius:10px;padding:4px}
+.jb-tfpick .jb-pick-file{width:100%}
+.jb-tfpick:empty{display:none}
