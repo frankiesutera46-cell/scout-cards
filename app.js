@@ -309,7 +309,7 @@ function initAuth(){
       jbPhoneHomeSync();
     }else{
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
-      jbSavedSig=null;jbSaved=null;if(jbTeamBrand){jbTeamBrand=null;jbBrandApply()}if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
+      jbSavedSig=null;jbSaved=null;jbMe=null;if(jbTeamBrand){jbTeamBrand=null;jbBrandApply()}if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
       jbPhoneHomeSync();
       initialLoadDone=false;
       cloudLoaded=false;cloudStamp=0;
@@ -869,6 +869,14 @@ function jbNetLoad(then){
 }
 function jbNetNew(){return jbNet?(jbNet.incoming||[]).length:0}
 function jbInitials(n){var p=String(n||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase()}
+// The signed-in coach's own profile (name, picture, color), for his face in the corner. null until loaded.
+var jbMe=null;
+function jbMeFace(){var e=currentUser&&currentUser.email||'';return jbMe?{name:jbMe.name||e,email:e,logo:jbMe.logo,color:jbMe.color}:{email:e}}
+function jbMeLoad(){
+  if(!supabase||!currentUser||demoMode){jbMe=null;return}
+  try{supabase.rpc('jb_profile_get').then(function(r){var d=r&&!r.error&&r.data&&r.data.ok?r.data:null,was=JSON.stringify(jbMe);
+    jbMe=d?{name:d.name||'',logo:d.logo||'',color:d.color||'',school:d.school||''}:null;if(JSON.stringify(jbMe)!==was)render()},function(){})}catch(e){}
+}
 function jbAvatar(c,cls){
   var ok=c&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(c.logo||'');
   return '<span class="jb-av'+(cls?' '+cls:'')+'"'+(!ok&&c&&/^#[0-9a-f]{6}$/i.test(c.color||'')?' style="background:'+c.color+'"':'')+' aria-hidden="true">'+(ok?'<img alt="" src="'+c.logo+'"/>':esc(jbInitials(c&&(c.name||c.email))))+'</span>';
@@ -979,7 +987,7 @@ function jbCoachesOpen(tab){
       busy=true;msg='';paint();
       jbLogoThumb().then(function(logo){var col=(teamBranding&&/^#[0-9a-f]{6}$/i.test(teamBranding.primaryColor||''))?teamBranding.primaryColor:'';
         return supabase.rpc('jb_profile_save',{p_name:prof.name,p_school:prof.school||'',p_role:prof.role||'',p_state:prof.state||'',p_color:col,p_logo:logo,p_listed:!!prof.listed})})
-      .then(function(r){busy=false;if(r.error){msg=err(r,'Could not save. Try again.');return paint()}prof=r.data;msg=prof.listed?'Saved. You are listed in the coach directory.':'Saved. You are not listed, so nobody can find you.';
+      .then(function(r){busy=false;if(r.error){msg=err(r,'Could not save. Try again.');return paint()}prof=r.data;jbMeLoad();msg=prof.listed?'Saved. You are listed in the coach directory.':'Saved. You are not listed, so nobody can find you.';
         ov.innerHTML='';paint();try{jbTrack('profile_saved',{listed:!!prof.listed})}catch(_){}},function(){busy=false;msg='Could not save. Check your connection and try again.';paint()});return}
   });
   document.addEventListener('keydown',onKey,true);
@@ -2131,7 +2139,7 @@ function loadAccess(then){
   supabase.rpc('jb_access').then(function(r){
     if(r.error||!r.data||!r.data.signedIn){jbAccess=null;if(r.error)console.warn('Billing not set up:',r.error.message)}
     else jbAccess=r.data;
-    jbTeamMetaLoad();jbTfMetaLoad();jbTeamBrandLoad();jbInboxLoad();jbSavedLoad();
+    jbTeamMetaLoad();jbTfMetaLoad();jbTeamBrandLoad();jbMeLoad();jbInboxLoad();jbSavedLoad();
     if(typeof then==='function')then();
     render();
     var jbIntent=null;try{jbIntent=sessionStorage.getItem('jbIntent');if(jbAccess&&jbIntent)sessionStorage.removeItem('jbIntent')}catch(_){}
@@ -2210,7 +2218,7 @@ function openAccount(isPaywall){
   function perToggle(){return '<div class="jb-per"><button type="button" data-a="per" data-v="year" class="'+(per==='year'?'on':'')+'">Yearly <em>save 17%</em></button><button type="button" data-a="per" data-v="month" class="'+(per==='month'?'on':'')+'">Monthly</button></div>'}
   function body(){
     var h='<div class="jb-acct"><div class="jb-acct-h"><h2>'+(isPaywall&&a&&a.active===false?'Keep building with Juice Box':'Account &amp; billing')+'</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
-    h+='<div class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+'</div>';
+    h+='<div class="jb-acct-me">'+jbAvatar(jbMeFace())+'<div><b>'+esc((jbMe&&jbMe.name)||(currentUser?currentUser.email:''))+'</b><span class="jb-acct-who">'+esc(currentUser?currentUser.email:'')+(jbMe&&jbMe.school?' &middot; '+esc(jbMe.school):'')+'</span></div>'+(jbNet?'<button class="jb-btn" data-a="myprofile">'+(jbMe&&jbMe.name?'Edit my profile':'Set up my profile')+'</button>':'')+'</div>';
     h+='<div class="jb-brandrow"><div><b>Team branding</b><span>'+(jbTeamBrand?'Your head coach sets the logo and colors for the whole staff.':'Default logo and colors for sheets, cards and exports. '+(a&&a.role==='owner'&&a.members&&a.members.length?'Your staff use these too. ':'')+'Each sheet builder can still switch brands for a one-off.')+'</span></div><button class="jb-btn" data-a="branding">'+(jbTeamBrand?'See team branding':'Edit team branding')+'</button></div>';
     h+='<div class="jb-brandrow"><div><b>Backup</b><span>Download every file and card in your library as one file. Keep it somewhere safe. Juice Box also keeps a daily copy on the server for a week.</span></div><div class="jb-btn-col"><button class="jb-btn" data-a="backup">Download backup</button><button class="jb-btn" data-a="restore">Restore from a backup</button></div></div>';
     h+=jbFsRowHTML();
@@ -2283,6 +2291,7 @@ function openAccount(isPaywall){
     var b=e.target.closest('[data-a]');if(!b)return;var act=b.getAttribute('data-a');
     if(act==='branding'){close();var bm=document.getElementById('brandingModal');if(bm)bm.style.display='flex';return}
     if(act==='close')return close();
+    if(act==='myprofile'){close();return jbCoachesOpen('me')}
     if((act==='backup'||act==='restore'||act==='takeall')&&jbElsewhere()){showToast('Switch to My plays first (top of the Library).');return}
     if(act==='backup'){try{if(!cloudLoaded){showToast('Your files are still loading. Try again in a moment.');return}
         jbSyncActive();var bp=buildSavePayload(),bn=jbCountCards(bp.games);
@@ -6943,7 +6952,7 @@ function render0(){
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   h+='<div class="v2-right">';
   if(demoMode){h+='<span class="v2-user" style="color:#b69cfb">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
-  else if(currentUser){if(jbRw)h+='<button class="v2-iconbtn v2-rw" id="btnRewards" title="Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)+'">Earn rewards</button>';h+='<button class="v2-iconbtn v2-acct" id="btnAccount" title="Account &amp; billing"><span class="v2-user">'+esc(currentUser.email)+'</span>Account</button>';}
+  else if(currentUser){if(jbRw)h+='<button class="v2-iconbtn v2-rw" id="btnRewards" title="Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)+'">Earn rewards</button>';}
   // Three menus by job: finish the drawing (Build), turn it into something for practice or game day
   // (Create), get it out of the app (Export). Playbook is a split button: open it, or add this card.
   var tmI=function(id,name,sub,extra){return '<button class="v2-menu-item tm-item" role="menuitem" id="'+id+'"'+(extra||'')+'><span class="tm-n">'+name+'</span>'+(sub?'<span class="tm-s">'+sub+'</span>':'')+'</button>'};
@@ -6965,6 +6974,8 @@ function render0(){
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help<span class="wn-dot" id="wnDot" hidden></span></button>';
+  // The coach's own picture (or initials) in the corner is the Account button.
+  if(currentUser&&!demoMode)h+='<button class="v2-iconbtn v2-acct v2-acct-av" id="btnAccount" title="Account: '+esc(currentUser.email)+'" aria-label="Account and billing">'+jbAvatar(jbMeFace())+'</button>';
   h+='</div></div>';
 
   // Team Branding Modal

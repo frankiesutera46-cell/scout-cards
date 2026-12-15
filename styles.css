@@ -3311,6 +3311,14 @@ html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
 .jb-send-h.jb-hub-fh em .sh-badge{margin-left:4px}
 .jb-hub-addbox{margin-top:10px;padding:12px;border-radius:10px;border:1px dashed rgba(242,241,237,.2)}
 @media (max-width:560px){.jb-hub-people{grid-template-columns:1fr}}
+/* The coach's own face: the Account button in the corner, and the top of the Account window */
+.v2-iconbtn.v2-acct.v2-acct-av{padding:0;width:38px;height:38px;border-radius:50%;border-color:transparent;background:transparent;flex:none;gap:0}
+.v2-acct-av .jb-av{width:32px;height:32px;font-size:11.5px;border-color:rgba(139,92,246,.7)}
+.v2-acct-av:hover .jb-av,.v2-acct-av:focus-visible .jb-av{border-color:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,.35)}
+.jb-acct-me{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.jb-acct-me>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.jb-acct-me b{font:700 15px 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb-acct-me .jb-acct-who{margin:0}
 /* View controls on the field's top-right strip: Offense / Defense, Flip, Reset (the same as View in the left panel) */
 .tb-seg{display:inline-flex;align-items:center}
 .tb-seg .fc-btn{font:700 13px 'JetBrains Mono',monospace;width:30px}
