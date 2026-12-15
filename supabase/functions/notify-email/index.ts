@@ -5,6 +5,9 @@
 //   { kind: "accepted", user: uuid }    the caller accepted that coach's friend request
 //   { kind: "message",  id: number }    a message to a friend (at most one email an hour per pair)
 //   { kind: "staff",    email }         the caller (a head coach) added that email to his staff
+//   { kind: "pushkey" }                 the public key a device needs to turn notifications on
+// share, request, accepted and message also send a push notification to the other coach's devices
+// (supabase/coach_push.sql), each once, whether or not he takes the email.
 // Each one only acts on something the signed-in caller did himself in the last 15 minutes that has
 // not been emailed yet, and is sent once. A coach with an account can turn each kind off for
 // himself (coach_email_prefs); that is checked here. The limits on how much a coach can send are
@@ -99,6 +102,80 @@ const prefsFoot = (sender: string) =>
 const strangerFoot = (sender: string) =>
   `Replying to this email goes to ${esc(sender)}. If you do not know this coach you can ignore it; Juice Box will not email you again about it.`;
 
+// ---------- Push notifications (supabase/coach_push.sql) ----------
+// Sent next to the email for the same thing, to every device the coach turned notifications on for.
+// Standard Web Push: the message is encrypted for that one device (RFC 8291) and signed with this
+// site's key pair (VAPID, RFC 8292). The key pair is made here the first time it is needed and kept
+// in push_keys, which only the service role can read.
+const PUSH_HOST = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+const b64u = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (t: string) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4)), (c) => c.charCodeAt(0));
+const cat = (...a: Uint8Array[]) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const utf8 = (t: string) => new TextEncoder().encode(t);
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, len: number): Promise<Uint8Array> {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+// The encrypted body for one device (aes128gcm, one record).
+export async function pushEncrypt(p256dh: string, auth: string, text: string): Promise<Uint8Array> {
+  const ua = unb64u(p256dh), secret = unb64u(auth);
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const mine = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", mine.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, mine.privateKey, 256));
+  const ikm = await hkdf(secret, shared, cat(utf8("WebPush: info\0"), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, utf8("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, utf8("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(utf8(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([as.length]), as, body);
+}
+// "I am juiceboxfootball.cc", signed, for the push service named in the address.
+export async function vapidAuth(endpoint: string, pub: string, priv: JsonWebKey): Promise<string> {
+  const key = await crypto.subtle.importKey("jwk", priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64u(utf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u(utf8(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:" + ADDR })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, utf8(head + "." + claims));
+  return "vapid t=" + head + "." + claims + "." + b64u(sig) + ", k=" + pub;
+}
+async function pushKeys(): Promise<{ pub: string; priv: JsonWebKey }> {
+  let rows: any[] = await db("push_keys?id=eq.1&select=pub,priv");
+  if (!rows.length) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]) as CryptoKeyPair;
+    const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), priv = await crypto.subtle.exportKey("jwk", kp.privateKey);
+    await db("push_keys", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify({ id: 1, pub, priv }) }).catch(() => {});
+    rows = await db("push_keys?id=eq.1&select=pub,priv");
+  }
+  if (!rows.length) throw new Error("no push key");
+  return rows[0];
+}
+// One notification to every device of one coach. Never throws: a notification must not stop an email.
+async function push(userId: string | null, n: { title: string; body: string; url: string; tag: string }): Promise<number> {
+  try {
+    if (!userId) return 0;
+    const subs: any[] = await db("push_subs?user_id=eq." + userId + "&select=id,endpoint,p256dh,auth,fails&order=seen_at.desc&limit=8");
+    if (!subs.length) return 0;
+    const keys = await pushKeys();
+    const text = JSON.stringify({ title: clip(n.title, 80), body: clip(n.body, 180), url: n.url, tag: n.tag });
+    let ok = 0;
+    for (const s of subs) {
+      try {
+        if (!PUSH_HOST.test(String(s.endpoint))) continue;
+        const r = await fetch(s.endpoint, {
+          method: "POST",
+          headers: { Authorization: await vapidAuth(s.endpoint, keys.pub, keys.priv), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" },
+          body: await pushEncrypt(s.p256dh, s.auth, text),
+        });
+        if (r.status >= 200 && r.status < 300) ok++;
+        else if (r.status === 404 || r.status === 410 || (Number(s.fails) || 0) >= 5) await db("push_subs?id=eq." + s.id, { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
+        else await db("push_subs?id=eq." + s.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ fails: (Number(s.fails) || 0) + 1 }) }).catch(() => {});
+      } catch (_) { /* next device */ }
+    }
+    return ok;
+  } catch (_) { return 0; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -129,7 +206,21 @@ Deno.serve(async (req) => {
     const school = String(p.school || "").trim() || team;
     const whoAt = who + (school && who !== school ? " at " + school : "");
 
+    // The public half of the notification key, for a device that is turning notifications on.
+    if (kind === "pushkey") return json({ key: (await pushKeys()).pub });
+
     if (kind === "share") {
+      // Notifications first, each claimed once, so nothing below can hold them up.
+      try {
+        const pids: string[] = (Array.isArray(body.ids) ? body.ids : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)).slice(0, 10);
+        if (pids.length) {
+          const got: any[] = await db("coach_shares?id=in.(" + pids.join(",") + ")&from_user=eq." + me.id + "&push_sent_at=is.null&to_user=not.is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since, { method: "PATCH", body: JSON.stringify({ push_sent_at: now() }) });
+          for (const s of got) {
+            const n = Number(s.items) || 0, what = s.kind === "calls" ? n + " playbook call" + (n === 1 ? "" : "s") : n + " play" + (n === 1 ? "" : "s"), title = String(s.title || "").trim();
+            await push(s.to_user, { title: who + " sent you " + what, body: title || String(s.note || "").trim() || "Open Juice Box to see them.", url: SITE + "/?shared=1", tag: "share-" + s.id });
+          }
+        }
+      } catch (_) { /* the email below still goes */ }
       const ids: string[] = (Array.isArray(body.ids) ? body.ids : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)).slice(0, 10);
       if (!ids.length) return json({ sent: 0, off: 0 });
       const rows: any[] = await db("coach_shares?id=in.(" + ids.join(",") + ")&from_user=eq." + me.id + "&email_sent_at=is.null&revoked_at=is.null&removed_at=is.null&created_at=gt." + since + "&select=id,to_email,to_user,kind,title,note,items");
@@ -158,6 +249,16 @@ Deno.serve(async (req) => {
       if (!UUID.test(other) || other === me.id) return json({ sent: 0 });
       const a = me.id < other ? me.id : other, b = me.id < other ? other : me.id;
       const col = kind === "request" ? "notify_sent_at" : "accept_notified_at";
+      const pfilter = kind === "request"
+        ? "&status=eq.pending&requested_by=eq." + me.id + "&created_at=gt." + since
+        : "&status=eq.accepted&requested_by=eq." + other + "&accepted_at=gt." + since;
+      try {
+        const pcol = kind === "request" ? "push_req_at" : "push_acc_at";
+        const got: any[] = await db("coach_links?a=eq." + a + "&b=eq." + b + pfilter + "&" + pcol + "=is.null", { method: "PATCH", body: JSON.stringify({ [pcol]: now() }) });
+        if (got.length) await push(other, kind === "request"
+          ? { title: whoAt + " wants to trade plays", body: "Say yes and you can send each other plays and notes.", url: SITE + "/?coaches=1", tag: "req-" + me.id }
+          : { title: who + " said yes", body: "You can trade plays and message each other now.", url: SITE + "/?coaches=1", tag: "acc-" + me.id });
+      } catch (_) { /* the email below still goes */ }
       const filter = kind === "request"
         ? "&status=eq.pending&requested_by=eq." + me.id + "&created_at=gt." + since
         : "&status=eq.accepted&requested_by=eq." + other + "&accepted_at=gt." + since;
@@ -201,6 +302,10 @@ Deno.serve(async (req) => {
     if (kind === "message") {
       const id = Number(body.id);
       if (!Number.isInteger(id) || id <= 0) return json({ sent: 0 });
+      try {
+        const got: any[] = await db("coach_messages?id=eq." + id + "&from_user=eq." + me.id + "&pushed_at=is.null&read_at=is.null&created_at=gt." + since, { method: "PATCH", body: JSON.stringify({ pushed_at: now() }) });
+        if (got.length) await push(got[0].to_user, { title: who, body: String(got[0].body || ""), url: SITE + "/?messages=1", tag: "msg-" + me.id });
+      } catch (_) { /* the email below still goes */ }
       const rows: any[] = await db("coach_messages?id=eq." + id + "&from_user=eq." + me.id + "&emailed_at=is.null&read_at=is.null&created_at=gt." + since + "&select=id,to_user,body");
       const msg = rows[0];
       if (!msg) return json({ sent: 0 });
