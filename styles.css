@@ -3252,3 +3252,6 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 
 /* Create, Saved (jbSavedOpen in app.js) */
 .jb-savedw{max-width:620px}
+
+/* Player pop-up: Remove player sits under Label, on its own row */
+.ctx-opts .pp-btn.pp-rm{color:#f87171 !important;border-color:rgba(248,113,113,.45) !important;margin-top:4px}

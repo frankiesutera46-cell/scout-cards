@@ -2461,10 +2461,19 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','showHeader','fieldType','fieldGrid'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  return nc;
+}
+// + Card: the new card also starts with the same formation and front, the same players in the same
+// spots (anyone dragged, added or taken off), and the same letters, colors and shapes on them. What is
+// drawn does not come: no routes, blocks, lines, zones, text, reads or notes, and no play name.
+var JB_LINEUP_KEYS=['fk','dfk','mir','hash','opos','dpos','oposOff','dposOff','pdOpos','pdDpos','pdOposOff','pdDposOff','cl','hideP','xOff','xDef','pShape','olShade','_offPreset','_defPreset','_offName','_defName','lastView'];
+function jbCarryLineup(nc,src){
+  if(!nc||!src)return nc;
+  JB_LINEUP_KEYS.forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]===null?null:JSON.parse(JSON.stringify(src[k]))});
   return nc;
 }
 function mkPlayCard(){var c=mkCard();c.dfk='43over';c.frontNotes='';c.coverageNotes='';c.pdOpos={};c.pdDpos={};return c}
@@ -3201,7 +3210,7 @@ var JB_HELP_QA=[
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>Look</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
-  {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Remove</b> (the trash can at the end of his menu).<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
+  {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Label</b> &rarr; <b>Remove player</b>. The trash can in his menu only deletes his line.<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
   {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
@@ -3748,6 +3757,7 @@ function reBind(){
 // turns them into each lineman's hand-drawn route (block bar at the end by default).
 var customSchemes=[],customConcepts=[],customCoverages=[];
 var SB_OL=['LT','LG','C','RG','RT'];
+var JB_OL_LETTERS={LT:'T',LG:'G',C:'C',RG:'G',RT:'T'};
 var SB={open:false,paths:{},st:{},br:{},abr:-1,sel:['C'],pt:null,side:'R',name:'',edit:-1,hist:[],slots:{},defs:[],showDef:true,card:false};
 var SB_S=40,SB_X0=-9,SB_X1=9,SB_Y0=-4,SB_Y1=8;
 function sbX(x){return (x-SB_X0)*SB_S}
@@ -5452,6 +5462,9 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
     var dp=prefix+pk;
     var R=11; // circle radius
     var lbl=cl[pk]||pp.l; // custom label or default
+    // O-line letters (Look, O-line letters): T G C G T on the linemen unless a lineman has his own label.
+    var olLet=(pp.side==='ol'||pp.side==='c')&&!cl[pk]&&bpCard()&&bpCard().olLetters?(JB_OL_LETTERS[pk]||''):'';
+    if(olLet)lbl=olLet;
     var fs=lbl.length>2?8:lbl.length>1?9:10; // auto font size
     // Option read keys: a triangle, square or circle drawn around the player.
     var rmk=bpCard()&&bpCard().readMk&&bpCard().readMk[(isDef?'d_':'o_')+pk];
@@ -5483,7 +5496,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(cShade==='left'){s+='<rect x="'+(pp.x-sz+2)+'" y="'+(pp.y-sz+2)+'" width="'+(sz-2)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
       else if(cShade==='right'){s+='<rect x="'+(pp.x)+'" y="'+(pp.y-sz+2)+'" width="'+(sz-2)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
       else if(cShade==='full'){s+='<rect x="'+(pp.x-sz+2)+'" y="'+(pp.y-sz+2)+'" width="'+(sz*2-4)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
-      if(cl[pk]){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(cShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
+      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(cShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
       if(showSelBox){s+='<rect x="'+(pp.x-sz-3)+'" y="'+(pp.y-sz-3)+'" width="'+(sz*2+6)+'" height="'+(sz*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='ol'){
       // OL: small black-outline oval — horizontal (wider than tall)
@@ -5494,7 +5507,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(oShade==='left'){s+='<path d="M '+pp.x+' '+(pp.y-ory+1)+' A '+(orx-1)+' '+(ory-1)+' 0 0 0 '+pp.x+' '+(pp.y+ory-1)+' Z" fill="#222" pointer-events="none"/>';}
       else if(oShade==='right'){s+='<path d="M '+pp.x+' '+(pp.y-ory+1)+' A '+(orx-1)+' '+(ory-1)+' 0 0 1 '+pp.x+' '+(pp.y+ory-1)+' Z" fill="#222" pointer-events="none"/>';}
       else if(oShade==='full'){s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+(orx-1)+'" ry="'+(ory-1)+'" fill="#222" pointer-events="none"/>';}
-      if(cl[pk]){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(oShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
+      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(oShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
       if(showSelBox){s+='<rect x="'+(pp.x-orx-3)+'" y="'+(pp.y-ory-3)+'" width="'+(orx*2+6)+'" height="'+(ory*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if((pp.side==='qb'||pp.side==='wr'||pp.side==='rb'||pp.side==='te')&&bpCard()&&bpCard().pShape&&bpCard().pShape[pk]==='letter'){
       // Per-player standalone letter — mirrors the defense look (no oval, just the label)
@@ -6027,12 +6040,14 @@ function buildSetupPanelHtml(card){
   // ---- Look: how the markers and the card are drawn. Its own section so it is easy to find; new cards
   // start with whatever is set here.
   var hdrOn=card.showHeader!==false;
-  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',hdrOn?'Header on':'Header off'].join(' · '));
+  var olOn=!!card.olLetters;
+  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',olOn?'O-line letters':'',hdrOn?'Header on':'Header off'].filter(Boolean).join(' · '));
   if(!spShut.look){
     h+='<div class="sp-row sp-inline" style="margin-top:0"><span class="sp-mini">Markers</span>';
     [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Shape</span>';
     [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
+    h+='</div><div class="sp-row sp-inline"><span class="sp-mini">O-line letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(hdrOn?' on':'')+'" data-sphdr="1" title="Show the title strip on this card">On</button><button class="sp-pill'+(!hdrOn?' on':'')+'" data-sphdr="0" title="Hide the title strip on this card">Off</button></div>';
   }
   h+=spSecClose('look');
@@ -6612,7 +6627,7 @@ function render0(){
   h+=hI('Reset','Puts every player back where the formation starts them.');
   h+=hI('Header','Shows or hides the title band on the card.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
-  h+=hI('Add and remove players','<b>+ Add player</b> under Offense or Defense puts another player on the card (the count shows how many are on the field). Tap a player &rarr; <b>Remove</b> to take him off. Removed players are listed under the section with <b>Bring back</b>. Saved formations and fronts keep the players you added or removed.');
+  h+=hI('Add and remove players','<b>+ Add player</b> under Offense or Defense puts another player on the card (the count shows how many are on the field). Tap a player &rarr; <b>Label</b> &rarr; <b>Remove player</b> to take him off (the trash can on a player only deletes his line). Removed players are listed under the section with <b>Bring back</b>. Saved formations and fronts keep the players you added or removed.');
   h+=hI('Details','Play name, down &amp; distance, hash and tags. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
 
   h+=hSec('Your own formations and fronts');
@@ -6943,6 +6958,7 @@ function render0(){
             h+='<button class="pp-btn'+(curForm!=='letter'?' act':'')+'" data-pp-form="oval">Oval</button>';
             h+='<button class="pp-btn'+(curForm==='letter'?' act':'')+'" data-pp-form="letter">Letter</button>';
           }
+          h+='<div style="flex-basis:100%;height:0"></div><button class="pp-btn pp-rm" data-pp-remove="1" title="Take this player off the card. Bring him back from the left panel.">Remove player</button>';
         } else if(popupCat==='color'){
           var ppColors=[['#cc0000'],['#0055cc'],['#22862a'],['#d4a017'],['#9333ea'],['#ffffff']];
           var curPpCol=ppIsDef?((card.cl._dc&&card.cl._dc[selPlayer])||''):((card.cl._pc&&card.cl._pc[selPlayer])||'');
@@ -7079,7 +7095,9 @@ function render0(){
         var cat=cats[ci][0],cn=cats[ci][1];
         tabsRow+='<button class="ctx-tab'+(popupCat===cat?' on':'')+'" data-pp-cat="'+cat+'" title="'+cn+'"><svg viewBox="0 0 24 24">'+(ctxIcons[cat]||ctxIcons.label)+'</svg><span>'+cn+'</span></button>';
       }
-      tabsRow+='<button class="ctx-tab ctx-del" data-pp-remove="1" title="Remove this player from the card"><svg viewBox="0 0 24 24"><polyline points="4,7 20,7"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span>Remove</span></button>';
+      // The trash can deletes this player's line, and only shows when he has one. Taking the
+      // player himself off the card lives under Label, where it is not hit by accident.
+      if(card.asgn[selPlayer])tabsRow+='<button class="ctx-tab ctx-del" data-pp-delline="1" title="Delete this player&rsquo;s line. The player stays."><svg viewBox="0 0 24 24"><polyline points="4,7 20,7"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span>Delete line</span></button>';
       var ppData='id="playerPopup" data-pp-key="p:'+selSide+':'+selPlayer+'" data-pp-x="'+ppP.x+'" data-pp-y="'+ppP.y+'"';
       h+='<div class="player-popup" '+ppData+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-tabs">'+tabsRow+'</div>'+(popupCat?'<div class="ctx-opts">'+subInner+'</div>':'')+'</div></div>';
     }
@@ -7282,6 +7300,13 @@ function bind(){
     document.querySelectorAll('[data-spball]').forEach(function(b){b.addEventListener('click',function(){setBall((jbBallOn(card)||+spBall.value)+ +b.getAttribute('data-spball'))})});
     var bc=document.getElementById('spBallClear');if(bc)bc.addEventListener('click',function(){pushUndo();delete card.ballOn;card.fieldZone='mid';render()});
   }
+  document.querySelectorAll('[data-spol]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var on=this.getAttribute('data-spol')==='1';if(!!card.olLetters===on)return;
+      pushUndo();if(on)card.olLetters=true;else delete card.olLetters;
+      render();
+    });
+  });
   document.querySelectorAll('[data-sposhape]').forEach(function(b){
     b.addEventListener('click',function(){
       var v=this.getAttribute('data-sposhape');if((card.oShape||'oval')===v)return;
@@ -8061,6 +8086,14 @@ function bind(){
       });
     });
     // Shade buttons
+    pPop.querySelectorAll('[data-pp-delline]').forEach(function(b){
+      b.addEventListener('click',function(){
+        if(!selPlayer||!card.asgn[selPlayer])return;pushUndo();
+        ['asgn','routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(card[f])delete card[f][selPlayer]});
+        if(popupCat==='line')popupCat=null;
+        render();
+      });
+    });
     pPop.querySelectorAll('[data-pp-remove]').forEach(function(b){
       b.addEventListener('click',function(){
         if(!selPlayer)return;pushUndo();
@@ -8722,7 +8755,7 @@ function bind(){
   });
 
   var btnA=document.getElementById('btnA');
-  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}jbCarrySettings(nc0,cards[activeIdx],true);cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
+  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}jbCarrySettings(nc0,cards[activeIdx],true);jbCarryLineup(nc0,cards[activeIdx]);cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
   var btnSelMode=document.getElementById('btnSelMode');
   if(btnSelMode)btnSelMode.addEventListener('click',function(){cardSelectMode=!cardSelectMode;cardSel=[];render()});
   var selDone=document.getElementById('selDone');
