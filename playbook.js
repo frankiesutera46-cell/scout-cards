@@ -437,8 +437,8 @@ async function picturesFromPDF(file,onStep){
    app that is still open somewhere cannot save over it. Staff read the head coach's file (read only).
    Full calls are not kept here: they are plays, and an open play looks its own words up (callWordsHtml). */
 var DICT_FILE='dictionary.json',dictTimer=null;
-S.dict={def:{secs:[],words:[]},off:{secs:[],words:[]}};
-function emptyDict(){return {def:{secs:[],words:[]},off:{secs:[],words:[]}}}
+S.dict=emptyDict();
+function emptyDict(){return {def:{secs:[],words:[],order:[],k1:'',k2:''},off:{secs:[],words:[],order:[],k1:'',k2:''}}}
 function normDict(d){
   var o=emptyDict();
   ['def','off'].forEach(function(k){
@@ -450,6 +450,10 @@ function normDict(d){
       o[k].words.push({id:String(w.id||newId()),t:t,a:String(w.a||'').replace(/\s+/g,' ').trim().slice(0,160),d:String(w.d||'').trim().slice(0,3000),s:sec(w.s)});
     });
     o[k].secs=order.filter(function(n){return o[k].words.some(function(w){return w.s===n})}); // a section lives as long as it has a word
+    // order: the sections that make up a call, in the order they are said. k1/k2: which of them is the front/formation and the coverage/concept.
+    var ord=[];(Array.isArray(src.order)?src.order:[]).forEach(function(n){var c=canon[String(n||'').toLowerCase()];if(c&&o[k].secs.indexOf(c)>=0&&ord.indexOf(c)<0)ord.push(c)});
+    o[k].order=ord;
+    ['k1','k2'].forEach(function(f){var c=canon[String(src[f]||'').toLowerCase()];o[k][f]=c&&ord.indexOf(c)>=0?c:''});
   });
   return o;
 }
@@ -541,7 +545,7 @@ function drawDict(main){
   h+='<div class="pbk-bar">'+sideSegHtml()+'<div class="pbk-seg pbk-dside" role="group" aria-label="Which words">'+
     ['off','def'].map(function(k){return '<button class="'+(side===k?'on':'')+'" data-act="dside" data-v="'+k+'" aria-pressed="'+(side===k)+'">'+SIDES[k].name+' words</button>'}).join('')+'</div>'+
     '<span class="pbk-count">'+D.words.length+' '+(D.words.length===1?'word':'words')+'</span>'+
-    (own?'<span class="pbk-dacts"><button class="pbk-btn" data-act="dpaste">Paste to import</button><button class="pbk-btn pbk-primary" data-act="dadd">Add a word</button></span>':'')+'</div>';
+    (own?'<span class="pbk-dacts">'+(D.words.length?'<button class="pbk-btn" data-act="ordopen">Call order</button>':'')+'<button class="pbk-btn" data-act="dpaste">Paste to import</button><button class="pbk-btn pbk-primary" data-act="dadd">Add a word</button></span>':'')+'</div>';
   if(!D.words.length){
     main.innerHTML=h+'<div class="pbk-empty"><h2>'+(own?'Build your '+nm.toLowerCase()+' dictionary':'No '+nm.toLowerCase()+' words yet')+'</h2>'+
       '<p>'+(own?'Write each word once with what it means. Your staff can read it, and every play shows the meaning of the words in its name. Full calls stay in the Playbook as plays.':esc(teamWho())+' has not added any '+nm.toLowerCase()+' words yet.')+'</p>'+
@@ -621,7 +625,7 @@ function openSecName(name){
   var f=root.querySelector('#pbkSecForm');
   f.addEventListener('submit',function(e){e.preventDefault();var nn=val('dsN').replace(/\s+/g,' ');if(!nn)return;
     var D=S.dict[S.dside];D.secs.forEach(function(n){if(n!==name&&n.toLowerCase()===nn.toLowerCase())nn=n});
-    D.words.forEach(function(w){if(w.s===name)w.s=nn});D.secs=D.secs.map(function(n){return n===name?nn:n});
+    D.words.forEach(function(w){if(w.s===name)w.s=nn});D.secs=D.secs.map(function(n){return n===name?nn:n});D.order=(D.order||[]).map(function(n){return n===name?nn:n});if(D.k1===name)D.k1=nn;if(D.k2===name)D.k2=nn;
     if(S.dsec===name)S.dsec=nn;S.dict=normDict(S.dict);saveDict();closeModal();draw();toast('Section renamed')});
   var i=root.querySelector('#dsN');if(i){i.focus();i.select()}
 }
@@ -719,17 +723,17 @@ function addPaste(){
 function callWords(c,side){
   var ws=S.dict[side].words,by={};
   ws.forEach(function(w){wordVariants(w).forEach(function(v){var k=v.toLowerCase();(by[k]=by[k]||[]);if(by[k].indexOf(w)<0)by[k].push(w)})});
-  var toks=String(c.name||'').split(/\s+/).filter(Boolean),out=[],seen={},i=0;
+  var toks=String(c.name||'').split(/\s+/).filter(Boolean),out=[],raw=[],seen={},i=0;
   function clean(x){return x.replace(/^[^A-Za-z0-9#$]+|[^A-Za-z0-9]+$/g,'')}
   while(i<toks.length){
     var hit=null,len=0;
     for(var n=Math.min(4,toks.length-i);n>=1&&!hit;n--){var k=toks.slice(i,i+n).map(clean).join(' ').toLowerCase();if(k&&by[k]){hit=by[k];len=n}}
-    if(hit){hit.forEach(function(w){if(!seen[w.id]){seen[w.id]=1;out.push({w:w})}});i+=len}
-    else{var tk=clean(toks[i]);if(/[A-Za-z]/.test(tk)&&!seen['?'+tk.toLowerCase()]){seen['?'+tk.toLowerCase()]=1;out.push({miss:tk})}i++}
+    if(hit){var as=toks.slice(i,i+len).join(' ');hit.forEach(function(w){if(!seen[w.id]){seen[w.id]=1;out.push({w:w,as:as,g:i})}});i+=len}
+    else{var tk=clean(toks[i]);raw.push(toks[i]);if(/[A-Za-z]/.test(tk)&&!seen['?'+tk.toLowerCase()]){seen['?'+tk.toLowerCase()]=1;out.push({miss:tk})}i++}
   }
   var more=[],ix=dictIndex(side),m;
   if(ix.re){var txt=[c.notes,c.who].join('\n');ix.re.lastIndex=0;while((m=ix.re.exec(txt))){var id=ix.by[m[2]];ix.re.lastIndex=m.index+m[1].length+m[2].length;if(!seen[id]){seen[id]=1;var fw=findWord(id,side);if(fw)more.push({w:fw,as:m[2]})}}}
-  return {name:out,more:more};
+  return {name:out,more:more,raw:raw};
 }
 function wordCard(w,ix){return '<div class="pbk-cwc"><div><b>'+esc(w.t)+'</b>'+(w.a?' <span class="pbk-da">'+esc(w.a)+'</span>':'')+'<em>'+esc(w.s)+'</em></div><p>'+(w.d?linkTextPlain(w.d):'<i>No meaning written yet.</i>')+'</p></div>'}
 function linkTextPlain(t){return esc(t)}
@@ -748,6 +752,82 @@ function showCallWord(id,btn){
   root.querySelectorAll('[data-act=cwchip]').forEach(function(b){b.setAttribute('aria-expanded','false');b.classList.remove('on')});
   if(open){box.innerHTML='';return}
   btn.setAttribute('aria-expanded','true');btn.classList.add('on');box.innerHTML=wordCard(w);
+}
+
+/* ---------- building a call from the dictionary ----------
+   Nothing about how a coach names plays is built in. He picks which of his sections make up a call and
+   in what order (D.order), and which one is his front/formation (k1) and coverage/concept (k2). The Add
+   form then shows one row of his words per section: tapping words writes the name and those two fields. */
+function ordSecs(side){var D=S.dict[side];return (D.order||[]).filter(function(n){return D.secs.indexOf(n)>=0})}
+function buildHtml(name,fresh){
+  var side=S.side,D=S.dict[side],ord=S.view?[]:ordSecs(side);
+  S.build=null;
+  if(!ord.length){
+    if(S.view||!D.words.length||!fresh)return '';
+    return '<p class="pbk-bld-hint">Build '+SD().noun+' by tapping your Dictionary words. <button type="button" class="pbk-linkbtn" data-act="ordopen" data-v="form">Set your call order</button></p>';
+  }
+  var picks=namePicks(name,side,ord).picks;
+  S.build={side:side,picks:picks};
+  return '<div class="pbk-bld" id="pbkBld"><div class="pbk-bld-h"><b>Build the '+(side==='off'?'play':'call')+'</b><span>Tap your words in the order you say them. The name below fills in, and you can still type over it.</span></div>'+
+    ord.map(function(sec){return '<div class="pbk-bld-row"><span>'+esc(sec)+(sec===D.k1?' <i>'+esc(SD().K1)+'</i>':sec===D.k2?' <i>'+esc(SD().K2)+'</i>':'')+'</span><div class="pbk-picks pbk-bpicks">'+
+      D.words.filter(function(w){return w.s===sec}).map(function(w){var on=picks.some(function(p){return p.id===w.id});
+        return '<button type="button" data-act="bpick" data-v="'+esc(w.id)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(w.a?' title="'+esc(w.a)+'"':'')+'>'+esc(w.t)+'</button>'}).join('')+'</div></div>'}).join('')+'</div>';
+}
+// The picks a name already holds: its words that sit in a call-order section (one per spot in the name),
+// plus everything else in it, which is kept as typed.
+function namePicks(name,side,ord){
+  var r=callWords({name:name||''},side),picks=[],keep=r.raw.slice(),got={};
+  r.name.forEach(function(x){if(!x.w)return;
+    if(ord.indexOf(x.w.s)>=0&&!got[x.g]){got[x.g]=1;picks.push({id:x.w.id,as:x.as})}});
+  r.name.forEach(function(x){if(x.w&&!got[x.g]){got[x.g]=1;keep.push(x.as)}});
+  return {picks:picks,keep:keep};
+}
+function buildPick(id){
+  var B=S.build;if(!B)return;var side=B.side,D=S.dict[side],ord=ordSecs(side),w=findWord(id,side);if(!w)return;
+  var ni=root.querySelector('#pfName'),cur=ni?ni.value:'';
+  // start from what the name says now, so words typed in or out by hand are respected; the rest is kept after the picks
+  var np=namePicks(cur,side,ord),keep=np.keep;B.picks=np.picks;
+  var at=-1;B.picks.forEach(function(p,i){if(p.id===id)at=i});
+  if(at>=0)B.picks.splice(at,1);else B.picks.push({id:id,as:w.t});
+  var bySec={};B.picks.forEach(function(p){var x=findWord(p.id,side);if(x)(bySec[x.s]=bySec[x.s]||[]).push(p.as)});
+  var parts=[];ord.forEach(function(sec){(bySec[sec]||[]).forEach(function(t){parts.push(t)})});
+  function put(elId,val){var e=root.querySelector('#'+elId);if(!e)return;e.value=val;e.dispatchEvent(new Event('input',{bubbles:true}))}
+  put('pfName',parts.concat(keep).join(' '));
+  if(D.k1)put('pfFront',(bySec[D.k1]||[]).join(' '));
+  if(D.k2)put('pfCov',(bySec[D.k2]||[]).join(' / '));
+  root.querySelectorAll('#pbkBld [data-act=bpick]').forEach(function(b){var on=B.picks.some(function(p){return p.id===b.getAttribute('data-v')});b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+}
+function openOrder(){
+  var side=S.ordBack==='form'?S.side:(S.dictOn?S.dside:S.side),D=S.dict[side],ord=ordSecs(side);
+  S.ord={side:side,list:ord.map(function(n){return {name:n,on:true}}).concat(D.secs.filter(function(n){return ord.indexOf(n)<0}).map(function(n){return {name:n,on:false}})),k1:D.k1||'',k2:D.k2||''};
+  drawOrder();
+}
+function drawOrder(){
+  var O=S.ord,sd=SIDES[O.side],on=O.list.filter(function(x){return x.on});
+  if(O.k1&&!on.some(function(x){return x.name===O.k1}))O.k1='';
+  if(O.k2&&!on.some(function(x){return x.name===O.k2}))O.k2='';
+  function sel(id,label,cur){return '<label class="pbk-f"><span>'+label+'</span><select id="'+id+'"><option value="">None</option>'+on.map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===cur?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>'}
+  modal('<div class="pbk-dh"><h2>'+sd.name+' call order</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div><div class="pbk-form">'+
+    '<p>Tick the sections that make up a '+(O.side==='off'?'play':'call')+', and put them in the order you say them. The Add form then shows one row of your words for each. Sections you leave unticked stay in the Dictionary only.</p>'+
+    '<ol class="pbk-ordlist">'+O.list.map(function(x,i){return '<li class="'+(x.on?'on':'')+'"><label><input type="checkbox" data-act="ordtog" data-v="'+i+'"'+(x.on?' checked':'')+'/> <b>'+esc(x.name)+'</b></label>'+
+      '<span><button type="button" class="pbk-btn" data-act="ordup" data-v="'+i+'" aria-label="Move '+esc(x.name)+' up"'+(i?'':' disabled')+'>Up</button><button type="button" class="pbk-btn" data-act="orddn" data-v="'+i+'" aria-label="Move '+esc(x.name)+' down"'+(i<O.list.length-1?'':' disabled')+'>Down</button></span></li>'}).join('')+'</ol>'+
+    '<p>Optional: which section should also fill the two fields the finder sorts by?</p>'+
+    '<div class="pbk-f2">'+sel('ordK1',sd.K1+' comes from',O.k1)+sel('ordK2',sd.K2+' comes from',O.k2)+'</div>'+
+    '<div class="pbk-form-btns"><span class="pbk-msg">'+(on.length?on.map(function(x){return esc(x.name)}).join(' → '):'Nothing ticked: calls are typed by hand.')+'</span><button class="pbk-btn pbk-primary" data-act="ordsave">Save call order</button></div></div>');
+  ['ordK1','ordK2'].forEach(function(id){var e=root.querySelector('#'+id);if(e)e.addEventListener('change',function(){O[id==='ordK1'?'k1':'k2']=e.value})});
+}
+function orderStep(act,i){
+  var O=S.ord;if(!O||!O.list[i])return;
+  if(act==='ordtog')O.list[i].on=!O.list[i].on;
+  else{var j=act==='ordup'?i-1:i+1;if(j<0||j>=O.list.length)return;var t=O.list[i];O.list[i]=O.list[j];O.list[j]=t}
+  drawOrder();
+  var f=root.querySelector('[data-act="'+act+'"][data-v="'+(act==='ordtog'?i:(act==='ordup'?i-1:i+1))+'"]');if(f&&!f.disabled)f.focus();
+}
+function saveOrder(){
+  var O=S.ord;if(!O)return closeModal();var D=S.dict[O.side];
+  D.order=O.list.filter(function(x){return x.on}).map(function(x){return x.name});D.k1=O.k1;D.k2=O.k2;
+  S.ord=null;S.dict=normDict(S.dict);saveDict();closeModal();toast('Call order saved');
+  if(S.ordBack==='form'){S.ordBack='';openForm(null)}else draw();
 }
 
 /* ---------- view ---------- */
@@ -964,9 +1044,10 @@ function pickRow(target,vals,cur){
   return '<div class="pbk-picks" data-for="'+target+'">'+vals.map(function(v){return '<button type="button" data-act="pick" data-v="'+esc(v)+'" class="'+(v===cur?'on':'')+'">'+esc(v)+'</button>'}).join('')+'</div>';
 }
 function openForm(id){
-  var sd=SD(),c=id?find(id):null,P=S.pending,v=c||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
+  var sd=SD(),c=id?find(id):null,P=S.pending,again=(!c&&!P)?S.again:null;S.again=null;
+  var v=c||again||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
   modal('<div class="pbk-dh"><h2>'+(P?'Add '+esc(P.label)+' to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
-    '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+
+    '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+buildHtml(v.name,!c&&!P)+
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
     '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k1)+'"')+pickRow('pfFront',uniq(function(x){return x.front}),v.front)+'</div>'+
       '<div class="pbk-fcol">'+field(sd.K2,'pfCov',v.coverage,'list="pdlC" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k2)+'"')+pickRow('pfCov',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}),v.coverage)+'</div></div>'+
@@ -980,9 +1061,9 @@ function openForm(id){
     opts('pdlF',uniq(function(x){return x.front}))+opts('pdlC',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}))+
     opts('pdlT',sd.types.concat(uniq(function(x){return x.type}).filter(function(t){return sd.types.indexOf(t)<0})))+opts('pdlW',uniq(function(x){return x.who}))+opts('pdlG',uniq(function(x){return x.tag}))+
     '<div class="pbk-form-btns">'+(c?'<button type="button" class="pbk-btn pbk-danger" data-act="del" data-v="'+esc(c.id)+'">Delete call</button>':'<span></span>')+
-    '<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></div><div class="pbk-msg" id="pfMsg"></div></form>');
+    '<span class="pbk-row">'+(!c&&!P?'<button type="submit" class="pbk-btn" id="pfAgain" title="Saves this one, then opens a new one with the same words picked">Save and add another like it</button>':'')+'<button type="submit" class="pbk-btn pbk-primary" id="pfSave">Save call</button></span></div><div class="pbk-msg" id="pfMsg"></div></form>');
   var f=root.querySelector('#pbkForm');
-  f.addEventListener('submit',function(e){e.preventDefault();saveForm(f)});
+  f.addEventListener('submit',function(e){e.preventDefault();saveForm(f,!!(e.submitter&&e.submitter.id==='pfAgain'))});
   ['pfFront','pfCov','pfType','pfWho'].forEach(function(k){var e=root.querySelector('#'+k);if(e)e.addEventListener('input',function(){e.classList.remove('pbk-need');var r=root.querySelector('.pbk-picks[data-for="'+k+'"]');if(r)r.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===e.value)})})});
   var n=root.querySelector('#pfName');
   if(P){['pfFront','pfCov'].forEach(function(k){var e=root.querySelector('#'+k);if(e&&!e.value)e.classList.add('pbk-need')});
@@ -990,7 +1071,7 @@ function openForm(id){
   else if(n&&!c)n.focus();
 }
 function val(id){var e=root.querySelector('#'+id);return e?String(e.value).trim():''}
-async function saveForm(f){
+async function saveForm(f,again){
   var id=f.getAttribute('data-id'),c=id?find(id):null,msg=root.querySelector('#pfMsg'),btn=root.querySelector('#pfSave');
   var name=val('pfName');if(!name){msg.textContent='Give the call a name.';return}
   // A video that cannot be taken is turned away before anything is uploaded or changed.
@@ -1028,6 +1109,7 @@ async function saveForm(f){
   if(S.q&&String(o.name||'').toLowerCase().indexOf(S.q)<0)clearSearch(); // never hide the call that was just saved
   save();closeModal();draw();toast(fromSheet?'Added to your '+SD().name.toLowerCase()+' playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
   if(fromSheet)openCard(o.id);
+  else if(again&&!c){S.again={name:o.name,front:o.front,coverage:o.coverage,type:o.type,who:o.who,snaps:'',tag:'',page:'',link:'',notes:''};openForm(null)}
 }
 function delCall(id,btn){
   if(btn.getAttribute('data-sure')!=='1'){btn.setAttribute('data-sure','1');btn.textContent='Tap again to delete';return}
@@ -1253,6 +1335,10 @@ function onClick(e){
   if(act==='dmean'){var mc=v.split('|');S.afterWord=mc[0];closeModal();S.dside=S.side;return openWord(null,decodeURIComponent(mc[1]||''))}
   if(act==='dsecname')return openSecName(v);
   if(act==='dpaste')return openPaste();
+  if(act==='bpick')return buildPick(v);
+  if(act==='ordopen'){S.ordBack=v==='form'?'form':'';return openOrder()}
+  if(act==='ordtog'||act==='ordup'||act==='orddn')return orderStep(act,+v);
+  if(act==='ordsave')return saveOrder();
   if(act==='dpread')return readPaste();
   if(act==='dpback')return openPaste(S.paste&&S.paste.text);
   if(act==='dpadd')return addPaste();

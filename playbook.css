@@ -220,3 +220,25 @@
   .pbk-dacts{margin-left:0;width:100%}
   .pbk-dacts .pbk-btn{flex:1;justify-content:center}
 }
+
+/* Building a call from Dictionary words, and the call order that drives it */
+.pbk-bld{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--c-line-strong);border-radius:10px;background:var(--c-bg)}
+.pbk-bld-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.pbk-bld-h b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-accent-ink)}
+.pbk-bld-h span,.pbk-bld-hint{font-size:11px;color:var(--c-ink-dim)}
+.pbk-bld-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:start}
+.pbk-bld-row>span{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c-ink-dim);padding-top:7px;overflow-wrap:anywhere}
+.pbk-bld-row>span i{display:block;font-style:normal;letter-spacing:0;text-transform:none;font-weight:500;color:var(--c-accent-ink)}
+.pbk-bpicks{max-height:112px}
+.pbk-bpicks button{font-size:12px;padding:6px 11px;min-height:32px}
+.pbk-ordlist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:ord}
+.pbk-ordlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--c-line);border-radius:8px;color:var(--c-ink-dim)}
+.pbk-ordlist li.on{border-color:var(--c-line-strong);color:var(--c-ink);background:var(--c-raised)}
+.pbk-ordlist li.on b::before{counter-increment:ord;content:counter(ord) ". ";color:var(--c-accent-ink)}
+.pbk-ordlist label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.pbk-ordlist span{display:flex;gap:6px;flex:none}
+.pbk-ordlist .pbk-btn{height:28px}
+.pbk-f select{width:100%;background:var(--c-raised);border:1px solid var(--c-line-strong);border-radius:8px;color:var(--c-ink);padding:9px 10px;font:inherit;font-size:13px}
+@media (max-width:640px){.pbk-bld-row{grid-template-columns:minmax(0,1fr)}.pbk-bld-row>span{padding-top:0}}
+/* Text boxes in the Playbook were white from a page-wide rule: dark, like the fields beside them */
+.pbk .pbk-f textarea,.pbk .pbk-f select{background:var(--c-raised) !important;color:var(--c-ink) !important;border:1px solid var(--c-line-strong) !important;border-radius:8px !important}
