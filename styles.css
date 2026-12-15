@@ -3350,3 +3350,9 @@ html.jb-phone .tb-view{display:none}
 .jb-lab-w{font:700 13px Arial,sans-serif;color:#222;text-align:center;overflow-wrap:anywhere}
 .jb-lab-edit{font:inherit;font-size:10px;letter-spacing:0;text-transform:none;padding:4px 10px;min-height:28px;border-radius:7px;border:1px solid rgba(242,241,237,.25);background:#262624;color:#f2f1ed;cursor:pointer}
 .jb-lab-edit:hover{border-color:#8b5cf6}
+
+.jb-lab-grid.jb-lab-pics{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.jb-lab-pics .jb-lab svg{height:48px}
+.jb-lab-up{background:#262624;color:#f2f1ed;border-style:dashed}
+.jb-lab-up svg{width:26px;height:26px}
+.jb-lab-up i{color:#f2f1ed}
