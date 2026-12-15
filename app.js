@@ -59,6 +59,13 @@ function jbIsIpadSafari(){
     return ipad&&safari;
   }catch(e){return false}
 }
+// The same for an iPhone in Safari. There the card sits at the top of the phone home screen (jbPhoneHomePaint).
+function jbIsIphoneSafari(){
+  try{
+    var ua=navigator.userAgent||'';
+    return /iPhone|iPod/.test(ua)&&/Safari\//.test(ua)&&/Version\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(ua);
+  }catch(e){return false}
+}
 var jbHomeTipDone=false;
 function jbHomeTip(){
   try{
@@ -1163,6 +1170,10 @@ function jbPhoneHomePaint(force){
   var note=jbPH.msg?'<p class="jb-ph-msg" role="status">'+esc(jbPH.msg)+'</p>':'';
   var pnote=jbPush.msg?'<p class="jb-ph-msg" role="status">'+esc(jbPush.msg)+'</p>':'';
   if(t==='inbox'){
+    var tipped=false;try{tipped=!!localStorage.getItem('jbHomeTip')}catch(_){}
+    if(navigator.standalone!==true&&jbIsIphoneSafari()&&!tipped)h+='<div class="jb-ph-card jb-ph-install"><div class="jb-ph-line"><img src="icon-192.png" alt="" width="44" height="44"/><div class="jb-ph-main"><b>Add Juice Box to your Home Screen</b><span>It opens like an app, and it can notify you when a coach sends plays or a message.</span></div></div>'+
+      '<ol class="jb-ph-steps"><li><i>1</i><span>Tap <b>Share</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> in Safari&rsquo;s toolbar</span></li><li><i>2</i><span>Tap <b>Add to Home Screen</b> (scroll the list if you don&rsquo;t see it)</span></li><li><i>3</i><span>Tap <b>Add</b>, then open Juice Box from the new icon</span></li></ol>'+
+      '<button class="jb-ph-btn" data-ph="tipdone">Got it</button></div>';
     var asked=false;try{asked=!!localStorage.getItem('jbPushAsk')}catch(_){}
     if(jbPush.state==='off'&&!asked)h+='<div class="jb-ph-card jb-ph-push"><div class="jb-ph-main"><b>Know when a coach sends you something</b><span>Get a notification on this phone for plays, messages and friend requests.</span></div><div class="jb-ph-two"><button class="jb-ph-btn pri" data-ph="pushon"'+(jbPush.busy?' disabled':'')+'>Turn on notifications</button><button class="jb-ph-btn" data-ph="pushlater">Not now</button></div></div>';
     h+=pnote+note+reqs();
@@ -1215,6 +1226,7 @@ function jbPhoneHomeClick(e){
   var a=b.getAttribute('data-ph'),v=b.getAttribute('data-v');
   if(a==='tab'){jbPH.tab=v;jbPH.msg='';jbPhoneHomePaint(true);var sc=jbPH.el.querySelector('.jb-ph-body');if(sc)sc.scrollTop=0;if(v==='msgs')jbPhoneHomeThreads(true);if(v==='inbox'||v==='coaches')jbInboxLoad();return}
   if(a==='account'){var ab=document.getElementById('btnAccount');if(ab)ab.click();return}
+  if(a==='tipdone'){try{localStorage.setItem('jbHomeTip',String(Date.now()))}catch(_){}try{jbTrack('home_tip_closed',{phone:true})}catch(_){}return jbPhoneHomePaint(true)}
   if(a==='pushon')return jbPushOn();
   if(a==='pushoff'){jbPushOff();return}
   if(a==='pushlater'){try{localStorage.setItem('jbPushAsk',String(Date.now()))}catch(_){}return jbPhoneHomePaint(true)}

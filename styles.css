@@ -3231,3 +3231,11 @@ html.jb-ph-on .v2-menu-wrap:has(> #btnBuildMenu){display:none !important}
 html.jb-ph-on .field-wrap{pointer-events:none}
 html.jb-ph-on #v2Title{pointer-events:none}
 html.jb-ph-on #btnBuildMenu{display:none !important}
+
+/* iPhone Safari: Add to Home Screen card on the phone home screen */
+.jb-ph-install img{border-radius:10px;flex:none}
+.jb-ph-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.jb-ph-steps li{display:flex;align-items:flex-start;gap:10px;font:400 14px/1.4 'Inter Tight',system-ui,sans-serif;color:#f2f1ed}
+.jb-ph-steps li>i{flex:none;width:22px;height:22px;border-radius:50%;background:#8b5cf6;color:#fff;font:700 12px/22px 'JetBrains Mono',monospace;font-style:normal;text-align:center}
+.jb-ph-steps svg{width:17px;height:17px;vertical-align:-3px}
+.jb-ph-steps b{font-weight:700}
