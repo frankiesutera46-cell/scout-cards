@@ -3272,3 +3272,5 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-tfpick{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;border:1px solid rgba(242,241,237,.12);border-radius:10px;padding:4px}
 .jb-tfpick .jb-pick-file{width:100%}
 .jb-tfpick:empty{display:none}
+/* Three choices at the top of the Library: each label goes on two lines instead of being cut to "TEAM PL…" */
+.lib-team.three .lib-team-b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;letter-spacing:.05em;padding:6px 4px}

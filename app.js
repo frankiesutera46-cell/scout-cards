@@ -6647,8 +6647,8 @@ function libFileRow(fidx,fg,inFolder){
 }
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
-  if(jbTeam||jbTeamView||jbTFMeta||jbTF)h+='<div class="lib-team" role="group" aria-label="Whose plays"><button class="lib-team-b'+(jbElsewhere()?'':' on')+'" id="libMine" aria-pressed="'+(jbElsewhere()?'false':'true')+'">My plays</button>'+
-    (jbTeam||jbTeamView?'<button class="lib-team-b'+(jbTeamView?' on':'')+'" id="libTeam" aria-pressed="'+(jbTeamView?'true':'false')+'" title="'+esc(jbTeamWho(jbTeamView||jbTeam))+'">Team plays</button>':'')+
+  if(jbTeam||jbTeamView||jbTFMeta||jbTF)h+='<div class="lib-team'+((jbTeam||jbTeamView)&&(jbTFMeta||jbTF)?' three':'')+'" role="group" aria-label="Whose plays"><button class="lib-team-b'+(jbElsewhere()?'':' on')+'" id="libMine" aria-pressed="'+(jbElsewhere()?'false':'true')+'">My plays</button>'+
+    (jbTeam||jbTeamView?'<button class="lib-team-b'+(jbTeamView?' on':'')+'" id="libTeam" aria-pressed="'+(jbTeamView?'true':'false')+'" title="'+esc(jbTeamWho(jbTeamView||jbTeam))+'&rsquo;s own plays. You can look, not change them.">Coach&rsquo;s plays</button>':'')+
     (jbTFMeta||jbTF?'<button class="lib-team-b'+(jbTF?' on':'')+'" id="libTF" aria-pressed="'+(jbTF?'true':'false')+'" title="Files the whole staff works in">Team files</button>':'')+'</div>';
   if(jbInboxOk&&!jbElsewhere())h+='<button class="lib-shared'+(jbInboxUnread()?' new':'')+'" id="libShared" title="Plays other coaches sent you, and what you have sent"><span>Shared with me</span>'+(jbInboxUnread()?'<b>'+jbInboxUnread()+' new</b>':(jbInbox.length?'<small>'+jbInbox.length+'</small>':''))+'</button>';
   h+='<div class="lib-head"><span class="lib-title">'+(jbTF?'Team files':jbTeamView?'Team library':'Library')+' <small>&middot; '+games.length+' file'+(games.length!==1?'s':'')+'</small></span>';
