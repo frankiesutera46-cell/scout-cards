@@ -12405,10 +12405,10 @@ function psDrawZoomed(ctx,img,x,y,w,h,zs,pad){
   pad=pad||0;var cw=img.width,ch=img.height,base=Math.min((w-2*pad)/cw,(h-2*pad)/ch),z=(zs&&zs.z)||1,k=base*z,dw=cw*k,dh=ch*k;
   var fx=zs&&zs.x!=null?zs.x:.5,fy=zs&&zs.y!=null?zs.y:.5,dx=x+w/2-fx*dw,dy=y+h/2-fy*dh;
   // Where it may sit. As before: bigger than the box leaves no gap at an edge, smaller can sit anywhere inside.
-  // On top of that it can be pushed left, right or up until its far edge is at the middle of the box, which
-  // clears that half of the box. Down is as before.
+  // On top of that it can be pushed left, right, up or down until its far edge is at the middle of the box,
+  // which clears that half of the box.
   dx=Math.max(Math.min(x,x+w-dw,x+w/2-dw),Math.min(Math.max(x,x+w-dw,x+w/2),dx));
-  dy=Math.max(Math.min(y,y+h-dh,y+h/2-dh),Math.min(Math.max(y,y+h-dh),dy));
+  dy=Math.max(Math.min(y,y+h-dh,y+h/2-dh),Math.min(Math.max(y,y+h-dh,y+h/2),dy));
   if(zs){zs.x=(x+w/2-dx)/dw;zs.y=(y+h/2-dy)/dh}
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,dx,dy,dw,dh);ctx.restore();
   return {dw:dw,dh:dh};
