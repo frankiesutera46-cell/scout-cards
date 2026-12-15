@@ -5189,7 +5189,7 @@ function jbStampTile(tb){
   var o=JSON.parse(JSON.stringify(tb));o.x=0;o.y=0;var st=jbStampSvg(o),mw=Math.max(st.w,30)/2+4,mh=Math.max(st.h,tb.kind==='field'?16:30)/2+4;
   return '<svg viewBox="'+(-mw).toFixed(1)+' '+(-mh).toFixed(1)+' '+(2*mw).toFixed(1)+' '+(2*mh).toFixed(1)+'" aria-hidden="true">'+st.svg+'</svg>';
 }
-function jbLabelsOpen(){
+function jbLabelsOpen(onPick){
   var old=document.getElementById('jbLabelsOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbLabelsOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Labels');
   var items=[],add=function(tb,cap,cls){items.push(tb);return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+'" data-lab="'+(items.length-1)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+'<i>'+esc(cap)+'</i></button>'};
@@ -5215,6 +5215,7 @@ function jbLabelsOpen(){
       if(!pic){if(msg)msg.textContent=err;fi.value='';return}
       var g=games[activeGameIdx];if(!g.pics||typeof g.pics!=='object')g.pics={};
       var id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);g.pics[id]=pic;
+      if(onPick){close();onPick({kind:'pic',pic:id,text:'picture',size:14,ar:pic.ar});return}
       jbPlace={kind:'pic',pic:id,text:'picture',size:14,ar:pic.ar};close();
       textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;readMode=false;selTextBox=null;selPlayer=null;
       render();showToast('Tap the card where the picture goes. Esc cancels.');
@@ -5229,6 +5230,7 @@ function jbLabelsOpen(){
     if(a&&a.getAttribute('data-a')==='upload'){var fu=ov.querySelector('#jbLabFile');if(fu)fu.click();return}
     if(a&&a.getAttribute('data-a')==='words'){close();var qe=document.getElementById('qtEditBtn');if(qe)qe.click();return}
     var b=e.target.closest('[data-lab]');if(!b)return;
+    if(onPick){var pk=items[+b.getAttribute('data-lab')];close();onPick(JSON.parse(JSON.stringify(pk)));return}
     jbPlace=items[+b.getAttribute('data-lab')];close();
     textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;readMode=false;selTextBox=null;selPlayer=null;
     render();showToast('Tap the card where it goes. Esc cancels.');
@@ -11631,7 +11633,7 @@ window.jbOpenCardSrc=jbOpenCardSrc;
 var _psPbTarget=null;
 // Everything a card holds about its play sheet. A copy is kept with each sheet sent to the Playbook, so
 // Edit notes reopens that sheet as it was sent, even if the card's sheet has been changed since.
-var PS_KEYS=['sheetTitle','sheetField','frontTitle','frontNotes','covTitle','coverageNotes','sheetLayout','sheetPlays','sheetCapOn','sheetOnly','sheetPlayer','sheetZoom','sheetHeads','sheetCol3','sheetCx','sheetRows','sheetPkgHead','sheetPkgSec','sheetSide'];
+var PS_KEYS=['sheetTitle','sheetField','frontTitle','frontNotes','covTitle','coverageNotes','sheetLayout','sheetPlays','sheetCapOn','sheetOnly','sheetPlayer','sheetZoom','sheetHeads','sheetCol3','sheetCx','sheetRows','sheetPkgHead','sheetPkgSec','sheetSide','sheetLabels'];
 function psSnap(card){var o={};PS_KEYS.forEach(function(k){if(card[k]!==undefined)o[k]=JSON.parse(JSON.stringify(card[k]))});return o}
 window.jbEditSheetSrc=function(src,target){
   if(!jbOpenCardSrc(src))return false;
@@ -11909,6 +11911,44 @@ function jbSetBrandMode(tool,m){try{localStorage.setItem('jbBrandMode_'+tool,m)}
 // switched on, remembered per tool on this device. It uses the logo as uploaded, not the plated one.
 function jbWmOn(tool){try{return localStorage.getItem('jbWm_'+tool)==='1'}catch(_){return false}}
 function jbSetWm(tool,on){try{localStorage.setItem('jbWm_'+tool,on?'1':'0')}catch(_){}}
+/* Labels on the Play sheet itself (title bar, margins, notes boxes), not only inside the play picture.
+   card.sheetLabels: the same things the card's Labels window makes, placed by fx,fy (0 to 1 across the
+   whole page) so they keep their spot when the page is tall or wide. Drawn straight onto the page. */
+var _psPicImgs={},_psLogoImg=null,_psLogoSrc='';
+function psLabImg(src,again){ // a picture ready to draw, or null while it loads (then the page is painted again)
+  if(!src)return null;var hit=_psPicImgs[src];
+  if(hit)return hit.ok?hit.im:null;
+  var im=new Image(),rec={im:im,ok:false};_psPicImgs[src]=rec;im.onload=function(){rec.ok=true;if(again)again()};im.src=src;return null;
+}
+function psLabBox(lab,PW,PH){ // -> {x,y,w,h} in page units, centered on the label's spot
+  var sz=(lab.size||12)*1.6,cx=(lab.fx==null?.5:lab.fx)*PW,cy=(lab.fy==null?.5:lab.fy)*PH,w,h;
+  if(lab.kind==='arrow'){var len=sz*2.6,a=(+lab.dir||0)*Math.PI/180;w=Math.max(Math.abs(Math.cos(a))*len,sz);h=Math.max(Math.abs(Math.sin(a))*len,sz)}
+  else if(lab.kind==='field'){w=String(lab.text||'FIELD').length*sz*0.66+sz*0.45+sz*1.9;h=sz*1.3}
+  else if(lab.kind==='logo'||lab.kind==='pic'){w=sz*4;var ar=lab.ar||1;if(lab.kind==='pic'){var pc=jbPicGet(lab.pic);ar=(pc&&pc.ar)||ar}h=w/ar;if(h>w*2){h=w*2;w=h*ar}}
+  else{var ls=String(lab.text||'').split('\n'),m=0;ls.forEach(function(l){if(l.length>m)m=l.length});w=Math.max(sz,m*sz*jbFont(lab.font)[3]);h=ls.length*sz*1.3}
+  return {x:cx-w/2,y:cy-h/2,w:w,h:h,cx:cx,cy:cy,sz:sz};
+}
+function psArrow(ctx,len,sw){var hd=Math.max(5,sw*3.2);ctx.lineWidth=sw;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-len/2,0);ctx.lineTo(len/2-hd*0.8,0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(len/2,0);ctx.lineTo(len/2-hd,-hd*0.6);ctx.lineTo(len/2-hd,hd*0.6);ctx.closePath();ctx.fill()}
+function psDrawLabels(ctx,sh,brand,again){
+  var L=sh&&sh.labels;if(!L||!L.length)return;
+  ctx.save();ctx.translate(0,-PS_BAR); // labels use whole-page positions; the page is being drawn from under the bar
+  L.forEach(function(lab,i){
+    if(!lab)return;var b=psLabBox(lab,PS_W,PS_H),col=lab.color||'#222',sz=b.sz;
+    ctx.save();ctx.fillStyle=col;ctx.strokeStyle=col;
+    if(lab.kind==='arrow'){ctx.translate(b.cx,b.cy);ctx.rotate((+lab.dir||0)*Math.PI/180);psArrow(ctx,sz*2.6,Math.max(1.5,sz*0.16))}
+    else if(lab.kind==='field'){var word=String(lab.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,left=(+lab.dir||0)===180;
+      ctx.font='bold '+sz+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,left?b.x+al+gap+tw/2:b.x+tw/2,b.cy+1);
+      ctx.translate(left?b.x+al/2:b.x+b.w-al/2,b.cy);ctx.rotate(left?Math.PI:0);psArrow(ctx,al,Math.max(1.5,sz*0.15))}
+    else if(lab.kind==='logo'||lab.kind==='pic'){var src=lab.kind==='pic'?((jbPicGet(lab.pic)||{}).d||''):jbLogoSrc(),im=psLabImg(src,again);
+      if(im)ctx.drawImage(im,b.x,b.y,b.w,b.h);else if(!src){ctx.setLineDash([6,5]);ctx.strokeStyle='#999';ctx.lineWidth=1.5;ctx.strokeRect(b.x,b.y,b.w,b.h)}}
+    else{var f=jbFont(lab.font);ctx.font=(lab.italic?'italic ':'')+(lab.bold===false?'':'bold ')+sz+'px '+f[2];ctx.textAlign='center';ctx.textBaseline='middle';
+      String(lab.text||'').split('\n').forEach(function(l,li,a){var yy=b.cy+(li-(a.length-1)/2)*sz*1.3;ctx.fillText(l,b.cx,yy);if(lab.underline){var w=ctx.measureText(l).width;ctx.fillRect(b.cx-w/2,yy+sz*0.55,w,Math.max(1,sz*0.07))}})}
+    ctx.restore();
+    if(_psHits)_psHits.push({kind:'lab',i:i,x:b.x-6,y:b.y-6,w:b.w+12,h:b.h+12});
+  });
+  ctx.restore();
+}
 function psWatermark(ctx,brand,W,H){
   var im=brand&&brand.wm;if(!im)return;
   var w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height;if(!w0||!h0)return;
@@ -12025,6 +12065,7 @@ function psSheet(card){
     frontTitle:card.frontTitle||t.front,frontNotes:card.frontNotes||'',
     covTitle:card.covTitle||t.cov,coverageNotes:card.coverageNotes||'',
     layout:card.sheetLayout||'notes',
+    labels:Array.isArray(card.sheetLabels)?card.sheetLabels:[],
     plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){var old=p.tag==null&&card.sheetLayout==='stack';return {id:p.id,cap:old?'':(p.cap||''),tag:p.tag!=null?p.tag:(old?p.cap||'':''),z:p.z||1,x:p.x==null?.5:p.x,y:p.y==null?.5:p.y}}):[{id:card.id,cap:'',tag:'',z:1,x:.5,y:.5}],
     capOn:card.sheetCapOn!=null?!!card.sheetCapOn:(card.sheetLayout||'notes')!=='stack',
     only:card.sheetOnly||'',player:!!card.sheetPlayer,
@@ -12575,7 +12616,7 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     else if(two)psDrawTwo(ctx,Array.isArray(field)?field:[field],sh,aFoot,drawBar);else if(sh.layout==='six')psDrawSix(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else if(sh.layout==='four')psDrawFour(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);else psDrawAssign(ctx,Array.isArray(field)?field:[field],sh,B,ink,aFoot);
     if(aFoot){ctx.fillStyle=ink;ctx.font=psFont(15,true);ctx.textAlign='center';ctx.textBaseline='middle';try{ctx.letterSpacing='3px'}catch(_){}
       ctx.fillText(B.name.toUpperCase(),PS_W/2,PS_H-PS_BAR-aFoot/2-1);try{ctx.letterSpacing='0px'}catch(_){}ctx.textAlign='left'}
-    psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-aFoot);
+    psDrawLabels(ctx,sh,brand,canvas._again);psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-aFoot);
     return {size:14,over:false};
   }
   if(Array.isArray(field))field=field[0];
@@ -12604,11 +12645,13 @@ function psDrawSheet(canvas,field,sh,scale,brand){
     try{ctx.letterSpacing='0px'}catch(_){}
     ctx.textAlign='left';
   }
-  psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-footH);
+  psDrawLabels(ctx,sh,brand,canvas._again);psWatermark(ctx,brand,PS_W,PS_H-PS_BAR-footH);
   return fit;
 }
 async function psRenderPage(card,brand){
   var sh=psSheet(card),c=document.createElement('canvas');
+  await Promise.all((sh.labels||[]).map(function(l){var src=l&&l.kind==='pic'?((jbPicGet(l.pic)||{}).d||''):l&&l.kind==='logo'?jbLogoSrc():'';
+    return !src||(_psPicImgs[src]&&_psPicImgs[src].ok)?null:new Promise(function(ok){var t=setTimeout(ok,4000);if(psLabImg(src,function(){clearTimeout(t);ok()})){clearTimeout(t);ok()}})}));
   var f=sh.layout!=='notes'?await psFieldsFor(sh,null):await psFieldImage(card);
   // Record every piece of text drawn so the PDF can carry a real (selectable, searchable) text layer.
   var texts=[],ctx=c.getContext('2d'),ft=ctx.fillText;
@@ -12732,7 +12775,7 @@ async function openPlaySheet(){
       '</div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
       '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
-    '</div><div class="ps-prev"><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
+    '</div><div class="ps-prev"><div class="ps-labrow"><button type="button" class="ps-btn" id="psLabAdd" title="Arrows, field direction, your words, your logo and pictures, placed anywhere on the sheet">+ Label</button><span id="psLabHint" role="status"></span></div><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-labbar" id="psLabBar" hidden></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
       (cards.length>1?'<button class="ps-btn" data-ps="all">PDF &middot; all '+cards.length+' cards</button>':'')+
@@ -12829,7 +12872,10 @@ async function openPlaySheet(){
   }
   var raf=0;
   function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){
-    _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,cur(),1,brand);hitsLast=_psHits;_psHits=null;lastFit=fit;inlPlace();psRtSync(ov);
+    var shNow=cur();shNow.labels=labs();cv._again=paint;
+    _psHits=[];var fit=psDrawSheet(cv,asg.layout!=='notes'?fields:field,shNow,1,brand);hitsLast=_psHits;_psHits=null;lastFit=fit;inlPlace();psRtSync(ov);
+    if(labSel!=null&&labs()[labSel]){var lb=psLabBox(labs()[labSel],cv._pw||PS_W,cv._ph||PS_H),lx=cv.getContext('2d');lx.save();lx.setTransform(1,0,0,1,0,0);lx.strokeStyle='#8b5cf6';lx.lineWidth=2;lx.setLineDash([6,4]);lx.strokeRect(lb.x-6,lb.y-6,lb.w+12,lb.h+12);lx.restore()}
+    labBar();
     var nzv=ov.querySelector('#psNZ');if(nzv){nzv.value=Math.round(asg.zoom.z*100);ov.querySelector('#psNZv').textContent=nzv.value+'%'}
     asg.plays.forEach(function(p,i){var zi=ov.querySelector('[data-pszoom="'+i+'"]');if(zi){zi.value=Math.round((p.z||1)*100);ov.querySelector('[data-pszv="'+i+'"]').textContent=zi.value+'%'}});
     // Print-size check: the page prints at 7.5in wide, so design units -> points is 72*7.5/PS_W
@@ -12875,6 +12921,34 @@ async function openPlaySheet(){
     setTimeout(function(){f.focus({preventScroll:true});
       var rg=document.createRange();rg.selectNodeContents(f);if(multi)rg.collapse(false);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)},0);
   }
+  // Labels on the sheet: pick one, tap the preview to place it, then drag, resize, recolor or delete it
+  var labSel=null,labPlace=null,ldrag=null;
+  function labs(){if(!Array.isArray(card.sheetLabels))card.sheetLabels=[];return card.sheetLabels}
+  function labHint(t){var hEl=ov.querySelector('#psLabHint');if(hEl)hEl.textContent=t||''}
+  function labBar(){var bar=ov.querySelector('#psLabBar');if(!bar)return;var lab=labSel!=null?labs()[labSel]:null;
+    if(!lab){if(!bar.hidden){bar.hidden=true;bar.innerHTML=''}return}
+    var pic=lab.kind==='logo'||lab.kind==='pic',key=labSel+'|'+(lab.color||'')+'|'+pic;if(!bar.hidden&&bar._k===key)return;bar._k=key;bar.hidden=false;
+    bar.innerHTML='<span>Label</span><button type="button" data-lb="s-" aria-label="Smaller label">A&minus;</button><button type="button" data-lb="s+" aria-label="Bigger label">A+</button>'+
+      (pic?'':PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',on=String(lab.color||'#222').toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join(''))+
+      '<button type="button" data-lb="del">Delete</button><button type="button" data-lb="done">Done</button>'}
+  function pagePt(e){var r=cv.getBoundingClientRect();return {fx:Math.max(0.01,Math.min(0.99,(e.clientX-r.left)/r.width)),fy:Math.max(0.01,Math.min(0.99,(e.clientY-r.top)/r.height))}}
+  ov.querySelector('#psLabAdd').addEventListener('click',function(){
+    if(labPlace){labPlace=null;labHint('');return}
+    jbLabelsOpen(function(tpl){labPlace=tpl;labSel=null;labHint('Tap the sheet where it goes.');paint()})});
+  ov.querySelector('#psLabBar').addEventListener('click',function(e){var b=e.target.closest('[data-lb]');if(!b)return;var lab=labs()[labSel],k=b.getAttribute('data-lb');if(!lab)return;
+    if(k==='del'){labs().splice(labSel,1);labSel=null}
+    else if(k==='done'){labSel=null}
+    else if(k==='c'){lab.color=b.getAttribute('data-c')}
+    else jbTbCmd(lab,k);
+    if(typeof autoSave==='function')autoSave();paint()});
+  cv.addEventListener('pointerdown',function(e){
+    if(labPlace){var pt=pagePt(e),nl=labPlace;labPlace=null;delete nl.x;delete nl.y;nl.fx=pt.fx;nl.fy=pt.fy;labs().push(nl);labSel=labs().length-1;labHint('');if(typeof autoSave==='function')autoSave();paint();e.preventDefault();e.stopImmediatePropagation();return}
+    var lt=hitAt(e);
+    if(lt&&lt.h.kind==='lab'){var p0=pagePt(e),lab0=labs()[lt.h.i];labSel=lt.h.i;ldrag={i:lt.h.i,dx:p0.fx-lab0.fx,dy:p0.fy-lab0.fy};try{cv.setPointerCapture(e.pointerId)}catch(_){}paint();e.preventDefault();e.stopImmediatePropagation();return}
+    if(labSel!=null){labSel=null;paint()}
+  });
+  cv.addEventListener('pointermove',function(e){if(!ldrag)return;var p1=pagePt(e),lab=labs()[ldrag.i];if(!lab)return;lab.fx=Math.max(0.01,Math.min(0.99,p1.fx-ldrag.dx));lab.fy=Math.max(0.01,Math.min(0.99,p1.fy-ldrag.dy));paint()});
+  var lend=function(){if(!ldrag)return;ldrag=null;if(typeof autoSave==='function')autoSave()};cv.addEventListener('pointerup',lend);cv.addEventListener('pointercancel',lend);
   cv.addEventListener('pointerdown',function(e){var t=hitAt(e);if(!t)return;
     if(t.h.kind==='play'){pdrag={t:t,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId);e.preventDefault();return}
     var sel=null,h=t.h;

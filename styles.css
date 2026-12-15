@@ -3366,3 +3366,14 @@ html.jb-phone .tb-view{display:none}
 .jb-bp-wm[hidden]{display:none}
 .jbs-page{position:relative}
 .jbs-wm{position:absolute;left:50%;top:54%;width:62%;max-height:58%;object-fit:contain;transform:translate(-50%,-50%);opacity:.09;mix-blend-mode:multiply;pointer-events:none}
+
+/* Labels on the Play sheet: the + Label button above the preview and the tools for a picked label under it */
+.ps-labrow{display:flex;align-items:center;gap:10px;min-height:34px}
+.ps-labrow span{font:12px 'Space Grotesk',sans-serif;color:#cdb8ff}
+.ps-labbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--c-line-strong,#444);border-radius:10px;background:var(--c-panel,#1f1f1e)}
+.ps-labbar[hidden]{display:none}
+.ps-labbar>span{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(242,241,237,.6);margin-right:2px}
+.ps-labbar button{min-width:34px;min-height:32px;padding:5px 10px;background:var(--c-raised,#2a2a29);border:1px solid var(--c-line,#3a3a39);border-radius:7px;color:var(--c-ink,#eee);font:13px 'Space Grotesk',system-ui,sans-serif;cursor:pointer}
+.ps-labbar button:hover{border-color:var(--c-accent,#8b5cf6)}
+.ps-labbar .ps-rt-sw{min-width:0;width:28px;padding:5px}
+.ps-labbar .ps-rt-sw.on{box-shadow:0 0 0 2px var(--c-accent,#8b5cf6)}
