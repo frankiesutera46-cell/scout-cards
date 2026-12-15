@@ -630,7 +630,7 @@ function jbSendOpen(o){
   function keep(){var t=ov.querySelector('#jbSendNote');if(t)o.note=t.value;var mc=ov.querySelector('#jbSendMail');if(mc){mail=!!mc.checked;try{localStorage.setItem('jbSendMail',mail?'1':'0')}catch(_){}}var e=ov.querySelector('#jbSendEmail');return e?e.value:''}
   function paint(msg){var typed=keep();ov.innerHTML=body();var e=ov.querySelector('#jbSendEmail');if(e&&typed)e.value=typed;if(msg)say(msg)}
   function say(t){var m=ov.querySelector('#jbSendMsg');if(m)m.textContent=t}
-  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true);if(typeof o.after==='function'){try{o.after()}catch(_){}}}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   function addTyped(){var inp=ov.querySelector('#jbSendEmail');if(!inp)return true;var v=inp.value.trim().toLowerCase();if(!v)return true;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){say('That does not look like an email address.');return false}
@@ -691,7 +691,7 @@ function jbShareAddGames(list){
   jbFixIds();ensureRenderableData();render();saveToCloud();
   return made;
 }
-function jbSharedOpen(tab){
+function jbSharedOpen(tab,openId,after){
   if(!supabase||!currentUser||demoMode)return;
   var old=document.getElementById('jbShared');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbShared';
@@ -733,8 +733,13 @@ function jbSharedOpen(tab){
     return h;
   }
   function paint(){ov.innerHTML='<div class="jb-acct jb-shared'+(open?' jb-shared-open':'')+'" role="dialog" aria-modal="true" aria-label="Shared plays">'+head()+(open?detail():list()+'<p class="jb-msg" id="jbSharedMsg" role="status">'+esc(msg)+'</p>')+'</div>'}
-  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
-  function onKey(e){if(e.key==='Escape'){e.stopPropagation();if(open&&!busy){open=null;msg='';paint()}else if(!busy)close()}}
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true);if(typeof after==='function'){try{after()}catch(_){}}}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();if(open&&!busy&&!openId){open=null;msg='';paint()}else if(!busy)close()}}
+  function openOne(v){msg='Opening…';paint();supabase.rpc('jb_share_open',{p_id:v}).then(function(r){
+        if(!r||r.error||!r.data||!r.data.ok){msg='That one is no longer available. The coach may have taken it back.';jbInboxLoad(paint);return paint()}
+        open=r.data;msg='';urls={};jbInbox.forEach(function(s){if(s.id===v)s.seen=true});paint();render();
+        if(open.kind==='calls'&&(open.paths||[]).length){supabase.storage.from('playbook-cards').createSignedUrls(open.paths,3600).then(function(sr){((sr&&sr.data)||[]).forEach(function(d){if(d&&d.signedUrl)urls[d.path]=d.signedUrl});if(open)paint()},function(){})}
+      },function(){msg='Could not open it. Check your connection and try again.';paint()})}
   function loadSent(){supabase.rpc('jb_share_sent').then(function(r){sent=(r&&!r.error&&Array.isArray(r.data))?r.data:[];paint()},function(){sent=[];paint()})}
   function canChange(){
     if(window.JBAccess&&!window.JBAccess.canEdit()){msg='Adding plays changes your library, so it needs an active plan.';return false}
@@ -746,12 +751,8 @@ function jbSharedOpen(tab){
     var b=e.target.closest('[data-h]');if(!b||busy)return;var a=b.getAttribute('data-h'),v=b.getAttribute('data-v');
     if(a==='close')return close();
     if(a==='tab'){view=v;msg='';paint();if(v==='sent')loadSent();return}
-    if(a==='back'){open=null;msg='';return paint()}
-    if(a==='open'){msg='Opening…';paint();supabase.rpc('jb_share_open',{p_id:v}).then(function(r){
-        if(!r||r.error||!r.data||!r.data.ok){msg='That one is no longer available. The coach may have taken it back.';jbInboxLoad(paint);return paint()}
-        open=r.data;msg='';urls={};jbInbox.forEach(function(s){if(s.id===v)s.seen=true});paint();render();
-        if(open.kind==='calls'&&(open.paths||[]).length){supabase.storage.from('playbook-cards').createSignedUrls(open.paths,3600).then(function(sr){((sr&&sr.data)||[]).forEach(function(d){if(d&&d.signedUrl)urls[d.path]=d.signedUrl});if(open)paint()},function(){})}
-      },function(){msg='Could not open it. Check your connection and try again.';paint()});return}
+    if(a==='back'){if(openId)return close();open=null;msg='';return paint()}
+    if(a==='open')return openOne(v);
     if(a==='remove'){supabase.rpc('jb_share_mark',{p_id:v,p_what:'removed'}).then(function(){jbInbox=jbInbox.filter(function(s){return s.id!==v});msg='Removed from your list.';paint();render()},function(){msg='Could not remove it. Try again.';paint()});return}
     if(a==='revoke'){supabase.rpc('jb_share_revoke',{p_id:v}).then(function(){msg='Taken back.';loadSent()},function(){msg='Could not take it back. Try again.';paint()});return}
     if(a==='addlib'){if(!canChange())return paint();
@@ -771,6 +772,7 @@ function jbSharedOpen(tab){
   document.body.appendChild(ov);paint();
   jbInboxLoad(function(){if(document.body.contains(ov)&&!open)paint()});
   if(view==='sent')loadSent();
+  if(openId)openOne(openId);
 }
 /* ---------- Coaches: profile, friends, and the directory (supabase/coach_network.sql) ---------- */
 var jbNet=null; // {friends:[],incoming:[],outgoing:[]} once the database has the coach network
@@ -905,8 +907,8 @@ function jbCoachesOpen(tab){
   jbNetLoad(function(){if(document.body.contains(ov))paint()});
 }
 /* ---------- Share: choose plays from any file, with every play drawn ---------- */
-function jbPickOpen(preset){
-  if(!jbSendGuard())return;jbSyncActive();
+function jbPickOpen(preset,after){
+  if(!jbSendGuard()){if(typeof after==='function')after();return}jbSyncActive();
   var old=document.getElementById('jbPick');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbPick';
   var cur=activeGameIdx,sel={},thumbs={},pd=appMode==='playdesign';
@@ -929,7 +931,8 @@ function jbPickOpen(preset){
     return h;
   }
   function paint(){var g=ov.querySelector('.jb-pick-grid'),f=ov.querySelector('.jb-pick-files'),a=g?g.scrollTop:0,b=f?f.scrollTop:0;ov.innerHTML=body();g=ov.querySelector('.jb-pick-grid');f=ov.querySelector('.jb-pick-files');if(g)g.scrollTop=a;if(f)f.scrollTop=b}
-  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  var handed=false;
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true);if(!handed&&typeof after==='function'){try{after()}catch(_){}}}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   ov.addEventListener('click',function(e){
     if(e.target===ov)return close();
@@ -943,10 +946,10 @@ function jbPickOpen(preset){
         if(pick.length===L.length)whole=games[fi].name;
         packs.push({name:String(games[fi].name||'Shared plays').slice(0,120),cards:pd?[]:pick.map(jbShareCard),playDesigns:pd?pick.map(jbShareCard):[],scoutReports:[]})});
       var one=packs.length===1,first=one?(packs[0].cards[0]||packs[0].playDesigns[0]):null;
-      close();
+      handed=true;close();
       jbSendOpen({kind:'cards',title:one?(n===1?(first.play||packs[0].name):packs[0].name):n+' plays',
         what:one?(whole?'the file <b>'+esc(packs[0].name)+'</b> ('+n+' play'+(n===1?'':'s')+')':n===1?'the play <b>'+esc(first.play||'Unnamed')+'</b>':'<b>'+n+' plays</b> from '+esc(packs[0].name)):'<b>'+n+' plays</b> from '+packs.length+' files',
-        payload:{games:packs},preset:preset});return}
+        payload:{games:packs},preset:preset,after:after});return}
   });
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);paint();
@@ -992,7 +995,11 @@ function jbMsgsOpen(withId){
   if(!supabase||!currentUser||demoMode)return;
   var old=document.getElementById('jbMsgs');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbMsgs';
-  var threads=null,cur=withId||null,msgs=null,coach=null,draft='',err='',sending=false,timer=null,narrow=function(){return window.innerWidth<700};
+  var threads=null,cur=withId||null,msgs=null,shares=null,coach=null,draft='',err='',sending=false,timer=null,narrow=function(){return window.innerWidth<700};
+  function friendEmail(id){var f=jbNet?(jbNet.friends||[]).filter(function(x){return x.id===id})[0]:null;return f?f.email:''}
+  function shareCard(s){var n=s.items||0,what=s.kind==='calls'?n+' playbook call'+(n===1?'':'s'):n+' play'+(n===1?'':'s');
+    return '<div class="jb-bub jb-bub-share'+(s.mine?' mine':'')+'"><div class="jb-bub-card"><small>'+(s.mine?'You sent plays':'Plays for you')+'</small><b>'+esc(s.title||'Plays')+'</b><span>'+what+'</span>'+(s.note?'<p>&ldquo;'+esc(s.note)+'&rdquo;</p>':'')+
+      (s.mine?'<em>'+(s.back?'Taken back':s.added?'Added to his plays':s.seen?'Opened':'Not opened yet')+'</em>':'<button class="jb-btn jb-pri" data-m="openshare" data-v="'+esc(s.id)+'">'+(s.added?'Open again':'Open')+'</button>'+(s.added?'<em>Added to your plays</em>':''))+'</div><span>'+fmt(s.at)+'</span></div>'}
   function fmt(iso){try{var d=new Date(iso),t=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});return (Date.now()-d.getTime()<864e5&&d.getDate()===new Date().getDate())?t:d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+t}catch(e){return ''}}
   function body(){
     var showList=!narrow()||!cur,showThread=!narrow()||!!cur;
@@ -1006,8 +1013,8 @@ function jbMsgsOpen(withId){
       if(!cur)h+='<p class="jb-sub jb-shared-empty">Pick a coach to start.</p>';
       else{
         var who=coach||threads.filter(function(t){return t.id===cur})[0]||{};
-        h+='<div class="jb-msg-head">'+jbAvatar(who)+'<div class="jb-share-main"><b>'+esc(jbNetName(who))+'</b><span>'+(jbCoachLine(who)||'&nbsp;')+'</span></div></div>';
-        h+='<div class="jb-msg-log" id="jbMsgLog" aria-live="polite">'+(!msgs?'<p class="jb-sub">Loading&hellip;</p>':!msgs.length?'<p class="jb-sub jb-shared-empty">No messages yet. Say hello.</p>':msgs.map(function(m){return '<div class="jb-bub'+(m.mine?' mine':'')+(m.pending?' pending':'')+'"><p>'+esc(m.body).replace(/\n/g,'<br/>')+'</p><span>'+(m.pending?'Sending&hellip;':fmt(m.at))+'</span></div>'}).join(''))+'</div>';
+        h+='<div class="jb-msg-head">'+jbAvatar(who)+'<div class="jb-share-main"><b>'+esc(jbNetName(who))+'</b><span>'+(jbCoachLine(who)||'&nbsp;')+'</span></div>'+(shares&&friendEmail(cur)&&jbCanSend()&&!jbTeamView?'<button class="jb-btn" data-m="sendplays" title="Pick plays to send to this coach">Send plays</button>':'')+'</div>';
+        h+='<div class="jb-msg-log" id="jbMsgLog" aria-live="polite">'+(!msgs?'<p class="jb-sub">Loading&hellip;</p>':!(msgs.length+(shares||[]).length)?'<p class="jb-sub jb-shared-empty">No messages yet. Say hello.</p>':msgs.map(function(m){return {t:m.at,m:m}}).concat((shares||[]).map(function(s){return {t:s.at,s:s}})).sort(function(x,y){return x.t<y.t?-1:x.t>y.t?1:0}).map(function(x){var m=x.m;return x.s?shareCard(x.s):'<div class="jb-bub'+(m.mine?' mine':'')+(m.pending?' pending':'')+'"><p>'+esc(m.body).replace(/\n/g,'<br/>')+'</p><span>'+(m.pending?'Sending&hellip;':fmt(m.at))+'</span></div>'}).join(''))+'</div>';
         h+='<div class="jb-msg-send"><textarea id="jbMsgText" rows="2" maxlength="2000" placeholder="Message '+esc(jbNetName(who))+'">'+esc(draft)+'</textarea><button class="jb-btn jb-pri" data-m="send"'+(sending?' disabled':'')+'>Send</button></div><p class="jb-msg" id="jbMsgErr" role="status">'+esc(err)+'</p>';
       }
       h+='</div>';
@@ -1022,13 +1029,13 @@ function jbMsgsOpen(withId){
   function close(){clearInterval(timer);ov.remove();document.removeEventListener('keydown',onKey,true);jbNetLoad()}
   function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
   function loadThreads(then){supabase.rpc('jb_msg_threads').then(function(r){threads=(r&&!r.error&&Array.isArray(r.data))?r.data:(threads||[]);
-      if(cur&&!threads.some(function(t){return t.id===cur})){cur=null;msgs=null;coach=null}
+      if(cur&&!threads.some(function(t){return t.id===cur})){cur=null;msgs=null;shares=null;coach=null}
       if(!cur&&!narrow()&&threads.length){var f=threads.filter(function(t){return t.last})[0];if(f){cur=f.id;loadThread(true)}}
       paint();if(then)then()},function(){if(!threads)threads=[];paint()})}
   function loadThread(stick){var who=cur;if(!who)return;supabase.rpc('jb_msg_thread',{p_user:who}).then(function(r){if(cur!==who)return;
       if(!r||r.error||!r.data||!r.data.ok){err='That conversation is not available any more.';msgs=[];paint();return}
-      var keep=(msgs||[]).filter(function(m){return m.pending}),n0=msgs?msgs.length:-1;coach=r.data.coach;msgs=(r.data.messages||[]).concat(keep);
-      (threads||[]).forEach(function(t){if(t.id===who)t.unread=0});paint(stick||msgs.length!==n0);jbNetLoad()},function(){})}
+      var keep=(msgs||[]).filter(function(m){return m.pending}),n0=msgs?msgs.length+(shares||[]).length:-1;coach=r.data.coach;msgs=(r.data.messages||[]).concat(keep);shares=Array.isArray(r.data.shares)?r.data.shares:null;
+      (threads||[]).forEach(function(t){if(t.id===who)t.unread=0});paint(stick||msgs.length+(shares||[]).length!==n0);jbNetLoad()},function(){})}
   function send(){var t=ov.querySelector('#jbMsgText');if(t)draft=t.value;var b=draft.trim(),who=cur;if(!b||!who||sending)return;
     sending=true;err='';var tmp={mine:true,body:b,pending:true,at:new Date().toISOString()};msgs=(msgs||[]).concat([tmp]);draft='';paint(true);var tt=ov.querySelector('#jbMsgText');if(tt){tt.value='';tt.focus()}
     supabase.rpc('jb_msg_send',{p_user:who,p_body:b}).then(function(r){sending=false;
@@ -1040,8 +1047,10 @@ function jbMsgsOpen(withId){
     var b=e.target.closest('[data-m]');if(!b)return;var a=b.getAttribute('data-m'),v=b.getAttribute('data-v');
     if(a==='close')return close();
     if(a==='coaches'){close();return jbCoachesOpen('friends')}
-    if(a==='back'){cur=null;msgs=null;coach=null;err='';return paint()}
-    if(a==='open'){if(cur===v)return;var t=ov.querySelector('#jbMsgText');if(t)t.value='';cur=v;msgs=null;coach=null;draft='';err='';paint();loadThread(true);return}
+    if(a==='back'){cur=null;msgs=null;shares=null;coach=null;err='';return paint()}
+    if(a==='open'){if(cur===v)return;var t=ov.querySelector('#jbMsgText');if(t)t.value='';cur=v;msgs=null;shares=null;coach=null;draft='';err='';paint();loadThread(true);return}
+    if(a==='sendplays'){var who=cur,em=friendEmail(who);if(!em)return;close();return jbPickOpen(em,function(){jbMsgsOpen(who)})}
+    if(a==='openshare'){var back=cur;close();return jbSharedOpen(null,v,function(){jbMsgsOpen(back)})}
     if(a==='send')return send();
   });
   ov.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='jbMsgText'){e.preventDefault();send()}});
@@ -2681,7 +2690,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too; with <b>Email him too</b> checked he gets an email about it, and a coach who is not on Juice Box yet gets a one-time invite. Juice Box emails you when a coach sends you plays, asks to be friends, accepts your request or messages you; turn any of those off under <b>Share &rarr; Coaches &rarr; My profile</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too; with <b>Email him too</b> checked he gets an email about it, and a coach who is not on Juice Box yet gets a one-time invite. Plays you and a friend send each other also show in your conversation under <b>Messages</b>, where you can open them or send more with <b>Send plays</b>. Juice Box emails you when a coach sends you plays, asks to be friends, accepts your request or messages you; turn any of those off under <b>Share &rarr; Coaches &rarr; My profile</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];
