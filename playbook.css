@@ -146,3 +146,14 @@
 .pbk-expmenu b{font-size:13px}
 .pbk-expmenu i{font-style:normal;font-size:11px;color:var(--c-ink-dim)}
 .pbk-chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--c-ink-dim);margin:-2px 0 10px}
+
+/* An open play on a phone: the name gets its own line, the buttons wrap under it, and Export's list is the width of the window */
+.pbk-dh{position:relative}
+.pbk-dh>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+@media (max-width:640px){
+  .pbk-dh{flex-wrap:wrap;gap:8px 12px}
+  .pbk-dh h2{flex:1 1 100%}
+  .pbk-dh>div{flex:1 1 100%;justify-content:flex-start}
+  .pbk-expwrap{position:static}
+  .pbk-expmenu{left:10px;right:10px;top:100%;min-width:0}
+}
