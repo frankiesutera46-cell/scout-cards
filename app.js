@@ -2072,6 +2072,8 @@ var jbDropBlocked=false;
 // What the cloud copy would be, as text, leaving out the "last touched" time on each file (it moves on
 // every save and is not a change a coach made). Two equal signatures mean a save would write nothing new.
 var jbSavedSig=null,jbLastWrite=0,jbSigLen=0;
+// The style a route's legs fall back to: the whole-route style set in the Line row.
+function jbRouteBase(card,key){var rs=card&&card.routeStyle&&card.routeStyle[key],st=rs&&rs.style;return st==='zig'?'zig':st==='dashed'?'dashed':'solid'}
 function jbSaveSig(payload){try{return JSON.stringify(payload,function(k,v){return k==='updatedAt'?undefined:v})}catch(e){return null}}
 function saveToCloud(){
   if(jbTeamView)return; // viewing the head coach's plays: nothing is saved anywhere
@@ -7046,14 +7048,16 @@ function render0(){
           }
           if(curLcol){h+='<button class="pp-btn" data-pp-line="color:" title="Default color">&#x2715;</button>';}
           // Per-segment style: one button per route segment, tap to cycle
-          // solid → squiggle → dashed → back. Overrides the whole-route style for that leg.
+          // solid → squiggle → dashed → back. Overrides the whole-route style for that leg, so a
+          // leg of a squiggle or dashed route can be made solid. Each button shows what the leg is.
           var rppSeg=card.routePts&&card.routePts[selPlayer];
           if(rppSeg&&rppSeg.length>=3){
             h+='<div style="flex-basis:100%;height:0"></div>';
             var segSt=(card.routeSegStyle&&card.routeSegStyle[selPlayer])||{};
+            var segBase=jbRouteBase(card,selPlayer);
             for(var sgi=0;sgi<rppSeg.length-1;sgi++){
-              var sglyph=segSt[sgi]==='zig'?'&#8767;':segSt[sgi]==='dashed'?'--':'&#8212;';
-              h+='<button class="pp-btn'+(segSt[sgi]?' act':'')+'" data-pp-seg="'+sgi+'" title="Leg '+(sgi+1)+': tap to cycle solid / squiggle / dashed">'+(sgi+1)+' '+sglyph+'</button>';
+              var sgEff=segSt[sgi]||segBase,sglyph=sgEff==='zig'?'&#8767;':sgEff==='dashed'?'--':'&#8212;';
+              h+='<button class="pp-btn'+(segSt[sgi]&&segSt[sgi]!==segBase?' act':'')+'" data-pp-seg="'+sgi+'" title="Leg '+(sgi+1)+' is '+(sgEff==='zig'?'squiggle':sgEff)+': tap to change it (solid, squiggle, dashed)">'+(sgi+1)+' '+sglyph+'</button>';
             }
           }
         }
@@ -8135,10 +8139,12 @@ function bind(){
         pushUndo();
         if(!card.routeSegStyle)card.routeSegStyle={};
         if(!card.routeSegStyle[selPlayer])card.routeSegStyle[selPlayer]={};
-        var cur=card.routeSegStyle[selPlayer][idx];
-        if(!cur)card.routeSegStyle[selPlayer][idx]='zig';
-        else if(cur==='zig')card.routeSegStyle[selPlayer][idx]='dashed';
-        else delete card.routeSegStyle[selPlayer][idx];
+        // Step this leg through the three styles, starting from the whole route's own: a squiggle
+        // route goes squiggle, solid, dashed; a solid route goes solid, squiggle, dashed, as it always
+        // has. A leg that lands back on the whole route's style drops its override.
+        var base=jbRouteBase(card,selPlayer),cur=card.routeSegStyle[selPlayer][idx]||base;
+        var order=[base].concat(['solid','zig','dashed'].filter(function(x){return x!==base})),next=order[(order.indexOf(cur)+1)%3];
+        if(next===base)delete card.routeSegStyle[selPlayer][idx];else card.routeSegStyle[selPlayer][idx]=next;
         render();
       });
     });
