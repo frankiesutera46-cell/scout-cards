@@ -538,7 +538,9 @@ function openCard(id){
   if(c.tag)rows.push(['Tag',c.tag]);
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+
     '<span class="pbk-expwrap"><button class="pbk-btn" data-act="exp" aria-haspopup="menu" aria-expanded="false">Export</button><span class="pbk-expmenu" role="menu" hidden>'+
-      '<button role="menuitem" data-act="expdo" data-v="pic|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Play</b><i>'+(src?(c.imgs.length>1?'The '+c.imgs.length+' pictures of this play':'The picture of this play'):'No picture yet')+'</i></button>'+
+      '<button role="menuitem" data-act="expdo" data-v="pic|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Picture</b><i>'+(src?(c.imgs.length>1?'The '+c.imgs.length+' pictures of this play, as .jpg':'The picture of this play, as a .jpg'):'No picture yet')+'</i></button>'+
+      '<button role="menuitem" data-act="expdo" data-v="pdf|'+esc(c.id)+'"><b>PDF</b><i>'+(c.imgs.length>1?'One page per sheet, ready to print':'One page, ready to print')+'</i></button>'+
+      '<button role="menuitem" data-act="expdo" data-v="pptx|'+esc(c.id)+'"><b>PowerPoint</b><i>'+(c.imgs.length>1?'One slide per sheet':'One slide')+'</i></button>'+
       '<button role="menuitem" data-act="expdo" data-v="vid|'+esc(c.id)+'"'+(c.video?'':' disabled')+'><b>Video</b><i>'+(c.video?'The clip, as it was uploaded':'No video yet. Add one in Edit')+'</i></button>'+
       (S.view||!jb().teachingCard?'':'<button role="menuitem" data-act="expdo" data-v="tc|'+esc(c.id)+'"'+(src&&c.video?'':' disabled')+'><b>Teaching Card</b><i>'+(src&&c.video?'The play and the video together':'Needs a picture and a video')+'</i></button>')+
     '</span></span> '+(canSend()?'<button class="pbk-btn" data-act="sendone" data-v="'+esc(c.id)+'">Send to a coach</button> ':'')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
@@ -563,6 +565,11 @@ async function exportOne(kind,id,btn){
       var us=imgSrcs(c);if(!us.length)return;busy('Getting the picture\u2026');
       for(var i=0;i<us.length;i++)saveBlob(await blobOf(us[i]),base+(us.length>1?'_'+(i+1):'')+'.jpg');
       done();toast(us.length>1?us.length+' pictures saved':'Picture saved');return}
+    if(kind==='pdf'||kind==='pptx'){ // the same pages the Playbook's own PDF and PowerPoint export make, for this one play
+      busy(kind==='pdf'?'Making the PDF\u2026':'Making the PowerPoint\u2026');
+      var r=await buildPages([c],function(){});
+      if(kind==='pdf')saveBlob(makePDF(r.pages),base+'.pdf');else saveBlob(await makePPTX(r.pages,c.name),base+'.pptx');
+      done();toast((kind==='pdf'?'PDF':'PowerPoint')+' saved'+(r.miss?'. '+r.miss+' picture'+(r.miss===1?'':'s')+' could not be loaded and got a text page instead':''));return}
     var vu=await videoUrl(c);if(!vu){toast('The video could not be loaded. Check your connection.');return}
     if(kind==='vid'){busy('Getting the video\u2026');var vb=await blobOf(vu);
       var ext=(/\.([a-z0-9]{3,4})$/i.exec(c.videoName||c.video)||[])[1]||(/mp4/.test(vb.type)?'mp4':/webm/.test(vb.type)?'webm':'mp4');
@@ -575,7 +582,7 @@ async function exportOne(kind,id,btn){
       var ok=await jb().teachingCard({name:c.name,pic:pic,film:film});
       if(!ok)toast('The Teaching Card could not be opened.');
     }
-  }catch(e){done();toast(kind==='pic'?'The picture could not be saved. Check your connection.':'The video could not be loaded. Check your connection.')}
+  }catch(e){done();toast(kind==='pic'?'The picture could not be saved. Check your connection.':kind==='pdf'||kind==='pptx'?'That could not be made: '+(e.message||e):'The video could not be loaded. Check your connection.')}
 }
 // Was picture j of this call made in the Play sheet editor (not a plain card picture)? New ones say so;
 // older ones are told by the name the picture was stored under.
