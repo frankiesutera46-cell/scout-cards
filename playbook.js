@@ -558,21 +558,41 @@ async function exportOne(kind,id,btn){
   var base=String(c.name).replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'')||'play',was=btn?btn.innerHTML:'';
   function busy(t){if(btn){btn.disabled=true;btn.innerHTML='<b>'+t+'</b>'}}
   function done(){if(btn){btn.disabled=false;btn.innerHTML=was}}
-  async function blobOf(u){var r=await fetch(u);if(!r.ok)throw new Error('not found');return await r.blob()}
+  // The picture or clip is usually already on screen, so the browser has a copy it fetched for display.
+  // Safari will not hand that copy to a script, so ask for a fresh one; if that fails too, try plainly.
+  async function blobOf(u){
+    if(/^(blob|data):/.test(u)){var r0=await fetch(u);return await r0.blob()}
+    try{var r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.blob()}catch(e){}
+    var r2=await fetch(u);if(!r2.ok)throw new Error('not found');return await r2.blob()}
+  // A file ready from an earlier tap: phones only open the share sheet from the tap itself.
+  if(btn&&btn._ready){var rf=btn._ready;btn._ready=null;btn.innerHTML=btn._was||btn.innerHTML;
+    try{await navigator.share({files:rf})}catch(e){}return}
+  // On a phone or tablet the files go to the share sheet (Save to Photos, Files, AirDrop); on a computer they download.
+  async function give(items,okMsg){
+    var files=null,touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+    try{files=items.map(function(x){return new File([x.blob],x.name,{type:x.type||x.blob.type||'application/octet-stream'})})}catch(e){files=null}
+    if(touch&&files&&navigator.canShare&&navigator.share&&navigator.canShare({files:files})){
+      try{await navigator.share({files:files});done();return}
+      catch(e){
+        if(e&&e.name==='AbortError'){done();return}
+        done();if(btn){btn._ready=files;btn._was=was;btn.innerHTML='<b>Ready: tap to save</b><i>Opens Save to Photos, Files and AirDrop</i>'}return}
+    }
+    items.forEach(function(x){saveBlob(x.blob,x.name)});done();toast(okMsg);
+  }
   try{
     if(kind==='pic'){
       var us=imgSrcs(c);if(!us.length)return;busy('Getting the picture\u2026');
-      for(var i=0;i<us.length;i++)saveBlob(await blobOf(us[i]),base+(us.length>1?'_'+(i+1):'')+'.jpg');
-      done();toast(us.length>1?us.length+' pictures saved':'Picture saved');return}
+      var pics=[];for(var i=0;i<us.length;i++){if(us.length>1)busy('Picture '+(i+1)+' of '+us.length+'\u2026');pics.push({blob:await blobOf(us[i]),name:base+(us.length>1?'_'+(i+1):'')+'.jpg',type:'image/jpeg'})}
+      return give(pics,us.length>1?us.length+' pictures saved':'Picture saved')}
     if(kind==='pdf'||kind==='pptx'){ // the same pages the Playbook's own PDF and PowerPoint export make, for this one play
       busy(kind==='pdf'?'Making the PDF\u2026':'Making the PowerPoint\u2026');
       var r=await buildPages([c],function(){});
-      if(kind==='pdf')saveBlob(makePDF(r.pages),base+'.pdf');else saveBlob(await makePPTX(r.pages,c.name),base+'.pptx');
-      done();toast((kind==='pdf'?'PDF':'PowerPoint')+' saved'+(r.miss?'. '+r.miss+' picture'+(r.miss===1?'':'s')+' could not be loaded and got a text page instead':''));return}
+      var doc=kind==='pdf'?{blob:makePDF(r.pages),name:base+'.pdf',type:'application/pdf'}:{blob:await makePPTX(r.pages,c.name),name:base+'.pptx',type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+      return give([doc],(kind==='pdf'?'PDF':'PowerPoint')+' saved'+(r.miss?'. '+r.miss+' picture'+(r.miss===1?'':'s')+' could not be loaded and got a text page instead':''))}
     var vu=await videoUrl(c);if(!vu){toast('The video could not be loaded. Check your connection.');return}
     if(kind==='vid'){busy('Getting the video\u2026');var vb=await blobOf(vu);
       var ext=(/\.([a-z0-9]{3,4})$/i.exec(c.videoName||c.video)||[])[1]||(/mp4/.test(vb.type)?'mp4':/webm/.test(vb.type)?'webm':'mp4');
-      saveBlob(vb,base+'.'+ext.toLowerCase());done();toast('Video saved');return}
+      return give([{blob:vb,name:base+'.'+ext.toLowerCase(),type:vb.type||'video/mp4'}],'Video saved')}
     if(kind==='tc'){
       var pu=imgSrc(c);if(!pu||!jb().teachingCard)return;busy('Opening\u2026');
       var film=await blobOf(vu),pic=URL.createObjectURL(await blobOf(pu));
