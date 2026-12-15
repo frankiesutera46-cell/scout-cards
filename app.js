@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -11762,12 +11762,39 @@ function buildFullSVGInner(card,forPlayDesign){
   return svg;
 }
 
+// The yard numbers are drawn in Bebas Neue, a web font. A drawing turned into a picture (Play sheet, PNG, PDF,
+// Teaching Card) cannot see the page's fonts, so the numbers came out in whatever the device had instead
+// (Impact on a Mac: fat and wide). The font file ships with the app and is put inside the drawing before it
+// is turned into a picture. If the file can't be read, the picture is made the old way.
+var _jbNumFont=null;
+function jbNumFont(){
+  if(_jbNumFont)return _jbNumFont;
+  _jbNumFont=fetch('vendor/bebas-neue-latin-400.woff2').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){
+    var u=new Uint8Array(b),bin='';for(var i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+    return "<style>@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,"+btoa(bin)+") format('woff2')}</style>";
+  }).catch(function(){_jbNumFont=null;return ''});
+  return _jbNumFont;
+}
+function jbSvgWithFont(svgStr,css){
+  if(!css||svgStr.indexOf('Bebas Neue')<0||svgStr.indexOf('@font-face')>=0)return svgStr;
+  var i=svgStr.indexOf('>');return i<0?svgStr:svgStr.slice(0,i+1)+css+svgStr.slice(i+1);
+}
 function svgToCanvas(svgStr, w, h){
+  if(String(svgStr).indexOf('Bebas Neue')<0)return svgToCanvas0(svgStr,w,h);
+  return jbNumFont().then(function(css){
+    var withFont=jbSvgWithFont(svgStr,css);
+    // Safari can say a picture is ready before it has read a font inside it, so there the drawing waits a beat.
+    var webkit=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|Edg/.test(navigator.userAgent);
+    return svgToCanvas0(withFont,w,h,withFont!==svgStr&&webkit?90:0);
+  });
+}
+function svgToCanvas0(svgStr, w, h, wait){
   return new Promise(function(resolve){
     var blob = new Blob([svgStr], {type:'image/svg+xml;charset=utf-8'});
     var url = URL.createObjectURL(blob);
     var img = new Image();
     img.onload = function(){
+      if(wait){var again=img.onload;wait=0;setTimeout(again,90);return}
       var canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -12377,12 +12404,11 @@ var _psHits=null;
 function psDrawZoomed(ctx,img,x,y,w,h,zs,pad){
   pad=pad||0;var cw=img.width,ch=img.height,base=Math.min((w-2*pad)/cw,(h-2*pad)/ch),z=(zs&&zs.z)||1,k=base*z,dw=cw*k,dh=ch*k;
   var fx=zs&&zs.x!=null?zs.x:.5,fy=zs&&zs.y!=null?zs.y:.5,dx=x+w/2-fx*dw,dy=y+h/2-fy*dh;
-  // Bigger than the box: no gap at an edge. Smaller: it can sit anywhere inside the box.
-  // Up is the exception: the picture can be pushed up until its bottom edge is halfway up the box, which
-  // leaves the lower half of the box clear.
-  if(dw>=w)dx=Math.min(x,Math.max(x+w-dw,dx));else dx=Math.max(x,Math.min(x+w-dw,dx));
-  var upTo=y+h/2-dh;
-  if(dh>=h)dy=Math.min(y,Math.max(upTo,dy));else dy=Math.max(Math.min(y,upTo),Math.min(y+h-dh,dy));
+  // Where it may sit. As before: bigger than the box leaves no gap at an edge, smaller can sit anywhere inside.
+  // On top of that it can be pushed left, right or up until its far edge is at the middle of the box, which
+  // clears that half of the box. Down is as before.
+  dx=Math.max(Math.min(x,x+w-dw,x+w/2-dw),Math.min(Math.max(x,x+w-dw,x+w/2),dx));
+  dy=Math.max(Math.min(y,y+h-dh,y+h/2-dh),Math.min(Math.max(y,y+h-dh),dy));
   if(zs){zs.x=(x+w/2-dx)/dw;zs.y=(y+h/2-dy)/dh}
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,dx,dy,dw,dh);ctx.restore();
   return {dw:dw,dh:dh};
