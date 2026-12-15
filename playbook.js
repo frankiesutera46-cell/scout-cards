@@ -475,7 +475,7 @@ function draw(){
   else if(!user())h+='<div class="pbk-note">You are in demo mode. Sign up to save your playbook and its pictures.</div>';
   var sd=SD(),both=S.store.def.length&&S.store.off.length;
   var sideSeg=(!S.view||both)?'<div class="pbk-seg pbk-side" role="group" aria-label="Side of the ball">'+
-    ['def','off'].map(function(k){return '<button class="'+(S.side===k?'on':'')+'" data-act="side" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+'</div>':'';
+    ['off','def'].map(function(k){return '<button class="'+(S.side===k?'on':'')+'" data-act="side" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+'</div>':'';
   if(!S.calls.length){
     main.innerHTML=h+(sideSeg?'<div class="pbk-bar">'+sideSeg+'</div>':'')+'<div class="pbk-empty"><h2>Build your '+sd.name.toLowerCase()+' playbook</h2>'+
       '<p>'+sd.empty+'</p>'+
