@@ -3241,7 +3241,7 @@ function savePlaybooks(){try{localStorage.setItem(lsKey('scoutPlaybooks'),JSON.s
 loadPlaybooks();
 
 // Quick Text stamps
-var DEFAULT_QUICK_TEXTS=['Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
+var DEFAULT_QUICK_TEXTS=['Motion','Shift','Read','Check','Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
 var quickTexts=[];
 // Small per-coach preferences that follow the account: {blockBar:'flat'} so far.
 var jbPrefs={};
@@ -5096,20 +5096,83 @@ function getCurTBKey(){
 function getCurTB(card){var k=getCurTBKey();if(!card[k])card[k]=[];return card[k]}
 // Clone a text box (offset slightly) and select the copy. Used by the on-canvas duplicate handle
 // and the inspector's Duplicate button — gives iPad a touch way to duplicate text.
+/* ===== LABELS =====
+   Ready-made things to drop on a card: arrows, a field-direction marker, the coach's own words and his
+   logo. They live in the card's text-box list so they drag, resize, duplicate, delete, undo and export
+   like text. kind: 'arrow' (dir = degrees, 0 is right), 'field' (word + arrow, dir 0 or 180), 'logo'
+   (the team logo, read from Branding when drawn, so nothing heavy is stored on the card). */
+var jbPlace=null;
+var JB_ARROWS=[[270,'Up'],[315,'Up right'],[0,'Right'],[45,'Down right'],[90,'Down'],[135,'Down left'],[180,'Left'],[225,'Up left']];
+function jbIsStamp(tb){return tb&&(tb.kind==='arrow'||tb.kind==='field'||tb.kind==='logo')?tb.kind:''}
+function jbLogoSrc(){var b=teamBranding||{};return b.logoData||b.logoUrl||''}
+function jbArrowPath(len,sw){var hd=Math.max(5,sw*3.2);return '<line x1="'+(-len/2).toFixed(1)+'" y1="0" x2="'+(len/2-hd*0.8).toFixed(1)+'" y2="0" stroke-width="'+sw.toFixed(1)+'" stroke-linecap="round"/><polygon points="'+(len/2).toFixed(1)+',0 '+(len/2-hd).toFixed(1)+','+(-hd*0.6).toFixed(1)+' '+(len/2-hd).toFixed(1)+','+(hd*0.6).toFixed(1)+'" stroke="none"/>'}
+// -> {svg, w, h}: the drawing, centered on the label's x,y, and the box it fills
+function jbStampSvg(tb){
+  var k=tb.kind,sz=tb.size||12,col=tb.color||'#222',x=tb.x,y=tb.y;
+  if(k==='arrow'){
+    var len=sz*2.6,sw=Math.max(1.5,sz*0.16),a=((+tb.dir||0)%360+360)%360,rad=a*Math.PI/180,bw=Math.abs(Math.cos(rad))*len,bh=Math.abs(Math.sin(rad))*len,pad=Math.max(10,sw*4);
+    return {svg:'<g transform="translate('+x+','+y+') rotate('+a+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(len,sw)+'</g>',w:Math.max(bw,pad),h:Math.max(bh,pad)};
+  }
+  if(k==='field'){
+    var word=String(tb.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,W=tw+gap+al,left=(+tb.dir||0)===180,sw2=Math.max(1.5,sz*0.15);
+    var tx=left?x-W/2+al+gap+tw/2:x-W/2+tw/2,ax=left?x-W/2+al/2:x+W/2-al/2;
+    return {svg:'<text x="'+tx.toFixed(1)+'" y="'+(y+sz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="bold" letter-spacing="'+(sz*0.06).toFixed(1)+'">'+esc(word)+'</text>'+
+      '<g transform="translate('+ax.toFixed(1)+','+y+') rotate('+(left?180:0)+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(al,sw2)+'</g>',w:W,h:sz*1.3};
+  }
+  var side=sz*4,src=jbLogoSrc();
+  return {svg:src?'<image href="'+esc(src)+'" x="'+(x-side/2)+'" y="'+(y-side/2)+'" width="'+side+'" height="'+side+'" preserveAspectRatio="xMidYMid meet"/>':
+    '<rect x="'+(x-side/2)+'" y="'+(y-side/2)+'" width="'+side+'" height="'+side+'" rx="4" fill="none" stroke="#999" stroke-dasharray="4,3"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#888" font-size="10" font-family="Arial,sans-serif">Logo</text>',w:side,h:side};
+}
+// A small picture of a label for its tile in the Labels window
+function jbStampTile(tb){
+  var o=JSON.parse(JSON.stringify(tb));o.x=0;o.y=0;var st=jbStampSvg(o),mw=Math.max(st.w,30)/2+4,mh=Math.max(st.h,tb.kind==='field'?16:30)/2+4;
+  return '<svg viewBox="'+(-mw).toFixed(1)+' '+(-mh).toFixed(1)+' '+(2*mw).toFixed(1)+' '+(2*mh).toFixed(1)+'" aria-hidden="true">'+st.svg+'</svg>';
+}
+function jbLabelsOpen(){
+  var old=document.getElementById('jbLabelsOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbLabelsOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Labels');
+  var items=[],add=function(tb,cap,cls){items.push(tb);return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+'" data-lab="'+(items.length-1)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+'<i>'+esc(cap)+'</i></button>'};
+  var h='<div class="jb-acct jb-labels"><div class="jb-acct-h"><h2>Labels</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
+    '<p class="jb-sub">Pick one, then tap the card where it goes. After that you can drag it, resize it, recolor it or copy it like text.</p>';
+  h+='<h3>Arrows</h3><div class="jb-lab-grid">'+JB_ARROWS.map(function(a){return add({kind:'arrow',dir:a[0],text:'arrow',color:'#222',size:12},a[1])}).join('')+'</div>';
+  h+='<h3>Field direction</h3><div class="jb-lab-grid jb-lab-wide">'+[['FIELD',0],['FIELD',180],['BOUNDARY',0],['BOUNDARY',180]].map(function(f){return add({kind:'field',dir:f[1],text:f[0],color:'#222',size:11},(f[0]==='FIELD'?'Field':'Boundary')+(f[1]?' to the left':' to the right'))}).join('')+'</div>';
+  h+='<h3>Your words <button type="button" class="jb-lab-edit" data-a="words">Edit list</button></h3>'+
+    (quickTexts.length?'<div class="jb-lab-grid jb-lab-words">'+quickTexts.map(function(t){return add({text:String(t),color:'#222',size:12},'','jb-lab-word')}).join('')+'</div>':'<p class="jb-sub">No words yet. Use Edit list to add the ones you write most.</p>');
+  var lg=jbLogoSrc();
+  h+='<h3>Logo</h3>'+(lg?'<div class="jb-lab-grid">'+add({kind:'logo',text:'logo',size:14},'Your logo')+'</div>':'<p class="jb-sub">Add your logo in Account, under Team branding, and it shows up here.</p>');
+  ov.innerHTML=h+'</div>';
+  function close(){document.removeEventListener('keydown',onKey,true);ov.remove()}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var a=e.target.closest('[data-a]');
+    if(a&&a.getAttribute('data-a')==='close')return close();
+    if(a&&a.getAttribute('data-a')==='words'){close();var qe=document.getElementById('qtEditBtn');if(qe)qe.click();return}
+    var b=e.target.closest('[data-lab]');if(!b)return;
+    jbPlace=items[+b.getAttribute('data-lab')];close();
+    textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;selectMode=false;readMode=false;selTextBox=null;selPlayer=null;
+    render();showToast('Tap the card where it goes. Esc cancels.');
+  });
+  document.addEventListener('keydown',onKey,true);document.body.appendChild(ov);
+  var f=ov.querySelector('[data-lab]');if(f)f.focus();
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&jbPlace){jbPlace=null;render()}});
 // The tools on a selected text box. Same buttons, colors and order as the Play sheet's text bar
 // (psRtBarHtml); here they style the whole box. A read number (badge) is always bold, so it gets color and size only.
 var JB_TB_SIZES=[6,8,9,10,12,14,16,20,24,28,32,40];
 function jbTbBarHtml(tb){
   var col=String(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
   var on=function(v){return v?' class="on" aria-pressed="true"':' aria-pressed="false"'};
+  var stamp=jbIsStamp(tb),noStyle=tb.badge||stamp;
+  if(stamp==='logo')return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Logo tools"><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger">A+</button></div>';
   return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Text tools">'+
-    (tb.badge?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
+    (noStyle?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
       '<button type="button" data-tbrt="i" title="Italic" aria-label="Italic"'+on(!!tb.italic)+'><i>I</i></button>'+
       '<button type="button" data-tbrt="u" title="Underline" aria-label="Underline"'+on(!!tb.underline)+'><u>U</u></button><span class="ps-rt-sep"></span>')+
     PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',cur=c[0]?col===c[0].toLowerCase():isBlack;
       return '<button type="button" class="ps-rt-sw'+(cur?' on':'')+'" data-tbrt="c" data-c="'+hex+'" title="'+c[1]+'" aria-label="'+c[1]+' text" aria-pressed="'+cur+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
     '<span class="ps-rt-sep"></span><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller text">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger text">A+</button>'+
-    (tb.badge?'':'<span class="ps-rt-sep"></span><button type="button" data-tbrt="x" title="Back to the standard look" aria-label="Plain">Plain</button>')+'</div>';
+    (noStyle?'':'<span class="ps-rt-sep"></span><button type="button" data-tbrt="x" title="Back to the standard look" aria-label="Plain">Plain</button>')+'</div>';
 }
 // The typing box shows the look the text will have on the card.
 function jbTbEdStyle(ed,tb){
@@ -6234,6 +6297,20 @@ function buildTextBoxes(card){
         s+='<text x="'+bdx+'" y="'+(bdy+4)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold" pointer-events="none">+</text>'}
       continue;
     }
+    if(jbIsStamp(tb)){
+      var st=jbStampSvg(tb),sx=tb.x-st.w/2-3,sy=tb.y-st.h/2-3,sw=st.w+6,sh=st.h+6;
+      s+='<rect x="'+sx.toFixed(1)+'" y="'+sy.toFixed(1)+'" width="'+sw.toFixed(1)+'" height="'+sh.toFixed(1)+'" fill="'+(isSel?'rgba(139,92,246,0.08)':'transparent')+'" stroke="'+(isSel?'#8b5cf6':'none')+'" stroke-width="'+(isSel?'1':'0')+'" stroke-dasharray="'+(isSel?'3,2':'')+'" rx="3" data-tb="'+i+'" data-stamp="1" style="cursor:move"/>';
+      s+='<g data-tbk="'+i+'" pointer-events="none">'+st.svg+'</g>';
+      if(isSel){
+        var shx=sx+sw+6,shy=sy+sh+6,sdx=sx+sw+6,sdy=sy-6;
+        s+='<rect x="'+(shx-12)+'" y="'+(shy-12)+'" width="24" height="24" fill="transparent" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize"/>';
+        s+='<rect x="'+(shx-6)+'" y="'+(shy-6)+'" width="12" height="12" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" rx="2" data-dp="rsz_tb_'+i+'" style="cursor:nwse-resize;pointer-events:none"/>';
+        s+='<rect x="'+(sdx-15)+'" y="'+(sdy-15)+'" width="30" height="30" fill="transparent" data-tbdup="'+i+'" style="cursor:copy"/>';
+        s+='<circle cx="'+sdx+'" cy="'+sdy+'" r="9.5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-tbdup="'+i+'" style="cursor:copy;pointer-events:none"/>';
+        s+='<text x="'+sdx+'" y="'+(sdy+4)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold" pointer-events="none">+</text>';
+      }
+      continue;
+    }
     var col=tb.color||'#222';
     var sz=tb.size||12;
     var lines=tb.text.split('\n');
@@ -7345,6 +7422,7 @@ function render0(){
     h+='<button class="fc-btn'+(isZoneMode(shapeMode)?' on':'')+'" id="tbZone" title="Zone (coverage)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6.5" fill="currentColor" fill-opacity=".35"/></svg></button>';
     h+='<button class="fc-btn'+(readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode?' on':'')+'" id="tbRead" title="QB read numbers: tap the field for 1, 2, 3&hellip;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9.5 12.5 8v8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h+='<button class="fc-btn'+(textMode?' on':'')+'" id="tbText" title="Text"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></button>';
+    h+='<button class="fc-btn'+(jbPlace?' on':'')+'" id="tbLabels" title="Labels: arrows, field direction, your words and your logo" aria-label="Labels"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" stroke="none"/></svg></button>';
     h+='</div>';
     // inline style strip drops below the cluster when a draw tool is active
     if(isZoneMode(shapeMode)){
@@ -8097,6 +8175,14 @@ function bind(){
       // If an inline editor is open, close it on any click on the field
       var activeEditor=document.querySelector('.inline-edit-multi')||document.querySelector('.inline-edit');
       if(activeEditor){activeEditor.blur();e.preventDefault();return}
+      // A label picked from the Labels window goes where the card is tapped next
+      if(jbPlace){
+        var plc=svgPoint(svg,e),plTBs=getCurTB(cards[activeIdx]),nb=JSON.parse(JSON.stringify(jbPlace));
+        pushUndo();nb.id=tbNid++;nb.x=Math.round(plc.x);nb.y=Math.round(plc.y);plTBs.push(nb);
+        jbPlace=null;selTextBox=plTBs.length-1;selPlayer=null;selLine=null;selLabel=null;
+        textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;
+        render();bindDrag();e.preventDefault();return;
+      }
       // Read numbers: tap empty field for the next numbered read circle; tap one to select or drag it.
       if(readMode&&!textMode&&!drawMode&&!eraserMode&&!shapeMode&&!lineMode&&!selectMode){
         var rtg=e.target,rtb=rtg.getAttribute&&rtg.getAttribute('data-tb');
@@ -10116,6 +10202,7 @@ function bind(){
     if(tbIdx!==null&&tbIdx!==undefined){
       var dblTBs=getCurTB(card);
       var tb=dblTBs[tbIdx];
+      if(tb&&jbIsStamp(tb)){e.preventDefault();return}
       if(tb){
         startInlineEditMulti(String(tbIdx),tb.text,function(nv){
           if(nv===''){getCurTB(card).splice(tbIdx,1);selTextBox=null}
@@ -10306,6 +10393,7 @@ function bind(){
     }
   });
   // Text box tools: the same bar as the Play sheet (bold, italic, underline, color, size, plain)
+  var tbLab=document.getElementById('tbLabels');if(tbLab)tbLab.addEventListener('click',function(){if(jbPlace){jbPlace=null;render()}else jbLabelsOpen()});
   var tbBar=document.getElementById('tbRtBar');
   if(tbBar){
     // On press, not on click, and without taking focus: the tools work while the box is being typed in,
@@ -10533,6 +10621,7 @@ function bindDrag(){
         var rzTBs=getCurTB(card);
         if(rzTBs[dragInfo.idx]){
           rzTBs[dragInfo.idx].size=newSz;
+          if(jbIsStamp(rzTBs[dragInfo.idx])){var kg=svg.querySelector('[data-tbk="'+dragInfo.idx+'"]');if(kg)kg.innerHTML=jbStampSvg(rzTBs[dragInfo.idx]).svg}
           // Update font-size directly so iPad touch isn't broken by re-render
           var rzEls=svg.querySelectorAll('[data-tb="'+dragInfo.idx+'"]');
           for(var rzi=0;rzi<rzEls.length;rzi++){
@@ -10903,7 +10992,7 @@ function bindDrag(){
     }
     if(dragInfo){
       var wasMoved=dragInfo.moved;
-      var shouldEdit=dragInfo.editOnRelease&&!wasMoved;
+      var shouldEdit=dragInfo.editOnRelease&&!wasMoved&&!(dragInfo.isTextBox&&jbIsStamp(getCurTB(cards[activeIdx])[dragInfo.idx]));
       var editIdx=dragInfo.idx;
       // Tap-without-move on a multi-selected player in select mode — toggle them out
       var tapToggleDp=dragInfo.tapToggleDp;

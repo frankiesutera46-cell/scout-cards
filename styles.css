@@ -3333,3 +3333,20 @@ html.jb-phone .tb-view{display:none}
 .tb-rt-bar button.on{border-color:var(--c-accent,#8b5cf6);background:rgba(139,92,246,.22);color:#fff}
 .tb-rt-bar .ps-rt-sw.on{box-shadow:0 0 0 2px var(--c-accent,#8b5cf6)}
 .tb-rt-bar .ps-rt-sw span{display:block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+
+/* Labels window: tiles with a picture of each label */
+.jb-acct.jb-labels{max-width:640px}
+.jb-labels h3{margin:16px 0 8px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,241,237,.6);display:flex;align-items:center;gap:10px}
+.jb-lab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}
+.jb-lab-grid.jb-lab-wide{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.jb-lab-grid.jb-lab-words{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:190px;overflow:auto}
+.jb-lab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:6px;border-radius:10px;border:1px solid rgba(242,241,237,.18);background:#fff;color:#222;cursor:pointer;font:inherit}
+.jb-lab:hover,.jb-lab:focus-visible{border-color:#8b5cf6;box-shadow:0 0 0 2px #8b5cf6;outline:none}
+.jb-lab svg{width:100%;height:40px}
+.jb-lab-wide .jb-lab svg{height:34px}
+.jb-lab i{font-style:normal;font-size:9px;color:#55554f;text-align:center;line-height:1.2}
+.jb-lab i:empty{display:none}
+.jb-lab-word{min-height:44px}
+.jb-lab-w{font:700 13px Arial,sans-serif;color:#222;text-align:center;overflow-wrap:anywhere}
+.jb-lab-edit{font:inherit;font-size:10px;letter-spacing:0;text-transform:none;padding:4px 10px;min-height:28px;border-radius:7px;border:1px solid rgba(242,241,237,.25);background:#262624;color:#f2f1ed;cursor:pointer}
+.jb-lab-edit:hover{border-color:#8b5cf6}
