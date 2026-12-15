@@ -544,7 +544,7 @@ function jbInboxLoad(then){
     jbNetLoad();
     if(typeof then==='function')then();
     // The link in the email (?shared=1) opens the list once.
-    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}else if(qs.get('coaches')){history.replaceState(null,'',location.pathname);jbCoachesOpen('friends')}}catch(_){}}
+    if(jbInboxOk&&!jbSharedAsked){jbSharedAsked=true;try{var qs=new URLSearchParams(location.search);if(qs.get('shared')){history.replaceState(null,'',location.pathname);jbSharedOpen()}else if(qs.get('coaches')){var cq=qs.get('coaches');history.replaceState(null,'',location.pathname);jbCoachesOpen(cq==='me'?'me':'friends')}else if(qs.get('messages')){history.replaceState(null,'',location.pathname);jbMsgsOpen()}}catch(_){}}
   },function(){})}catch(e){}
 }
 function jbCanSend(){return !!(supabase&&currentUser&&!demoMode&&jbInboxOk)}
@@ -648,11 +648,11 @@ function jbSendOpen(o){
       var r=await supabase.rpc('jb_share_send',{p_emails:to,p_kind:o.kind,p_title:String(o.title||'').slice(0,120),p_payload:payload,p_note:String(o.note||'').slice(0,500),p_paths:paths});
       if(r.error)throw new Error(String(r.error.message||'')||'Could not send');
       var sent=(r.data&&r.data.sent)||[],ids=sent.map(function(s){return s.id}),mailed=null;
-      if(mail){try{var er=await supabase.functions.invoke('share-email',{body:{ids:ids}});mailed=er&&!er.error&&er.data&&typeof er.data.sent==='number'?er.data.sent:null}catch(_){mailed=null}}
+      var mailOff=0;if(mail){var er=await jbNotify({kind:'share',ids:ids});if(er){mailed=er.sent+er.off;mailOff=er.off}else mailed=null}
       var noAcct=sent.filter(function(s){return !s.hasAccount}).map(function(s){return s.email});
       done='Sent to '+sent.map(function(s){return '<b>'+esc(s.email)+'</b>'}).join(', ')+'. '+
-        (mailed===sent.length?(sent.length===1?'He got an email, and it':'They each got an email, and it'):'It')+' is waiting under <b>Shared with me</b> in '+(sent.length===1?'his':'their')+' Juice Box.'+
-        (!mail?' No email was sent, so let '+(sent.length===1?'him':'them')+' know to look there.':mailed!==null&&mailed===sent.length?'':' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
+        (mailed===sent.length&&!mailOff?(sent.length===1?'He got an email, and it':'They each got an email, and it'):'It')+' is waiting under <b>Shared with me</b> in '+(sent.length===1?'his':'their')+' Juice Box.'+
+        (!mail?' No email was sent, so let '+(sent.length===1?'him':'them')+' know to look there.':mailed!==null&&mailed===sent.length?(mailOff?' '+(mailOff===sent.length?(sent.length===1?'He has':'They have'):mailOff+' of them '+(mailOff===1?'has':'have'))+' these emails turned off, so let '+(sent.length===1?'him':'them')+' know to look there.':''):' The email did not go out this time, so let '+(sent.length===1?'him':'them')+' know to look there.')+
         (noAcct.length?' '+noAcct.map(esc).join(', ')+' '+(noAcct.length===1?'does':'do')+' not have Juice Box yet: it will be there when '+(noAcct.length===1?'he signs':'they sign')+' up with that email.'+(mail?'':' Without the email '+(noAcct.length===1?'he':'they')+' will not know to, so tell '+(noAcct.length===1?'him':'them')+'.'):'');
       busy=false;paint();try{jbTrack('plays_sent',{kind:o.kind,coaches:sent.length,email:mail})}catch(_){}
     }catch(e){busy=false;paint(/does not exist|schema cache/i.test(e.message||'')?'Sending plays is not switched on yet.':(e.message||'Could not send. Try again.'))}
@@ -806,7 +806,7 @@ function jbCoachesOpen(tab){
   if(!supabase||!currentUser||demoMode)return;
   var old=document.getElementById('jbCoaches');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbCoaches';
-  var view=tab||'friends',prof=null,found=null,q='',st='',msg='',busy=false,more=null,qTimer=null;
+  var view=tab||'friends',prof=null,found=null,q='',st='',msg='',busy=false,more=null,qTimer=null,mailPrefs=null,prefMsg='';
   function rowActs(c,where){
     var id=esc(c.id),h='';
     if(where==='incoming')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button><button class="jb-btn" data-c="decline" data-v="'+id+'">Decline</button>';
@@ -834,6 +834,7 @@ function jbCoachesOpen(tab){
         '<div class="jb-row"><span>State</span><div class="jb-inline"><input id="jbPfState" maxlength="2" placeholder="UT" style="max-width:80px;text-transform:uppercase" value="'+esc(prof.state||'')+'"/></div></div>'+
         '<label class="jb-sharesw"><input type="checkbox" id="jbPfListed"'+(prof.listed?' checked':'')+'/><span><b>List me in the coach directory</b><br/>Other coaches on Juice Box can find you by name or school and ask to be friends. Your email, plays and playbook are never shown. Off, nobody can find you; coaches you send plays to still see your name.</span></label>'+
         '<p class="jb-msg" id="jbCoachMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn jb-pri" data-c="save"'+(busy?' disabled':'')+'>'+(busy?'Saving&hellip;':'Save profile')+'</button></div>';
+      if(mailPrefs)h+='<div class="jb-send-h">Email me when</div><div class="jb-mailprefs">'+[['shares','A coach sends me plays'],['requests','A coach asks to be friends'],['accepted','A coach accepts my friend request'],['messages','A friend sends me a message <small>at most one an hour per coach</small>']].map(function(x){return '<label><input type="checkbox" data-mailpref="'+x[0]+'"'+(mailPrefs[x[0]]!==false?' checked':'')+'/><span>'+x[1]+'</span></label>'}).join('')+'</div><p class="jb-sub">These are the emails Juice Box sends when another coach does something for you. Everything also shows in the app, under <b>Share</b>, whether or not you get the email.</p><p class="jb-msg" id="jbPrefMsg" role="status">'+esc(prefMsg)+'</p>';
     }else if(view==='find'){
       if(!prof.saved)h+='<p class="jb-note">Set up <b>My profile</b> first, so a coach you ask knows who you are.</p>';
       h+='<div class="jb-inline jb-coach-find"><input id="jbCoachQ" type="search" placeholder="Search by coach or school" value="'+esc(q)+'" autocomplete="off"/><input id="jbCoachSt" maxlength="2" placeholder="State" value="'+esc(st)+'" style="max-width:74px;flex:none;text-transform:uppercase" aria-label="State"/></div>';
@@ -862,6 +863,9 @@ function jbCoachesOpen(tab){
   function reload(){jbNetLoad(function(){if(document.body.contains(ov))paint()});if(view==='find')search()}
   function err(r,fallback){return (r&&r.error&&r.error.message)||fallback}
   function call(fn,args,okMsg){msg='';supabase.rpc(fn,args).then(function(r){if(r.error){msg=err(r,'Could not do that. Try again.');paint();return}msg=okMsg||'';more=null;reload();paint()},function(){msg='Could not do that. Check your connection and try again.';paint()})}
+  ov.addEventListener('change',function(e){var t=e.target,k=t&&t.getAttribute&&t.getAttribute('data-mailpref');if(!k||!mailPrefs)return;
+    mailPrefs[k]=!!t.checked;prefMsg='';supabase.rpc('jb_email_prefs_set',{p_shares:mailPrefs.shares!==false,p_requests:mailPrefs.requests!==false,p_accepted:mailPrefs.accepted!==false,p_messages:mailPrefs.messages!==false}).then(function(r){
+      if(r.error){mailPrefs[k]=!t.checked;prefMsg='Could not save that. Try again.'}else{mailPrefs=r.data;prefMsg='Saved.'}paint()},function(){mailPrefs[k]=!t.checked;prefMsg='Could not save that. Check your connection and try again.';paint()})});
   ov.addEventListener('input',function(e){var t=e.target;if(!t)return;
     if(t.id==='jbCoachQ'||t.id==='jbCoachSt'){q=(ov.querySelector('#jbCoachQ')||{}).value||'';st=String((ov.querySelector('#jbCoachSt')||{}).value||'').toUpperCase();clearTimeout(qTimer);qTimer=setTimeout(search,300)}});
   ov.addEventListener('click',function(e){
@@ -873,7 +877,7 @@ function jbCoachesOpen(tab){
     if(a==='add'){if(prof&&!prof.saved){view='me';msg='Add your name and save, then you can ask coaches to be friends.';return paint()}msg='';supabase.rpc('jb_friend_request',{p_user:v}).then(function(r){if(r.error){msg=err(r,'Could not do that. Try again.');paint();return}
         more=null;if(r.data&&r.data.rel==='friend'){msg='You are now friends.';reload();paint();return}
         jbFriendMail({user:v}).then(function(m){msg='Request sent'+(m===true?', and he got an email about it.':'.');reload();paint()})},function(){msg='Could not do that. Check your connection and try again.';paint()});return}
-    if(a==='accept')return call('jb_friend_respond',{p_user:v,p_accept:true},'You are now friends.');
+    if(a==='accept'){msg='';supabase.rpc('jb_friend_respond',{p_user:v,p_accept:true}).then(function(r){if(r.error){msg=err(r,'Could not do that. Try again.');paint();return}msg='You are now friends.';more=null;if(r.data&&r.data.ok)jbNotify({kind:'accepted',user:v});reload();paint()},function(){msg='Could not do that. Check your connection and try again.';paint()});return}
     if(a==='decline')return call('jb_friend_respond',{p_user:v,p_accept:false},'Request declined.');
     if(a==='unfriend')return call('jb_friend_remove',{p_user:v},'Removed.');
     if(a==='block')return call('jb_coach_block',{p_user:v,p_on:true},'Blocked. He cannot find you or send you anything, and he is not told.');
@@ -894,6 +898,7 @@ function jbCoachesOpen(tab){
   document.body.appendChild(ov);paint();
   supabase.rpc('jb_profile_get').then(function(r){prof=(r&&!r.error&&r.data&&r.data.ok)?r.data:{saved:false,name:'',school:'',role:'',state:'',listed:false};
     if(!prof.saved&&!tab)view='me';ov.innerHTML='';paint();if(view==='find')search()},function(){prof={saved:false,name:'',school:'',role:'',state:'',listed:false};paint()});
+  supabase.rpc('jb_email_prefs_get').then(function(r){if(r&&!r.error&&r.data&&r.data.ok){mailPrefs=r.data;if(document.body.contains(ov))paint()}},function(){});
   jbNetLoad(function(){if(document.body.contains(ov))paint()});
 }
 /* ---------- Share: choose plays from any file, with every play drawn ---------- */
@@ -943,6 +948,15 @@ function jbPickOpen(preset){
   document.addEventListener('keydown',onKey,true);
   document.body.appendChild(ov);paint();
 }
+// Ask the server to send a notification email (supabase/functions/notify-email). Resolves
+// {sent, off} or null when the email service could not be reached. Never throws.
+function jbNotify(body){
+  try{return supabase.functions.invoke('notify-email',{body:body}).then(function(r){
+      if(r&&!r.error&&r.data&&typeof r.data.sent==='number')return {sent:r.data.sent,off:+r.data.off||0};
+      // Before the new email function is deployed, shares still go through the first one.
+      if(body.kind==='share')return supabase.functions.invoke('share-email',{body:{ids:body.ids}}).then(function(o){return o&&!o.error&&o.data&&typeof o.data.sent==='number'?{sent:o.data.sent,off:0}:null},function(){return null});
+      return null},function(){return null})}catch(e){return Promise.resolve(null)}
+}
 // Whether to email a coach when I ask him to be friends (remembered on this device).
 function jbFriendMailOn(){try{return localStorage.getItem('jbFriendMail')!=='0'}catch(e){return true}}
 function jbFriendMailBox(id){return '<label class="jb-sharesw jb-sendmail jb-friendmail"><input type="checkbox" id="'+id+'" data-friendmail="1"'+(jbFriendMailOn()?' checked':'')+'/><span><b>Email him too</b><br/>He gets an email about your request. A coach who is not on Juice Box yet gets a one-time invite to sign up. Unchecked, he only sees it in the app.</span></label>'}
@@ -950,7 +964,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.getAttribu
 // The email for a friend request ({user:id}) or an invite ({email}). Resolves true if it went out.
 function jbFriendMail(body){
   if(!jbFriendMailOn())return Promise.resolve(null);
-  try{return supabase.functions.invoke('friend-email',{body:body}).then(function(r){return !!(r&&!r.error&&r.data&&r.data.sent>0)},function(){return false})}catch(e){return Promise.resolve(false)}
+  return jbNotify(body.user?{kind:'request',user:body.user}:{kind:'invite',email:body.email}).then(function(r){return !r?false:r.sent>0?true:r.off?'off':false});
 }
 // Ask a coach to be friends by his email. say(text, ok).
 function jbFriendByEmail(email,say){
@@ -961,7 +975,7 @@ function jbFriendByEmail(email,say){
     if(d.found){
       if(d.rel==='friend')return say('You and '+email+' are now friends.',true);
       if(!d.id)return say('Request sent to '+email+'. He shows under Friends once he accepts.',true);
-      return jbFriendMail({user:d.id}).then(function(m){say('Request sent to '+email+(m===true?', and he got an email about it':m===false?'. The email did not go out this time, so he will see it in the app':'. No email was sent, so he will see it in the app')+'. He shows under Friends once he accepts.',true)});
+      return jbFriendMail({user:d.id}).then(function(m){say('Request sent to '+email+(m===true?', and he got an email about it':m==='off'?'. He has these emails turned off, so he will see it in the app':m===false?'. The email did not go out this time, so he will see it in the app':'. No email was sent, so he will see it in the app')+'. He shows under Friends once he accepts.',true)});
     }
     if(!d.invited)return say('No Juice Box account uses '+email+'. Send him plays from Share and the email will tell him how to sign up.',false);
     if(d.already)return say('You already invited '+email+'. Your friend request will be waiting when he signs up with that email.',true);
@@ -1016,7 +1030,7 @@ function jbMsgsOpen(withId){
     sending=true;err='';var tmp={mine:true,body:b,pending:true,at:new Date().toISOString()};msgs=(msgs||[]).concat([tmp]);draft='';paint(true);var tt=ov.querySelector('#jbMsgText');if(tt){tt.value='';tt.focus()}
     supabase.rpc('jb_msg_send',{p_user:who,p_body:b}).then(function(r){sending=false;
       if(r.error){msgs=(msgs||[]).filter(function(m){return m!==tmp});err=r.error.message||'Could not send. Try again.';var tb=ov.querySelector('#jbMsgText');if(tb&&!tb.value.trim())tb.value=b;paint(true);return}
-      tmp.pending=false;tmp.id=r.data&&r.data.id;tmp.at=(r.data&&r.data.at)||tmp.at;(threads||[]).forEach(function(t){if(t.id===who){t.last=b.slice(0,140);t.lastMine=true;t.lastAt=tmp.at}});paint(true);try{jbTrack('message_sent',{})}catch(_){}
+      tmp.pending=false;tmp.id=r.data&&r.data.id;tmp.at=(r.data&&r.data.at)||tmp.at;(threads||[]).forEach(function(t){if(t.id===who){t.last=b.slice(0,140);t.lastMine=true;t.lastAt=tmp.at}});paint(true);if(tmp.id)jbNotify({kind:'message',id:tmp.id});try{jbTrack('message_sent',{})}catch(_){}
     },function(){sending=false;msgs=(msgs||[]).filter(function(m){return m!==tmp});err='Could not send. Check your connection and try again.';var tb=ov.querySelector('#jbMsgText');if(tb&&!tb.value.trim())tb.value=b;paint(true)})}
   ov.addEventListener('click',function(e){
     if(e.target===ov)return close();
@@ -1294,7 +1308,8 @@ function openAccount(isPaywall){
     if(act==='invite'){var em=ov.querySelector('#jbInvite').value.trim();if(!em)return say('Type a coach’s email first.');
       var irEl=ov.querySelector('#jbInviteRole'),ir=irEl?irEl.value:'none';
       jbCall('jb_invite',{p_email:em}).then(function(){a=jbAccess;
-        var done=function(){paint();say('Invited '+em+(jbRoles&&ir!=='none'?' ('+JB_ROLE_NAMES[ir].toLowerCase()+')':'')+'. Tell them to sign in at juiceboxfootball.cc with that email.')};
+        var done=function(){paint();var base='Invited '+em+(jbRoles&&ir!=='none'?' ('+JB_ROLE_NAMES[ir].toLowerCase()+')':'')+'. ';say(base+'Tell them to sign in at juiceboxfootball.cc with that email.');
+          jbNotify({kind:'staff',email:em.toLowerCase()}).then(function(nr){if(nr&&nr.sent>0)say(base+'He got an email telling him to sign in at juiceboxfootball.cc with that address.')})};
         if(jbRoles&&ir!=='none')supabase.rpc('jb_set_member_role',{p_email:em.toLowerCase(),p_role:ir}).then(function(r){if(!r.error)jbRoles[em.toLowerCase()]=ir;done()},done);else done()},function(err){say(err.message)});return}
     if(act==='sendto'){var se=b.getAttribute('data-e');close();jbSendFile(activeGameIdx,se);return}
     if(act==='remove'){var e2=b.getAttribute('data-e');jbCall('jb_remove_member',{p_email:e2}).then(function(){a=jbAccess;paint();say('Removed '+e2+'.')},function(err){say(err.message)});return}
@@ -2663,7 +2678,7 @@ var JB_HELP_QA=[
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now three menus in the top bar. <b>Build</b>: Route editor, Blocking schemes. <b>Create</b>: Call sheet, Play sheet, Install sheet, Scout packet, Teaching card. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
   ,{q:'My logo does not show up on a sheet. Why?',k:'logo missing invisible white disappear not showing install sheet header color bar',a:'Sheets have a solid bar in your team color, and a logo close to that color used to disappear on it. Logos that blend in now get a small white or dark backing automatically. This only works for an <b>uploaded</b> logo, so if yours is a pasted link, upload the file in <b>Account &rarr; Edit team branding</b>.'}
-  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too; with <b>Email him too</b> checked he gets an email about it, and a coach who is not on Juice Box yet gets a one-time invite. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
+  ,{q:'How do I send plays to another coach?',k:'send share coach plays cards file playbook call email inbox shared with me another staff outside give copy',a:'Use <b>Send to a coach</b>: under a file in the <b>Library</b> (the whole file), after <b>Select</b> (just the plays you tick), in the <b>Export</b> menu (the open card), in the <b>Play sheet</b> editor (that sheet), or in the <b>Playbook</b> (calls with their sheets). The <b>Share</b> button in the top bar opens a window with all of it in one place: send this play, or <b>Choose from a file</b> to open any file, see every play drawn and tick the ones to send; your friends, with <b>Message</b> and <b>Send plays</b> on each; <b>Messages</b>, <b>Shared with me</b>, <b>Sent</b> and <b>Coaches</b>. You can add a friend by his email there too; with <b>Email him too</b> checked he gets an email about it, and a coach who is not on Juice Box yet gets a one-time invite. Juice Box emails you when a coach sends you plays, asks to be friends, accepts your request or messages you; turn any of those off under <b>Share &rarr; Coaches &rarr; My profile</b>. Uncheck <b>Email him too</b> if you do not want an email to go out. <b>Share &rarr; Coaches</b> is where you set your name and school, add friends, and choose whether to be listed in the coach directory; friends show by name in the Send window. Pick coaches on your staff or type any coach&rsquo;s email. He gets an email and finds it under <b>Shared with me</b> at the top of his Library, where he can add it to his own library or playbook. It is his own copy: your plays do not change, and what you change later does not reach him. <b>Shared with me &rarr; Sent</b> shows what you sent and lets you take one back. A head coach can stop his staff sending outside the staff in <b>Account &rarr; Your staff</b>.'}
   ,{q:'What is the difference between adding a coach and sharing a link?',k:'staff seat coach add invite share link difference see my cards login account',a:'A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. A share link lets anyone <i>see</i> yours without an account and without changing it. To show staff your playbook, use <b>Playbook &rarr; Share</b>.'}
 ];
 var JB_HELP_SYN=[['curve','curved','curves','curvy','bend','bent','bending','arc','round'],['video','videos','film','clip','clips','movie','mp4','hudl','reel'],['export','save','download','share','send','output'],['print','printing','pdf','paper','printout'],['delete','remove','erase','eraser','clear','get rid'],['line','lines','arrow','path'],['route','routes','pattern'],['player','players','receiver','receivers','wr','defender','guy'],['logo','branding','brand','colors','colours'],['text','words','write','type'],['image','picture','png','photo','jpg','screenshot'],['zoom','bigger','enlarge','closer','crop'],['dash','dashed','dotted','dots'],['copy','duplicate','dup'],['flip','mirror','reverse'],['playbook','calls','call'],['title','heading','name','rename'],['long','longer','length','short','shorter','time','seconds','duration']];

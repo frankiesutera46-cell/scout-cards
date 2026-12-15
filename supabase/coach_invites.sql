@@ -1,10 +1,11 @@
--- Juice Box Football: emails for friend requests, and invites for coaches who are not on Juice Box yet.
+-- Juice Box Football: emails for everything one coach's action tells another, each coach's say over
+-- which he gets, and invites for coaches who are not on Juice Box yet.
 --
 -- Until now a friend request only showed inside the app, and adding an email with no account did
 -- nothing. This keeps an invite for such an email (5 a day per coach, one per address ever), so
 -- that a friend request is waiting when that coach signs up, and records when the email for a
--- request or invite went out so each is sent once. The emails themselves are sent by the
--- friend-email function. Needs coach_messages.sql first.
+-- request, invite, acceptance, message or staff invite went out so each is sent once, and keeps
+-- each coach's choice of which emails he gets. The emails themselves are sent by the notify-email function. Needs coach_messages.sql first.
 -- Two functions from coach_messages.sql are replaced, each from the version that is live:
 --   jb_friend_request_email - an address with no account now gets an invite kept for it
 --   jb_friends              - turns invites sent to my email into friend requests when I sign in
@@ -23,6 +24,40 @@ create index if not exists coach_invites_to on public.coach_invites (to_email) w
 alter table public.coach_invites enable row level security;
 revoke all on public.coach_invites from anon, authenticated;
 alter table public.coach_links add column if not exists notify_sent_at timestamptz;
+alter table public.coach_links add column if not exists accept_notified_at timestamptz;
+alter table public.coach_messages add column if not exists emailed_at timestamptz;
+alter table public.team_members add column if not exists invite_emailed_at timestamptz;
+
+-- Which emails a coach wants. No row means all of them. Read by the notify-email function.
+create table if not exists public.coach_email_prefs (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  shares boolean not null default true,     -- a coach sent me plays
+  requests boolean not null default true,   -- a coach asked to be friends
+  accepted boolean not null default true,   -- a coach accepted my request
+  messages boolean not null default true,   -- a friend sent me a message
+  updated_at timestamptz not null default now()
+);
+alter table public.coach_email_prefs enable row level security;
+revoke all on public.coach_email_prefs from anon, authenticated;
+
+create or replace function public.jb_email_prefs_get() returns json
+language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is null then json_build_object('ok', false) else
+    coalesce((select json_build_object('ok', true, 'shares', p.shares, 'requests', p.requests, 'accepted', p.accepted, 'messages', p.messages)
+      from public.coach_email_prefs p where p.user_id = auth.uid()),
+      json_build_object('ok', true, 'shares', true, 'requests', true, 'accepted', true, 'messages', true)) end
+$$;
+create or replace function public.jb_email_prefs_set(p_shares boolean, p_requests boolean, p_accepted boolean, p_messages boolean) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first.'; end if;
+  insert into public.coach_email_prefs (user_id, shares, requests, accepted, messages, updated_at)
+  values (auth.uid(), coalesce(p_shares, true), coalesce(p_requests, true), coalesce(p_accepted, true), coalesce(p_messages, true), now())
+  on conflict (user_id) do update set shares = excluded.shares, requests = excluded.requests, accepted = excluded.accepted, messages = excluded.messages, updated_at = now();
+  return public.jb_email_prefs_get();
+end $$;
+revoke all on function public.jb_email_prefs_get(), public.jb_email_prefs_set(boolean, boolean, boolean, boolean) from public, anon, authenticated;
+grant execute on function public.jb_email_prefs_get(), public.jb_email_prefs_set(boolean, boolean, boolean, boolean) to authenticated;
 
 create or replace function public.jb_friend_request_email(p_email text) returns json
 language plpgsql security definer set search_path = public as $$
