@@ -3424,3 +3424,6 @@ html.jb-phone .tb-view{display:none}
   .jbs-page{width:min(620px,100%);height:auto}   /* phone and narrow windows keep the page-by-width layout */
   .jbs-lib{width:280px}
 }
+/* Profile photo controls under the avatar */
+.jb-pfpic{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.jb-pfpic .jb-sub{flex-basis:100%;margin:0;min-height:16px}

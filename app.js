@@ -887,6 +887,21 @@ function jbAvatar(c,cls){
 function jbCoachLine(c){return [c.school,c.role,c.state].filter(Boolean).map(esc).join(' &middot; ')}
 // A small square picture made from the team logo, for the profile. '' when there is no logo or the
 // browser is not allowed to read it (then the profile shows initials).
+// A profile photo: any picture, cropped to a square from its middle and shrunk small enough to store with
+// the profile (the server takes a png/jpeg of up to 16,000 characters).
+function jbPhotoThumb(file){
+  return new Promise(function(done){
+    if(!file||!/^image\//.test(file.type||''))return done('');
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){var out='';try{
+        var side=Math.min(im.naturalWidth,im.naturalHeight),sx=(im.naturalWidth-side)/2,sy=(im.naturalHeight-side)/2;
+        [[128,.82],[128,.65],[96,.7],[96,.5],[64,.6]].some(function(t){var cv=document.createElement('canvas');cv.width=cv.height=t[0];var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,t[0],t[0]);
+          x.drawImage(im,sx,sy,side,side,0,0,t[0],t[0]);var u=cv.toDataURL('image/jpeg',t[1]);if(u.length<=15000){out=u;return true}return false});
+      }catch(e){out=''}
+      URL.revokeObjectURL(url);done(out)};
+    im.onerror=function(){URL.revokeObjectURL(url);done('')};im.src=url;
+  });
+}
 function jbLogoThumb(){
   return new Promise(function(done){
     var src=teamBranding&&teamBranding.logoUrl;if(!src)return done('');
@@ -903,6 +918,8 @@ function jbCoachesOpen(tab){
   var old=document.getElementById('jbCoaches');if(old)old.remove();
   var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbCoaches';
   var view=tab||'friends',prof=null,found=null,q='',st='',msg='',busy=false,more=null,qTimer=null,mailPrefs=null,prefMsg='';
+  // The profile picture being edited: null = leave what is saved; otherwise the picture to save ('' = initials)
+  var pfPic=null,pfNote='';
   function rowActs(c,where){
     var id=esc(c.id),h='';
     if(where==='incoming')h+='<button class="jb-btn jb-pri" data-c="accept" data-v="'+id+'">Accept</button><button class="jb-btn" data-c="decline" data-v="'+id+'">Decline</button>';
@@ -924,7 +941,13 @@ function jbCoachesOpen(tab){
     h+='<div class="jb-per jb-shared-tabs jb-coach-tabs"><button type="button" data-c="tab" data-v="friends" class="'+(view==='friends'?'on':'')+'">Friends'+(inc.length?' <em>'+inc.length+'</em>':'')+'</button><button type="button" data-c="tab" data-v="find" class="'+(view==='find'?'on':'')+'">Find coaches</button><button type="button" data-c="tab" data-v="me" class="'+(view==='me'?'on':'')+'">My profile</button></div>';
     if(!prof)h+='<p class="jb-sub">Loading&hellip;</p>';
     else if(view==='me'){
-      h+='<div class="jb-coach-me">'+jbAvatar({name:prof.name||(currentUser.email||''),logo:prof.logo,color:prof.color},'big')+'<p class="jb-sub">This is how other coaches see you when you send plays, and in the directory if you choose to be listed. The picture is your team logo from <b>Account &rarr; Team branding</b>, or your initials.</p></div>'+
+      var picNow=pfPic===null?prof.logo:pfPic;
+      h+='<div class="jb-coach-me">'+jbAvatar({name:prof.name||(currentUser.email||''),logo:picNow,color:prof.color},'big')+'<p class="jb-sub">This is how other coaches see you when you send plays, and in the directory if you choose to be listed.</p></div>'+
+        '<div class="jb-pfpic"><input type="file" id="jbPfFile" accept="image/*" hidden/>'+
+          '<button type="button" class="jb-btn" data-c="pfup">'+(picNow?'Change photo':'Add a photo')+'</button>'+
+          (teamBranding&&teamBranding.logoUrl?'<button type="button" class="jb-btn" data-c="pfteam">Use my team logo</button>':'')+
+          (picNow?'<button type="button" class="jb-link jb-link-plain" data-c="pfnone">Remove picture</button>':'')+
+          '<span class="jb-sub" id="jbPfPicNote" role="status">'+esc(pfNote)+'</span></div>'+
         '<div class="jb-row"><span>Name</span><div class="jb-inline"><input id="jbPfName" maxlength="60" placeholder="e.g. Chris Jones" value="'+esc(prof.name||'')+'"/></div></div>'+
         '<div class="jb-row"><span>School</span><div class="jb-inline"><input id="jbPfSchool" maxlength="80" placeholder="e.g. Corner Canyon" value="'+esc(prof.school||'')+'"/></div></div>'+
         '<div class="jb-row"><span>Role</span><div class="jb-inline"><input id="jbPfRole" maxlength="40" placeholder="e.g. Defensive coordinator" value="'+esc(prof.role||'')+'"/></div></div>'+
@@ -967,6 +990,11 @@ function jbCoachesOpen(tab){
       if(r.error){mailPrefs[k]=!t.checked;prefMsg='Could not save that. Try again.'}else{mailPrefs=r.data;prefMsg='Saved.'}paint()},function(){mailPrefs[k]=!t.checked;prefMsg='Could not save that. Check your connection and try again.';paint()})});
   ov.addEventListener('input',function(e){var t=e.target;if(!t)return;
     if(t.id==='jbCoachQ'||t.id==='jbCoachSt'){q=(ov.querySelector('#jbCoachQ')||{}).value||'';st=String((ov.querySelector('#jbCoachSt')||{}).value||'').toUpperCase();clearTimeout(qTimer);qTimer=setTimeout(search,300)}});
+  ov.addEventListener('change',function(e){
+    if(!e.target||e.target.id!=='jbPfFile')return;var f=e.target.files&&e.target.files[0];if(!f)return;
+    keepForm();pfNote='Reading the photo\u2026';paint();
+    jbPhotoThumb(f).then(function(u){if(u){pfPic=u;pfNote='Save profile to keep this photo.'}else pfNote='That file could not be used. Try a JPG or PNG photo.';keepForm();paint()});
+  });
   ov.addEventListener('click',function(e){
     if(e.target===ov)return close();
     var b=e.target.closest('[data-c]');if(!b)return;var a=b.getAttribute('data-c'),v=b.getAttribute('data-v');
@@ -983,14 +1011,17 @@ function jbCoachesOpen(tab){
     if(a==='report')return call('jb_coach_report',{p_user:v,p_reason:'Reported from the Coaches window'},'Reported. Thank you. You can also block him.');
     if(a==='send'){close();return jbPickOpen(v)}
     if(a==='msg'){close();return jbMsgsOpen(v)}
+    if(a==='pfup'){var pf=ov.querySelector('#jbPfFile');if(pf)pf.click();return}
+    if(a==='pfnone'){keepForm();pfPic='';pfNote='Your initials will show. Save profile to keep it.';return paint()}
+    if(a==='pfteam'){keepForm();pfNote='Reading your team logo\u2026';paint();jbLogoThumb().then(function(u){if(u){pfPic=u;pfNote='Your team logo will show. Save profile to keep it.'}else pfNote='Your team logo could not be read. Upload it as a photo.';keepForm();paint()});return}
     if(a==='addemail'){var ie=ov.querySelector('#jbCoachEmail'),ev=ie?ie.value.trim().toLowerCase():'';if(!ev){msg='Type the coach’s email first.';return paint()}
       if(prof&&!prof.saved){view='me';msg='Add your name and save, then you can ask coaches to be friends.';return paint()}
       jbFriendByEmail(ev,function(t,ok){msg=t;if(ok){var i2=ov.querySelector('#jbCoachEmail');if(i2)i2.value=''}reload();paint()});return}
     if(a==='save'){keepForm();if(String(prof.name||'').trim().length<2){msg='Add your name so other coaches know who you are.';return paint()}
       busy=true;msg='';paint();
-      jbLogoThumb().then(function(logo){var col=(teamBranding&&/^#[0-9a-f]{6}$/i.test(teamBranding.primaryColor||''))?teamBranding.primaryColor:'';
+      (pfPic!==null?Promise.resolve(pfPic):(prof.logo?Promise.resolve(prof.logo):jbLogoThumb())).then(function(logo){var col=(teamBranding&&/^#[0-9a-f]{6}$/i.test(teamBranding.primaryColor||''))?teamBranding.primaryColor:'';
         return supabase.rpc('jb_profile_save',{p_name:prof.name,p_school:prof.school||'',p_role:prof.role||'',p_state:prof.state||'',p_color:col,p_logo:logo,p_listed:!!prof.listed})})
-      .then(function(r){busy=false;if(r.error){msg=err(r,'Could not save. Try again.');return paint()}prof=r.data;jbMeLoad();msg=prof.listed?'Saved. You are listed in the coach directory.':'Saved. You are not listed, so nobody can find you.';
+      .then(function(r){busy=false;if(r.error){msg=err(r,'Could not save. Try again.');return paint()}prof=r.data;pfPic=null;pfNote='';jbMeLoad();msg=prof.listed?'Saved. You are listed in the coach directory.':'Saved. You are not listed, so nobody can find you.';
         ov.innerHTML='';paint();try{jbTrack('profile_saved',{listed:!!prof.listed})}catch(_){}},function(){busy=false;msg='Could not save. Check your connection and try again.';paint()});return}
   });
   document.addEventListener('keydown',onKey,true);
