@@ -6922,9 +6922,8 @@ function render0(){
     (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?jbScopeItem('btnSendCoach','sendScope','Send','Send to a coach','He gets his own copy to edit: one card, all of them, or the ones you pick'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?jbScopeItem('btnCardToTeam','teamScope','Team','Copy to Team files','Into a file your staff works in: one card, all of them, or the ones you pick'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
-  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
-  h+='<button class="v2-iconbtn" id="btnWhatsNew" title="What&rsquo;s new"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What&rsquo;s new<span class="wn-dot" id="wnDot" hidden></span></button>';
-  h+='<button class="v2-iconbtn" id="btnHelp" title="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>';
+  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
+  h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help<span class="wn-dot" id="wnDot" hidden></span></button>';
   h+='</div></div>';
 
   // Team Branding Modal
@@ -7036,6 +7035,7 @@ function render0(){
   h+='<div id="helpModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:9000;align-items:center;justify-content:center">';
   h+='<div style="background:#F7F7F5;border-radius:4px;padding:28px 32px;width:680px;max-width:92vw;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><span style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;color:#20201f;letter-spacing:.04em">How to Use Juice Box</span><button id="helpClose" aria-label="Close help" style="background:none;border:none;font-size:22px;cursor:pointer;color:#666">&times;</button></div>';
+  h+='<button id="helpWhatsNew" class="help-wn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span><b>What&rsquo;s new</b><small>The latest changes to Juice Box, newest first</small></span><em id="helpWnNew" hidden>New</em></button>';
 
   var hs='font-family:\'Oswald\',sans-serif;font-weight:600;font-size:14px;color:#20201f;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #B8A88A';
   var ps='font-family:\'Space Grotesk\',sans-serif;font-size:13px;color:#3A3A38;line-height:1.6;margin-bottom:6px';
@@ -9576,11 +9576,12 @@ function bind(){
   }
 
   // Help modal
-  var btnWN=document.getElementById('btnWhatsNew'),wnModal=document.getElementById('wnModal'),wnDot=document.getElementById('wnDot');
+  // What's new lives inside Help. The dot on the Help button and the "New" tag on its row show until it is opened.
+  var btnWN=document.getElementById('helpWhatsNew'),wnModal=document.getElementById('wnModal'),wnDot=document.getElementById('wnDot'),wnTag=document.getElementById('helpWnNew');
   if(btnWN&&wnModal){
     var wnSeen='';try{wnSeen=localStorage.getItem('jbWnSeen')||''}catch(e){}
-    if(wnDot)wnDot.hidden=(wnSeen===JB_WHATS_NEW[0].id);
-    btnWN.addEventListener('click',function(){wnModal.style.display='flex';try{localStorage.setItem('jbWnSeen',JB_WHATS_NEW[0].id)}catch(e){}if(wnDot)wnDot.hidden=true;if(typeof jbTrack==='function')jbTrack('whats_new_opened',{})});
+    if(wnDot)wnDot.hidden=(wnSeen===JB_WHATS_NEW[0].id);if(wnTag)wnTag.hidden=(wnSeen===JB_WHATS_NEW[0].id);
+    btnWN.addEventListener('click',function(){var hm=document.getElementById('helpModal');if(hm)hm.style.display='none';if(wnTag)wnTag.hidden=true;wnModal.style.display='flex';try{localStorage.setItem('jbWnSeen',JB_WHATS_NEW[0].id)}catch(e){}if(wnDot)wnDot.hidden=true;if(typeof jbTrack==='function')jbTrack('whats_new_opened',{})});
     document.getElementById('wnClose').addEventListener('click',function(){wnModal.style.display='none'});
     wnModal.addEventListener('click',function(e){if(e.target===wnModal)wnModal.style.display='none'});
   }

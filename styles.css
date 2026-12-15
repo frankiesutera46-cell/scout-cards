@@ -3277,3 +3277,19 @@ html.jb-ph-on #btnBuildMenu{display:none !important}
 .jb-tfpick:empty{display:none}
 /* Three choices at the top of the Library: each label goes on two lines instead of being cut to "TEAM PL…" */
 .lib-team.three .lib-team-b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;letter-spacing:.05em;padding:6px 4px}
+/* Dark, What's new and Help are icons only at every width (they already were on iPad). The name shows on hover. */
+html:not(.jb-phone) #btnDarkField,html:not(.jb-phone) #btnHelp{font-size:0;gap:0;width:38px;padding:0;justify-content:center;position:relative;flex:none}
+html:not(.jb-phone) #btnDarkField svg,html:not(.jb-phone) #btnHelp svg{width:17px;height:17px}
+#btnHelp{position:relative}
+/* What's new, inside Help */
+#helpModal button.help-wn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 6px;border-radius:10px;border:1px solid rgba(139,92,246,.45);background:rgba(139,92,246,.12);cursor:pointer}
+#helpModal button.help-wn svg{width:20px;height:20px;flex:none;fill:none;stroke:#8b5cf6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#helpModal button.help-wn span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#helpModal button.help-wn b{font:700 14px 'Space Grotesk',sans-serif}
+#helpModal button.help-wn small{font:400 12px 'Space Grotesk',sans-serif;opacity:.7}
+#helpModal button.help-wn em{font:700 10px 'JetBrains Mono',monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#8b5cf6;color:#fff}
+#helpModal button.help-wn em[hidden]{display:none}
+/* Phone: Coaches is an icon (with its count), so the longer word does not squeeze the play name */
+html.jb-phone #btnShareMenu{font-size:0;gap:0;min-width:38px;height:38px;padding:0 8px;justify-content:center;flex:none}
+html.jb-phone #btnShareMenu svg{width:18px;height:18px}
+html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
