@@ -3694,7 +3694,7 @@ var JB_HELP_QA=[
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>Look</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
   {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Label</b> &rarr; <b>Remove player</b>. The trash can in his menu only deletes his line.<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
-  {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
+  {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel, or the flip button at the top left of the field, mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view.'},
   {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, tap <b>+ Save formation</b> (or <b>+ Save front</b>) under the Offense or Defense list, type a name and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Build &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
@@ -6901,7 +6901,7 @@ function focusLibSearch(){
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
 function render(){try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
-  return render0.apply(this,arguments)}
+  var out=render0.apply(this,arguments);try{jbTbFit()}catch(_){}return out}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
 function render0(){
   // Commit any open inline editor BEFORE #app is replaced. Otherwise innerHTML replacement destroys
@@ -7340,6 +7340,12 @@ function render0(){
       h+='</div>';
     }
     h+='<div class="fc fc-tr">';
+    // The same controls as View in the left panel, in reach while the panel is shut. Flip always shows;
+    // Offense / Defense and Reset show when there is room between this strip and the drawing tools (jbTbFit).
+    h+='<span class="tb-view tb-more tb-seg" role="group" aria-label="Which side is on the bottom"><button class="fc-btn'+(viewPerspective!=='off'?' on':'')+'" id="tbViewDef" title="Offense on the bottom" aria-pressed="'+(viewPerspective!=='off')+'">O</button><button class="fc-btn'+(viewPerspective==='off'?' on':'')+'" id="tbViewOff" title="Defense on the bottom" aria-pressed="'+(viewPerspective==='off')+'">D</button></span>';
+    h+='<button class="fc-btn tb-view tb-edit" id="tbFlip" title="Flip: mirror this play left to right" aria-label="Flip the play"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg></button>';
+    h+='<button class="fc-btn tb-view tb-more tb-edit" id="tbResetPos" title="Reset: put every player back where the formation starts them" aria-label="Reset player positions"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><circle cx="12" cy="12" r="1.6"/></svg></button>';
+    h+='<span class="fc-sep tb-view tb-edit"></span>';
     h+='<button class="fc-btn fc-danger" id="tbDel" title="Delete Selected"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>';
     h+='<button class="fc-btn fc-danger" id="tbClear" title="Clear All Drawings, Routes & Text"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
     h+='<span class="fc-sep"></span>';
@@ -9032,7 +9038,7 @@ function bind(){
   });
 
   var bFlip=document.getElementById('bFlip');
-  if(bFlip)bFlip.addEventListener('click',function(){
+  var jbDoFlip=function(){
     pushUndo();
     // Get fully rendered positions before flip
     var renderedOff=getOffPlayers(card);
@@ -9058,15 +9064,17 @@ function bind(){
     if(card.lpos){var lks=Object.keys(card.lpos);for(var lki=0;lki<lks.length;lki++){card.lpos[lks[lki]].x=CX+(CX-card.lpos[lks[lki]].x)}}
     jbFlipFormation(card);
     selPlayer=null;render();
-  });
+  };
+  [bFlip,document.getElementById('tbFlip')].forEach(function(b){if(b)b.addEventListener('click',jbDoFlip)});
 
   var bResetPos=document.getElementById('bResetPos');
-  if(bResetPos)bResetPos.addEventListener('click',function(){
+  var jbDoResetPos=function(){
     pushUndo();
     card.opos=null;card.dpos=null;
     if(appMode==='playdesign'){card.pdOpos={};card.pdDpos={};card.pdOposOff={};card.pdDposOff={}}
     selPlayer=null;render();
-  });
+  };
+  [bResetPos,document.getElementById('tbResetPos')].forEach(function(b){if(b)b.addEventListener('click',jbDoResetPos)});
 
   // iPad sidebar/top toolbar button wiring — inline toggle. iOS Safari sometimes fires
   // both a touch-derived click and a pointer-derived click on the same tap, which would
@@ -9422,9 +9430,10 @@ function bind(){
 
   // Perspective toggle
   var btnVD=document.getElementById('btnViewDef');
-  if(btnVD)btnVD.addEventListener('click',function(){if(viewPerspective!=='def'){viewPerspective='def';selPlayer=null;render()}});
+  var jbSetView=function(v){if(viewPerspective!==v){viewPerspective=v;selPlayer=null;render()}};
+  [btnVD,document.getElementById('tbViewDef')].forEach(function(b){if(b)b.addEventListener('click',function(){jbSetView('def')})});
   var btnVO=document.getElementById('btnViewOff');
-  if(btnVO)btnVO.addEventListener('click',function(){if(viewPerspective!=='off'){viewPerspective='off';selPlayer=null;render()}});
+  [btnVO,document.getElementById('tbViewOff')].forEach(function(b){if(b)b.addEventListener('click',function(){jbSetView('off')})});
   // Tools dropdown (topbar) — toggle, close on outside tap or after any item action
   // Dark field: a display-only theme for the editor (prints and exports stay white).
   var btnDarkField=document.getElementById('btnDarkField');
@@ -15237,6 +15246,16 @@ function jbApplyCoverage(card,cv){
 // selects him (opening his menu, same as a click); the field letters themselves are hidden from
 // screen readers so they aren't read twice. Arrow keys move between players.
 var _jbA11yFocus=null;
+// Offense / Defense and Reset sit on the top-right strip only when that leaves a gap to the drawing tools.
+function jbTbFit(){
+  var sh=document.querySelector('.app-shell'),tc=document.querySelector('.fc-tc'),tr=document.querySelector('.fc-tr');if(!sh||!tr)return;
+  sh.classList.remove('tb-tight','tb-tighter');if(!tc)return;
+  var tight=function(){var a=tc.getBoundingClientRect(),b=tr.getBoundingClientRect();return a.width&&b.width&&b.left-a.right<6&&!(a.bottom<=b.top||b.bottom<=a.top)};
+  if(!tight())return;
+  sh.classList.add('tb-tight');           // first Offense / Defense and Reset go
+  if(tight())sh.classList.add('tb-tighter'); // then Flip: they are all still in the left panel
+}
+window.addEventListener('resize',function(){try{jbTbFit()}catch(_){}});
 function jbA11yField(){
   var svg=document.getElementById('fSvg');if(!svg)return;var card=cards[activeIdx];if(!card)return;
   svg.setAttribute('role','group');svg.setAttribute('aria-label','Field diagram'+(card.play?': '+card.play:'')+'. Tab to a player, Enter to edit him.');
