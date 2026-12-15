@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -2955,7 +2955,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -5248,7 +5248,22 @@ function getCurTB(card){var k=getCurTBKey();if(!card[k])card[k]=[];return card[k
    (the team logo, read from Branding when drawn, so nothing heavy is stored on the card). */
 var jbPlace=null;
 var JB_ARROWS=[[270,'Up'],[315,'Up right'],[0,'Right'],[45,'Down right'],[90,'Down'],[135,'Down left'],[180,'Left'],[225,'Up left']];
-function jbIsStamp(tb){return tb&&(tb.kind==='arrow'||tb.kind==='field'||tb.kind==='logo'||tb.kind==='pic')?tb.kind:''}
+function jbIsStamp(tb){return tb&&(tb.kind==='arrow'||tb.kind==='field'||tb.kind==='logo'||tb.kind==='pic'||tb.kind==='drill')?tb.kind:''}
+// Drill equipment for practice cards. Each is drawn in a box 100 wide and h tall; s is how wide it is on the
+// card for its size. c is its own color until you pick another.
+var JB_DRILL={
+  cone:{n:'Cone',h:100,s:2.1,c:'#f97316',d:function(c){return '<path d="M50 6 L80 80 H20 Z" fill="'+c+'"/><path d="M38 36 H62 L68 51 H32 Z" fill="#fff"/><rect x="6" y="80" width="88" height="14" rx="4" fill="'+c+'"/>'}},
+  ball:{n:'Football',h:62,s:2.2,c:'#8b4a1f',d:function(c){return '<path d="M3 31 Q50 -16 97 31 Q50 78 3 31 Z" fill="'+c+'"/><path d="M34 31 H66 M40 25 V37 M47 25 V37 M53 25 V37 M60 25 V37" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/>'}},
+  bag:{n:'Bag',h:30,s:4,c:'#1d4ed8',d:function(c){return '<rect x="2" y="2" width="96" height="26" rx="7" fill="'+c+'"/><path d="M22 2 V28 M78 2 V28" stroke="#fff" stroke-width="2.5" opacity=".75"/>'}},
+  bagup:{n:'Bag, upright',h:100/0.3,s:1.2,c:'#1d4ed8',d:function(c){return '<rect x="6.7" y="6.7" width="86.6" height="320" rx="23" fill="'+c+'"/><path d="M6.7 73 H93.3 M6.7 260 H93.3" stroke="#fff" stroke-width="8.3" opacity=".75"/>'}},
+  hoop:{n:'Hoop',h:100,s:3,c:'#dc2626',d:function(c){return '<circle cx="50" cy="50" r="43" fill="none" stroke="'+c+'" stroke-width="9"/>'}},
+  ladder:{n:'Ladder',h:26,s:6,c:'#eab308',d:function(c){var r='';for(var i=0;i<6;i++)r+='<path d="M'+(3+i*18.8)+' 3 V23"/>';return '<g stroke="'+c+'" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M3 3 H97 M3 23 H97"/>'+r+'</g>'}},
+  barrel:{n:'Barrel',h:100,s:2.2,c:'#6b7280',d:function(c){return '<circle cx="50" cy="50" r="45" fill="'+c+'"/><circle cx="50" cy="50" r="29" fill="none" stroke="#fff" stroke-width="5" opacity=".8"/>'}},
+  sled:{n:'Sled',h:56,s:4,c:'#374151',d:function(c){return '<rect x="4" y="40" width="92" height="12" rx="4" fill="'+c+'"/><path d="M28 40 V22 M72 40 V22" stroke="'+c+'" stroke-width="7"/><rect x="12" y="4" width="32" height="22" rx="6" fill="#1d4ed8"/><rect x="56" y="4" width="32" height="22" rx="6" fill="#1d4ed8"/>'}}
+};
+function jbDrill(k){return JB_DRILL[k]||JB_DRILL.cone}
+// As a picture, for the places that draw labels on a canvas (Play sheet, Teaching Card)
+function jbDrillSrc(k,col){var d=jbDrill(k);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 '+d.h+'" width="300" height="'+Math.round(3*d.h)+'">'+d.d(col||d.c)+'</svg>')}
 /* Uploaded pictures (an opponent's logo, say). The picture itself is kept once per file, in game.pics
    {id:{d:dataURL,n:name,ar:width/height}}; a card only holds {kind:'pic',pic:id}. So forty cards with the
    same logo cost one small picture, and a staff coach who opens the file gets the pictures with it. */
@@ -5324,6 +5339,10 @@ function jbStampSvg(tb){
     return {svg:'<text x="'+tx.toFixed(1)+'" y="'+(y+sz*0.36).toFixed(1)+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="bold" letter-spacing="'+(sz*0.06).toFixed(1)+'">'+esc(word)+'</text>'+
       '<g transform="translate('+ax.toFixed(1)+','+y+') rotate('+(left?180:0)+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(al,sw2)+'</g>',w:W,h:sz*1.3};
   }
+  if(k==='drill'){
+    var dr=jbDrill(tb.shape),dw=sz*dr.s,dhh=dw*dr.h/100;
+    return {svg:'<g transform="translate('+(x-dw/2).toFixed(1)+','+(y-dhh/2).toFixed(1)+') scale('+(dw/100).toFixed(4)+')">'+dr.d(tb.color?jbTbCol(tb.color):dr.c)+'</g>',w:dw,h:dhh};
+  }
   if(k==='pic'){
     var pc=jbPicGet(tb.pic),pw=sz*4,ar=(pc&&pc.ar)||tb.ar||1,ph=pw/ar;if(ph>pw*2){ph=pw*2;pw=ph*ar}
     return {svg:pc?'<image href="'+esc(pc.d)+'" x="'+(x-pw/2).toFixed(1)+'" y="'+(y-ph/2).toFixed(1)+'" width="'+pw.toFixed(1)+'" height="'+ph.toFixed(1)+'" preserveAspectRatio="xMidYMid meet"/>':
@@ -5342,13 +5361,14 @@ function jbLabelsOpen(onPick){
   var old=document.getElementById('jbLabelsOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbLabelsOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Labels');
   var items=[],add=function(tb,cap,cls){items.push(tb);var pic=tb.kind==='pic'||tb.kind==='logo',name=cap||String(tb.text||'');
-    return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+(pic?' jb-lab-pic':'')+'" data-lab="'+(items.length-1)+'" aria-label="'+esc(name)+'" title="'+esc(name)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+(pic?'<i>'+esc(cap)+'</i>':'')+'</button>'};
+    return '<button type="button" class="jb-lab'+(cls?' '+cls:'')+(pic?' jb-lab-pic':'')+'" data-lab="'+(items.length-1)+'" aria-label="'+esc(name)+'" title="'+esc(name)+'">'+(tb.kind?jbStampTile(tb):'<span class="jb-lab-w">'+esc(tb.text)+'</span>')+(pic||cls==='jb-lab-cap'?'<i>'+esc(cap)+'</i>':'')+'</button>'};
   var h='<div class="jb-acct jb-labels"><div class="jb-acct-h"><h2>Labels</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
     '<p class="jb-sub">Pick one, then tap the card where it goes. After that you can drag it, resize it, recolor it or copy it like text.</p>';
   h+='<h3>Arrows</h3><div class="jb-lab-grid jb-lab-arrows">'+JB_ARROWS.map(function(a){return add({kind:'arrow',dir:a[0],text:'arrow',color:'#222',size:12},a[1])}).join('')+'</div>';
   h+='<h3>Field direction</h3><div class="jb-lab-grid jb-lab-wide">'+[['FIELD',0],['FIELD',180],['BOUNDARY',0],['BOUNDARY',180]].map(function(f){return add({kind:'field',dir:f[1],text:f[0],color:'#222',size:11},(f[0]==='FIELD'?'Field':'Boundary')+(f[1]?' to the left':' to the right'))}).join('')+'</div>';
   h+='<h3>Your words <button type="button" class="jb-lab-edit" data-a="words">Edit list</button></h3>'+
     (quickTexts.length?'<div class="jb-lab-grid jb-lab-words">'+quickTexts.map(function(t){return add({text:String(t),color:'#222',size:12},'','jb-lab-word')}).join('')+'</div>':'<p class="jb-sub">No words yet. Use Edit list to add the ones you write most.</p>');
+  h+='<h3>Drill</h3><div class="jb-lab-grid jb-lab-drill">'+Object.keys(JB_DRILL).map(function(k){return add({kind:'drill',shape:k,text:JB_DRILL[k].n,size:12},JB_DRILL[k].n,'jb-lab-cap')}).join('')+'</div>';
   var lg=jbLogoSrc(),pics=jbPicAll(),pids=Object.keys(pics).slice(0,JB_PIC_MAX);
   h+='<h3>Logo and pictures</h3><div class="jb-lab-grid jb-lab-pics">'+(lg?add({kind:'logo',text:'logo',size:14},'Your logo'):'')+
     pids.map(function(id){return add({kind:'pic',pic:id,text:'picture',size:14,ar:pics[id].ar||1},pics[id].n||'Picture')}).join('')+
@@ -6422,6 +6442,9 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
   }
   // Append routes on top of all player shapes
   s+=routeSvg;
+  // Label font: the card can use the Serif face (the second font in the text tools) for every player's letter.
+  var _pfc=bpCard();
+  if(_pfc&&_pfc.pFont==='serif')s=s.split('font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">').join('font-family="'+JB_FONTS[1][2]+'" font-weight="bold" pointer-events="none">');
   return s;
 }
 
@@ -6933,6 +6956,8 @@ function buildSetupPanelHtml(card){
     [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Shape</span>';
     [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
+    h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Label font</span>';
+    [['','Standard'],['serif','Serif']].forEach(function(o){var on=(card.pFont||'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-sppfont="'+o[0]+'" aria-pressed="'+on+'" title="The font for the letter on every player" style="font-family:'+jbFont(o[0])[2].replace(/"/g,"'")+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">O-line letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(hdrOn?' on':'')+'" data-sphdr="1" title="Show the title strip on this card">On</button><button class="sp-pill'+(!hdrOn?' on':'')+'" data-sphdr="0" title="Hide the title strip on this card">Off</button></div>';
   }
@@ -8230,6 +8255,9 @@ function bind(){
       try{localStorage.setItem('jbOShape',v)}catch(_){}
       render();
     });
+  });
+  document.querySelectorAll('[data-sppfont]').forEach(function(b){
+    b.addEventListener('click',function(){var v=this.getAttribute('data-sppfont');if((card.pFont||'')===v)return;pushUndo();if(v)card.pFont=v;else delete card.pFont;render()});
   });
   document.querySelectorAll('[data-spostyle]').forEach(function(b){
     b.addEventListener('click',function(){
@@ -12191,6 +12219,7 @@ function psLabBox(lab,PW,PH,k){ // -> {x,y,w,h} in page units, centered on the l
   var sz=(lab.size||12)*(k||1.6),cx=(lab.fx==null?.5:lab.fx)*PW,cy=(lab.fy==null?.5:lab.fy)*PH,w,h;
   if(lab.kind==='arrow'){var len=sz*2.6,a=(+lab.dir||0)*Math.PI/180;w=Math.max(Math.abs(Math.cos(a))*len,sz);h=Math.max(Math.abs(Math.sin(a))*len,sz)}
   else if(lab.kind==='field'){w=String(lab.text||'FIELD').length*sz*0.66+sz*0.45+sz*1.9;h=sz*1.3}
+  else if(lab.kind==='drill'){var dr=jbDrill(lab.shape);w=sz*dr.s;h=w*dr.h/100}
   else if(lab.kind==='logo'||lab.kind==='pic'){w=sz*4;var ar=lab.ar||1;if(lab.kind==='pic'){var pc=jbPicGet(lab.pic);ar=(pc&&pc.ar)||ar}h=w/ar;if(h>w*2){h=w*2;w=h*ar}}
   else{var ls=String(lab.text||'').split('\n'),m=0;ls.forEach(function(l){if(l.length>m)m=l.length});w=Math.max(sz,m*sz*jbFont(lab.font)[3]);h=ls.length*sz*1.3}
   return {x:cx-w/2,y:cy-h/2,w:w,h:h,cx:cx,cy:cy,sz:sz};
@@ -12214,6 +12243,7 @@ function jbDrawLabList(ctx,L,PS_W,PS_H,k,again,_psHits){
     else if(lab.kind==='field'){var word=String(lab.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,left=(+lab.dir||0)===180;
       ctx.font='bold '+sz+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,left?b.x+al+gap+tw/2:b.x+tw/2,b.cy+1);
       ctx.translate(left?b.x+al/2:b.x+b.w-al/2,b.cy);ctx.rotate(left?Math.PI:0);psArrow(ctx,al,Math.max(1.5,sz*0.15))}
+    else if(lab.kind==='drill'){var dim=psLabImg(jbDrillSrc(lab.shape,lab.color?jbTbCol(lab.color):''),again);if(dim)ctx.drawImage(dim,b.x,b.y,b.w,b.h)}
     else if(lab.kind==='logo'||lab.kind==='pic'){var src=lab.kind==='pic'?((jbPicGet(lab.pic)||{}).d||''):jbLogoSrc(),im=psLabImg(src,again);
       if(im)ctx.drawImage(im,b.x,b.y,b.w,b.h);else if(!src){ctx.setLineDash([6,5]);ctx.strokeStyle='#999';ctx.lineWidth=1.5;ctx.strokeRect(b.x,b.y,b.w,b.h)}}
     else{var f=jbFont(lab.font);ctx.font=(lab.italic?'italic ':'')+(lab.bold===false?'':'bold ')+sz+'px '+f[2];ctx.textAlign='center';ctx.textBaseline='middle';
@@ -12960,7 +12990,7 @@ function psDrawSheet0(canvas,field,sh,scale,brand){
 }
 async function psRenderPage(card,brand){
   var sh=psSheet(card),c=document.createElement('canvas');
-  await Promise.all((sh.labels||[]).map(function(l){var src=l&&l.kind==='pic'?((jbPicGet(l.pic)||{}).d||''):l&&l.kind==='logo'?jbLogoSrc():'';
+  await Promise.all((sh.labels||[]).map(function(l){var src=l&&l.kind==='pic'?((jbPicGet(l.pic)||{}).d||''):l&&l.kind==='logo'?jbLogoSrc():l&&l.kind==='drill'?jbDrillSrc(l.shape,l.color?jbTbCol(l.color):''):'';
     return !src||(_psPicImgs[src]&&_psPicImgs[src].ok)?null:new Promise(function(ok){var t=setTimeout(ok,4000);if(psLabImg(src,function(){clearTimeout(t);ok()})){clearTimeout(t);ok()}})}));
   var f=sh.layout!=='notes'?await psFieldsFor(sh,null):await psFieldImage(card);
   // Record every piece of text drawn so the PDF can carry a real (selectable, searchable) text layer.
@@ -15309,9 +15339,12 @@ var TC_FORMATS={v916:{w:1080,h:1920},v169:{w:1920,h:1080},v11:{w:1080,h:1080}};
 // stacked for vertical/square formats, side-by-side for 16:9.
 // Video frame layout: brand header on top, then the diagram and film side by side (16:9) or
 // stacked (9:16, 1:1) with even padding, then a thin footer.
+// The bar across the top (play name, caption, logo) can be switched off; the diagram and film then take its room.
+// Remembered on this device.
+function tcBarOn(){try{return localStorage.getItem('jbTcBar')!=='0'}catch(e){return true}}
 function tcVideoLayout(fmt,hasCap){
   var u=Math.min(fmt.w,fmt.h),pad=0;
-  var head=Math.round(u*(hasCap?0.15:0.105)),foot=0;
+  var head=tcBarOn()?Math.round(u*(hasCap?0.15:0.105)):0,foot=0;
   var body={x:pad,y:head+pad,w:fmt.w-pad*2,h:fmt.h-head-foot-pad*2};
   var a,b;
   if(fmt.w>fmt.h){
@@ -15384,6 +15417,7 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   var ink=lum>0.62?'#161614':'#ffffff',sub=lum>0.62?'rgba(22,22,20,.7)':'rgba(255,255,255,.75)';
   var u=Math.min(fmt.w,fmt.h),R=Math.round(u*0.014);
   x.fillStyle='#0f0f0e';x.fillRect(0,0,fmt.w,fmt.h);
+  if(lay.head>0){
   // Header: play name (+ down & distance), caption underneath, logo on the right.
   x.fillStyle=bar;x.fillRect(0,0,fmt.w,lay.head);
   var logo=B&&B.img?B.img:null,juice=vb&&vb.juice?vb.juice:null,lw=0,lh=Math.round(lay.head*(opts.caption?0.5:0.62));
@@ -15396,6 +15430,7 @@ function tcDrawVideoFrame(x,fmt,opts,diag,film){
   var title=opts.title||'Teaching card';x.fillText(title,ins,ty,maxW);
   if(opts.dd){var tw=Math.min(maxW,x.measureText(title).width);if(tw+tf*6<maxW){x.font=Math.round(tf*0.62)+'px "JetBrains Mono",monospace';x.fillStyle=sub;x.fillText(opts.dd,ins+tw+tf*0.6,ty+1)}}
   if(opts.caption){x.font='500 '+Math.round(tf*0.66)+'px "Space Grotesk",Arial,sans-serif';x.fillStyle=sub;x.fillText(opts.caption,ins,lay.head*0.72,maxW)}
+  }
   // Size both panels to the diagram's shape so the diagram and film line up edge to edge.
   var ar=diag&&diag.width?diag.height/diag.width:0.66,A=lay.a,Bs=lay.b;
   if(fmt.w>fmt.h){var tw2=A.w+Bs.w,dw2=Math.round(tw2*_tcSplit),fw2=tw2-dw2;if(opts.order==='film'){A={x:0,y:A.y,w:fw2,h:A.h};Bs={x:fw2,y:A.y,w:dw2,h:A.h}}else{A={x:0,y:A.y,w:dw2,h:A.h};Bs={x:dw2,y:A.y,w:fw2,h:A.h}}}
@@ -15611,6 +15646,7 @@ function openTeachingCard(custom){
   // Branding for this graphic: the team brand from Branding, the Juice Box mark, or a custom logo and
   // color picked right here (remembered on this device for next time).
   mh+='<div class="tc2-sec">Branding</div>'+jbBrandPickerHTML('tc');
+  mh+='<label class="tc2-baropt"><input type="checkbox" id="tcBarOn"'+(tcBarOn()?' checked':'')+' style="accent-color:#8b5cf6;width:15px;height:15px"/>Bar across the top (play name and logo)</label>';
   mh+='<div id="tcCardOpts" class="tc2-group"><div class="tc2-sec">Labels</div>';
   mh+='<label><input type="checkbox" id="tcLabels" checked style="accent-color:#8b5cf6;width:15px;height:15px"/>Show the title in the bar</label></div>';
   mh+='<div class="tc2-sec" id="tcNotesH">Notes</div>';
@@ -15629,6 +15665,7 @@ function openTeachingCard(custom){
   var video=document.getElementById('tcVideo'),scrub=document.getElementById('tcScrub'),scrubRow=document.getElementById('tcScrubRow');
   var notesEl=document.getElementById('tcNotes'),labelsEl=document.getElementById('tcLabels');
   var capEl=document.getElementById('tcCaption'),vidOpts=document.getElementById('tcVidOpts');
+  var barEl=document.getElementById('tcBarOn');if(barEl)barEl.addEventListener('change',function(){try{localStorage.setItem('jbTcBar',barEl.checked?'1':'0')}catch(_){}recompose()});
   var videoBtn=document.getElementById('tcVideoBtn');
   var tcFmt='v916', tcOrder='diag'; // the old Card graphic format is gone; every format is a framed layout
 
