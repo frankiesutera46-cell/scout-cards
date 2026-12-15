@@ -13530,8 +13530,9 @@ function jbRenderSheet(){
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
   h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
-  h+='<div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install',true)+'</div></div>';
-  h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
+  h+='</div>';
+  // Branding sits in the left column, not across the top, so the whole page fits in view (like the Play sheet)
+  h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install',true)+'</div><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
   for(var gi=0;gi<games.length;gi++){
     var gc=games[gi].cards||[];if(!gc.length)continue;
     h+='<div class="jbs-grp"><div class="jbs-grph"><span>'+esc(games[gi].name||('Week '+(gi+1)))+'</span><button class="jbs-all" data-jbs-all="'+gi+'">Add all</button></div>';

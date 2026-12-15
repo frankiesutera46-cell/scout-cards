@@ -3411,6 +3411,19 @@ html.jb-phone .tb-view{display:none}
 .sp-bh{align-items:center}
 .sp-bh .sp-mini{margin-right:2px}
 
+/* Install sheet: the whole page fits in view. Branding moved into the left column; each page is as tall as
+   the space it has, and the next page is one scroll away. */
+.jbs-box{width:min(1400px,100%);height:100%}
+.jbs-lib{width:330px}
+.jbs-lib .jbs-brand{padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid #33332f;flex-direction:column;gap:6px}
+.jbs-lib .jbs-brand .jbs-lbl{margin-left:0}
+.jbs-lib .jb-bp-seg button{padding-left:10px;padding-right:10px}
+.jbs-pages{scroll-snap-type:y proximity}
+.jbs-page{width:auto;height:100%;max-width:100%;flex:none;scroll-snap-align:start}
+@media (max-width:860px){
+  .jbs-page{width:min(620px,100%);height:auto}   /* phone and narrow windows keep the page-by-width layout */
+  .jbs-lib{width:280px}
+}
 /* Profile photo controls under the avatar */
 .jb-pfpic{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .jb-pfpic .jb-sub{flex-basis:100%;margin:0;min-height:16px}
