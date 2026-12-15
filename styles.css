@@ -3496,3 +3496,28 @@ html.jb-phone .tb-view{display:none}
 @media (max-width:520px){.jb-lab-grid.jb-lab-drill{grid-template-columns:repeat(2,1fr)}}
 /* Teaching Card: the top bar switch */
 .tc2-baropt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#f2f1ed;cursor:pointer}
+
+/* ===== Left panel, balanced =====
+   Everything lines up on the same two edges. Chips sit in equal columns that fill the row (a short last row
+   stretches to fill it), and every "label + choices" row uses the same label column so the choices start and
+   end in the same place. */
+.setup-panel .sp-pills.sp-g2,.setup-panel .sp-pills.sp-g3,.setup-panel .sp-pills.sp-g4{display:grid;gap:5px}
+.setup-panel .sp-pills.sp-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.setup-panel .sp-pills.sp-g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.setup-panel .sp-pills.sp-g3{grid-template-columns:repeat(6,minmax(0,1fr))}
+.setup-panel .sp-pills.sp-g3>*{grid-column:span 2}
+.setup-panel .sp-pills.sp-g3>:last-child:nth-child(3n+1){grid-column:span 6}
+.setup-panel .sp-pills.sp-g3>:nth-last-child(2):nth-child(3n+1),.setup-panel .sp-pills.sp-g3>:last-child:nth-child(3n+2){grid-column:span 3}
+.setup-panel .sp-pills.sp-g2>:last-child:nth-child(2n+1){grid-column:span 2}
+.setup-panel .sp-pills.sp-g2>.sp-pill,.setup-panel .sp-pills.sp-g3>.sp-pill,.setup-panel .sp-pills.sp-g4>.sp-pill,.setup-panel .sp-row.sp-inline>.sp-pill{
+  min-width:0;padding:0 3px !important;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.setup-panel .sp-row.sp-inline{display:grid;grid-template-columns:70px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;align-items:center}
+.setup-panel .sp-row.sp-inline>.sp-mini{min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setup-panel .sp-row.sp-inline.sp-i3>.sp-pill{font-size:9px !important;letter-spacing:.01em}
+.setup-panel .sp-pill .sp-count{font:inherit;opacity:.75;margin-left:4px}
+.setup-panel .sp-row .sp-pill.sp-add[data-addp]{flex:0 0 auto;text-align:center}
+.setup-panel .sp-pills.sp-g4>.sp-pill{font-size:9px !important;letter-spacing:.01em;padding:0 1px !important}
+.setup-panel .sp-row .sp-pill.sp-add[data-spsave]{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.setup-panel .sp-row .sp-pill.sp-add[data-addp]{padding:0 8px}
+.setup-panel .sp-row .sp-pill.sp-add{font-size:9px !important;letter-spacing:.02em}
+.setup-panel .sp-row.sp-inline.sp-bh>.sp-pill{font-size:8.5px !important;letter-spacing:0;padding:0 1px !important}

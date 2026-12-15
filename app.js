@@ -4865,7 +4865,7 @@ function getDefPlayers(card){
 function jbPlayersRow(card,isDef,lead){ // lead: a chip that shares the row (the panel's "+ Save" chip)
   var n=Object.keys(isDef?getCurDefPlayers(card):getCurOffPlayers(card)).length,pfx=isDef?'d_':'o_';
   var gone=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf(pfx)===0}).map(function(k){return k.slice(2)});
-  var h=lead?'<div class="sp-row">'+lead+'<button class="sp-pill sp-add" data-addp="'+(isDef?'d':'o')+'" title="Add a player to this side">+ Player</button><span class="sp-count" title="'+n+' on the field">'+n+'</span></div>'
+  var h=lead?'<div class="sp-row">'+lead+'<button class="sp-pill sp-add" data-addp="'+(isDef?'d':'o')+'" title="Add a player to this side. '+n+' on the field now">+ Player <span class="sp-count">'+n+'</span></button></div>'
     :'<div class="sp-row"><button class="sp-btn" data-addp="'+(isDef?'d':'o')+'" style="flex:1">+ Add player</button><span class="sp-count">'+n+' on the field</span></div>';
   if(gone.length){
     var base=isDef?(DEF_FRONTS[card.dfk]&&DEF_FRONTS[card.dfk].p()):(FORMATIONS[card.fk]&&FORMATIONS[card.fk].p());
@@ -6922,13 +6922,13 @@ function buildSetupPanelHtml(card){
     h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
     h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
     h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
-    h+='<div class="sp-row sp-inline"><span class="sp-mini">Hash</span>';
+    h+='<div class="sp-row sp-inline sp-i3"><span class="sp-mini">Hash</span>';
     for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
     h+='</div>';
-    h+='<div class="sp-pills" style="margin-top:6px">';
+    h+='<div class="sp-pills sp-g2" style="margin-top:6px">';
     for(var ti=0;ti<TAG_OPTIONS.length;ti++){
       var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
-      h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'" style="height:24px;font-size:8px;padding:0 8px">'+TAG_OPTIONS[ti]+'</button>';
+      h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'">'+TAG_OPTIONS[ti]+'</button>';
     }
     h+='</div>';
   }
@@ -6941,7 +6941,7 @@ function buildSetupPanelHtml(card){
   if(!spShut.view){
     // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
     // on the bottom (so it's labeled Offense), 'off' puts the defense on the bottom (Defense).
-    h+='<div class="sp-pills"><button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
+    h+='<div class="sp-pills sp-g2"><button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
     h+='<button class="sp-pill'+(viewPerspective==='off'?' on':'')+'" id="btnViewOff">Defense</button></div>';
     h+='<div class="sp-row"><button class="sp-btn" id="bFlip" style="flex:1">Flip</button><button class="sp-btn" id="bResetPos" style="flex:1">Reset</button></div>';
   }
@@ -6958,7 +6958,7 @@ function buildSetupPanelHtml(card){
     [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Label font</span>';
     [['','Standard'],['serif','Serif']].forEach(function(o){var on=(card.pFont||'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-sppfont="'+o[0]+'" aria-pressed="'+on+'" title="The font for the letter on every player" style="font-family:'+jbFont(o[0])[2].replace(/"/g,"'")+'">'+o[1]+'</button>'});
-    h+='</div><div class="sp-row sp-inline"><span class="sp-mini">O-line letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
+    h+='</div><div class="sp-row sp-inline"><span class="sp-mini" title="O-line letters: T G C G T on the offensive line">OL letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(hdrOn?' on':'')+'" data-sphdr="1" title="Show the title strip on this card">On</button><button class="sp-pill'+(!hdrOn?' on':'')+'" data-sphdr="0" title="Hide the title strip on this card">Off</button></div>';
   }
   h+=spSecClose('look');
@@ -6968,22 +6968,23 @@ function buildSetupPanelHtml(card){
   var curBall=jbBallOn(card);if(curBall)znN='Ball on '+jbBallLabel(curBall);
   h+=spSecOpen('field','Field',[ftN,znN,jbCond(card)?'Condensed':'',card.redLine?'Line to gain':'',card.fieldGrid?'Grid':'',card.hashLines?'Hash lines':''].filter(Boolean).join(' · '));
   if(!spShut.field){
-    h+='<div class="sp-pills">';
+    h+='<div class="sp-pills sp-g4">';
     for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
     h+='</div>';
     if(curFt==='blank'){var bh=blankHashOf(card);
-      h+='<div class="sp-pills sp-bh" style="margin-top:6px" role="group" aria-label="Hash width on the blank field"><span class="sp-mini">Hashes</span>';
+      h+='<div class="sp-row sp-inline sp-i3 sp-bh" role="group" aria-label="Hash width on the blank field"><span class="sp-mini">Hashes</span>';
       [['hs','HS'],['ncaa','College'],['nfl','NFL']].forEach(function(o){h+='<button class="sp-pill'+(bh===o[0]?' on':'')+'" data-spbh="'+o[0]+'" aria-pressed="'+(bh===o[0])+'">'+o[1]+'</button>'});
       h+='</div>';}
     // Layout: to scale, or the condensed look (play drawn bigger around the ball, field unchanged)
-    h+='<div class="sp-pills sp-cond" style="margin-top:6px" role="group" aria-label="Layout"><span class="sp-mini">Layout</span>'+
+    h+='<div class="sp-row sp-inline sp-cond" role="group" aria-label="Layout"><span class="sp-mini">Layout</span>'+
       '<button class="sp-pill'+(jbCond(card)?'':' on')+'" data-spcond="0" aria-pressed="'+(!jbCond(card))+'">To scale</button>'+
       '<button class="sp-pill'+(jbCond(card)?' on':'')+'" data-spcond="1" aria-pressed="'+jbCond(card)+'" title="Players and spacing drawn bigger around the ball. The field stays true">Condensed</button></div>';
     // Layout is kept per card. This sets every card in the file to match this one, in one go.
     var condOther=cards.filter(function(c){return jbCond(c)!==jbCond(card)}).length;
     if(cards.length>1)h+='<div class="sp-row sp-condall"><button class="sp-btn" id="spCondAll"'+(condOther?'':' disabled')+' title="Layout is set card by card. This sets every card in this file to '+(jbCond(card)?'Condensed':'To scale')+'">'+(condOther?'Make all '+cards.length+' cards '+(jbCond(card)?'Condensed':'To scale'):'All '+cards.length+' cards are '+(jbCond(card)?'Condensed':'To scale'))+'</button></div>';
-    h+='<div class="sp-pills" style="margin-top:6px">';
+    h+='<div class="sp-pills sp-g3" style="margin-top:6px">';
     for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
+    h+='</div><div class="sp-pills sp-g2" style="margin-top:5px">';
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
     h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
     h+='<button class="sp-pill'+(card.hashLines?' on':'')+'" id="spHashLines" aria-pressed="'+(card.hashLines?'true':'false')+'" title="A faint dashed line down each hash. Handy on a Blank field">Hash lines</button>';
@@ -6998,7 +6999,7 @@ function buildSetupPanelHtml(card){
   var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
   h+=spSecOpen('off','Offense',offName);
   if(!spShut.off){
-    h+='<div class="sp-pills">';
+    h+='<div class="sp-pills sp-g3">';
     for(var oi=0;oi<SP_FORMS.length;oi++){
       var fOn=card._offPreset==null&&(card.fk===SP_FORMS[oi][0]||(FORMATIONS[card.fk]||{}).now===SP_FORMS[oi][0]); // a card in the older version of this set still shows it as picked
       h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+SP_FORMS[oi][0]+'" title="'+esc((FORMATIONS[SP_FORMS[oi][0]]||{}).name||SP_FORMS[oi][1])+'">'+SP_FORMS[oi][1]+'</button>';
@@ -7027,7 +7028,7 @@ function buildSetupPanelHtml(card){
   var defName=(card._defPreset!=null&&defPresets[card._defPreset])?defPresets[card._defPreset].name:((DEF_FRONTS[card.dfk]||{}).name||'');
   h+=spSecOpen('def','Defense',defName);
   if(!spShut.def){
-    h+='<div class="sp-pills">';
+    h+='<div class="sp-pills sp-g3">';
     for(var di=0;di<SP_DEFS.length;di++){
       var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
       h+='<button class="sp-pill'+(dOn?' on':'')+'" data-spdfk="'+SP_DEFS[di][0]+'" title="'+esc((DEF_FRONTS[SP_DEFS[di][0]]||{}).name||SP_DEFS[di][1])+'">'+SP_DEFS[di][1]+'</button>';
