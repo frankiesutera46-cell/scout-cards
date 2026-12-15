@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -2720,6 +2720,10 @@ function _rx(v){return Math.round(v/100*FW)}
 function _ry(v){return Math.round(OL_Y+(v-58)*_YS)}
 function _p(px,py,l,s){return{x:_rx(px),y:_ry(py),l:l,side:s}}
 var FORMATIONS={
+// — SPECIAL TEAMS (starters; built for the Full field) —
+'stKO':{st:'ko',name:'Kickoff',p:function(){var o={},xs=[-23,-18.5,-14,-9.5,-5];xs.forEach(function(x,i){o['L'+(5-i)]=_so(x,0,'L'+(5-i),'wr','ko');o['R'+(5-i)]=_so(-x,0,'R'+(5-i),'wr','ko')});o.K=_so(0,5,'K','qb','ko');return o}},
+'stPunt':{st:'punt',name:'Punt',p:function(){var o=olBase();o.C.l='LS';o.LW=_so(-6.4,1.2,'W','te','punt');o.RW=_so(6.4,1.2,'W','te','punt');o.GL=_so(-21,0,'G','wr','punt');o.GR=_so(21,0,'G','wr','punt');o.PP=_so(-1.5,5,'PP','rb','punt');o.P=_so(0,14,'P','qb','punt');return o}},
+'stFG':{st:'fg',name:'Field goal',p:function(){var o=olBase();o.C.l='LS';o.LE={x:CX-OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.RE={x:CX+OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.LW={x:CX-OL_SP*3-22,y:OL_Y+16,l:'W',side:'rb'};o.RW={x:CX+OL_SP*3+22,y:OL_Y+16,l:'W',side:'rb'};o.H={x:CX+10,y:Math.round(OL_Y+7*YPX),l:'H',side:'qb'};o.K={x:CX-16,y:Math.round(OL_Y+9*YPX),l:'K',side:'wr'};return o}},
 // — SHOTGUN —
 'doubR':{name:'Doubles Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Y=_p(75,61,'Y','wr');o.Z=_p(90,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
 'doubL':{name:'Doubles Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Y=_p(25,61,'Y','wr');o.Z=_p(10,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
@@ -2760,8 +2764,19 @@ function jbMirrorKey(dict,k){var f=dict&&dict[k];if(!f||!f.name)return null;
   var m=f.name.replace(/\b(Rt|Lt|Right|Left|RT|LT)\b/g,function(w){return sw[w]});if(m===f.name)return null;
   var alt=null;for(var kk in dict){if(dict[kk]&&dict[kk].name===m){if(!!dict[kk].old===!!f.old)return kk;if(!alt)alt=kk}}return alt}
 function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.fk=k;card.mir=!card.mir}}
+// Special teams starters. x: yards from the middle of the field (12 px a yard, like every card). d: yards
+// off the ball, turned into card px with the unit's own field depth (JB_ST_PX), since the full field is squeezed.
+var JB_ST_PX={ko:(FH-MARGIN_TOP-MARGIN_BOT)/90,punt:(FH-MARGIN_TOP-MARGIN_BOT)/75};
+// A kickoff's ball sits JB_ST_AT.ko px behind the usual spot (down by the near edge), so 65 yards of return fits.
+var JB_ST_AT={ko:90,punt:0};
+function _so(x,d,l,side,u){return{x:Math.round(CX+x*12),y:Math.round(OL_Y+JB_ST_AT[u]+d*JB_ST_PX[u]),l:l,side:side}} // offense: d yards behind the ball
+function _sd(x,d,l,u){return{x:Math.round(CX+x*12),y:Math.round(LOS_Y+JB_ST_AT[u]-d*JB_ST_PX[u]-6),l:l,side:'db'}} // defense: d yards past it
 var DEF_FRONTS={
 'none':{name:'No Defense',p:function(){return{}}},
+// — SPECIAL TEAMS (starters; they line up by yard depth, not on the offense, so they skip the auto alignment) —
+'stKOR':{st:'ko',name:'Kick return',p:function(){var o={};[-20,-10,0,10,20].forEach(function(x,i){o['F'+(i+1)]=_sd(x,12,'F','ko')});[-14,0,14].forEach(function(x,i){o['M'+(i+1)]=_sd(x,28,'T','ko')});o.U=_sd(0,45,'U','ko');o.R1=_sd(-8,62,'R','ko');o.R2=_sd(8,62,'R','ko');return o}},
+'stPR':{st:'punt',name:'Punt return',p:function(){var o={};[-7.5,-4.5,-1.5,1.5,4.5,7.5].forEach(function(x,i){o['L'+(i+1)]=_sd(x,1,'X','punt')});o.B1=_sd(-5,5,'B','punt');o.B2=_sd(5,5,'B','punt');o.J1=_sd(-21,1.5,'J','punt');o.J2=_sd(21,1.5,'J','punt');o.R=_sd(0,40,'R','punt');return o}},
+'stFGB':{st:'fg',name:'FG block',p:function(){var o={};[-10.4,-7.9,-5.6,-3.4,-1.1,1.1,3.4,5.6,7.9,10.4].forEach(function(x,i){o['L'+(i+1)]={x:Math.round(CX+x*12),y:Math.round(LOS_Y-0.5*YPX-6),l:i===4||i===5?'N':'X',side:'dl'}});o.S={x:CX,y:Math.round(LOS_Y-5*YPX-6),l:'S',side:'db'};return o}},
 '43over':{name:'4-3 Over',p:function(){return{
   E1:_dl(5,-1,'E'),N:_dl(1,-1,'N'),T:_dl(3,1,'T'),E2:_dl(5,1,'E'),
   W:_dp(38,5,'W','lb'),M:_dp(50,5,'M','lb'),S:_dp(60,5,'$','lb'),
@@ -2955,7 +2970,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -4856,7 +4871,7 @@ function getDefPlayers(card){
     }
   }
   // Align safeties to offensive formation
-  alignDefenseToOffense(p, card);
+  if(!df.st)alignDefenseToOffense(p, card);
   // Override with custom positions
   if(card.dpos){var ks2=Object.keys(card.dpos);for(var i=0;i<ks2.length;i++){if(p[ks2[i]]){p[ks2[i]].x=card.dpos[ks2[i]].x;p[ks2[i]].y=card.dpos[ks2[i]].y}}}
   return jbXHide(p,card,'d_');
@@ -4949,7 +4964,7 @@ function getScoutFlippedDef(card){
   var p=df.p();jbXAdd(p,card.xDef);
   var ho=getHashOffset(card);
   if(ho!==0){var ks=Object.keys(p);for(var i=0;i<ks.length;i++){p[ks[i]].x+=ho;if(p[ks[i]].x<SL+15)p[ks[i]].x=SL+15;if(p[ks[i]].x>SR-15)p[ks[i]].x=SR-15}}
-  alignDefenseToOffense(p, card);
+  if(!df.st)alignDefenseToOffense(p, card);
   var out={};var ks=Object.keys(p);
   for(var i=0;i<ks.length;i++){var k=ks[i],b=p[k];out[k]={x:b.x,y:PD_LOS_Y+(LOS_Y-b.y),l:b.l,side:b.side}}
   if(card.dposOff){var cks=Object.keys(card.dposOff);for(var j=0;j<cks.length;j++){if(out[cks[j]]){out[cks[j]].x=card.dposOff[cks[j]].x;out[cks[j]].y=card.dposOff[cks[j]].y}}}
@@ -4978,7 +4993,7 @@ var JB_COND_K=1.3,JB_COND_B=95;
 // With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits one
 // yard higher. The other view has the ball well clear of both edges and is left alone.
 var JB_COND_UP=14;
-function jbCond(card){return !!(card&&card.cond)}
+function jbCond(card){return !!(card&&card.cond&&card.fieldType!=='full')}
 function jbCondGeo(card){var by=jbLosY();return {bx:CX+getHashOffset(card),by:by,k:JB_COND_K,dy:by===LOS_Y?-JB_COND_UP:0}}
 function jbCondSqX(g,x){
   var d=x-g.bx,ad=Math.abs(d),side=d<0?g.bx-SL:SR-g.bx,lim=side/g.k,B=Math.min(JB_COND_B,lim*0.8);
@@ -5479,6 +5494,75 @@ function duplicateTextBox(idx){
 var SL=12, SR=FW-12;
 var FIELD_W = SR - SL; // 640
 
+// ===== FULL FIELD (special teams) =====
+// A fifth field: the whole field (or a long stretch of it) squeezed top to bottom so a kickoff or a punt fits
+// on one card. Like Blank, it is only a background: players, routes and text stay where they are saved.
+// card.fullYds: how many yards show top to bottom (60, 80 or 120). The ball's yard line (Ball on) sits on the
+// card's line of scrimmage, and everything is measured from there.
+var JB_FULL_YDS=[60,75,90];
+function jbFullYds(card){var v=+(card&&card.fullYds);return JB_FULL_YDS.indexOf(v)>=0?v:90}
+function jbFullPx(card){return (FH-MARGIN_TOP-MARGIN_BOT)/jbFullYds(card)} // px per yard, up and down
+function jbFullField(card,hh){
+  var px=jbFullPx(card),dir=jbLosY()===LOS_Y?-1:1,B=jbBallOn(card)||35,hp=getHashPositions(card),s='';
+  // card.fullAt: how far behind the usual spot the ball's yard line sits, in px. A kickoff uses it to put the
+  // kicking team down by the near edge so the whole return fits; it follows the view like the players do.
+  var los=jbLosY()-dir*(+card.fullAt||0);
+  var Y=function(yd){return los+(yd-B)*px*dir}; // yd: 0 = the offense's own goal line, 100 = the one it attacks
+  var top=Math.min(Y(-10),Y(110)),bot=Math.max(Y(-10),Y(110));
+  // end zones
+  [[-10,0],[100,110]].forEach(function(z){var a=Math.min(Y(z[0]),Y(z[1])),b=Math.max(Y(z[0]),Y(z[1]));
+    s+='<rect class="jb-ez" x="'+SL+'" y="'+a.toFixed(1)+'" width="'+FIELD_W+'" height="'+(b-a).toFixed(1)+'" fill="#f0f0ec"/>'});
+  // yard lines every 5, the goal lines heavier; a tick for every yard on each hash and sideline when there is room
+  for(var yd=0;yd<=100;yd++){
+    var y=Y(yd);if(y<hh-1||y>FH+1)continue;
+    if(yd%5===0)s+='<line x1="'+SL+'" y1="'+y.toFixed(1)+'" x2="'+SR+'" y2="'+y.toFixed(1)+'" stroke="'+(yd===0||yd===100?'#8a8a86':'#d0d0d0')+'" stroke-width="'+(yd===0||yd===100?1.6:0.7)+'" opacity="'+(yd===0||yd===100?1:0.75)+'"/>';
+    else if(px>=5){var tk=px>=7?6:4;[hp.HL,hp.HR].forEach(function(hx){s+='<line x1="'+(hx-tk/2).toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+(hx+tk/2).toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#cfcfcf" stroke-width="0.6"/>'});
+      s+='<line x1="'+SL+'" y1="'+y.toFixed(1)+'" x2="'+(SL+tk)+'" y2="'+y.toFixed(1)+'" stroke="#cfcfcf" stroke-width="0.6"/><line x1="'+(SR-tk)+'" y1="'+y.toFixed(1)+'" x2="'+SR+'" y2="'+y.toFixed(1)+'" stroke="#cfcfcf" stroke-width="0.6"/>'}
+  }
+  if(px<5)for(var h5=0;h5<=100;h5+=5){var yy=Y(h5);if(yy<hh||yy>FH)continue;[hp.HL,hp.HR].forEach(function(hx){s+='<line x1="'+(hx-3)+'" y1="'+yy.toFixed(1)+'" x2="'+(hx+3)+'" y2="'+yy.toFixed(1)+'" stroke="#b5b5b0" stroke-width="1"/>'})}
+  // numbers every 10 yards, both sides, turned the way a real field has them
+  var fsz=Math.max(15,Math.min(34,px*4.3)),nl=SL+(hp.HL-SL)/2,nr=SR-(SR-hp.HR)/2,font="'Bebas Neue', Impact, 'Arial Narrow', sans-serif";
+  for(var n=10;n<=90;n+=10){var ny=Y(n);if(ny<hh+fsz*0.6||ny>FH-fsz*0.6)continue;var lbl=n<=50?n:100-n;
+    s+='<text x="'+nl.toFixed(1)+'" y="'+ny.toFixed(1)+'" fill="#b0b0b0" font-size="'+fsz.toFixed(1)+'" letter-spacing="2" font-family="'+font+'" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.55" transform="rotate(90,'+nl.toFixed(1)+','+ny.toFixed(1)+')">'+lbl+'</text>';
+    s+='<text x="'+nr.toFixed(1)+'" y="'+ny.toFixed(1)+'" fill="#b0b0b0" font-size="'+fsz.toFixed(1)+'" letter-spacing="2" font-family="'+font+'" font-weight="400" text-anchor="middle" dominant-baseline="middle" opacity="0.55" transform="rotate(-90,'+nr.toFixed(1)+','+ny.toFixed(1)+')">'+lbl+'</text>'}
+  // sidelines and end lines
+  var a2=Math.max(hh,top),b2=Math.min(FH,bot);
+  s+='<line x1="'+SL+'" y1="'+a2.toFixed(1)+'" x2="'+SL+'" y2="'+b2.toFixed(1)+'" stroke="#9a9a9a" stroke-width="1.6"/><line x1="'+SR+'" y1="'+a2.toFixed(1)+'" x2="'+SR+'" y2="'+b2.toFixed(1)+'" stroke="#9a9a9a" stroke-width="1.6"/>';
+  [top,bot].forEach(function(e){if(e>hh&&e<FH)s+='<line x1="'+SL+'" y1="'+e.toFixed(1)+'" x2="'+SR+'" y2="'+e.toFixed(1)+'" stroke="#9a9a9a" stroke-width="1.6"/>'});
+  return s;
+}
+// The six special teams units. Each is a starter: 22 players placed, the field and the view set for it.
+// Kickoff and punt units go on the Full field; field goal units use the regular field, in the red zone.
+// view: 'def' puts the kicking team on the bottom, 'off' puts the return / block team on the bottom.
+var JB_ST_UNITS=[
+  ['ko','Kickoff',{fk:'stKO',dfk:'stKOR',view:'def',yds:90,at:90,ball:35}],
+  ['kor','Kick return',{fk:'stKO',dfk:'stKOR',view:'off',yds:90,at:90,ball:35}],
+  ['punt','Punt',{fk:'stPunt',dfk:'stPR',view:'def',yds:75,at:0,ball:30}],
+  ['pr','Punt return',{fk:'stPunt',dfk:'stPR',view:'off',yds:75,at:0,ball:30}],
+  ['fg','Field goal',{fk:'stFG',dfk:'stFGB',view:'def',yds:0}],
+  ['fgb','FG block',{fk:'stFG',dfk:'stFGB',view:'off',yds:0}]
+];
+function jbStUnitOf(card){for(var i=0;i<JB_ST_UNITS.length;i++){var u=JB_ST_UNITS[i][2];if(card.fk===u.fk&&card.dfk===u.dfk&&card._offPreset==null&&card._defPreset==null&&viewPerspective===u.view)return JB_ST_UNITS[i][0]}return ''}
+function jbStApply(card,key){
+  var u=null;JB_ST_UNITS.forEach(function(x){if(x[0]===key)u=x[2]});if(!u||!card)return;
+  pushUndo();
+  var oldHo=getHashOffset(card),was=fieldTypeOf(card);
+  delete card._offName;delete card._defName;card._offPreset=null;card._defPreset=null;
+  card.fk=u.fk;card.dfk=u.dfk;card.asgn={};card.routePts={};card.routeCurves={};
+  delete card.xOff;delete card.xDef;delete card.hideP;
+  if(appMode==='playdesign'){card.pdOpos={};card.pdOposOff={};card.pdDpos={};card.pdDposOff={}}else{card.opos=null;card.oposOff=null;card.dpos=null;card.dposOff=null}
+  if(u.yds){
+    if(was!=='blank'&&was!=='full')card.blankHash=was;
+    card.fieldType='full';card.fullYds=u.yds;if(u.at)card.fullAt=u.at;else delete card.fullAt;card.ballOn=u.ball;
+  }else{
+    if(was==='full'){card.fieldType=blankHashOf(card);delete card.ballOn}
+    delete card.fullAt;if(!jbBallOn(card))card.fieldZone='rz';
+  }
+  jbHashShift(card,getHashOffset(card)-oldHo);
+  if(!card.tags)card.tags=[];if(card.tags.indexOf('Special Teams')<0)card.tags.push('Special Teams');
+  viewPerspective=u.view;card.lastView=u.view;selPlayer=null;selLine=null;selTextBox=null;selLabel=null;
+  render();
+}
 // Field types: hash-mark distance from each sideline as a fraction of field width.
 //   HS:   53'4" / 160' = 0.333  (widest hashes)
 //   NCAA: 60'   / 160' = 0.375
@@ -5488,7 +5572,8 @@ var FIELD_TYPES = {
   hs:    { name:'High School', hashRatio:0.333 },
   ncaa:  { name:'College',     hashRatio:0.375 },
   nfl:   { name:'NFL',         hashRatio:0.442 },
-  blank: { name:'Blank',       blank:true }
+  blank: { name:'Blank',       blank:true },
+  full:  { name:'Full field',  full:true }
 };
 function fieldTypeOf(card){
   var ft=card&&card.fieldType;
@@ -5507,7 +5592,7 @@ function jbHashShift(card,delta){
 }
 function blankHashOf(card){var k=card&&card.blankHash;return k==='ncaa'||k==='nfl'?k:'hs'}
 function getHashPositions(card){
-  var ft=fieldTypeOf(card),cfg=FIELD_TYPES[ft==='blank'?blankHashOf(card):ft];
+  var ft=fieldTypeOf(card),cfg=FIELD_TYPES[ft==='blank'||ft==='full'?blankHashOf(card):ft];
   var ratio=(cfg&&cfg.hashRatio)||0.333;
   var hl=SL+FIELD_W*ratio;
   var hr=SR-FIELD_W*ratio;
@@ -5546,7 +5631,7 @@ function buildField(card){
   var isBlank=(ft==='blank');
 
   // Optional yard grid (like the route editor): a light line every yard, both ways, centered on the ball.
-  if(card.fieldGrid){
+  if(card.fieldGrid&&ft!=='full'){
     var gxp=FIELD_W/53.333;
     for(var gy=MARGIN_TOP;gy<=FH;gy+=YPX){if(gy<hh)continue;s+='<line class="jb-grid" x1="'+SL+'" y1="'+gy.toFixed(1)+'" x2="'+SR+'" y2="'+gy.toFixed(1)+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
     for(var gx=CX%gxp;gx<=SR;gx+=gxp){if(gx<SL)continue;s+='<line class="jb-grid" x1="'+gx.toFixed(1)+'" y1="'+hh+'" x2="'+gx.toFixed(1)+'" y2="'+FH+'" stroke="#e6e6e2" stroke-width="0.6"/>'}
@@ -5559,6 +5644,11 @@ function buildField(card){
     [hp.HL,hp.HR].forEach(function(hx){s+='<line class="jb-hashline" x1="'+hx.toFixed(1)+'" y1="'+hh+'" x2="'+hx.toFixed(1)+'" y2="'+FH+'" stroke="#b9b9b3" stroke-width="1" stroke-dasharray="6,6"/>'});
   }
 
+  if(ft==='full'){
+    s+=jbFullField(card,hh)+'</g>';
+    if(hh>0)s+='<line x1="0" y1="'+hh+'" x2="'+FW+'" y2="'+hh+'" stroke="#222" stroke-width="2.5"/>';
+    return s;
+  }
   // Where the end zone sits on this card, if one shows. Offense attacks UP, so in the red zone and at
   // the goal line the end zone is above the LOS; backed up, the offense's own end zone is below it.
   // ez = {a,b} top and bottom of the end zone, goal = the goal line, end = the end line (back of it).
@@ -6406,7 +6496,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(showSelBox){s+='<rect x="'+(pp.x-16)+'" y="'+(pp.y-12)+'" width="32" height="24" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='qb'){
       // QB: same oval size + black border as the OL
-      var qlbl=cl[pk]||'Q';
+      var qlbl=cl[pk]||(pp.l&&pp.l!=='QB'?pp.l:'Q'); // a kicker, punter or holder uses this marker with his own letter
       var qfs=qlbl.length>2?8:qlbl.length>1?9:10;
       var qrx=11,qry=8;if(bpCard()&&bpCard().oShape==='circle'){qrx=10;qry=10}
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+qrx+'" ry="'+qry+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
@@ -6468,9 +6558,13 @@ function jbSnapOn(){try{return localStorage.getItem('jbSnap')==='1'}catch(e){ret
 function jbLosY(){var pd=(appMode==='playdesign'&&viewPerspective==='def')||(appMode!=='playdesign'&&viewPerspective==='off');return pd?PD_LOS_Y:LOS_Y}
 // Snap a dragged point relative to the previous point of its route: depth to whole yards from the LOS,
 // and the break to a clean 0/45/90 degree angle when it's close (within 8 degrees).
+// On a full field a yard is shorter top to bottom, and the ball's line may sit off the usual spot.
+function jbFullNow(){var c=cards[activeIdx];return c&&c.fieldType==='full'?c:null}
+function jbYpxNow(){var c=jbFullNow();return c?jbFullPx(c):YPX}
+function jbLosNow(){var c=jbFullNow(),l=jbLosY();return c?l-(l===LOS_Y?-1:1)*(+c.fullAt||0):l}
 function jbSnapPt(prev,x,y){
   if(!prev)return {x:x,y:y};
-  var los=jbLosY();
+  var los=jbLosNow(),YPX=jbYpxNow();
   var dx=x-prev.x,dy=y-prev.y,len=Math.sqrt(dx*dx+dy*dy);
   if(len<4)return {x:x,y:y};
   var a=Math.atan2(dy,dx)*180/Math.PI,q=Math.round(a/45)*45,kind=null;
@@ -6481,9 +6575,9 @@ function jbSnapPt(prev,x,y){
   if(kind==='d'){var ddy=sy-prev.y;var sgn=(Math.cos(q*Math.PI/180)>=0)?1:-1;return {x:prev.x+sgn*Math.abs(ddy),y:sy}}
   return {x:x,y:sy};
 }
-function jbYdLen(a,b){var dx=(b.x-a.x)/JB_XPY,dy=(b.y-a.y)/YPX;return Math.sqrt(dx*dx+dy*dy)}
+function jbYdLen(a,b){var dx=(b.x-a.x)/JB_XPY,dy=(b.y-a.y)/jbYpxNow();return Math.sqrt(dx*dx+dy*dy)}
 function jbBreakDeg(a,b,c){
-  var v1x=(a.x-b.x)/JB_XPY,v1y=(a.y-b.y)/YPX,v2x=(c.x-b.x)/JB_XPY,v2y=(c.y-b.y)/YPX;
+  var _yp=jbYpxNow(),v1x=(a.x-b.x)/JB_XPY,v1y=(a.y-b.y)/_yp,v2x=(c.x-b.x)/JB_XPY,v2y=(c.y-b.y)/_yp;
   var d=Math.sqrt(v1x*v1x+v1y*v1y)*Math.sqrt(v2x*v2x+v2y*v2y);if(!d)return null;
   return Math.round(Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/d)))*180/Math.PI);
 }
@@ -6497,9 +6591,9 @@ function jbShowMeasure(svg,pts,idx){
   if(!svg||!pts||pts.length<2)return;
   var g=svg.querySelector('#jbMeasure');
   if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='jbMeasure';g.setAttribute('pointer-events','none');jbLayer(svg).appendChild(g)}
-  var los=jbLosY(),h='';
+  var los=jbLosNow(),h='',_yp=jbYpxNow();
   for(var i=1;i<pts.length;i++){
-    var dep=Math.round((los-pts[i].y)/YPX);
+    var dep=Math.round((los-pts[i].y)/_yp);
     // Put the depth tag on the side away from the route's legs so it never sits on a line.
     var leftLeg=(pts[i-1].x<pts[i].x-5)||(i<pts.length-1&&pts[i+1].x<pts[i].x-5);
     h+=leftLeg?jbMeasureTag(jbLx(pts[i].x)+9,pts[i].y-10,dep+' Yds','start'):jbMeasureTag(jbLx(pts[i].x)-9,pts[i].y-10,dep+' Yds','end');
@@ -6849,8 +6943,8 @@ function selectedPlayerInspectorHtml(card,side,key){
 function cardSetupHtml(card){
   var curFtSel=fieldTypeOf(card);
   var hdrOnNow=(card.showHeader!==false);
-  var fks=Object.keys(FORMATIONS).filter(function(k){return !FORMATIONS[k].old||card.fk===k}); // older versions only show on cards that already use them
-  var dks=Object.keys(DEF_FRONTS).filter(function(k){return k!=='tite'||card.dfk==='tite'}); // Tite is retired: only shown on cards that already use it
+  var fks=Object.keys(FORMATIONS).filter(function(k){return (!FORMATIONS[k].old&&!FORMATIONS[k].st)||card.fk===k}); // older versions only show on cards that already use them
+  var dks=Object.keys(DEF_FRONTS).filter(function(k){return (k!=='tite'&&!DEF_FRONTS[k].st)||card.dfk===k}); // Tite is retired: only shown on cards that already use it
   var h='<div class="card-setup">';
   h+='<div class="card-setup-head"><div><div class="card-setup-kicker">Card Setup</div><div class="card-setup-title">Card #'+(activeIdx+1)+'</div></div>';
   h+='<div class="card-setup-meta">'+esc(HASH_LABELS[card.hash]||card.hash||'Middle')+'</div></div>';
@@ -6889,7 +6983,7 @@ var libSearch=''; // text in the Library search box (not saved)
 var libCollapsed=(function(){try{return localStorage.getItem('v2libCollapsed')!=='0'}catch(_){return true}})();
 var SP_FORMS=[['doubR','Doub R'],['doubL','Doub L'],['3x1R2','Trips R'],['3x1L2','Trips L'],['treyR2','Trey R'],['treyL2','Trey L'],['deuceR2','Deuce R'],['deuceL2','Deuce L'],['empty2','Empty']];
 var SP_DEFS=[['43over','4-3 Ov'],['43under','4-3 Un'],['odd','Odd'],['bear','Bear'],['nickel','Nickel'],['dime','Dime'],['none','None']];
-var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank']];
+var SP_FIELDS=[['hs','HS'],['ncaa','College'],['nfl','NFL'],['blank','Blank'],['full','Full']];
 // "Ball on": the exact yard line the ball sits on, counted from the offense's own goal line
 // (35 = own 35, 50 = midfield, 92 = opponent's 8). When set, the field is drawn as that real stretch
 // of field: yard lines and numbers in their true places, and an end zone when one is in view.
@@ -6980,13 +7074,24 @@ function buildSetupPanelHtml(card){
   var curBall=jbBallOn(card);if(curBall)znN='Ball on '+jbBallLabel(curBall);
   h+=spSecOpen('field','Field',[ftN,znN,jbCond(card)?'Condensed':'',card.redLine?'Line to gain':'',card.fieldGrid?'Grid':'',card.hashLines?'Hash lines':''].filter(Boolean).join(' · '));
   if(!spShut.field){
-    h+='<div class="sp-pills sp-g4">';
-    for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'">'+SP_FIELDS[fi][1]+'</button>';}
+    h+='<div class="sp-pills sp-g3">';
+    for(var fi=0;fi<SP_FIELDS.length;fi++){h+='<button class="sp-pill'+(curFt===SP_FIELDS[fi][0]?' on':'')+'" data-spft="'+SP_FIELDS[fi][0]+'"'+(SP_FIELDS[fi][0]==='full'?' title="The whole field squeezed top to bottom, for kickoffs and punts. Not to scale"':'')+'>'+SP_FIELDS[fi][1]+'</button>';}
     h+='</div>';
-    if(curFt==='blank'){var bh=blankHashOf(card);
+    var isFull=curFt==='full';
+    if(curFt==='blank'||isFull){var bh=blankHashOf(card);
       h+='<div class="sp-row sp-inline sp-i3 sp-bh" role="group" aria-label="Hash width on the blank field"><span class="sp-mini">Hashes</span>';
       [['hs','HS'],['ncaa','College'],['nfl','NFL']].forEach(function(o){h+='<button class="sp-pill'+(bh===o[0]?' on':'')+'" data-spbh="'+o[0]+'" aria-pressed="'+(bh===o[0])+'">'+o[1]+'</button>'});
       h+='</div>';}
+    if(isFull){
+      // Full field: how much of it shows, and where the ball's line sits on the card
+      var fy=jbFullYds(card);
+      h+='<div class="sp-row sp-inline sp-i3" role="group" aria-label="How many yards show, top to bottom"><span class="sp-mini">Depth</span>';
+      JB_FULL_YDS.forEach(function(v){h+='<button class="sp-pill'+(fy===v?' on':'')+'" data-spfy="'+v+'" aria-pressed="'+(fy===v)+'" title="'+v+' yards from top to bottom">'+v+' yd</button>'});
+      h+='</div><div class="sp-row sp-inline" role="group" aria-label="Where the ball sits on the card"><span class="sp-mini">Ball sits</span>'+
+        '<button class="sp-pill'+(card.fullAt?'':' on')+'" data-spfat="0" aria-pressed="'+(!card.fullAt)+'">Middle</button>'+
+        '<button class="sp-pill'+(card.fullAt?' on':'')+'" data-spfat="1" aria-pressed="'+(!!card.fullAt)+'" title="Down by the near edge, so a whole kickoff return fits">Near edge</button></div>';
+      h+='<div class="sp-pills sp-g2" style="margin-top:6px">';
+    }else{
     // Layout: to scale, or the condensed look (play drawn bigger around the ball, field unchanged)
     h+='<div class="sp-row sp-inline sp-cond" role="group" aria-label="Layout"><span class="sp-mini">Layout</span>'+
       '<button class="sp-pill'+(jbCond(card)?'':' on')+'" data-spcond="0" aria-pressed="'+(!jbCond(card))+'">To scale</button>'+
@@ -6999,6 +7104,7 @@ function buildSetupPanelHtml(card){
     h+='</div><div class="sp-pills sp-g2" style="margin-top:5px">';
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
     h+='<button class="sp-pill'+(card.fieldGrid?' on':'')+'" id="spFieldGrid" aria-pressed="'+(card.fieldGrid?'true':'false')+'">Grid</button>';
+    }
     h+='<button class="sp-pill'+(card.hashLines?' on':'')+'" id="spHashLines" aria-pressed="'+(card.hashLines?'true':'false')+'" title="A faint dashed line down each hash. Handy on a Blank field">Hash lines</button>';
     h+='</div>';
     // Ball on: any yard line. Left end of the slider is the offense's own goal line.
@@ -7007,6 +7113,15 @@ function buildSetupPanelHtml(card){
     h+='<div class="sp-ball-e"><span>Own goal</span><span>50</span><span>Opp goal</span></div></div>';
   }
   h+=spSecClose('field');
+  // ---- Special teams: six starters that set the players, the field and the view in one tap
+  var stOn=jbStUnitOf(card),stN='';JB_ST_UNITS.forEach(function(x){if(x[0]===stOn)stN=x[1]});
+  h+=spSecOpen('st','Special teams',stN||'6 starters');
+  if(!spShut.st){
+    h+='<div class="sp-pills sp-g2">';
+    JB_ST_UNITS.forEach(function(x){h+='<button class="sp-pill'+(stOn===x[0]?' on':'')+'" data-spst="'+x[0]+'" title="Start a '+x[1].toLowerCase()+' card: 22 players placed, the field and the view set. Undo puts the card back">'+x[1]+'</button>'});
+    h+='</div>';
+  }
+  h+=spSecClose('st');
   // ---- Offense
   var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
   h+=spSecOpen('off','Offense',offName);
@@ -8288,12 +8403,15 @@ function bind(){
   document.querySelectorAll('[data-spft]').forEach(function(b){
     b.addEventListener('click',function(){
       var oldHo=getHashOffset(card),was=fieldTypeOf(card),to=this.getAttribute('data-spft');
-      if(to==='blank'&&was!=='blank')card.blankHash=was; // going Blank keeps the hashes where they were
+      if((to==='blank'||to==='full')&&was!=='blank'&&was!=='full')card.blankHash=was; // going Blank or Full keeps the hashes where they were
       card.fieldType=to;
       jbHashShift(card,getHashOffset(card)-oldHo);
       render();
     });
   });
+  document.querySelectorAll('[data-spst]').forEach(function(b){b.addEventListener('click',function(){jbStApply(card,this.getAttribute('data-spst'))})});
+  document.querySelectorAll('[data-spfy]').forEach(function(b){b.addEventListener('click',function(){var v=+this.getAttribute('data-spfy');if(jbFullYds(card)===v)return;pushUndo();card.fullYds=v;render()})});
+  document.querySelectorAll('[data-spfat]').forEach(function(b){b.addEventListener('click',function(){var on=this.getAttribute('data-spfat')==='1';if(!!card.fullAt===on)return;pushUndo();if(on)card.fullAt=JB_ST_AT.ko;else delete card.fullAt;render()})});
   document.querySelectorAll('[data-spcond]').forEach(function(b){
     b.addEventListener('click',function(){
       var on=this.getAttribute('data-spcond')==='1';if(on===jbCond(card))return;
