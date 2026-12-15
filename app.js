@@ -5020,22 +5020,45 @@ function jbCondOpen(card){
   return '<g clip-path="url(#jbCondClip)"><clipPath id="jbCondClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath><g class="jb-cond" transform="translate('+g.bx.toFixed(2)+' '+(g.by+g.dy).toFixed(2)+') scale('+g.k+') translate('+(-g.bx).toFixed(2)+' '+(-g.by).toFixed(2)+')">';
 }
 function jbCondClose(card){return jbCond(card)?'</g></g>':''}
-// On screen a condensed card is the same drawing an export gets. It is view only for now: the drawing tools
-// still work to scale, so the field takes no taps until you switch back (jbCondGuard).
-function jbCondScreen(card){
-  var s=buildFullSVG(card,appMode==='playdesign');
-  return s.slice(s.indexOf('>')+1,s.lastIndexOf('</svg>'))+'<rect x="0" y="0" width="'+FW+'" height="'+FH+'" fill="transparent" data-condlock="1"/>';
+function jbCondUnsqX(g,x){
+  var d=x-g.bx,ad=Math.abs(d),side=d<0?g.bx-SL:SR-g.bx,lim=side/g.k,B=Math.min(JB_COND_B,lim*0.8);
+  if(ad<=B||side<=B)return x;
+  ad=B+(ad-B)*(side-B)/(lim-B);
+  return g.bx+(d<0?-ad:ad);
 }
-var _jbCondToast=0;
-function jbCondGuard(e){
-  var t=e.target;if(!t||!t.closest||!t.closest('#fSvg'))return;
-  if(!jbCond(cards[activeIdx]))return;
-  if(e.touches&&e.touches.length>1)return; // two fingers still zoom
-  e.stopPropagation();
-  if(e.type==='contextmenu'||e.type==='dblclick')e.preventDefault();
-  if((e.type==='pointerdown'||e.type==='mousedown'||e.type==='touchstart')&&Date.now()-_jbCondToast>4000){_jbCondToast=Date.now();showToast('Condensed is view only for now. Switch Layout to To scale to edit.')}
+// Where a spot on the card (what you tapped) is in the play's own to-scale positions, and back.
+function jbCondInv(card,p){var g=jbCondGeo(card);return {x:jbCondUnsqX(g,g.bx+(p.x-g.bx)/g.k),y:g.by+(p.y-g.by-g.dy)/g.k}}
+function jbCondFwd(card,p){var g=jbCondGeo(card);return {x:g.bx+g.k*(jbCondSqX(g,p.x)-g.bx),y:g.by+g.dy+g.k*(p.y-g.by)}}
+// Live previews (the pen line under your finger, the selection box) are drawn straight into the field while you
+// move. On a condensed card they go inside the play's group, with their x squeezed the same way the play is.
+function jbLx(x){var c=cards[activeIdx];return jbCond(c)?jbCondSqX(jbCondGeo(c),x):x}
+function jbLpts(pts){var c=cards[activeIdx];if(!jbCond(c))return pts;var g=jbCondGeo(c);return pts.map(function(q){return {x:jbCondSqX(g,q.x),y:q.y}})}
+function jbLayer(svg){var a=svg.querySelectorAll('g.jb-cond');return a.length?a[a.length-1]:svg}
+// The route shapes other tools snap to (routeGeom) are recorded while drawing, so on a condensed card they
+// come out squeezed. Put them back to scale.
+function jbCondGeomBack(card){var g=jbCondGeo(card);for(var k in routeGeom){var r=routeGeom[k];if(r)for(var i=0;i<r.length;i++)r[i].x=jbCondUnsqX(g,r[i].x)}}
+// A tap on a header, a notes label, or a placed logo or picture works in card space: those are not part of
+// the play and are not scaled. Decided when the finger goes down, before any tool reads where it is.
+var _jbCondRaw=false;
+function jbCondDown(e){
+  _jbCondRaw=false;var t=e.target;if(!t||!t.closest||!t.closest('#fSvg'))return;
+  var c=cards[activeIdx];if(!jbCond(c))return;
+  if(jbPlace||textMode||drawMode||shapeMode||lineMode||readMode||eraserMode)return;
+  if(t.closest('[data-dp^="t_"]')){_jbCondRaw=true;return}
+  var el=t.closest('[data-tb],[data-tbk],[data-tbdup],[data-dp^="rsz_tb_"]');if(!el)return;
+  var v=el.getAttribute('data-tb');if(v==null)v=el.getAttribute('data-tbk');if(v==null)v=el.getAttribute('data-tbdup');if(v==null)v=String(el.getAttribute('data-dp')||'').replace('rsz_tb_','');
+  var tb=getCurTB(c)[parseInt(v,10)];if(tb&&(tb.kind==='logo'||tb.kind==='pic'))_jbCondRaw=true;
 }
-['pointerdown','mousedown','touchstart','click','dblclick','contextmenu'].forEach(function(ev){document.addEventListener(ev,jbCondGuard,true)});
+['pointerdown','mousedown','touchstart'].forEach(function(ev){document.addEventListener(ev,jbCondDown,true)});
+// While you drag on a condensed card the field is redrawn each move (only the field, the <svg> itself stays so
+// the drag keeps hold of it). The quick in-place nudges the to-scale card uses don't know about the squeeze.
+function jbCondRedraw(){
+  var svg=document.getElementById('fSvg'),c=cards[activeIdx];if(!svg||!jbCond(c))return;
+  var keep=[].slice.call(svg.querySelectorAll('#jbMeasure,#routeBuildPreview'));
+  svg.innerHTML=jbFieldInner(c);
+  var L=jbLayer(svg);keep.forEach(function(n){L.appendChild(n)});
+  try{jbTbFit()}catch(_){}
+}
 // Unified helper: get the right players for current mode+perspective
 function getCurOffPlayers(card){
   if(appMode==='playdesign') return jbCondPl(card,viewPerspective==='off'?getPDOffPlayersOffView(card):getPDOffPlayers(card));
@@ -6448,21 +6471,21 @@ function jbMeasureTag(x,y,txt,anchor){
 function jbShowMeasure(svg,pts,idx){
   if(!svg||!pts||pts.length<2)return;
   var g=svg.querySelector('#jbMeasure');
-  if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='jbMeasure';g.setAttribute('pointer-events','none');svg.appendChild(g)}
+  if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='jbMeasure';g.setAttribute('pointer-events','none');jbLayer(svg).appendChild(g)}
   var los=jbLosY(),h='';
   for(var i=1;i<pts.length;i++){
     var dep=Math.round((los-pts[i].y)/YPX);
     // Put the depth tag on the side away from the route's legs so it never sits on a line.
     var leftLeg=(pts[i-1].x<pts[i].x-5)||(i<pts.length-1&&pts[i+1].x<pts[i].x-5);
-    h+=leftLeg?jbMeasureTag(pts[i].x+9,pts[i].y-10,dep+' Yds','start'):jbMeasureTag(pts[i].x-9,pts[i].y-10,dep+' Yds','end');
+    h+=leftLeg?jbMeasureTag(jbLx(pts[i].x)+9,pts[i].y-10,dep+' Yds','start'):jbMeasureTag(jbLx(pts[i].x)-9,pts[i].y-10,dep+' Yds','end');
   }
   var segs=[];if(idx>0)segs.push(idx-1);if(idx<pts.length-1)segs.push(idx);
   for(var k=0;k<segs.length;k++){
     var a=pts[segs[k]],b=pts[segs[k]+1],L=jbYdLen(a,b);
     var flat=Math.abs(b.x-a.x)>Math.abs(b.y-a.y);
-    if(L>=1)h+=flat?jbMeasureTag((a.x+b.x)/2,(a.y+b.y)/2+15,(Math.round(L*2)/2)+' yd','middle'):jbMeasureTag((a.x+b.x)/2+8,(a.y+b.y)/2+4,(Math.round(L*2)/2)+' yd','start');
+    var _mx=(jbLx(a.x)+jbLx(b.x))/2;if(L>=1)h+=flat?jbMeasureTag(_mx,(a.y+b.y)/2+15,(Math.round(L*2)/2)+' yd','middle'):jbMeasureTag(_mx+8,(a.y+b.y)/2+4,(Math.round(L*2)/2)+' yd','start');
   }
-  if(idx>0&&idx<pts.length-1){var dg=jbBreakDeg(pts[idx-1],pts[idx],pts[idx+1]);if(dg!==null)h+=jbMeasureTag(pts[idx].x+10,pts[idx].y+16,dg+'°','start')}
+  if(idx>0&&idx<pts.length-1){var dg=jbBreakDeg(pts[idx-1],pts[idx],pts[idx+1]);if(dg!==null)h+=jbMeasureTag(jbLx(pts[idx].x)+10,pts[idx].y+16,dg+'°','start')}
   g.innerHTML=h;
 }
 function buildWaypointHandles(card,players){
@@ -6929,7 +6952,6 @@ function buildSetupPanelHtml(card){
     h+='<div class="sp-pills sp-cond" style="margin-top:6px" role="group" aria-label="Layout"><span class="sp-mini">Layout</span>'+
       '<button class="sp-pill'+(jbCond(card)?'':' on')+'" data-spcond="0" aria-pressed="'+(!jbCond(card))+'">To scale</button>'+
       '<button class="sp-pill'+(jbCond(card)?' on':'')+'" data-spcond="1" aria-pressed="'+jbCond(card)+'" title="Players and spacing drawn bigger around the ball. The field stays true">Condensed</button></div>';
-    if(jbCond(card))h+='<p class="sp-condnote">Condensed is view only for now: it shows, exports and prints. To move or draw, switch to To scale.</p>';
     h+='<div class="sp-pills" style="margin-top:6px">';
     for(var zi=0;zi<SP_ZONES.length;zi++){h+='<button class="sp-pill'+(!curBall&&curZone===SP_ZONES[zi][0]?' on':'')+'" data-spzone="'+SP_ZONES[zi][0]+'">'+SP_ZONES[zi][1]+'</button>';}
     h+='<button class="sp-pill'+(card.redLine?' on':'')+'" id="spRedLine">Line to Gain</button>';
@@ -7284,6 +7306,45 @@ function focusLibSearch(){
 }
 
 var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
+// Everything inside the field's <svg>. One function so the page and a condensed card's live redraw
+// (jbCondRedraw) draw the same thing. dc is the card itself unless it is condensed, and O/C are empty.
+function jbFieldInner(card){
+  var h='',dc=jbCondCard(card),O=jbCondOpen(dc),C=jbCondClose(dc);
+  h+=buildField(card);h+=O;h+=buildZones(getCurLines(dc));
+  var rOff=getCurOffPlayers(dc);
+  var rDef=getCurDefPlayers(dc);
+  if(appMode==='playdesign'&&viewPerspective==='def'){
+    // PD defensive: offense top (no routes), defense bottom (routes down)
+    h+=buildPlayers(rOff,{},selSide==='off'?selPlayer:null,'o_',false,card.cl,null,false);
+    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,dc.routePts,true,true,card.pn);
+    h+=buildDrawnLines(getCurLines(dc));
+    h+=C;h+=buildTextLabels(card);h+=O;h+=buildTextBoxes(dc);
+    h+=buildShapeHandles(dc);h+=buildWaypointHandles(dc,rDef);h+=C;
+  } else if(appMode==='playdesign'&&viewPerspective==='off'){
+    // PD offensive: defense top (no routes), offense bottom (routes up)
+    h+=buildPlayers(rDef,{},selSide==='def'?selPlayer:null,'d_',true,card.cl,null,false);
+    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,dc.routePts,true,false,card.pn);
+    h+=buildDrawnLines(getCurLines(dc));
+    h+=C;h+=buildTextLabels(card);h+=O;h+=buildTextBoxes(dc);
+    h+=buildShapeHandles(dc);h+=buildWaypointHandles(dc,rOff);h+=C;
+  } else if(viewPerspective==='off'){
+    // Scout offensive: offense top (routes down), defense bottom (no routes)
+    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,dc.routePts,true,true);
+    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,dc.routePts,true,true);
+    h+=buildDrawnLines(getCurLines(dc));
+    h+=C;h+=buildTextLabels(card);h+=O;h+=buildTextBoxes(dc);
+    h+=buildShapeHandles(dc);h+=buildWaypointHandles(dc,selSide==='def'?rDef:rOff);h+=C;
+  } else {
+    // Scout defensive (default): defense top (no routes), offense bottom (routes up)
+    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,dc.routePts,true,true);
+    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,dc.routePts);
+    h+=buildDrawnLines(getCurLines(dc));
+    h+=C;h+=buildTextLabels(card);h+=O;h+=buildTextBoxes(dc);
+    h+=buildShapeHandles(dc);h+=buildWaypointHandles(dc,selSide==='def'?rDef:rOff);h+=C;
+  }
+  if(dc!==card)jbCondGeomBack(card);
+  return h;
+}
 function render(){jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
   var out=render0.apply(this,arguments);try{jbTbFit()}catch(_){}return out}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
@@ -7773,40 +7834,7 @@ function render0(){
   // them DOWN to fill the container — the field still grows to fill the space, never capped at 720.
   var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+FH);
   h+='<div class="field-wrap"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(FH*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+'>';
-  if(jbCond(card)){h+=jbCondScreen(card)}else{
-  h+=buildField(card);h+=buildZones(getCurLines(card));
-  var rOff=getCurOffPlayers(card);
-  var rDef=getCurDefPlayers(card);
-  if(appMode==='playdesign'&&viewPerspective==='def'){
-    // PD defensive: offense top (no routes), defense bottom (routes down)
-    h+=buildPlayers(rOff,{},selSide==='off'?selPlayer:null,'o_',false,card.cl,null,false);
-    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true,card.pn);
-    h+=buildDrawnLines(getCurLines(card));
-    h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rDef);
-  } else if(appMode==='playdesign'&&viewPerspective==='off'){
-    // PD offensive: defense top (no routes), offense bottom (routes up)
-    h+=buildPlayers(rDef,{},selSide==='def'?selPlayer:null,'d_',true,card.cl,null,false);
-    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,false,card.pn);
-    h+=buildDrawnLines(getCurLines(card));
-    h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,rOff);
-  } else if(viewPerspective==='off'){
-    // Scout offensive: offense top (routes down), defense bottom (no routes)
-    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts,true,true);
-    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
-    h+=buildDrawnLines(getCurLines(card));
-    h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
-  } else {
-    // Scout defensive (default): defense top (no routes), offense bottom (routes up)
-    h+=buildPlayers(rDef,card.asgn,selSide==='def'?selPlayer:null,'d_',true,card.cl,card.routePts,true,true);
-    h+=buildPlayers(rOff,card.asgn,selSide==='off'?selPlayer:null,'o_',false,card.cl,card.routePts);
-    h+=buildDrawnLines(getCurLines(card));
-    h+=buildTextLabels(card);h+=buildTextBoxes(card);
-    h+=buildShapeHandles(card);h+=buildWaypointHandles(card,selSide==='def'?rDef:rOff);
-  }
-  }
+  h+=jbFieldInner(card);
   h+='</svg>';
   // Floating two-level player context popup — categories on bottom, sub-options on top when active
   if(selPlayer){
@@ -8454,6 +8482,7 @@ function bind(){
       // A label picked from the Labels window goes where the card is tapped next
       if(jbPlace){
         var plc=svgPoint(svg,e),plTBs=getCurTB(cards[activeIdx]),nb=JSON.parse(JSON.stringify(jbPlace));
+        if(jbCond(cards[activeIdx])&&(nb.kind==='logo'||nb.kind==='pic'))plc=jbCondFwd(cards[activeIdx],plc);
         pushUndo();nb.id=tbNid++;nb.x=Math.round(plc.x);nb.y=Math.round(plc.y);plTBs.push(nb);if(nb.kind==='pic')jbPicKeep(nb.pic);
         jbPlace=null;selTextBox=plTBs.length-1;selPlayer=null;selLine=null;selLabel=null;
         textMode=false;drawMode=false;eraserMode=false;shapeMode=false;lineMode=false;
@@ -8520,9 +8549,9 @@ function bind(){
           el.setAttribute('fill','none');
           el.setAttribute('stroke-linecap','round');
           el.setAttribute('stroke-linejoin','round');
-          svg.appendChild(el);
+          jbLayer(svg).appendChild(el);
         }
-        var slPts=currentStraightLine.pts;
+        var slPts=jbLpts(currentStraightLine.pts);
         var d='M '+slPts[0].x.toFixed(1)+' '+slPts[0].y.toFixed(1);
         for(var si=1;si<slPts.length;si++){d+=' L '+slPts[si].x.toFixed(1)+' '+slPts[si].y.toFixed(1)}
         el.setAttribute('d',d);
@@ -8537,7 +8566,7 @@ function bind(){
           mk.setAttribute('cx',slPts[mi].x.toFixed(1));mk.setAttribute('cy',slPts[mi].y.toFixed(1));
           mk.setAttribute('r','4');mk.setAttribute('fill',currentStraightLine.color);mk.setAttribute('stroke','#fff');mk.setAttribute('stroke-width','1.5');
           mk.classList.add('sl-marker');
-          svg.appendChild(mk);
+          jbLayer(svg).appendChild(mk);
         }
         e.preventDefault();return;
       }
@@ -8891,6 +8920,7 @@ function bind(){
         var px=parseFloat(pPop.getAttribute('data-pp-x'));
         var py=parseFloat(pPop.getAttribute('data-pp-y'));
         if(ctm&&!isNaN(px)&&!isNaN(py)){
+          if(jbCond(cards[activeIdx])){var _pf=jbCondFwd(cards[activeIdx],{x:px,y:py});px=_pf.x;py=_pf.y}
           var sx=ctm.a*px+ctm.c*py+ctm.e;
           var sy=ctm.b*px+ctm.d*py+ctm.f;
           // Position relative to field-wrap (which has position:relative)
@@ -10707,10 +10737,11 @@ function bindDrag(){
         mEl.setAttribute('stroke-width','1');
         mEl.setAttribute('stroke-dasharray','4,3');
         mEl.setAttribute('pointer-events','none');
-        svg.appendChild(mEl);
+        jbLayer(svg).appendChild(mEl);
       }
-      var mx=Math.min(marquee.x1,marquee.x2),my=Math.min(marquee.y1,marquee.y2);
-      var mw=Math.abs(marquee.x2-marquee.x1),mh=Math.abs(marquee.y2-marquee.y1);
+      var _mxa=jbLx(marquee.x1),_mxb=jbLx(marquee.x2);
+      var mx=Math.min(_mxa,_mxb),my=Math.min(marquee.y1,marquee.y2);
+      var mw=Math.abs(_mxb-_mxa),mh=Math.abs(marquee.y2-marquee.y1);
       mEl.setAttribute('x',mx);mEl.setAttribute('y',my);mEl.setAttribute('width',mw);mEl.setAttribute('height',mh);
       e.preventDefault();return;
     }
@@ -10719,10 +10750,10 @@ function bindDrag(){
       var pt=svgPoint(svg,e);
       var el=document.getElementById('straightLinePreview');
       if(el){
-        var slPts=currentStraightLine.pts;
+        var slPts=jbLpts(currentStraightLine.pts);
         var d='M '+slPts[0].x.toFixed(1)+' '+slPts[0].y.toFixed(1);
         for(var si=1;si<slPts.length;si++){d+=' L '+slPts[si].x.toFixed(1)+' '+slPts[si].y.toFixed(1)}
-        d+=' L '+pt.x.toFixed(1)+' '+pt.y.toFixed(1);
+        d+=' L '+jbLx(pt.x).toFixed(1)+' '+pt.y.toFixed(1);
         el.setAttribute('d',d);
       }
       return;
@@ -10748,18 +10779,18 @@ function bindDrag(){
         el.setAttribute('fill','none');
         el.setAttribute('stroke-linecap','round');
         el.setAttribute('stroke-linejoin','round');
-        svg.appendChild(el);
+        jbLayer(svg).appendChild(el);
       }
       var isCurvedPreview=!e.shiftKey&&(currentLine.style==='curved'||currentLine.style==='curvedarrow'||currentLine.style==='curvedblock'||currentLine.style==='curveddot');
-      var d;
-      if(currentLine.style==='zig'&&currentLine.pts.length>=2){
-        d=zigzagD(currentLine.pts);
-      } else if(isCurvedPreview&&currentLine.pts.length>=3){
-        d=smoothPath(currentLine.pts);
+      var d,_lp=jbLpts(currentLine.pts);
+      if(currentLine.style==='zig'&&_lp.length>=2){
+        d=zigzagD(_lp);
+      } else if(isCurvedPreview&&_lp.length>=3){
+        d=smoothPath(_lp);
       } else {
-        d='M '+currentLine.pts[0].x.toFixed(1)+' '+currentLine.pts[0].y.toFixed(1);
-        for(var i=1;i<currentLine.pts.length;i++){
-          d+=' L '+currentLine.pts[i].x.toFixed(1)+' '+currentLine.pts[i].y.toFixed(1);
+        d='M '+_lp[0].x.toFixed(1)+' '+_lp[0].y.toFixed(1);
+        for(var i=1;i<_lp.length;i++){
+          d+=' L '+_lp[i].x.toFixed(1)+' '+_lp[i].y.toFixed(1);
         }
       }
       el.setAttribute('d',d);
@@ -10777,8 +10808,8 @@ function bindDrag(){
       currentShape.x2=zb.x2;currentShape.y2=zb.y2;
       var zShape={oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)];
       var zg=document.getElementById('shapePreview');
-      if(!zg){zg=document.createElementNS('http://www.w3.org/2000/svg','g');zg.id='shapePreview';svg.appendChild(zg)}
-      zg.innerHTML=zoneSvg({shape:zShape,x1:currentShape.x1,y1:currentShape.y1,x2:currentShape.x2,y2:currentShape.y2,color:currentShape.color});
+      if(!zg){zg=document.createElementNS('http://www.w3.org/2000/svg','g');zg.id='shapePreview';jbLayer(svg).appendChild(zg)}
+      zg.innerHTML=zoneSvg({shape:zShape,x1:jbLx(currentShape.x1),y1:currentShape.y1,x2:jbLx(currentShape.x2),y2:currentShape.y2,color:currentShape.color});
       e.preventDefault();return;
     }
     if(currentShape){
@@ -10791,20 +10822,21 @@ function bindDrag(){
         el2.id='shapePreview';
         el2.setAttribute('fill','none');
         el2.setAttribute('stroke-linecap','round');
-        svg.appendChild(el2);
+        jbLayer(svg).appendChild(el2);
       }
       el2.setAttribute('stroke',currentShape.color);
       el2.setAttribute('stroke-width',currentShape.width);
+      var _sxa=jbLx(currentShape.x1),_sxb=jbLx(currentShape.x2);
       if(currentShape.type==='circle'){
-        var cx2=(currentShape.x1+currentShape.x2)/2,cy2=(currentShape.y1+currentShape.y2)/2;
-        var rx2=Math.abs(currentShape.x2-currentShape.x1)/2,ry2=Math.abs(currentShape.y2-currentShape.y1)/2;
+        var cx2=(_sxa+_sxb)/2,cy2=(currentShape.y1+currentShape.y2)/2;
+        var rx2=Math.abs(_sxb-_sxa)/2,ry2=Math.abs(currentShape.y2-currentShape.y1)/2;
         el2.setAttribute('cx',cx2);el2.setAttribute('cy',cy2);
         el2.setAttribute('rx',rx2);el2.setAttribute('ry',ry2);
       }else if(currentShape.type==='tri'){
-        el2.setAttribute('d',jbTriD(currentShape));
+        el2.setAttribute('d',jbTriD(_sxa===currentShape.x1&&_sxb===currentShape.x2?currentShape:Object.assign({},currentShape,{x1:_sxa,x2:_sxb})));
       }else{
-        var sx=Math.min(currentShape.x1,currentShape.x2),sy=Math.min(currentShape.y1,currentShape.y2);
-        var sw=Math.abs(currentShape.x2-currentShape.x1),sh=Math.abs(currentShape.y2-currentShape.y1);
+        var sx=Math.min(_sxa,_sxb),sy=Math.min(currentShape.y1,currentShape.y2);
+        var sw=Math.abs(_sxb-_sxa),sh=Math.abs(currentShape.y2-currentShape.y1);
         el2.setAttribute('x',sx);el2.setAttribute('y',sy);
         el2.setAttribute('width',sw);el2.setAttribute('height',sh);
       }
@@ -10969,11 +11001,11 @@ function bindDrag(){
         preview.setAttribute('stroke-dasharray','6,4');
         preview.setAttribute('stroke-linecap','round');
         preview.setAttribute('pointer-events','none');
-        svg.appendChild(preview);
+        jbLayer(svg).appendChild(preview);
       }
-      preview.setAttribute('x1',dragInfo.startX);
+      preview.setAttribute('x1',jbLx(dragInfo.startX));
       preview.setAttribute('y1',dragInfo.startY);
-      preview.setAttribute('x2',nx);
+      preview.setAttribute('x2',jbLx(nx));
       preview.setAttribute('y2',ny);
       return;
     }
@@ -11188,6 +11220,12 @@ function bindDrag(){
     }
   };
 
+  var _jbMv=svg.onpointermove;
+  svg.onpointermove=function(e){
+    var di=dragInfo,r=_jbMv.call(this,e);
+    if(di&&dragInfo===di&&di.moved&&!di.isRouteBuild&&jbCond(cards[activeIdx])){jbCondRedraw();if(di.isWaypoint||di.isCurve||di.isRouteBuild){var _pp=document.getElementById('playerPopup');if(_pp)_pp.style.visibility='hidden'}}
+    return r;
+  };
   svg.onpointerup=function(){
     // Commit marquee selection
     if(marquee){
@@ -11525,7 +11563,9 @@ function svgPoint(svg,e){
   var pt=svg.createSVGPoint();
   pt.x=e.clientX;pt.y=e.clientY;
   var ctm=svg.getScreenCTM().inverse();
-  return pt.matrixTransform(ctm);
+  var q=pt.matrixTransform(ctm);
+  if(svg.id==='fSvg'&&!_jbCondRaw){var c=cards[activeIdx];if(jbCond(c))return jbCondInv(c,q)}
+  return q;
 }
 
 // ===== ZOOM CONTROL (buttons) =====
