@@ -1275,9 +1275,10 @@ function jbPhoneHomePaint(force){
     if(jbTeamView)h+='<div class="jb-ph-note">You are looking at your head coach&rsquo;s plays.<button class="jb-ph-btn" data-ph="teamexit">Back to my plays</button></div>';
     jbSyncActive();
     h+='<p class="jb-ph-view">View, export and send from your phone. Draw on your iPad, Chromebook, Mac or PC.</p>';
-    h+=games.map(function(g,i){var vis=jbShareVisible(g),n=vis.length,th=n?jbShareThumb(vis[0],(g.cards||[]).length?0:1):'';return '<button class="jb-ph-row" data-ph="file" data-v="'+i+'">'+(th?'<span class="jb-ph-thumb"><img alt="" loading="lazy" src="'+th+'"/></span>':'')+'<span class="jb-ph-main"><b>'+esc(g.name||'Untitled file')+'</b><small>'+n+' card'+(n===1?'':'s')+(i===activeGameIdx?' &middot; open now':'')+'</small></span><span class="jb-ph-side mid">'+jbPhIco('chev')+'</span></button>'}).join('');
+    // Playbook and Team plays sit above the files, so a long list of files never buries them.
     h+='<button class="jb-ph-link" data-ph="playbook">Playbook'+jbPhIco('chev')+'</button>';
     if(jbTeam&&!jbTeamView)h+='<button class="jb-ph-link" data-ph="team">Team plays'+(jbTeam.teamName?' &middot; '+esc(jbTeam.teamName):'')+jbPhIco('chev')+'</button>';
+    h+=games.map(function(g,i){var vis=jbShareVisible(g),n=vis.length,th=n?jbShareThumb(vis[0],(g.cards||[]).length?0:1):'';return '<button class="jb-ph-row" data-ph="file" data-v="'+i+'">'+(th?'<span class="jb-ph-thumb"><img alt="" loading="lazy" src="'+th+'"/></span>':'')+'<span class="jb-ph-main"><b>'+esc(g.name||'Untitled file')+'</b><small>'+n+' card'+(n===1?'':'s')+(i===activeGameIdx?' &middot; open now':'')+'</small></span><span class="jb-ph-side mid">'+jbPhIco('chev')+'</span></button>'}).join('');
   }
   h+='</div><nav class="jb-ph-tabs" aria-label="Sections">';
   [['inbox','Inbox',nIn],['msgs','Messages',nMs],['coaches','Coaches',0],['plays','My plays',0]].forEach(function(x){
