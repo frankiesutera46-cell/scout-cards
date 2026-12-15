@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={brandFor:function(t){return jbBrandFor(t)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
+window.JBF={brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -14480,7 +14480,29 @@ function tcShrinkLogo(file,cb){
 }
 // Diagram for the teaching card. When the title bar carries the play call, leave the card's own
 // header strip off so the name isn't shown twice.
+// A Teaching Card can be made from a PICTURE of a play (a Playbook call) instead of a drawn card.
+// Then the "card" carries the picture (__pic), its drawing is a key (jbpic:...) instead of SVG text, and
+// tcDiagCanvas hands back the picture itself.
+var _tcPic=null;
+function tcDiagCanvas(svg,w,h){
+  if(/^jbpic:/.test(String(svg))&&_tcPic){
+    var c=document.createElement('canvas'),iw=_tcPic.naturalWidth||_tcPic.width,ih=_tcPic.naturalHeight||_tcPic.height;
+    c.width=w;c.height=Math.max(1,Math.round(w*ih/Math.max(1,iw)));
+    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(_tcPic,0,0,c.width,c.height);
+    return Promise.resolve(c);
+  }
+  return svgToCanvas(svg,w,h);
+}
+function jbTeachFromPicture(o){ // {name, pic: picture URL, film: the video as a Blob (optional)}
+  return new Promise(function(done){
+    var img=new Image();
+    img.onload=function(){try{openTeachingCard({card:{play:String(o.name||''),dd:'',notes:'',__pic:img,__picKey:'jbpic:'+Date.now()+Math.random()},film:o.film||null});done(true)}catch(e){done(false)}};
+    img.onerror=function(){try{showToast('That play picture could not be loaded.')}catch(_){}done(false)};
+    img.src=o.pic;
+  });
+}
 function tcDiagramSVG(card,noHeader,pd){
+  if(card&&card.__pic)return card.__picKey;
   var had=Object.prototype.hasOwnProperty.call(card,'showHeader'),k=card.showHeader;
   if(noHeader)card.showHeader=false;
   try{return buildFullSVG(card,pd==null?appMode==='playdesign':!!pd)}
@@ -14502,11 +14524,11 @@ function tcCompose(card,opts,cb){
     var headerH=0,dd=opts.labels?tcDDOf(card):'',pn=opts.labels?tcTitleOf(card):'';
     if((opts.labels&&(pn||dd))||logo||juice)headerH=120;
     // With the header strip hidden, skip that blank band at the top of the diagram.
-    var cut=opts.labels&&diag?Math.round(HDR_H*diag.height/FH):0;
+    var cut=opts.labels&&diag&&!card.__pic?Math.round(HDR_H*diag.height/FH):0; // a picture has no header strip to skip
     var diagH=diag?diag.height-cut:Math.round(W*FH/FW);
     // film: scale to width; portrait sources crop-center to a 1100px cap so the card stays tidy
     var filmH=0,film=_tcFilm;
-    if(film&&film.width){filmH=Math.max(160,Math.min(3000,Math.round((diag?diag.height-(opts.labels?Math.round(HDR_H*diag.height/FH):0):W*FH/FW)*(1-_tcSplit)/Math.max(.1,_tcSplit))));}
+    if(film&&film.width){filmH=Math.max(160,Math.min(3000,Math.round((diag?diag.height-cut:W*FH/FW)*(1-_tcSplit)/Math.max(.1,_tcSplit))));}
     // notes strip (wrapped)
     var notesLines=[],notesH=0;
     var meas=document.createElement('canvas').getContext('2d');
@@ -14608,7 +14630,7 @@ var _tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}},_tcSlots=null,_tcSvgC=null,_tc
 function tcZoomReset(){_tcZoom={d:{z:1,x:.5,y:.5},f:{z:1,x:.5,y:.5}};_tcSplit=0.5}
 function tcSvgCanvas(svg,w,h){
   if(_tcSvgC&&_tcSvgC.k===svg)return Promise.resolve(_tcSvgC);
-  return svgToCanvas(svg,w,h).then(function(c){_tcSvgC={k:svg,c:c,t:null};return _tcSvgC});
+  return tcDiagCanvas(svg,w,h).then(function(c){_tcSvgC={k:svg,c:c,t:null};return _tcSvgC});
 }
 function tcDrawZoomed(x,src,slot,zs,cover,bg){
   var sw=src.videoWidth||src.displayWidth||src.width,sh=src.videoHeight||src.displayHeight||src.height;if(!sw||!sh||!slot.w||!slot.h)return null;
@@ -14696,7 +14718,7 @@ function tcRecordVideo(card,opts,cb,onErr){
   if(!mime){onErr('Video recording is not supported in this browser');return;}
   if(!_tcVideoURL){onErr('Pick a film clip first');return;}
   var svgStr=tcDiagramSVG(card,true);
-  Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
+  Promise.all([tcDiagCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]).then(function(res){
     var diag=tcTrimCanvas(res[0]);_tcVidBrand=res[1];
     var fmt=opts.fmt;
     var rv=document.createElement('video');
@@ -14773,7 +14795,7 @@ async function tcFastExport(card,opts,onProgress){
   }
   if(!ecfg)throw new Error('no H.264 encoder');
   var svgStr=tcDiagramSVG(card,true);
-  var res=await Promise.all([svgToCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]);
+  var res=await Promise.all([tcDiagCanvas(svgStr,1440,Math.round(1440*FH/FW)),jbBrandFor('tc').catch(function(){return null})]);
   var diag=tcTrimCanvas(res[0]);_tcVidBrand=res[1];
   var muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:fmt.w,height:fmt.h},fastStart:'in-memory',firstTimestampBehavior:'offset'});
   var err=null,encoder=new VideoEncoder({output:function(ch,meta){muxer.addVideoChunk(ch,meta)},error:function(e){err=e}});
@@ -14820,8 +14842,9 @@ function shareVideoFileNative(blob,name,title){
   });
 }
 
-function openTeachingCard(){
-  var card=cards[activeIdx];
+function openTeachingCard(custom){
+  var card=(custom&&custom.card)||cards[activeIdx];
+  _tcPic=card.__pic||null;_tcSvgC=null;
   var existing=document.getElementById('tcModal');if(existing)existing.remove();
   _tcFilm=null;_tcCanvas=null;tcZoomReset();
   var m=document.createElement('div');m.id='tcModal';
@@ -14922,8 +14945,9 @@ function openTeachingCard(){
   document.getElementById('tcClose').addEventListener('click',tcCleanup);
   jbBindBrandPicker(m,'tc',function(){recomposeSoon()});
   document.getElementById('tcPick').addEventListener('click',function(){document.getElementById('tcFile').click();});
-  document.getElementById('tcFile').addEventListener('change',function(){
-    var f=this.files&&this.files[0];if(!f)return;
+  document.getElementById('tcFile').addEventListener('change',function(){tcTakeFilm(this.files&&this.files[0])});
+  function tcTakeFilm(f){
+    if(!f)return;
     if(_tcVideoURL){try{URL.revokeObjectURL(_tcVideoURL)}catch(_){}_tcVideoURL=null;}
     if(f.type.indexOf('video')===0){
       _tcVideoURL=URL.createObjectURL(f);
@@ -14947,7 +14971,8 @@ function openTeachingCard(){
       };
       img.src=url;
     }
-  });
+  }
+  if(custom&&custom.film)setTimeout(function(){if(document.getElementById('tcModal')===m)tcTakeFilm(custom.film)},0);
   scrub.addEventListener('input',function(){
     if(video.duration)video.currentTime=(this.value/1000)*video.duration;
   });

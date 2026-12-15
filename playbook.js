@@ -85,7 +85,7 @@ function normalize(list,side){
     // src: for a picture made from a Juice Box card, which card (so the call can open it in the editor)
     var src={};if(c.src&&typeof c.src==='object')imgs.forEach(function(p){var s=c.src[p];if(s&&typeof s.id==='number'){src[p]={id:s.id,file:String(s.file||''),mode:s.mode==='pd'?'pd':'sc',play:String(s.play||'')};if(s.kind==='sheet'||s.kind==='card')src[p].kind=s.kind;if(s.sheet&&typeof s.sheet==='object'){try{var js=JSON.stringify(s.sheet);if(js.length<20000)src[p].sheet=JSON.parse(js)}catch(e){}}}});
     return {id:c.id||newId(),name:String(c.name),front:c.front||'',coverage:c.coverage||'',type:c.type||dt,who:c.who||'',
-      snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||'',src:src};
+      snaps:parseInt(c.snaps,10)||0,tag:c.tag||'',page:pages[0]||0,pages:pages,img:imgs[0]||'',imgs:imgs,link:c.link||'',notes:c.notes||'',src:src,video:typeof c.video==='string'?c.video:'',videoName:typeof c.videoName==='string'?c.videoName.slice(0,80):''};
   });
 }
 // Sample book for demo mode, so a coach trying the app without an account sees the finder working.
@@ -238,6 +238,28 @@ async function putImage(blob,label){
   if(res.error)throw res.error;
   S.mem[path]=URL.createObjectURL(blob);
   return path;
+}
+// A play's video clip. Stored beside its pictures; 40 MB at most so it uploads and plays back anywhere.
+var VIDEO_MAX=40*1024*1024;
+async function putVideo(file,label){
+  if(!/^video\//.test(file.type||''))throw new Error('That file is not a video');
+  if(file.size>VIDEO_MAX)throw new Error('That video is '+Math.round(file.size/1048576)+' MB. The most is 40 MB: trim the clip and try again');
+  var u=user();
+  if(!u||!sb()){var k='mem:'+newId();S.mem[k]=URL.createObjectURL(file);return k}
+  var ext=/mp4/.test(file.type)?'mp4':/quicktime/.test(file.type)?'mov':/webm/.test(file.type)?'webm':'mp4';
+  var path=u.id+'/video/'+Date.now()+'-'+String(label).replace(/[^a-z0-9]+/gi,'-').slice(0,40)+'.'+ext;
+  var res=await sb().storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:true});
+  if(res.error)throw res.error;
+  S.mem[path]=URL.createObjectURL(file);
+  return path;
+}
+// Where the clip can be played from right now ('' if it cannot be reached).
+async function videoUrl(c){
+  var p=c&&c.video;if(!p)return '';
+  if(S.mem[p])return S.mem[p];
+  if(p.indexOf('mem:')===0||!sb())return '';
+  try{var r=await sb().storage.from(BUCKET).createSignedUrl(p,60*60*6);if(r&&r.data&&r.data.signedUrl){S.mem[p]=r.data.signedUrl;return r.data.signedUrl}}catch(e){}
+  return '';
 }
 async function removeImages(paths){
   var u=user();paths=paths.filter(function(p){return p&&p.indexOf('mem:')!==0});
@@ -498,7 +520,7 @@ function draw(){
       '<div class="pbk-card-b"><div class="pbk-card-n">'+esc(c.name)+'</div>'+
       '<div class="pbk-meta"><b>'+esc(frontOf(c))+'</b><span>'+esc(covs(c).join(' / '))+'</span>'+(c.snaps?'<span>'+c.snaps+(c.snaps===1?' snap':' snaps')+'</span>':'')+(c.imgs.length>1?'<span>'+c.imgs.length+' sheets</span>':'')+'</div>'+
       (c.who?'<div class="pbk-meta"><span>'+esc(S.side==='off'&&/^\d{2}$/.test(c.who)?c.who+' personnel':c.who)+'</span></div>':'')+
-      '<div class="pbk-pills"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span>'+(c.tag?'<span class="pbk-tag">'+esc(c.tag)+'</span>':'')+'</div>'+
+      '<div class="pbk-pills"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span>'+(c.tag?'<span class="pbk-tag">'+esc(c.tag)+'</span>':'')+(c.video?'<span class="pbk-tag pbk-vtag">Video</span>':'')+'</div>'+
       '</div></button>';
   });
   h+='</div></section>';
@@ -514,12 +536,46 @@ function openCard(id){
   var c=find(id);if(!c)return;var src=imgSrc(c);
   var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None'],['Snaps',c.snaps||0]];
   if(c.tag)rows.push(['Tag',c.tag]);
-  modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+(canSend()?'<button class="pbk-btn" data-act="sendone" data-v="'+esc(c.id)+'">Send to a coach</button> ':'')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
+  modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+
+    '<span class="pbk-expwrap"><button class="pbk-btn" data-act="exp" aria-haspopup="menu" aria-expanded="false">Export</button><span class="pbk-expmenu" role="menu" hidden>'+
+      '<button role="menuitem" data-act="expdo" data-v="pic|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Play</b><i>'+(src?(c.imgs.length>1?'The '+c.imgs.length+' pictures of this play':'The picture of this play'):'No picture yet')+'</i></button>'+
+      '<button role="menuitem" data-act="expdo" data-v="vid|'+esc(c.id)+'"'+(c.video?'':' disabled')+'><b>Video</b><i>'+(c.video?'The clip, as it was uploaded':'No video yet. Add one in Edit')+'</i></button>'+
+      (S.view||!jb().teachingCard?'':'<button role="menuitem" data-act="expdo" data-v="tc|'+esc(c.id)+'"'+(src&&c.video?'':' disabled')+'><b>Teaching Card</b><i>'+(src&&c.video?'The play and the video together':'Needs a picture and a video')+'</i></button>')+
+    '</span></span> '+(canSend()?'<button class="pbk-btn" data-act="sendone" data-v="'+esc(c.id)+'">Send to a coach</button> ':'')+'<button class="pbk-btn" data-act="mclose">Close</button></div></div>'+
     (src?c.imgs.map(function(q,j){return {u:srcOf(q),j:j}}).filter(function(x){return x.u}).map(function(x,i,a){var u=x.u,j=x.j;return (a.length>1?'<div class="pbk-sheet">Sheet '+(i+1)+' of '+a.length+'</div>':'')+'<img class="pbk-big" alt="'+esc(c.name)+' sheet '+(i+1)+'" src="'+esc(u)+'"/>'+
       (!S.view&&c.src&&c.src[c.imgs[j]]?'<div class="pbk-tocard">'+(isSheet(c,j)?'<button class="pbk-btn pbk-primary" data-act="editsheet" data-v="'+esc(c.id)+'|'+j+'">Edit notes</button>':'')+'<button class="pbk-btn" data-act="tocard" data-v="'+esc(c.id)+'|'+j+'">Open in editor</button><span>'+(isSheet(c,j)?'Edit notes opens this play sheet so you can change the notes and update this picture. ':'')+'Open in editor opens the card this was made from'+(c.src[c.imgs[j]].file?', in '+esc(c.src[c.imgs[j]].file):'')+'.</span></div>':'')}).join(''):'<div class="pbk-noimg pbk-big">'+(S.view?'No picture for this call.':'No picture yet. Edit this call to add one.')+'</div>')+
+    (c.video?'<div class="pbk-vid"><video id="pbkVid" controls playsinline preload="metadata"></video><span id="pbkVidMsg">Loading the video\u2026</span></div>':'')+
     '<div class="pbk-db"><dl>'+rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd></div>'}).join('')+'</dl>'+
     (c.notes?'<p class="pbk-notes">'+esc(c.notes)+'</p>':'')+
     (/^https?:\/\//i.test(c.link)?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Open the slide</a>':'')+'</div>');
+  if(c.video)videoUrl(c).then(function(u){var v=root.querySelector('#pbkVid'),m=root.querySelector('#pbkVidMsg');if(!v)return;
+    if(u){v.src=u;if(m)m.remove()}else{v.remove();if(m)m.textContent='The video could not be loaded.'}});
+}
+// Export from one open play: its picture(s), its video, or both as a Teaching Card.
+async function exportOne(kind,id,btn){
+  var c=find(id);if(!c)return;
+  var base=String(c.name).replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'')||'play',was=btn?btn.innerHTML:'';
+  function busy(t){if(btn){btn.disabled=true;btn.innerHTML='<b>'+t+'</b>'}}
+  function done(){if(btn){btn.disabled=false;btn.innerHTML=was}}
+  async function blobOf(u){var r=await fetch(u);if(!r.ok)throw new Error('not found');return await r.blob()}
+  try{
+    if(kind==='pic'){
+      var us=imgSrcs(c);if(!us.length)return;busy('Getting the picture\u2026');
+      for(var i=0;i<us.length;i++)saveBlob(await blobOf(us[i]),base+(us.length>1?'_'+(i+1):'')+'.jpg');
+      done();toast(us.length>1?us.length+' pictures saved':'Picture saved');return}
+    var vu=await videoUrl(c);if(!vu){toast('The video could not be loaded. Check your connection.');return}
+    if(kind==='vid'){busy('Getting the video\u2026');var vb=await blobOf(vu);
+      var ext=(/\.([a-z0-9]{3,4})$/i.exec(c.videoName||c.video)||[])[1]||(/mp4/.test(vb.type)?'mp4':/webm/.test(vb.type)?'webm':'mp4');
+      saveBlob(vb,base+'.'+ext.toLowerCase());done();toast('Video saved');return}
+    if(kind==='tc'){
+      var pu=imgSrc(c);if(!pu||!jb().teachingCard)return;busy('Opening\u2026');
+      var film=await blobOf(vu),pic=URL.createObjectURL(await blobOf(pu));
+      if(!/^video\//.test(film.type||''))film=new Blob([film],{type:/\.webm$/i.test(c.video)?'video/webm':/\.mov$/i.test(c.video)?'video/quicktime':'video/mp4'});
+      done();closeModal();
+      var ok=await jb().teachingCard({name:c.name,pic:pic,film:film});
+      if(!ok)toast('The Teaching Card could not be opened.');
+    }
+  }catch(e){done();toast(kind==='pic'?'The picture could not be saved. Check your connection.':'The video could not be loaded. Check your connection.')}
 }
 // Was picture j of this call made in the Play sheet editor (not a plain card picture)? New ones say so;
 // older ones are told by the name the picture was stored under.
@@ -558,7 +614,8 @@ function openForm(id){
     '<div class="pbk-f2">'+field('Snaps called','pfSnaps',v.snaps||'','type="number" min="0" inputmode="numeric"')+
       field('Tag (optional)','pfTag',v.tag,'list="pdlG" placeholder="'+esc(sd.ph.tag)+'"')+'</div>'+
     '<div class="pbk-f2">'+field('Slides or PDF pages (optional)','pfPage',(v.pages&&v.pages.length?v.pages.join(', '):''),'placeholder="2, 3, 9"')+
-      field('Link (optional)','pfLink',v.link,'type="url" placeholder="https://"')+'</div>'+
+      '<label class="pbk-f"><span>Video (optional)'+(c&&c.video?': '+esc(c.videoName||'a clip is attached')+'. Choosing another replaces it':', up to 40 MB')+'</span><input id="pfVid" type="file" accept="video/*"/></label></div>'+
+    (c&&c.video?'<label class="pbk-chk"><input type="checkbox" id="pfVidRm"/> Remove the video from this call</label>':'')+
     '<label class="pbk-f"><span>Notes (optional)</span><textarea id="pfNotes" rows="2">'+esc(v.notes)+'</textarea></label>'+
     (P?'':'<label class="pbk-f"><span>Pictures of the play'+(c&&c.img?' (leave empty to keep the current '+c.imgs.length+'; choosing new ones replaces them)':' (pick more than one for several sheets)')+'</span><input id="pfImg" type="file" accept="image/*" multiple/></label>')+
     opts('pdlF',uniq(function(x){return x.front}))+opts('pdlC',uniq(function(x){return covs(x).filter(function(k){return k!==sd.no2})}))+
@@ -577,10 +634,14 @@ function val(id){var e=root.querySelector('#'+id);return e?String(e.value).trim(
 async function saveForm(f){
   var id=f.getAttribute('data-id'),c=id?find(id):null,msg=root.querySelector('#pfMsg'),btn=root.querySelector('#pfSave');
   var name=val('pfName');if(!name){msg.textContent='Give the call a name.';return}
+  // A video that cannot be taken is turned away before anything is uploaded or changed.
+  var vi0=root.querySelector('#pfVid'),vf0=vi0&&vi0.files&&vi0.files[0];
+  if(vf0&&!/^video\//.test(vf0.type||'')){msg.textContent='That file is not a video. Pick a video, or take it off to save the rest.';return}
+  if(vf0&&vf0.size>VIDEO_MAX){msg.textContent='That video is '+Math.round(vf0.size/1048576)+' MB. The most is 40 MB: trim the clip, or take it off to save the rest.';return}
   btn.disabled=true;msg.textContent='Saving…';
   var o=c||{id:newId(),img:'',imgs:[]};
   o.name=name;o.front=val('pfFront');o.coverage=val('pfCov');o.type=val('pfType')||SD().defType;o.who=val('pfWho');
-  o.snaps=parseInt(val('pfSnaps'),10)||0;o.tag=val('pfTag');o.pages=nums(val('pfPage'));o.page=o.pages[0]||0;o.link=val('pfLink');o.notes=val('pfNotes');
+  o.snaps=parseInt(val('pfSnaps'),10)||0;o.tag=val('pfTag');o.pages=nums(val('pfPage'));o.page=o.pages[0]||0;o.link=o.link||'';o.notes=val('pfNotes');
   var fi=root.querySelector('#pfImg'),files=fi?[].slice.call(fi.files||[]):[],P=S.pending;
   try{
     if(P){
@@ -596,6 +657,13 @@ async function saveForm(f){
       removeImages(old.filter(function(p){return !used(p,o)}));
     }
   }catch(e){btn.disabled=false;msg.textContent='The picture did not upload: '+(e.message||e)+'. The rest was not saved.';return}
+  // The video: a new one replaces the old; the tick box takes it off.
+  var vi=root.querySelector('#pfVid'),vf=vi&&vi.files&&vi.files[0],vrm=root.querySelector('#pfVidRm');
+  try{
+    if(vf){msg.textContent='Uploading the video\u2026 ('+Math.max(1,Math.round(vf.size/1048576))+' MB)';
+      var vp=await putVideo(vf,name),oldv=o.video;o.video=vp;o.videoName=String(vf.name||'').slice(0,80);if(oldv&&oldv!==vp)removeImages([oldv])}
+    else if(vrm&&vrm.checked&&o.video){removeImages([o.video]);o.video='';o.videoName=''}
+  }catch(e){btn.disabled=false;msg.textContent='The video did not upload: '+(e.message||e)+'. The call was not saved. Try again, or take the video off to save the rest.';return}
   if(!c)S.calls.push(o);
   var fromSheet=!!P;
   if(S.q&&String(o.name||'').toLowerCase().indexOf(S.q)<0)clearSearch(); // never hide the call that was just saved
@@ -606,7 +674,7 @@ function delCall(id,btn){
   if(btn.getAttribute('data-sure')!=='1'){btn.setAttribute('data-sure','1');btn.textContent='Tap again to delete';return}
   var c=find(id);if(!c)return;
   S.calls=S.calls.filter(function(x){return x.id!==id});
-  removeImages(c.imgs.filter(function(p){return !used(p,null)}));
+  removeImages(c.imgs.filter(function(p){return !used(p,null)}).concat(c.video?[c.video]:[]));
   save();closeModal();draw();toast('Call deleted');
 }
 function openImport(){
@@ -782,6 +850,8 @@ function onClick(e){
   if(act==='ov'){if(e.target===t)closeModal();return}
   if(act==='close')return api.close();
   if(act==='mclose')return closeModal();
+  if(act==='exp'){var em=t.parentNode.querySelector('.pbk-expmenu');if(em){em.hidden=!em.hidden;t.setAttribute('aria-expanded',String(!em.hidden))}return}
+  if(act==='expdo'){var kv=String(v).split('|');return exportOne(kv[0],kv[1],t)}
   if(act==='mode'){S.mode=v;S.a=S.b=null;return draw()}
   if(act==='side')return setSide(v);
   if(act==='ty'){S.ty=v||null;return draw()}
