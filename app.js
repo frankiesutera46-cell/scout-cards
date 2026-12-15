@@ -3190,7 +3190,7 @@ function migrateLocalStorage(){
 }
 // Reload all user-scoped data after login
 function reloadUserData(){
-  loadScript();loadBranding();loadPlaybooks();loadQuickTexts();loadPrefs();loadGlossary();loadPresets();loadDockRecent();
+  loadScript();loadBranding();loadPlaybooks();loadQuickTexts();loadPrefs();jbQtTrim();loadGlossary();loadPresets();loadDockRecent();
 }
 
 // Feature 5: Practice Script
@@ -3241,7 +3241,19 @@ function savePlaybooks(){try{localStorage.setItem(lsKey('scoutPlaybooks'),JSON.s
 loadPlaybooks();
 
 // Quick Text stamps
-var DEFAULT_QUICK_TEXTS=['Motion','Shift','Read','Check','Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
+var DEFAULT_QUICK_TEXTS=['Motion','Shift','Read','Check'];
+// The built-in list used to be 22 coverage words. They were taken out for everyone, once: words a coach
+// added himself stay, and the four above are put at the front if he does not have them.
+var OLD_QUICK_TEXTS=['Wall 2','Squat','Pole','1/2','1/4','Curl/Flat','Hook','Seam','Carry','Buzz','Rob','Cut','Peel','Spy','MEG','MOD','Banjo','Trap','Bracket','3 Match','Invert','Push'];
+function jbQtTrim(){
+  if(jbPrefs.qtTrim)return false;
+  var mine=(Array.isArray(quickTexts)?quickTexts:[]).filter(function(t){return OLD_QUICK_TEXTS.indexOf(t)<0});
+  var low=mine.map(function(t){return String(t).toLowerCase()});
+  quickTexts=DEFAULT_QUICK_TEXTS.filter(function(t){return low.indexOf(t.toLowerCase())<0}).concat(mine);
+  jbPrefs.qtTrim=1;
+  try{localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts));localStorage.setItem(lsKey('scoutPrefs'),JSON.stringify(jbPrefs))}catch(e){}
+  return true;
+}
 var quickTexts=[];
 // Small per-coach preferences that follow the account: {blockBar:'flat'} so far.
 var jbPrefs={};
@@ -3259,7 +3271,7 @@ function jbBarEnds(ep,ang,half,flat){
 }
 function loadQuickTexts(){try{var r=localStorage.getItem(lsKey('scoutQuickTexts'));if(r)quickTexts=JSON.parse(r);else quickTexts=DEFAULT_QUICK_TEXTS.slice()}catch(e){quickTexts=DEFAULT_QUICK_TEXTS.slice()}}
 function saveQuickTexts(){try{localStorage.setItem(lsKey('scoutQuickTexts'),JSON.stringify(quickTexts))}catch(e){}syncSettingsSoon()}
-loadQuickTexts();loadPrefs();
+loadQuickTexts();loadPrefs();jbQtTrim();
 
 var glossaryPdf=null; // {name, path, thumb}
 function loadGlossary(){try{var r=localStorage.getItem(lsKey('scoutGlossary'));if(r)glossaryPdf=JSON.parse(r)}catch(e){}}
@@ -3388,6 +3400,7 @@ function applyCloudSettings(st){
   // coach removed. The cloud list wins whenever there is one.
   if(Array.isArray(st.quickTexts))quickTexts=st.quickTexts;else upload=true;
   if(st.prefs&&typeof st.prefs==='object'&&!Array.isArray(st.prefs))jbPrefs=st.prefs;else if(Object.keys(jbPrefs).length)upload=true;
+  if(jbQtTrim())upload=true; // the account's saved list gets the same one-time trim
   var cb=st.branding,cloudHasBrand=!!(cb&&(cb.teamName||cb.logoUrl));
   if(cloudHasBrand||!first)jbBrandSetOwn(Object.assign({logoUrl:'',teamName:'',primaryColor:'#8b5cf6'},cb||{}));
   else if(jbBrandOwn().teamName||jbBrandOwn().logoUrl)upload=true;
