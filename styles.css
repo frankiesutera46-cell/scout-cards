@@ -3356,3 +3356,7 @@ html.jb-phone .tb-view{display:none}
 .jb-lab-up{background:#262624;color:#f2f1ed;border-style:dashed}
 .jb-lab-up svg{width:26px;height:26px}
 .jb-lab-up i{color:#f2f1ed}
+
+/* Font style buttons on the card text bar: each shows "Aa" in its own font */
+.tb-rt-bar .tb-font{min-width:38px;font-size:14px;font-weight:700;padding:5px 8px}
+.tb-rt-bar{max-width:360px}

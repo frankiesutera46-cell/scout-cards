@@ -5240,12 +5240,23 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&jbPlace){jb
 // The tools on a selected text box. Same buttons, colors and order as the Play sheet's text bar
 // (psRtBarHtml); here they style the whole box. A read number (badge) is always bold, so it gets color and size only.
 var JB_TB_SIZES=[6,8,9,10,12,14,16,20,24,28,32,40];
+// Font styles for card text. Only fonts that are already on the device: a card is exported by turning its
+// drawing into a picture, and a picture cannot load a web font. cw: rough letter width, for the box around the text.
+var JB_FONTS=[
+  ['','Standard','Arial,sans-serif',0.6,'Arial'],
+  ['serif','Serif',"'Times New Roman',Times,Georgia,serif",0.56,'Times New Roman'],
+  ['cond','Condensed',"'Avenir Next Condensed','Arial Narrow','Roboto Condensed','DIN Condensed','Helvetica Neue',Arial,sans-serif",0.5,'Arial Narrow'],
+  ['mono','Typewriter',"Menlo,Consolas,'Courier New',monospace",0.62,'Courier New']
+];
+function jbPptFace(fam){fam=String(fam||'');return /Times|Georgia/i.test(fam)?'Times New Roman':/Condensed|Narrow/i.test(fam)?'Arial Narrow':/Menlo|Consolas|Courier|mono/i.test(fam)?'Courier New':'Arial'}
+function jbFont(k){for(var i=0;i<JB_FONTS.length;i++)if(JB_FONTS[i][0]===(k||''))return JB_FONTS[i];return JB_FONTS[0]}
 function jbTbBarHtml(tb){
   var col=String(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
   var on=function(v){return v?' class="on" aria-pressed="true"':' aria-pressed="false"'};
   var stamp=jbIsStamp(tb),noStyle=tb.badge||stamp;
   if(stamp==='logo'||stamp==='pic')return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Picture tools"><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger">A+</button></div>';
   return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Text tools">'+
+    (noStyle?'':JB_FONTS.map(function(f){var cur=(tb.font||'')===f[0];return '<button type="button" class="tb-font'+(cur?' on':'')+'" data-tbrt="f" data-c="'+f[0]+'" title="'+f[1]+' font" aria-label="'+f[1]+' font" aria-pressed="'+cur+'" style="font-family:'+f[2].replace(/"/g,"'")+'">Aa</button>'}).join('')+'<span class="ps-rt-sep"></span>')+
     (noStyle?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
       '<button type="button" data-tbrt="i" title="Italic" aria-label="Italic"'+on(!!tb.italic)+'><i>I</i></button>'+
       '<button type="button" data-tbrt="u" title="Underline" aria-label="Underline"'+on(!!tb.underline)+'><u>U</u></button><span class="ps-rt-sep"></span>')+
@@ -5257,7 +5268,7 @@ function jbTbBarHtml(tb){
 // The typing box shows the look the text will have on the card.
 function jbTbEdStyle(ed,tb){
   if(!ed||!tb)return;
-  ed.style.fontWeight=tb.bold===false?'400':'700';ed.style.fontStyle=tb.italic?'italic':'normal';
+  ed.style.setProperty('font-family',jbFont(tb.font)[2],'important');ed.style.fontWeight=tb.bold===false?'400':'700';ed.style.fontStyle=tb.italic?'italic':'normal';
   ed.style.textDecoration=tb.underline?'underline':'none';ed.style.setProperty('color',tb.color||'#222','important');
 }
 function jbTbCmd(tb,cmd,c){
@@ -5265,12 +5276,13 @@ function jbTbCmd(tb,cmd,c){
   else if(cmd==='i')tb.italic=!tb.italic;
   else if(cmd==='u')tb.underline=!tb.underline;
   else if(cmd==='c')tb.color=c||'#222';
+  else if(cmd==='f'){if(c)tb.font=c;else delete tb.font}
   else if(cmd==='s-'||cmd==='s+'){
     var cur=tb.size||(tb.badge?9:12),z=JB_TB_SIZES,i=0;
     if(cmd==='s+'){for(i=0;i<z.length&&z[i]<=cur;i++);tb.size=z[Math.min(i,z.length-1)]}
     else{for(i=z.length-1;i>=0&&z[i]>=cur;i--);tb.size=z[Math.max(i,0)]}
   }
-  else if(cmd==='x'){delete tb.bold;delete tb.italic;delete tb.underline;tb.color='#222';tb.size=12}
+  else if(cmd==='x'){delete tb.bold;delete tb.italic;delete tb.underline;delete tb.font;tb.color='#222';tb.size=12}
 }
 function duplicateTextBox(idx){
   var tbs=getCurTB(cards[activeIdx]);
@@ -6397,12 +6409,13 @@ function buildTextBoxes(card){
     var lineH=sz*1.3;
     var maxLineLen=0;
     for(var li=0;li<lines.length;li++){if(lines[li].length>maxLineLen)maxLineLen=lines[li].length}
-    var tw=Math.max(40,maxLineLen*(sz*0.6));
+    var fnt=jbFont(tb.font);
+    var tw=Math.max(40,maxLineLen*(sz*fnt[3]));
     var totalH=lines.length*lineH;
     var bx=tb.x-tw/2-4,by=tb.y-sz-2,bw=tw+8,bh=totalH+8;
     // Background rect for drag target
     s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+(isSel?'rgba(139,92,246,0.08)':'transparent')+'" stroke="'+(isSel?'#8b5cf6':'none')+'" stroke-width="'+(isSel?'1':'0')+'" stroke-dasharray="'+(isSel?'3,2':'')+'" rx="3" data-tb="'+i+'" style="cursor:move"/>';
-    s+='<text x="'+tb.x+'" y="'+tb.y+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="Arial,sans-serif" font-weight="'+(tb.bold===false?'normal':'bold')+'"'+(tb.italic?' font-style="italic"':'')+(tb.underline?' text-decoration="underline"':'')+' pointer-events="none">';
+    s+='<text x="'+tb.x+'" y="'+tb.y+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="'+fnt[2]+'"'+(tb.font==='cond'?' font-stretch="condensed"':'')+' font-weight="'+(tb.bold===false?'normal':'bold')+'"'+(tb.italic?' font-style="italic"':'')+(tb.underline?' text-decoration="underline"':'')+' pointer-events="none">';
     for(var li=0;li<lines.length;li++){
       s+='<tspan x="'+tb.x+'" dy="'+(li===0?'0':lineH)+'">'+esc(lines[li])+'</tspan>';
     }
@@ -16346,7 +16359,7 @@ function jbPxDrawCard(pp,slide,svgStr,box){
     if(e.getAttribute('data-routehit'))return;
     if(tag==='text'){if(paired.has(e))return;var t=(e.textContent||'').trim();if(!t)return;var fs=N(e,'font-size',12),col=jbPxColor(A(e,'fill','#000'))||{hex:'000000',a:1};
       var lsp=N(e,'letter-spacing',0),w=t.length*(fs*.62+lsp)+fs*.8,anc=A(e,'text-anchor','start'),x=N(e,'x'),y=N(e,'y'),mid=A(e,'dominant-baseline','')==='middle'||A(e,'dominant-baseline','')==='central';
-      var bx=anc==='middle'?x-w/2:anc==='end'?x-w:x-fs*.1,by=mid?y-fs*.65:y-fs*1.0,h=fs*1.3,o={x:X(bx),y:Y(by),w:w*k,h:h*k,fontSize:Math.max(5,Math.round(fs*k*72*10)/10),color:col.hex,fontFace:'Arial',
+      var bx=anc==='middle'?x-w/2:anc==='end'?x-w:x-fs*.1,by=mid?y-fs*.65:y-fs*1.0,h=fs*1.3,o={x:X(bx),y:Y(by),w:w*k,h:h*k,fontSize:Math.max(5,Math.round(fs*k*72*10)/10),color:col.hex,fontFace:jbPptFace(A(e,'font-family','')),
         bold:/bold|[6-9]00/.test(A(e,'font-weight','')),italic:A(e,'font-style','')==='italic',underline:A(e,'text-decoration','')==='underline'?{style:'sng'}:undefined,align:anc==='middle'?'center':anc==='end'?'right':'left',valign:'middle',margin:0,wrap:false,fit:'none',objectName:'Label '+(++n)};
       var op=N(e,'opacity',1)*col.a;if(op<1)o.transparency=Math.round((1-op)*100);if(rot)o.rotate=((rot.a%360)+360)%360;
       slide.addText(t,o);return}
