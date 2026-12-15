@@ -5164,7 +5164,7 @@ function jbLogoSrc(){var b=teamBranding||{};return b.logoData||b.logoUrl||''}
 function jbArrowPath(len,sw){var hd=Math.max(5,sw*3.2);return '<line x1="'+(-len/2).toFixed(1)+'" y1="0" x2="'+(len/2-hd*0.8).toFixed(1)+'" y2="0" stroke-width="'+sw.toFixed(1)+'" stroke-linecap="round"/><polygon points="'+(len/2).toFixed(1)+',0 '+(len/2-hd).toFixed(1)+','+(-hd*0.6).toFixed(1)+' '+(len/2-hd).toFixed(1)+','+(hd*0.6).toFixed(1)+'" stroke="none"/>'}
 // -> {svg, w, h}: the drawing, centered on the label's x,y, and the box it fills
 function jbStampSvg(tb){
-  var k=tb.kind,sz=tb.size||12,col=tb.color||'#222',x=tb.x,y=tb.y;
+  var k=tb.kind,sz=tb.size||12,col=jbTbCol(tb.color),x=tb.x,y=tb.y;
   if(k==='arrow'){
     var len=sz*2.6,sw=Math.max(1.5,sz*0.16),a=((+tb.dir||0)%360+360)%360,rad=a*Math.PI/180,bw=Math.abs(Math.cos(rad))*len,bh=Math.abs(Math.sin(rad))*len,pad=Math.max(10,sw*4);
     return {svg:'<g transform="translate('+x+','+y+') rotate('+a+')" stroke="'+col+'" fill="'+col+'">'+jbArrowPath(len,sw)+'</g>',w:Math.max(bw,pad),h:Math.max(bh,pad)};
@@ -5242,6 +5242,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&jbPlace){jb
 // The tools on a selected text box. Same buttons, colors and order as the Play sheet's text bar
 // (psRtBarHtml); here they style the whole box. A read number (badge) is always bold, so it gets color and size only.
 var JB_TB_SIZES=[6,8,9,10,12,14,16,20,24,28,32,40];
+// Text and labels on a card use the same red as a red player (#cc0000), not the Play sheet's brighter red.
+// Text that was made with the brighter red before this is drawn in the player red too.
+var JB_PLAYER_RED='#cc0000';
+function jbTbColors(){return PS_RT_COLORS.map(function(c){return c[1]==='Red'?[JB_PLAYER_RED,'Red']:c})}
+function jbPcMode(card,pk,on){if(!card.pcMode||typeof card.pcMode!=='object')card.pcMode={};if(on)card.pcMode[pk]=card.oStyle==='white'?'white':'color';else delete card.pcMode[pk]}
+function jbTbCol(c){c=String(c||'#222');return c.toLowerCase()===PS_RED.toLowerCase()?JB_PLAYER_RED:c}
 // Font styles for card text. Only fonts that are already on the device: a card is exported by turning its
 // drawing into a picture, and a picture cannot load a web font. cw: rough letter width, for the box around the text.
 var JB_FONTS=[
@@ -5253,7 +5259,7 @@ var JB_FONTS=[
 function jbPptFace(fam){fam=String(fam||'');return /Times|Georgia/i.test(fam)?'Times New Roman':/Condensed|Narrow/i.test(fam)?'Arial Narrow':/Menlo|Consolas|Courier|mono/i.test(fam)?'Courier New':'Arial'}
 function jbFont(k){for(var i=0;i<JB_FONTS.length;i++)if(JB_FONTS[i][0]===(k||''))return JB_FONTS[i];return JB_FONTS[0]}
 function jbTbBarHtml(tb){
-  var col=String(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
+  var col=jbTbCol(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
   var on=function(v){return v?' class="on" aria-pressed="true"':' aria-pressed="false"'};
   var stamp=jbIsStamp(tb),noStyle=tb.badge||stamp;
   if(stamp==='logo'||stamp==='pic')return '<div class="ps-rt-bar tb-rt-bar" id="tbRtBar" role="toolbar" aria-label="Picture tools"><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger">A+</button></div>';
@@ -5262,7 +5268,7 @@ function jbTbBarHtml(tb){
     (noStyle?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
       '<button type="button" data-tbrt="i" title="Italic" aria-label="Italic"'+on(!!tb.italic)+'><i>I</i></button>'+
       '<button type="button" data-tbrt="u" title="Underline" aria-label="Underline"'+on(!!tb.underline)+'><u>U</u></button><span class="ps-rt-sep"></span>')+
-    PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',cur=c[0]?col===c[0].toLowerCase():isBlack;
+    jbTbColors().map(function(c){var hex=c[0]||'#222',cur=c[0]?col===c[0].toLowerCase():isBlack;
       return '<button type="button" class="ps-rt-sw'+(cur?' on':'')+'" data-tbrt="c" data-c="'+hex+'" title="'+c[1]+'" aria-label="'+c[1]+' text" aria-pressed="'+cur+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
     '<span class="ps-rt-sep"></span><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller text">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger text">A+</button>'+
     (noStyle?'':'<span class="ps-rt-sep"></span><button type="button" data-tbrt="x" title="Back to the standard look" aria-label="Plain">Plain</button>')+'</div>';
@@ -5271,7 +5277,7 @@ function jbTbBarHtml(tb){
 function jbTbEdStyle(ed,tb){
   if(!ed||!tb)return;
   ed.style.setProperty('font-family',jbFont(tb.font)[2],'important');ed.style.fontWeight=tb.bold===false?'400':'700';ed.style.fontStyle=tb.italic?'italic':'normal';
-  ed.style.textDecoration=tb.underline?'underline':'none';ed.style.setProperty('color',tb.color||'#222','important');
+  ed.style.textDecoration=tb.underline?'underline':'none';ed.style.setProperty('color',jbTbCol(tb.color),'important');
 }
 function jbTbCmd(tb,cmd,c){
   if(cmd==='b')tb.bold=tb.bold===false;                 // text on a card starts bold
@@ -6230,6 +6236,10 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var defFills={'wr':['#cc0000','#990000'],'rb':['#22862a','#1a6b21'],'te':['#d4a017','#b8860b']};
       var customPc=cl._pc&&cl._pc[pk];
       var oSty=(bpCard()&&bpCard().oStyle)||'color';
+      // A color given to one player belongs to the look it was given in. Color a player, switch Markers to
+      // White, and he goes white with the rest; switch back and his color returns. A color picked while
+      // the card is White (one player made to stand out) shows in White.
+      if(customPc&&(((bpCard()&&bpCard().pcMode)||{})[pk]||'color')!==oSty)customPc=null;
       var effFill=customPc||(oSty==='white'?'#ffffff':defFills[pp.side][0]);
       var whiteFill=(effFill.toLowerCase()==='#ffffff'||effFill.toLowerCase()==='#fff');
       var pFill=isSel?'#8b5cf6':effFill;
@@ -6412,7 +6422,7 @@ function buildTextBoxes(card){
       }
       continue;
     }
-    var col=tb.color||'#222';
+    var col=jbTbCol(tb.color);
     var sz=tb.size||12;
     var lines=tb.text.split('\n');
     var lineH=sz*1.3;
@@ -8817,6 +8827,7 @@ function bind(){
         }else{
           if(!card.cl._pc)card.cl._pc={};
           if(v)card.cl._pc[selPlayer]=v;else delete card.cl._pc[selPlayer];
+          jbPcMode(card,selPlayer,!!v);
         }
         render();
       });
@@ -10327,6 +10338,7 @@ function bind(){
       if(!card.cl._pc)card.cl._pc={};
       if(col)card.cl._pc[selPlayer]=col;
       else delete card.cl._pc[selPlayer];
+      jbPcMode(card,selPlayer,!!col);
       render();
     }})(pcBtns[pcbi].getAttribute('data-pc')));
   }
@@ -11911,6 +11923,19 @@ function jbSetBrandMode(tool,m){try{localStorage.setItem('jbBrandMode_'+tool,m)}
 // switched on, remembered per tool on this device. It uses the logo as uploaded, not the plated one.
 function jbWmOn(tool){try{return localStorage.getItem('jbWm_'+tool)==='1'}catch(_){return false}}
 function jbSetWm(tool,on){try{localStorage.setItem('jbWm_'+tool,on?'1':'0')}catch(_){}}
+// The watermark can use a logo of its own (any picture, uploaded once for both tools) and can be drawn in
+// its own colors or in grey.
+var _jbWmMem=null,_jbWmImgC={},_jbGrayC={};
+function jbWmLogo(){if(_jbWmMem!=null)return _jbWmMem;try{return localStorage.getItem('jbWmLogo')||''}catch(_){return ''}}
+function jbSetWmLogo(u){_jbWmMem=u||'';try{if(u)localStorage.setItem('jbWmLogo',u);else localStorage.removeItem('jbWmLogo')}catch(_){}}
+function jbWmGray(tool){try{return localStorage.getItem('jbWmGray_'+tool)==='1'}catch(_){return false}}
+function jbSetWmGray(tool,on){try{localStorage.setItem('jbWmGray_'+tool,on?'1':'0')}catch(_){}}
+function jbGrayOf(src,img){
+  var key=src.length+'|'+src.slice(0,64)+'|'+src.slice(-64);if(key in _jbGrayC)return _jbGrayC[key];
+  var out=null;try{var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+    var d=x.getImageData(0,0,w,h),p=d.data;for(var i=0;i<p.length;i+=4){var g=Math.round(.299*p[i]+.587*p[i+1]+.114*p[i+2]);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);out={c:c,u:c.toDataURL('image/png')}}catch(e){out=null} // a logo linked from another site can't be read: it stays in color
+  _jbGrayC[key]=out;return out;
+}
 /* Labels on the Play sheet itself (title bar, margins, notes boxes), not only inside the play picture.
    card.sheetLabels: the same things the card's Labels window makes, placed by fx,fy (0 to 1 across the
    whole page) so they keep their spot when the page is tall or wide. Drawn straight onto the page. */
@@ -11941,7 +11966,7 @@ function jbDrawLabList(ctx,L,PS_W,PS_H,k,again,_psHits){
   if(!L||!L.length)return;
   ctx.save();
   L.forEach(function(lab,i){
-    if(!lab)return;var b=psLabBox(lab,PS_W,PS_H,k),col=lab.color||'#222',sz=b.sz;
+    if(!lab)return;var b=psLabBox(lab,PS_W,PS_H,k),col=jbTbCol(lab.color),sz=b.sz;
     ctx.save();ctx.fillStyle=col;ctx.strokeStyle=col;
     if(lab.kind==='arrow'){ctx.translate(b.cx,b.cy);ctx.rotate((+lab.dir||0)*Math.PI/180);psArrow(ctx,sz*2.6,Math.max(1.5,sz*0.16))}
     else if(lab.kind==='field'){var word=String(lab.text||'FIELD'),tw=word.length*sz*0.66,al=sz*1.9,gap=sz*0.45,left=(+lab.dir||0)===180;
@@ -11991,7 +12016,13 @@ function jbLogoPlate(img,color){
 }
 async function jbBrandFor(tool){
   var b=await jbBrandFor0(tool);
-  var wmOk=(tool==='sheet'||tool==='install')&&jbWmOn(tool)&&b&&b.on&&b.img,wmImg=wmOk?b.img:null,wmSrc=wmOk?(b.src||''):'';
+  var wmImg=null,wmSrc='';
+  if((tool==='sheet'||tool==='install')&&jbWmOn(tool)){
+    var own=jbWmLogo();
+    if(own){if(!_jbWmImgC[own])_jbWmImgC[own]=await jbLoadImg(own);wmImg=_jbWmImgC[own];wmSrc=wmImg?own:''}
+    else if(b&&b.on&&b.img){wmImg=b.img;wmSrc=b.src||''}
+    if(wmImg&&jbWmGray(tool)){var gr=jbGrayOf(wmSrc,wmImg);if(gr){wmImg=gr.c;wmSrc=gr.u}}
+  }
   if(b&&b.on&&b.img&&b.color){var src0=b.src||'',hs=0;for(var hi=0;hi<src0.length;hi+=(src0.length>20000?7:1))hs=(hs*31+src0.charCodeAt(hi))|0;var key=hs+'|'+src0.length+'|'+b.color;
     // the bar is drawn in the team color, or in b.ink (black) when the team color is too light for the play sheet
     if(!(key in _jbPlateCache)){var pc=jbLogoPlate(b.img,b.color)||(b.ink&&b.ink.toLowerCase()!==String(b.color).toLowerCase()?jbLogoPlate(b.img,b.ink):null);_jbPlateCache[key]=pc?{c:pc,u:pc.toDataURL('image/png')}:null}
@@ -12022,7 +12053,13 @@ function jbBrandPickerHTML(tool,wm){
   h+='<img class="jb-bp-prev" alt="Custom logo" '+(p.logo?'src="'+p.logo+'"':'hidden')+'/>';
   h+='<label class="jb-bp-color">Color <input type="color" value="'+esc(p.color)+'"/></label>';
   h+='<input type="text" class="jb-bp-name" maxlength="40" placeholder="Name (optional)" value="'+esc(p.name)+'"/>';
-  h+='</div>'+(wm?'<label class="jb-bp-wm"'+(m==='juice'?' hidden':'')+'><input type="checkbox" class="jb-bp-wmc"'+(jbWmOn(tool)?' checked':'')+'/> Faint logo behind the plays</label>':'')+'<p class="jb-bp-note"'+(m==='team'&&!psHasBrand()?'':' hidden')+'>No team brand yet. Set one in Account &rarr; Team branding, or use Custom.</p></div>';
+  h+='</div>'+(wm?(function(){var on=jbWmOn(tool),own=jbWmLogo(),gray=jbWmGray(tool);
+    return '<label class="jb-bp-wm"><input type="checkbox" class="jb-bp-wmc"'+(on?' checked':'')+'/> Faint logo behind the plays</label>'+
+      '<div class="jb-bp-wmopts"'+(on?'':' hidden')+'><input type="file" class="jb-bp-wmfile" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none"/>'+
+      '<button type="button" class="jb-bp-wmpick">'+(own?'Change its logo':'Use a different logo')+'</button><img class="jb-bp-wmprev" alt="Watermark logo" '+(own?'src="'+own+'"':'hidden')+'/>'+
+      '<button type="button" class="jb-bp-wmclear"'+(own?'':' hidden')+'>Back to the brand logo</button>'+
+      '<div class="jb-bp-seg jb-bp-wmseg" role="group" aria-label="Watermark color"><button type="button" data-wmg="0" class="'+(gray?'':'on')+'" aria-pressed="'+(!gray)+'">Its colors</button><button type="button" data-wmg="1" class="'+(gray?'on':'')+'" aria-pressed="'+gray+'">Grey</button></div>'+
+      '<p class="jb-bp-wmnote"'+(!own&&m==='juice'?'':' hidden')+'>The Juice Box brand has no team logo. Upload one to use here.</p></div>'})():'')+'<p class="jb-bp-note"'+(m==='team'&&!psHasBrand()?'':' hidden')+'>No team brand yet. Set one in Account &rarr; Team branding, or use Custom.</p></div>';
   return h;
 }
 function jbBindBrandPicker(root,tool,onChange){
@@ -12032,8 +12069,19 @@ function jbBindBrandPicker(root,tool,onChange){
   var setMode=function(m){jbSetBrandMode(tool,m);
     el.querySelectorAll('[data-bpm]').forEach(function(x){var on=x.getAttribute('data-bpm')===m;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
     el.querySelector('.jb-bp-custom').hidden=m!=='custom';el.querySelector('.jb-bp-note').hidden=!(m==='team'&&!psHasBrand());
-    var wl=el.querySelector('.jb-bp-wm');if(wl)wl.hidden=m==='juice'};
-  var wc=el.querySelector('.jb-bp-wmc');if(wc)wc.addEventListener('change',function(e){e.stopPropagation();jbSetWm(tool,wc.checked);onChange()});
+    wmNote()};
+  var wc=el.querySelector('.jb-bp-wmc'),wo=el.querySelector('.jb-bp-wmopts');
+  function wmNote(){var n=el.querySelector('.jb-bp-wmnote');if(n)n.hidden=!(!jbWmLogo()&&jbBrandMode(tool)==='juice')}
+  function wmOwn(u){jbSetWmLogo(u);var pv=el.querySelector('.jb-bp-wmprev');if(u){pv.src=u;pv.hidden=false}else{pv.removeAttribute('src');pv.hidden=true}
+    el.querySelector('.jb-bp-wmclear').hidden=!u;el.querySelector('.jb-bp-wmpick').textContent=u?'Change its logo':'Use a different logo';wmNote();onChange()}
+  if(wc){
+    wc.addEventListener('change',function(e){e.stopPropagation();jbSetWm(tool,wc.checked);wo.hidden=!wc.checked;wmNote();onChange()});
+    el.querySelector('.jb-bp-wmpick').addEventListener('click',function(e){e.stopPropagation();el.querySelector('.jb-bp-wmfile').click()});
+    el.querySelector('.jb-bp-wmfile').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;tcShrinkLogo(f,function(url){if(url)wmOwn(url)})});
+    el.querySelector('.jb-bp-wmclear').addEventListener('click',function(e){e.stopPropagation();wmOwn('')});
+    el.querySelectorAll('[data-wmg]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var g=b.getAttribute('data-wmg')==='1';jbSetWmGray(tool,g);
+      el.querySelectorAll('[data-wmg]').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});onChange()})});
+  }
   el.querySelectorAll('[data-bpm]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();
     var m=b.getAttribute('data-bpm');setMode(m);if(m==='custom'&&!cur().logo)el.querySelector('.jb-bp-file').click();onChange()})});
   el.querySelector('.jb-bp-pick').addEventListener('click',function(e){e.stopPropagation();el.querySelector('.jb-bp-file').click()});
@@ -12954,7 +13002,7 @@ async function openPlaySheet(){
     var pic=lab.kind==='logo'||lab.kind==='pic',key=labSel+'|'+(lab.color||'')+'|'+pic;if(!bar.hidden&&bar._k===key)return;var fresh=bar.hidden||bar._i!==labSel;bar._k=key;bar._i=labSel;bar.hidden=false;
     if(fresh&&!ldrag&&!lrz)setTimeout(function(){try{ov.querySelector('#psLabF').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}},0); // the tools are in the left column: bring them into view
     bar.innerHTML='<span>Label</span><button type="button" data-lb="s-" aria-label="Smaller label">A&minus;</button><button type="button" data-lb="s+" aria-label="Bigger label">A+</button>'+
-      (pic?'':PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',on=String(lab.color||'#222').toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join(''))+
+      (pic?'':jbTbColors().map(function(c){var hex=c[0]||'#222',on=jbTbCol(lab.color).toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join(''))+
       '<button type="button" data-lb="del">Delete</button><button type="button" data-lb="done">Done</button>'}
   function pagePt(e){var r=cv.getBoundingClientRect();return {fx:Math.max(0.01,Math.min(0.99,(e.clientX-r.left)/r.width)),fy:Math.max(0.01,Math.min(0.99,(e.clientY-r.top)/r.height))}}
   ov.querySelector('#psLabAdd').addEventListener('click',function(){
@@ -15399,7 +15447,7 @@ function openTeachingCard(custom){
     if(boxOnly)return;
     var pic=lab.kind==='logo'||lab.kind==='pic';bar.hidden=false;
     bar.innerHTML='<span>Label</span><button type="button" data-lb="s-" aria-label="Smaller label">A&minus;</button><button type="button" data-lb="s+" aria-label="Bigger label">A+</button>'+
-      (pic?'':PS_RT_COLORS.map(function(c){var hex=c[0]||'#222',on=String(lab.color||'#222').toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
+      (pic?'':jbTbColors().map(function(c){var hex=c[0]||'#222',on=jbTbCol(lab.color).toLowerCase()===hex.toLowerCase();return '<button type="button" class="ps-rt-sw'+(on?' on':'')+'" data-lb="c" data-c="'+hex+'" aria-label="'+c[1]+'" aria-pressed="'+on+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
         '<button type="button" class="ps-rt-sw'+(String(lab.color||'').toLowerCase()==='#ffffff'?' on':'')+'" data-lb="c" data-c="#ffffff" aria-label="White"><span style="background:#fff"></span></button>')+
       '<button type="button" data-lb="del">Delete</button><button type="button" data-lb="done">Done</button>';
   }

@@ -3399,3 +3399,11 @@ html.jb-phone .tb-view{display:none}
 /* Play sheet: Labels now sit in the left column with the other settings */
 #psLabF .ps-labbar{margin-top:8px}
 #psLabF .ps-labrow span{color:rgba(242,241,237,.6)}
+
+/* Watermark options: its own logo, and color or grey */
+.jb-bp-wmopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.jb-bp-wmopts[hidden],.jb-bp-wmnote[hidden],.jb-bp-wmclear[hidden]{display:none}
+.jb-bp-wmpick,.jb-bp-wmclear{min-height:34px;padding:6px 12px;background:var(--c-raised,#2a2a29);border:1px solid var(--c-line,#3a3a39);border-radius:8px;color:var(--c-ink,#eee);font:600 12px 'Space Grotesk',system-ui,sans-serif;cursor:pointer}
+.jb-bp-wmpick:hover,.jb-bp-wmclear:hover{border-color:var(--c-accent,#8b5cf6)}
+.jb-bp-wmprev{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px}
+.jb-bp-wmnote{flex-basis:100%;margin:0;font-size:12px;color:rgba(242,241,237,.6)}
