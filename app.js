@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -4973,9 +4973,9 @@ function getPDDefPlayersOffView(card){
 //      squeezed in, just enough that the sideline still lands on the sideline (jbCondSqX).
 // A card that is not condensed never reaches any of this: jbCondCard hands the same card straight back.
 var JB_COND_K=1.3,JB_COND_B=95;
-// With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits one
-// yard higher. The other view has the ball well clear of both edges and is left alone.
-var JB_COND_UP=14;
+// With the ball low on the card (the usual view) the bigger backfield ran off the bottom, so the play sits three
+// yards higher, which leaves room under it. The other view has the ball well clear of both edges and is left alone.
+var JB_COND_UP=42;
 function jbCond(card){return !!(card&&card.cond)}
 function jbCondGeo(card){var by=jbLosY();return {bx:CX+getHashOffset(card),by:by,k:JB_COND_K,dy:by===LOS_Y?-JB_COND_UP:0}}
 function jbCondSqX(g,x){
@@ -12378,8 +12378,11 @@ function psDrawZoomed(ctx,img,x,y,w,h,zs,pad){
   pad=pad||0;var cw=img.width,ch=img.height,base=Math.min((w-2*pad)/cw,(h-2*pad)/ch),z=(zs&&zs.z)||1,k=base*z,dw=cw*k,dh=ch*k;
   var fx=zs&&zs.x!=null?zs.x:.5,fy=zs&&zs.y!=null?zs.y:.5,dx=x+w/2-fx*dw,dy=y+h/2-fy*dh;
   // Bigger than the box: no gap at an edge. Smaller: it can sit anywhere inside the box.
+  // Up is the exception: the picture can be pushed up until its bottom edge is halfway up the box, which
+  // leaves the lower half of the box clear.
   if(dw>=w)dx=Math.min(x,Math.max(x+w-dw,dx));else dx=Math.max(x,Math.min(x+w-dw,dx));
-  if(dh>=h)dy=Math.min(y,Math.max(y+h-dh,dy));else dy=Math.max(y,Math.min(y+h-dh,dy));
+  var upTo=y+h/2-dh;
+  if(dh>=h)dy=Math.min(y,Math.max(upTo,dy));else dy=Math.max(Math.min(y,upTo),Math.min(y+h-dh,dy));
   if(zs){zs.x=(x+w/2-dx)/dw;zs.y=(y+h/2-dy)/dh}
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,dx,dy,dw,dh);ctx.restore();
   return {dw:dw,dh:dh};
