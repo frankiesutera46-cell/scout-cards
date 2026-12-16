@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -5602,9 +5602,9 @@ var JB_ST_UNITS=[
   ['fgb','FG block',{fk:'stFG',dfk:'stFGB',view:'off',yds:0}]
 ];
 function jbStUnitOf(card){for(var i=0;i<JB_ST_UNITS.length;i++){var u=JB_ST_UNITS[i][2];if(card.fk===u.fk&&card.dfk===u.dfk&&card._offPreset==null&&card._defPreset==null&&viewPerspective===u.view)return JB_ST_UNITS[i][0]}return ''}
-function jbStApply(card,key){
+function jbStApply(card,key,quiet){
   var u=null;JB_ST_UNITS.forEach(function(x){if(x[0]===key)u=x[2]});if(!u||!card)return;
-  pushUndo();
+  if(!quiet)pushUndo();
   var oldHo=getHashOffset(card),was=fieldTypeOf(card);
   delete card._offName;delete card._defName;card._offPreset=null;card._defPreset=null;
   card.fk=u.fk;card.dfk=u.dfk;card.asgn={};card.routePts={};card.routeCurves={};
@@ -5622,7 +5622,8 @@ function jbStApply(card,key){
   }
   jbHashShift(card,getHashOffset(card)-oldHo);
   if(!card.tags)card.tags=[];if(card.tags.indexOf('Special Teams')<0)card.tags.push('Special Teams');
-  viewPerspective=u.view;card.lastView=u.view;selPlayer=null;selLine=null;selTextBox=null;selLabel=null;
+  card.lastView=u.view;if(quiet)return u.view; // a Library preview: the copy is set up, the screen is left alone
+  viewPerspective=u.view;selPlayer=null;selLine=null;selTextBox=null;selLabel=null;
   render();
 }
 // Field types: hash-mark distance from each sideline as a fraction of field width.
@@ -7197,24 +7198,29 @@ function buildSetupPanelHtml(card){
   var stOn=jbStUnitOf(card),stN='';JB_ST_UNITS.forEach(function(x){if(x[0]===stOn)stN=x[1]});
   h+=spSecOpen('st','Special teams',stN||'6 starters');
   if(!spShut.st){
-    h+='<div class="sp-pills sp-g2">';
-    JB_ST_UNITS.forEach(function(x){h+='<button class="sp-pill'+(stOn===x[0]?' on':'')+'" data-spst="'+x[0]+'" title="Start a '+x[1].toLowerCase()+' card: 22 players placed, the field and the view set. Undo puts the card back">'+x[1]+'</button>'});
-    h+='</div>';
+    var stPins=jbShelfPins('st');
+    if(stPins.length)h+='<div class="sp-pills sp-g2">';
+    JB_ST_UNITS.forEach(function(x){if(stPins.indexOf(x[0])<0)return;h+='<button class="sp-pill'+(stOn===x[0]?' on':'')+'" data-spst="'+x[0]+'" title="Start a '+x[1].toLowerCase()+' card: 22 players placed, the field and the view set. Undo puts the card back">'+x[1]+'</button>'});
+    if(stPins.length)h+='</div>';
+    h+=jbShelfRow('st');
   }
   h+=spSecClose('st');
   // ---- Offense
   var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
   h+=spSecOpen('off','Offense',offName);
   if(!spShut.off){
-    h+='<div class="sp-pills sp-g3">';
-    for(var oi=0;oi<SP_FORMS.length;oi++){
-      var fOn=card._offPreset==null&&(card.fk===SP_FORMS[oi][0]||(FORMATIONS[card.fk]||{}).now===SP_FORMS[oi][0]); // a card in the older version of this set still shows it as picked
-      h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+SP_FORMS[oi][0]+'" title="'+esc((FORMATIONS[SP_FORMS[oi][0]]||{}).name||SP_FORMS[oi][1])+'">'+SP_FORMS[oi][1]+'</button>';
+    var oPins=jbShelfPins('off').filter(function(k){return FORMATIONS[k]});
+    if(oPins.length)h+='<div class="sp-pills '+jbShelfGrid(oPins.length)+'">';
+    for(var oi=0;oi<oPins.length;oi++){
+      var fOn=card._offPreset==null&&(card.fk===oPins[oi]||(FORMATIONS[card.fk]||{}).now===oPins[oi]); // a card in the older version of this set still shows it as picked
+      h+='<button class="sp-pill'+(fOn?' on':'')+'" data-spfk="'+oPins[oi]+'" title="'+esc(FORMATIONS[oPins[oi]].name)+'">'+esc(jbShelfShort('off',oPins[oi]))+'</button>';
     }
-    h+='</div>';
+    if(oPins.length)h+='</div>';
     for(var opi=0;opi<offPresets.length;opi++){
+      if(jbShelfHidden('off','u:'+offPresets[opi].name))continue;
       h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._offPreset===opi?' on':'')+'" data-loadoff="'+opi+'" style="flex:1;min-width:0">'+esc(offPresets[opi].name)+'</button>'+presetMoveBtns('off',opi,offPresets.length)+'<button class="sp-del" data-deloff="'+opi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
     }
+    h+=jbShelfRow('off');
     if(spSaveOpen==='off'){h+=spSaveRow('off','offPName','btnSaveOff','Save formation as...','');h+=jbPlayersRow(card,false)}
     else h+=jbPlayersRow(card,false,'<button class="sp-pill sp-add" data-spsave="off" title="Save these player spots as your own formation">+ Save formation</button>');
   }
@@ -7224,10 +7230,12 @@ function buildSetupPanelHtml(card){
   h+=spSecOpen('con','My concepts',nCon?nCon+' saved':'none saved','draw once, use anywhere');
   if(!spShut.con){
     if(spHelp.con)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
-    customConcepts.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+    customConcepts.forEach(function(c,i){if(jbShelfHidden('con','u:'+c.name))return;h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
     for(var rpi=0;rpi<routePresets.length;rpi++){
+      if(jbShelfHidden('con','r:'+routePresets[rpi].name))continue;
       h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
     }
+    h+=jbShelfRow('con');
     h+=spSaveRow('con','conName','btnSaveCon','Save this play as...','Save this play','<button class="sp-q" data-sphelp="con" aria-expanded="'+(!!spHelp.con)+'" title="What is a concept?" aria-label="What is a concept?">?</button>');
   }
   h+=spSecClose('con');
@@ -7235,15 +7243,18 @@ function buildSetupPanelHtml(card){
   var defName=(card._defPreset!=null&&defPresets[card._defPreset])?defPresets[card._defPreset].name:((DEF_FRONTS[card.dfk]||{}).name||'');
   h+=spSecOpen('def','Defense',defName);
   if(!spShut.def){
-    h+='<div class="sp-pills sp-g3">';
-    for(var di=0;di<SP_DEFS.length;di++){
-      var dOn=card._defPreset==null&&card.dfk===SP_DEFS[di][0];
-      h+='<button class="sp-pill'+(dOn?' on':'')+'" data-spdfk="'+SP_DEFS[di][0]+'" title="'+esc((DEF_FRONTS[SP_DEFS[di][0]]||{}).name||SP_DEFS[di][1])+'">'+SP_DEFS[di][1]+'</button>';
+    var dPins=jbShelfPins('def').filter(function(k){return DEF_FRONTS[k]});
+    if(dPins.length)h+='<div class="sp-pills '+jbShelfGrid(dPins.length)+'">';
+    for(var di=0;di<dPins.length;di++){
+      var dOn=card._defPreset==null&&card.dfk===dPins[di];
+      h+='<button class="sp-pill'+(dOn?' on':'')+'" data-spdfk="'+dPins[di]+'" title="'+esc(DEF_FRONTS[dPins[di]].name)+'">'+esc(jbShelfShort('def',dPins[di]))+'</button>';
     }
-    h+='</div>';
+    if(dPins.length)h+='</div>';
     for(var dpi=0;dpi<defPresets.length;dpi++){
+      if(jbShelfHidden('def','u:'+defPresets[dpi].name))continue;
       h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card._defPreset===dpi?' on':'')+'" data-loaddef="'+dpi+'" style="flex:1;min-width:0">'+esc(defPresets[dpi].name)+'</button>'+presetMoveBtns('def',dpi,defPresets.length)+'<button class="sp-del" data-deldef="'+dpi+'" title="Delete" aria-label="Delete">&#x2715;</button></div>';
     }
+    h+=jbShelfRow('def');
     if(spSaveOpen==='def'){h+=spSaveRow('def','defPName','btnSaveDef','Save front as...','');h+=jbPlayersRow(card,true)}
     else h+=jbPlayersRow(card,true,'<button class="sp-pill sp-add" data-spsave="def" title="Save these defender spots as your own front">+ Save front</button>');
   }
@@ -7253,14 +7264,180 @@ function buildSetupPanelHtml(card){
   h+=spSecOpen('cov','My coverages',covOn?card.covName:(customCoverages.length?customCoverages.length+' saved':'none saved'),'zones, drops, rules');
   if(!spShut.cov){
     if(spHelp.cov)h+='<p class="sp-empty">Draw zones and drop lines for the defense (and the rules on the play sheet), then save it here to put on any card.</p>';
-    customCoverages.forEach(function(c,i){h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+    customCoverages.forEach(function(c,i){if(jbShelfHidden('cov','u:'+c.name))return;h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
     if(getCurLines(card).some(function(l){return l.cov}))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
+    h+=jbShelfRow('cov');
     h+=spSaveRow('cov','covName','btnSaveCov','Save this coverage as...','Save this coverage','<button class="sp-q" data-sphelp="cov" aria-expanded="'+(!!spHelp.cov)+'" title="What is a coverage?" aria-label="What is a coverage?">?</button>');
     h+=(covOn&&card.covRules?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'');
   }
   h+=spSecClose('cov');
   h+='</aside>';
   return h;
+}
+// ===== Library =====
+// The left bar keeps a few quick picks. Everything else (built in or saved) lives in a popup you can browse
+// with a picture of each one, and pin to the bar. Built-in pins are a list (jbPrefs.lib.pin[kind]); saved
+// ones are on the bar unless unpinned (jbPrefs.lib.hide[kind]), so a new save always shows up.
+var JB_SHELF_KINDS=[['off','Offense','formation'],['def','Defense','front'],['st','Special teams','unit'],['con','Concepts','concept'],['cov','Coverages','coverage']];
+var JB_SHELF_DEF={off:['doubR','doubL','3x1R2','3x1L2'],def:['43over','odd','none']};
+var JB_SHELF_SHORT={off:{doubR:'Doubles R',doubL:'Doubles L','3x1R2':'Trips R','3x1L2':'Trips L',treyR2:'Trey R',treyL2:'Trey L',deuceR2:'Deuce R',deuceL2:'Deuce L',empty2:'Empty'},
+  def:{'43over':'4-3 Over','43under':'4-3 Under',odd:'3-4',bear:'Bear',nickel:'Nickel',dime:'Dime',none:'None',tite:'Tite'}};
+function jbShelfShort(kind,k){var n=(JB_SHELF_SHORT[kind]||{})[k],nPins=jbShelfPins(kind).length;
+  if(n&&jbShelfGrid(nPins)==='sp-g3')n=n.replace('Doubles','Doub').replace('4-3 Over','4-3 Ov').replace('4-3 Under','4-3 Un'); // three across: the short names
+  return n||((kind==='off'?FORMATIONS:DEF_FRONTS)[k]||{}).name||k}
+function jbShelfGrid(n){return n===2||n===4?'sp-g2':'sp-g3'}
+function jbShelfPins(kind){var l=jbPrefs.lib,p=l&&l.pin&&l.pin[kind];if(Array.isArray(p))return p;
+  return kind==='st'?JB_ST_UNITS.map(function(x){return x[0]}):(JB_SHELF_DEF[kind]||[])}
+function jbShelfHidden(kind,id){var l=jbPrefs.lib,h=l&&l.hide&&l.hide[kind];return Array.isArray(h)&&h.indexOf(id)>=0}
+function jbShelfItems(kind){
+  var out=[];
+  if(kind==='off'){offPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
+    Object.keys(FORMATIONS).forEach(function(k){var f=FORMATIONS[k];if(f.old||f.st)return;out.push({id:'b:'+k,key:k,name:f.name})})}
+  else if(kind==='def'){defPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
+    Object.keys(DEF_FRONTS).forEach(function(k){var f=DEF_FRONTS[k];if(f.old||f.st||k==='none')return;out.push({id:'b:'+k,key:k,name:f.name})});
+    out.push({id:'b:none',key:'none',name:DEF_FRONTS.none.name})}
+  else if(kind==='st')JB_ST_UNITS.forEach(function(x){out.push({id:'b:'+x[0],key:x[0],name:x[1]})});
+  else if(kind==='con'){customConcepts.forEach(function(c,i){out.push({id:'u:'+c.name,name:c.name,mine:1,idx:i})});
+    routePresets.forEach(function(c,i){out.push({id:'r:'+c.name,name:c.name,mine:1,idx:i,combo:1})})}
+  else if(kind==='cov')customCoverages.forEach(function(c,i){out.push({id:'u:'+c.name,name:c.name,mine:1,idx:i})});
+  return out;
+}
+function jbShelfPinned(kind,it){return it.mine?!jbShelfHidden(kind,it.id):jbShelfPins(kind).indexOf(it.key)>=0}
+function jbShelfToggle(kind,it){
+  var l=jbPrefs.lib;if(!l||typeof l!=='object'||Array.isArray(l))l=jbPrefs.lib={};if(!l.pin)l.pin={};if(!l.hide)l.hide={};
+  if(it.mine){var h=Array.isArray(l.hide[kind])?l.hide[kind].slice():[],i=h.indexOf(it.id);if(i>=0)h.splice(i,1);else h.push(it.id);l.hide[kind]=h}
+  else{var p=jbShelfPins(kind).slice(),j=p.indexOf(it.key);if(j>=0)p.splice(j,1);else p.push(it.key);l.pin[kind]=p}
+  savePrefs();
+}
+function jbShelfRow(kind){var n=jbShelfItems(kind).length,w=kind==='off'?'formation':kind==='def'?'front':kind==='st'?'unit':kind==='con'?'concept':'coverage';
+  return '<div class="sp-row"><button class="sp-pill sp-lib" data-splib="'+kind+'" style="flex:1;min-width:0" title="Browse every '+w+' with a picture of each. Pin the ones you want on this bar">Library<span>'+n+'</span></button></div>'}
+function jbSetOffForm(card,k){
+  delete card._offName;card._offPreset=null;card.fk=k;card.asgn={};card.routePts={};card.routeCurves={};
+  // Clear custom-dragged positions for BOTH views: the flipped (defense-view) store must reset too,
+  // or stale drags from the old formation stick in that perspective.
+  if(appMode==='playdesign'){card.pdOpos={};card.pdOposOff={}}else{card.opos=null;card.oposOff=null}
+}
+function jbSetDefFront(card,k){
+  delete card._defName;card._defPreset=null;card.dfk=k;
+  if(appMode==='playdesign'){card.pdDpos={};card.pdDposOff={}}else{card.dpos=null;card.dposOff=null}
+}
+function jbLoadOffPreset(card,idx){
+  var p=offPresets[idx];if(!p)return;
+  card.fk=p.data.fk;delete card._offName;card._offPreset=idx;jbPresetPlayers(card,p.data,false);
+  if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.opos)),true)}
+  else{card.opos=JSON.parse(JSON.stringify(p.data.opos))}
+  applyPresetCl(card,p.data.cl);card.mir=false;
+}
+function jbLoadDefPreset(card,idx){
+  var p=defPresets[idx];if(!p)return;
+  card.dfk=p.data.dfk;delete card._defName;card._defPreset=idx;jbPresetPlayers(card,p.data,true);
+  if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
+  else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
+  applyPresetCl(card,p.data.cl);
+}
+// Put a library item on a card. quiet: a preview copy (no undo step, no redraw, no message). Returns the view to draw it in.
+function jbShelfApply(kind,it,card,quiet){
+  if(kind==='off'){if(it.mine)jbLoadOffPreset(card,it.idx);else jbSetOffForm(card,it.key)}
+  else if(kind==='def'){if(it.mine)jbLoadDefPreset(card,it.idx);else jbSetDefFront(card,it.key)}
+  else if(kind==='st')return jbStApply(card,it.key,quiet);
+  else if(kind==='con'){if(it.combo){var p=routePresets[it.idx];if(p){card.asgn=JSON.parse(JSON.stringify(p.data.asgn));if(p.data.routePts)card.routePts=JSON.parse(JSON.stringify(p.data.routePts))}}
+    else return jbApplyConcept(card,customConcepts[it.idx],quiet)}
+  else if(kind==='cov')return jbApplyCoverage(card,customCoverages[it.idx],quiet);
+  if(!quiet){selPlayer=null;render()}
+}
+// A picture of one item: a clean copy of this card (no routes, lines or header) with the item on it.
+function jbShelfPreview(kind,it){
+  var src=cards[activeIdx];if(!src)return null;
+  var c=JSON.parse(JSON.stringify(src)),keep=viewPerspective,s='';
+  c.showHeader=false;c.asgn={};c.routePts={};c.routeCurves={};c.routeStyle={};c.routeSegStyle={};c.crSrc={};
+  Object.keys(c).forEach(function(k){if(/^(lines|textBoxes|pdTextBoxes|labels)/.test(k)&&Array.isArray(c[k]))c[k]=[]});
+  delete c.covName;delete c.covRules;c.notes='';
+  if(kind!=='st'&&fieldTypeOf(c)==='full'){c.fieldType=blankHashOf(c);delete c.tall;delete c.fullAt;delete c.ballOn;delete c.fullYds}
+  var stF=(FORMATIONS[c.fk]||{}).st,stD=(DEF_FRONTS[c.dfk]||{}).st;
+  if(kind!=='st'&&(stF||!FORMATIONS[c.fk]||c.fk==='none')&&kind!=='off')jbSetOffForm(c,'doubR');
+  if(kind==='off'||kind==='con'){if(kind==='off'||stD)jbSetDefFront(c,'none')}
+  else if(kind==='cov'&&(stD||c.dfk==='none'||!DEF_FRONTS[c.dfk]))jbSetDefFront(c,'43over');
+  try{
+    var v=jbShelfApply(kind,it,c,true);if(kind==='st'&&v)viewPerspective=v;
+    s=jbTallRun(c,function(){return buildFullSVGInner(c,appMode==='playdesign')});
+  }catch(e){s=''}finally{viewPerspective=keep}
+  if(!s)return null;
+  var W=FW,H=jbCardH(c);
+  if(kind==='st')return {svg:s,w:W,h:H};
+  // Zoom the picture in on the players (and what is drawn from them): the full width, a 16:10 band around them.
+  try{
+    var box=document.createElement('div');box.style.cssText='position:absolute;left:-99999px;top:0;width:'+W+'px;height:'+H+'px;visibility:hidden';
+    box.innerHTML=s;document.body.appendChild(box);
+    var sv=box.querySelector('svg');sv.setAttribute('width',W);sv.setAttribute('height',H);
+    var r0=sv.getBoundingClientRect(),vb=(sv.getAttribute('viewBox')||('0 0 '+W+' '+H)).split(/[\s,]+/).map(Number),k=vb[3]/r0.height,lo=1e9,hi=-1e9;
+    var sel=kind==='con'||kind==='cov'?'[data-dp],path,polyline,ellipse':'[data-dp]';
+    sv.querySelectorAll(sel).forEach(function(el){if(sel!=='[data-dp]'&&!el.hasAttribute('data-dp')&&!el.closest('[data-line],[data-route],[data-rk],.jb-route,.jb-zone,[data-li]'))return;
+      var r=el.getBoundingClientRect();if(!r.width&&!r.height)return;lo=Math.min(lo,(r.top-r0.top)*k+vb[1]);hi=Math.max(hi,(r.bottom-r0.top)*k+vb[1])});
+    box.remove();
+    if(hi>lo){var bh=Math.max(vb[2]*0.625,hi-lo+40),y=(lo+hi)/2-bh/2;y=Math.max(vb[1],Math.min(y,vb[1]+vb[3]-bh));
+      if(bh<vb[3]){s=s.replace(/viewBox="[^"]*"/,'viewBox="'+vb[0]+' '+Math.round(y)+' '+vb[2]+' '+Math.round(bh)+'"').replace(/(<svg[^>]*?)\swidth="[^"]*"\sheight="[^"]*"/,'$1 width="'+vb[2]+'" height="'+Math.round(bh)+'"');H=Math.round(bh);W=vb[2]}}
+  }catch(e){}
+  return {svg:s,w:W,h:H};
+}
+var _jbShelfTab='off',_jbShelfQ='',_jbShelfPics={};
+function jbShelfOpen(kind){
+  if(kind)_jbShelfTab=kind;_jbShelfQ='';_jbShelfPics={};
+  var old=document.getElementById('jbShelfOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbShelfOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Library');
+  document.body.appendChild(ov);
+  var close=function(){ov.remove();document.removeEventListener('keydown',key)},key=function(e){if(e.key==='Escape')close()};
+  document.addEventListener('keydown',key);
+  var EMPTY={off:'',def:'',st:'',con:'No concepts saved yet. Draw a play&rsquo;s routes on a card, then use <b>Save this play</b> under My concepts on the left bar.',
+    cov:'No coverages saved yet. Draw zones and drops on a card, then use <b>Save this coverage</b> under My coverages on the left bar.'};
+  var items=[];
+  function tile(it,i){
+    var pin=jbShelfPinned(_jbShelfTab,it),card=cards[activeIdx]||{},on=false;
+    if(_jbShelfTab==='off')on=it.mine?card._offPreset===it.idx:(card._offPreset==null&&card.fk===it.key);
+    else if(_jbShelfTab==='def')on=it.mine?card._defPreset===it.idx:(card._defPreset==null&&card.dfk===it.key);
+    else if(_jbShelfTab==='st')on=jbStUnitOf(card)===it.key;
+    else if(_jbShelfTab==='cov')on=card.covName===it.name;
+    var ck=_jbShelfTab+'|'+it.id,pic=_jbShelfPics[ck];if(pic===undefined)pic=_jbShelfPics[ck]=jbShelfPreview(_jbShelfTab,it);
+    return '<div class="jb-lib-t'+(on?' on':'')+'" data-li="'+i+'">'+
+      '<button type="button" class="jb-lib-pick" data-a="pick" title="Put '+esc(it.name)+' on this card">'+
+        '<span class="jb-lib-pic">'+(pic?'<img alt="" width="'+pic.w+'" height="'+pic.h+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pic.svg)+'"/>':'')+'</span>'+
+        '<b>'+esc(it.name)+'</b></button>'+
+      '<div class="jb-lib-row"><button type="button" class="jb-lib-pin'+(pin?' on':'')+'" data-a="pin" aria-pressed="'+(pin?'true':'false')+'" title="'+(pin?'Take it off the left bar':'Keep it on the left bar')+'">'+(pin?'Pinned':'Pin')+'</button>'+
+      (it.mine?'<button type="button" class="jb-lib-del" data-a="del" aria-label="Delete '+esc(it.name)+'" title="Delete">&#x2715;</button>':'')+'</div></div>';
+  }
+  function draw(){
+    var all=jbShelfItems(_jbShelfTab),q=_jbShelfQ.trim().toLowerCase();
+    items=q?all.filter(function(it){return it.name.toLowerCase().indexOf(q)>=0}):all;
+    var mine=[],built=[];items.forEach(function(it,i){(it.mine?mine:built).push(tile(it,i))});
+    var h='<div class="jb-acct jb-lib"><div class="jb-acct-h"><h2>Library</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
+      '<div class="jb-lib-tabs" role="tablist">'+JB_SHELF_KINDS.map(function(k){return '<button type="button" role="tab" aria-selected="'+(k[0]===_jbShelfTab)+'" class="'+(k[0]===_jbShelfTab?'on':'')+'" data-lt="'+k[0]+'">'+k[1]+'<span>'+jbShelfItems(k[0]).length+'</span></button>'}).join('')+'</div>'+
+      '<div class="jb-lib-bar"><input type="search" id="jbShelfQ" placeholder="Search" aria-label="Search the library" value="'+esc(_jbShelfQ)+'"/><span class="jb-sub">Tap one to put it on this card. Pin keeps it on the left bar.</span></div>'+
+      '<div class="jb-lib-body">';
+    if(!all.length)h+='<p class="jb-sub jb-lib-empty">'+EMPTY[_jbShelfTab]+'</p>';
+    else if(!items.length)h+='<p class="jb-sub jb-lib-empty">Nothing matches &ldquo;'+esc(_jbShelfQ)+'&rdquo;.</p>';
+    if(mine.length)h+='<h3>Yours</h3><div class="jb-lib-grid">'+mine.join('')+'</div>';
+    if(built.length)h+=(mine.length||_jbShelfTab==='off'||_jbShelfTab==='def'?'<h3>Built in</h3>':'')+'<div class="jb-lib-grid">'+built.join('')+'</div>';
+    if((_jbShelfTab==='off'||_jbShelfTab==='def')&&!mine.length&&!q)h+='<p class="jb-sub jb-lib-empty">Your own show up here too: move players on a card, then use <b>+ Save '+(_jbShelfTab==='off'?'formation':'front')+'</b> on the left bar.</p>';
+    h+='</div></div>';
+    ov.innerHTML=h;
+  }
+  draw();
+  ov.addEventListener('input',function(e){if(e.target.id!=='jbShelfQ')return;_jbShelfQ=e.target.value;var at=e.target.selectionStart;draw();var f=document.getElementById('jbShelfQ');if(f){f.focus();try{f.setSelectionRange(at,at)}catch(_){}}});
+  ov.addEventListener('click',function(e){
+    var t=e.target;if(t===ov){close();return}
+    var a=t.closest('[data-a]'),lt=t.closest('[data-lt]');
+    if(lt){_jbShelfTab=lt.getAttribute('data-lt');_jbShelfQ='';draw();return}
+    if(!a)return;var act=a.getAttribute('data-a');
+    if(act==='close'){close();return}
+    var te=a.closest('[data-li]'),it=te&&items[+te.getAttribute('data-li')],kind=_jbShelfTab,card=cards[activeIdx];if(!it||!card)return;
+    if(act==='pick'){close();if(kind==='off'||kind==='def'||(kind==='con'&&it.combo))pushUndo();jbShelfApply(kind,it,card,false);return}
+    if(act==='pin'){jbShelfToggle(kind,it);draw();render();return}
+    if(act==='del'){
+      if(!confirm('Delete "'+it.name+'"? This removes it for good.'))return;
+      if(kind==='off'||kind==='def')deletePreset(kind,it.idx);
+      else{(kind==='cov'?customCoverages:it.combo?routePresets:customConcepts).splice(it.idx,1);savePresets();render()}
+      _jbShelfPics={};draw();
+    }
+  });
 }
 // Folding, the "+ Save" chips, Card look and the "?" explainers. One listener for the whole panel.
 if(!window._jbSpBound){window._jbSpBound=1;
@@ -7272,6 +7449,7 @@ if(!window._jbSpBound){window._jbSpBound=1;
     if(sec){var k=sec.getAttribute('data-spsec');if(spShut[k])delete spShut[k];else spShut[k]=1;try{localStorage.setItem('jbSpShut',JSON.stringify(spShut))}catch(_){}render();return}
     if(sv){spSaveOpen=sv.getAttribute('data-spsave')||null;render();var f=document.querySelector('#setupPanel [data-spautofocus]');if(f)try{f.focus()}catch(_){}return}
     if(hp){var hk=hp.getAttribute('data-sphelp');spHelp[hk]=!spHelp[hk];render();return}
+    var lb=t.closest('[data-splib]');if(lb){var lk2=lb.getAttribute('data-splib');jbShelfOpen(lk2);return}
     var hd=t.closest('[data-sphdr]');
     if(hd){var hon=hd.getAttribute('data-sphdr')==='1';if(cards[activeIdx])jbLookAll(function(c){c.showHeader=hon});return}
   },true);
@@ -8535,15 +8713,7 @@ function bind(){
     });
   });
   document.querySelectorAll('[data-spfk]').forEach(function(b){
-    b.addEventListener('click',function(){
-      delete card._offName;card._offPreset=null;
-      card.fk=this.getAttribute('data-spfk');
-      card.asgn={};card.routePts={};card.routeCurves={};
-      // Clear custom-dragged positions for BOTH views — the flipped (defense-view) store
-      // must reset too, or stale drags from the old formation stick in that perspective.
-      if(appMode==='playdesign'){card.pdOpos={};card.pdOposOff={}}else{card.opos=null;card.oposOff=null}
-      selPlayer=null;render();
-    });
+    b.addEventListener('click',function(){jbSetOffForm(card,this.getAttribute('data-spfk'));selPlayer=null;render()});
   });
   document.querySelectorAll('[data-spcon]').forEach(function(b){b.addEventListener('click',function(){jbApplyConcept(card,customConcepts[+this.getAttribute('data-spcon')])})});
   document.querySelectorAll('[data-delcon]').forEach(function(b){b.addEventListener('click',function(){var i=+this.getAttribute('data-delcon'),c=customConcepts[i];if(c&&confirm('Delete the concept "'+c.name+'"?')){customConcepts.splice(i,1);savePresets();render()}})});
@@ -8557,12 +8727,7 @@ function bind(){
   saveNamed('conName','btnSaveCon',customConcepts,jbConceptFromCard,'concept','Put routes or blocks on the players first, then save.');
   saveNamed('covName','btnSaveCov',customCoverages,jbCoverageFromCard,'coverage','Draw zones or drop lines from the defenders first, then save.');
   document.querySelectorAll('[data-spdfk]').forEach(function(b){
-    b.addEventListener('click',function(){
-      delete card._defName;card._defPreset=null;
-      card.dfk=this.getAttribute('data-spdfk');
-      if(appMode==='playdesign'){card.pdDpos={};card.pdDposOff={}}else{card.dpos=null;card.dposOff=null}
-      render();
-    });
+    b.addEventListener('click',function(){jbSetDefFront(card,this.getAttribute('data-spdfk'));render()});
   });
   var libMine=document.getElementById('libMine'),libTeam=document.getElementById('libTeam'),teamBack=document.getElementById('jbTeamBack');
   if(libMine)libMine.addEventListener('click',function(){if(jbTF)jbTfExit();else jbTeamExit()});
@@ -10441,14 +10606,8 @@ function bind(){
   var loadOffs=document.querySelectorAll('[data-loadoff]');
   for(var loi=0;loi<loadOffs.length;loi++){
     loadOffs[loi].addEventListener('click',(function(idx){return function(){
-      var p=offPresets[idx];if(!p)return;
-      var card=cards[activeIdx];
-      card.fk=p.data.fk;
-      delete card._offName;card._offPreset=idx;jbPresetPlayers(card,p.data,false);
-      if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.opos)),true)}
-      else{card.opos=JSON.parse(JSON.stringify(p.data.opos))}
-      applyPresetCl(card,p.data.cl);
-      card.mir=false;
+      if(!offPresets[idx])return;
+      jbLoadOffPreset(cards[activeIdx],idx);
       selPlayer=null;render();
     }})(parseInt(loadOffs[loi].getAttribute('data-loadoff'))));
   }
@@ -10493,13 +10652,8 @@ function bind(){
   var loadDefs=document.querySelectorAll('[data-loaddef]');
   for(var ldi=0;ldi<loadDefs.length;ldi++){
     loadDefs[ldi].addEventListener('click',(function(idx){return function(){
-      var p=defPresets[idx];if(!p)return;
-      var card=cards[activeIdx];
-      card.dfk=p.data.dfk;
-      delete card._defName;card._defPreset=idx;jbPresetPlayers(card,p.data,true);
-      if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
-      else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
-      applyPresetCl(card,p.data.cl);
+      if(!defPresets[idx])return;
+      jbLoadDefPreset(cards[activeIdx],idx);
       selPlayer=null;render();
     }})(parseInt(loadDefs[ldi].getAttribute('data-loaddef'))));
   }
@@ -16325,8 +16479,8 @@ function jbConceptFromCard(card,name){
     out.roles[role]=e});
   return Object.keys(out.roles).length?out:null;
 }
-function jbApplyConcept(card,c){
-  if(!c)return;pushUndo();
+function jbApplyConcept(card,c,quiet){
+  if(!c)return;if(!quiet)pushUndo();
   var R=jbOffRoles(card),U=sbOffUp(card)?1:-1,lk=getCurLinesKey(),put=0,miss=[];
   ['routePts','routeStyle','routeSegStyle','routeCurves','crSrc'].forEach(function(f){if(!card[f])card[f]={}});
   if(!card[lk])card[lk]=[];
@@ -16343,6 +16497,7 @@ function jbApplyConcept(card,c){
     (e.br||[]).forEach(function(b){var o=JSON.parse(JSON.stringify(b));o.pts=b.pts.map(B);o.crFor='o_'+k;if(o.branchOf)o.branchOf=o.branchOf.replace(/o_[A-Za-z0-9$]+$/,'o_'+k);card[lk].push(o)});
     put++});
   (c.tags||[]).forEach(function(t){if(!card.tags)card.tags=[];if(card.tags.indexOf(t)<0)card.tags.push(t)});
+  if(quiet)return;
   if(!card.play)card.play=c.name;
   try{jbTrack('concept_applied',{custom:true,roles:put})}catch(_){}
   render();showToast(c.name+' on '+put+' player'+(put===1?'':'s')+(miss.length?'. This formation has no '+miss.map(function(r){return r.replace(/^s(\d)$/,'#$1 strong').replace(/^w(\d)$/,'#$1 weak').replace(/^ol_/,'').toUpperCase()}).join(', '):'')+'.');
@@ -16365,14 +16520,15 @@ function jbCoverageFromCard(card,name){
   var rows=card.sheetRows||[];rows.forEach(function(r){if(r&&r.pos&&r.a)out.rules[r.pos.trim().toUpperCase()]=r.a});
   return (out.zones.length||out.drops.length)?out:null;
 }
-function jbApplyCoverage(card,cv){
-  if(!cv)return;pushUndo();jbClearCoverage(card);
-  var F=jbCovFrame(card);if(!F){render();return}var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
+function jbApplyCoverage(card,cv,quiet){
+  if(!cv)return;if(!quiet)pushUndo();jbClearCoverage(card);
+  var F=jbCovFrame(card);if(!F){if(!quiet)render();return}var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
   var X=function(x){return CX+x*F.dir},Y=function(d){return F.los+d*F.up},miss=0;
   (cv.zones||[]).forEach(function(z){card[lk].push({shape:z.shape||'circle',zone:1,lock:z.lock||0,cov:1,x1:X(z.x1),x2:X(z.x2),y1:Y(z.d1),y2:Y(z.d2),color:z.color||'#3b82f6'})});
   (cv.drops||[]).forEach(function(d){var p=F.def[d.key];if(!p){miss++;return}var o=JSON.parse(JSON.stringify(d));delete o.key;o.cov=1;
     o.pts=[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}}));card[lk].push(o)});
   card.covName=cv.name;card.covRules=cv.rules&&Object.keys(cv.rules).length?cv.rules:null;
+  if(quiet)return;
   try{jbTrack('coverage_applied',{custom:true})}catch(_){}
   render();showToast(cv.name+' drawn'+(miss?'. '+miss+' drop'+(miss===1?'':'s')+' skipped: that defender isn’t in this front':'')+'.');
 }
