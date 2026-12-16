@@ -3526,14 +3526,9 @@ html.jb-phone .tb-view{display:none}
 .field-wrap.jb-tallwrap{justify-content:center}
 .field-wrap svg.jb-tall{width:auto !important;height:100% !important;max-height:100% !important;max-width:100% !important}
 
-/* Kickoff sheet */
-.jbks-ov{position:fixed;inset:0;z-index:9000;background:rgba(14,14,13,.88);display:flex;flex-direction:column}
-.jbks-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;color:#f2f1ed;font:13px 'Inter Tight',system-ui,sans-serif;flex:none}
-.jbks-bar b{font-size:15px}
-.jbks-tip{flex:1;color:rgba(242,241,237,.62)}
-.jbks-btn{background:#8b5cf6;color:#fff;border:none;border-radius:8px;padding:9px 16px;font:600 13px 'Inter Tight',system-ui,sans-serif;cursor:pointer}
-.jbks-x{background:none;border:none;color:#f2f1ed;font-size:18px;cursor:pointer;min-width:36px;min-height:36px}
-.jbks-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto}
-.jbks-fit{position:relative;flex:none}
-.jbks-fit .jbks-page{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-sposhape]{letter-spacing:0;padding:0 1px !important;font-size:8.5px !important}
+/* Play sheet: Special teams template */
+.ps-seg{flex-wrap:wrap}
+.ps-strow{display:flex;align-items:center;gap:8px}
+.ps-stb{flex:none;min-width:40px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:6px;background:#cc0000;color:#fff;font:700 11px/24px 'JetBrains Mono',monospace;text-align:center}
+.ps-strow .ps-asg{flex:1;min-width:0}
