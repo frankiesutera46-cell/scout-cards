@@ -7225,20 +7225,6 @@ function buildSetupPanelHtml(card){
     else h+=jbPlayersRow(card,false,'<button class="sp-pill sp-add" data-spsave="off" title="Save these player spots as your own formation">+ Save formation</button>');
   }
   h+=spSecClose('off');
-  // ---- My concepts
-  var nCon=customConcepts.length+routePresets.length;
-  h+=spSecOpen('con','My concepts',nCon?nCon+' saved':'none saved','draw once, use anywhere');
-  if(!spShut.con){
-    if(spHelp.con)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
-    customConcepts.forEach(function(c,i){if(jbShelfHidden('con','u:'+c.name))return;h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
-    for(var rpi=0;rpi<routePresets.length;rpi++){
-      if(jbShelfHidden('con','r:'+routePresets[rpi].name))continue;
-      h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
-    }
-    h+=jbShelfRow('con');
-    h+=spSaveRow('con','conName','btnSaveCon','Save this play as...','Save this play','<button class="sp-q" data-sphelp="con" aria-expanded="'+(!!spHelp.con)+'" title="What is a concept?" aria-label="What is a concept?">?</button>');
-  }
-  h+=spSecClose('con');
   // ---- Defense
   var defName=(card._defPreset!=null&&defPresets[card._defPreset])?defPresets[card._defPreset].name:((DEF_FRONTS[card.dfk]||{}).name||'');
   h+=spSecOpen('def','Defense',defName);
@@ -7259,6 +7245,20 @@ function buildSetupPanelHtml(card){
     else h+=jbPlayersRow(card,true,'<button class="sp-pill sp-add" data-spsave="def" title="Save these defender spots as your own front">+ Save front</button>');
   }
   h+=spSecClose('def');
+  // ---- My concepts
+  var nCon=customConcepts.length+routePresets.length;
+  h+=spSecOpen('con','My concepts',nCon?nCon+' saved':'none saved','draw once, use anywhere');
+  if(!spShut.con){
+    if(spHelp.con)h+='<p class="sp-empty">Draw a play&rsquo;s routes (and the line&rsquo;s blocks), then save it here. It lands on any formation by #1, #2, #3.</p>';
+    customConcepts.forEach(function(c,i){if(jbShelfHidden('con','u:'+c.name))return;h+='<div class="sp-row"><button class="sp-pill sp-preset" data-spcon="'+i+'" style="flex:1;min-width:0" title="Put '+esc(c.name)+' on this formation">'+esc(c.name)+'</button><button class="sp-del" data-delcon="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
+    for(var rpi=0;rpi<routePresets.length;rpi++){
+      if(jbShelfHidden('con','r:'+routePresets[rpi].name))continue;
+      h+='<div class="sp-row"><button class="sp-pill sp-preset" data-loadroute="'+rpi+'" style="flex:1" title="Older saved combo: loads on the same players">'+esc(routePresets[rpi].name)+'</button><button class="sp-del" data-delroute="'+rpi+'" aria-label="Delete '+esc(routePresets[rpi].name)+'">&#x2715;</button></div>';
+    }
+    h+=jbShelfRow('con');
+    h+=spSaveRow('con','conName','btnSaveCon','Save this play as...','Save this play','<button class="sp-q" data-sphelp="con" aria-expanded="'+(!!spHelp.con)+'" title="What is a concept?" aria-label="What is a concept?">?</button>');
+  }
+  h+=spSecClose('con');
   // ---- My coverages
   var hasCov=getCurLines(card).some(function(l){return l.cov||l.zone}),covOn=card.covName&&getCurLines(card).some(function(l){return l.cov});
   h+=spSecOpen('cov','My coverages',covOn?card.covName:(customCoverages.length?customCoverages.length+' saved':'none saved'),'zones, drops, rules');
