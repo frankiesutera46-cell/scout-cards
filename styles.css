@@ -3521,3 +3521,7 @@ html.jb-phone .tb-view{display:none}
 .setup-panel .sp-row .sp-pill.sp-add[data-addp]{padding:0 8px}
 .setup-panel .sp-row .sp-pill.sp-add{font-size:9px !important;letter-spacing:.02em}
 .setup-panel .sp-row.sp-inline.sp-bh>.sp-pill{font-size:8.5px !important;letter-spacing:0;padding:0 1px !important}
+
+/* Tall card (special teams): the field fits the height of the work area; zoom in to work closer */
+.field-wrap.jb-tallwrap{justify-content:center}
+.field-wrap svg.jb-tall{width:auto !important;height:100% !important;max-height:100% !important;max-width:100% !important}
