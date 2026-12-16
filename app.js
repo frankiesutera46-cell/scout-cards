@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -2801,6 +2801,32 @@ function jbMirrorKey(dict,k){var f=dict&&dict[k];if(!f||!f.name)return null;
   var sw={Rt:'Lt',Lt:'Rt',Right:'Left',Left:'Right',RT:'LT',LT:'RT'};
   var m=f.name.replace(/\b(Rt|Lt|Right|Left|RT|LT)\b/g,function(w){return sw[w]});if(m===f.name)return null;
   var alt=null;for(var kk in dict){if(dict[kk]&&dict[kk].name===m){if(!!dict[kk].old===!!f.old)return kk;if(!alt)alt=kk}}return alt}
+// Mirror a card left to right: players, routes, drawings, text and labels, then the formation's own side.
+function jbFlipCard(card){
+    // Get fully rendered positions before flip
+    var renderedOff=getOffPlayers(card);
+    var renderedDef=getDefPlayers(card);
+    // Toggle mirror and flip hash
+    card.mir=!card.mir;
+    var hashFlip={'L':'R','R':'L','LM':'RM','RM':'LM','M':'M'};
+    card.hash=hashFlip[card.hash]||card.hash;
+    // Mirror all rendered positions around CX
+    card.opos={};var oks=Object.keys(renderedOff);
+    for(var i=0;i<oks.length;i++){card.opos[oks[i]]={x:CX+(CX-renderedOff[oks[i]].x),y:renderedOff[oks[i]].y}}
+    card.dpos={};var dks=Object.keys(renderedDef);
+    for(var i=0;i<dks.length;i++){card.dpos[dks[i]]={x:CX+(CX-renderedDef[dks[i]].x),y:renderedDef[dks[i]].y}}
+    // Mirror route waypoints
+    if(card.routePts){var rks=Object.keys(card.routePts);for(var ri=0;ri<rks.length;ri++){var rp=card.routePts[rks[ri]];if(rp){for(var rpi=0;rpi<rp.length;rpi++){rp[rpi].x=CX+(CX-rp[rpi].x)}}}}
+    // Mirror drawings
+    var clines=getCurLines(card);
+    for(var li=0;li<clines.length;li++){var pts=clines[li].pts;if(pts){for(var pi=0;pi<pts.length;pi++){pts[pi].x=CX+(CX-pts[pi].x)}}}
+    // Mirror text boxes
+    var flipTBs=getCurTB(card);
+    for(var ti=0;ti<flipTBs.length;ti++){flipTBs[ti].x=CX+(CX-flipTBs[ti].x)}
+    // Mirror label positions
+    if(card.lpos){var lks=Object.keys(card.lpos);for(var lki=0;lki<lks.length;lki++){card.lpos[lks[lki]].x=CX+(CX-card.lpos[lks[lki]].x)}}
+    jbFlipFormation(card);
+}
 function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.fk=k;card.mir=!card.mir}}
 // Special teams starters. x: yards from the middle of the field (12 px a yard, like every card). d: yards
 // off the ball, turned into card px with the unit's own field depth (JB_ST_PX), since the full field is squeezed.
@@ -3839,6 +3865,7 @@ var JB_HELP_QA=[
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Account &rarr; Team branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
+  {q:'How do I turn a Hudl breakdown into scout cards?',k:'hudl breakdown spreadsheet excel csv xlsx import playlist export scout cards generate formation play match',a:'Open <b>Build &rarr; Cards from a spreadsheet</b> and pick the .xlsx or .csv you exported. Juice Box reads the formation, play, hash and down and distance, matches each formation and play to the ones you have saved, and makes a card for each. Anything it could not match still gets a named card with an orange dot, ready for you to draw. What you match by hand is remembered for next time.'},
   {q:'How do I import my playbook?',k:'import csv pdf upload playbook calls slides existing',a:'Open <b>Playbook &rarr; Import</b>. Upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.'},
   {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Or search by name.'},
   {q:'How do I search my plays?',k:'search find play card library filter',a:'Use the search box at the top of the library (press <kbd>/</kbd> to jump to it). It searches every file: play names, notes, D&amp;D, tags, routes, formation, front and text on the card.'},
@@ -7335,6 +7362,275 @@ function buildSetupPanelHtml0(card){
   h+='</aside>';
   return h;
 }
+// ===== Cards from a spreadsheet =====
+// A Hudl breakdown (or any sheet with a formation and a play column) becomes scout cards. Each formation and
+// play name is matched to what the coach has saved (and the built-in formations): the same name, a name he
+// matched before, the other side of a saved formation (flipped), or a saved name with extra words after it.
+// Nothing is guessed past that: what has no match still gets a named card, marked so he can finish it.
+var JB_IMP_MAX=250;
+var JB_IMP_COLS={form:['OFF FORM','OFF FORMATION','FORMATION','FORM','OFFENSIVE FORMATION'],play:['OFF PLAY','PLAY','PLAY NAME','PLAY CALL','CONCEPT','OFFENSIVE PLAY'],
+  hash:['HASH'],dn:['DN','DOWN'],dist:['DIST','DISTANCE','TO GO'],dd:['D D','DD','DOWN DISTANCE','DOWN AND DISTANCE','DN DIST'],type:['PLAY TYPE','TYPE','RUN PASS'],odk:['ODK'],opp:['OPP TEAM','OPPONENT']};
+var JB_IMP_LBL={form:'Formation',play:'Play',hash:'Hash',dn:'Down',dist:'Distance',dd:'Down & distance (one column)',type:'Run / pass'};
+var JB_IMP_ALIAS={doubR:['DOUBLES RT','DBLS RT','2X2 RT','DOUBLES','DBLS','2X2'],doubL:['DOUBLES LT','DBLS LT','2X2 LT'],'3x1R2':['TRIPS RT','3X1 RT'],'3x1L2':['TRIPS LT','3X1 LT'],
+  treyR2:['TREY RT'],treyL2:['TREY LT'],deuceR2:['DEUCE RT'],deuceL2:['DEUCE LT'],empty2:['EMPTY','EMPTY 3X2','3X2']};
+function jbImpNorm(s){return String(s==null?'':s).toUpperCase().replace(/&/g,' ').replace(/[^A-Z0-9]+/g,' ').trim().split(' ').map(function(w){return w==='RIGHT'||w==='R'?'RT':w==='LEFT'||w==='L'?'LT':w}).join(' ')}
+function jbImpKey(s){return jbImpNorm(s).replace(/ /g,'')}
+function jbImpMirror(n){return n.split(' ').map(function(w){return w==='RT'?'LT':w==='LT'?'RT':w}).join(' ')}
+// CSV text to rows. Quotes, commas inside quotes, and ; or tab instead of commas all work.
+function jbImpCsv(text){
+  text=String(text||'').replace(/^\uFEFF/,'');
+  var first=text.split(/\r?\n/)[0]||'',d=',';[';','\t'].forEach(function(c){if(first.split(c).length>first.split(d).length)d=c});
+  var rows=[],row=[],cur='',q=false;
+  for(var i=0;i<text.length;i++){var ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch;continue}
+    if(ch==='"')q=true;else if(ch===d){row.push(cur);cur=''}else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur=''}else if(ch!=='\r')cur+=ch}
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows;
+}
+// .xlsx is a zip of XML: read the first sheet that has rows. Uses the zip reader that ships with the PowerPoint export.
+async function jbImpXlsx(buf){
+  await jbPptxLib();if(!window.JSZip)throw new Error('The .xlsx reader did not load');
+  var zip=await window.JSZip.loadAsync(buf),xml=function(t){return new DOMParser().parseFromString(t,'application/xml')},tag=function(n,t){return n.getElementsByTagNameNS('*',t)};
+  var ss=[],sf=zip.file('xl/sharedStrings.xml');
+  if(sf)ss=[].map.call(tag(xml(await sf.async('string')),'si'),function(si){var t='';[].forEach.call(tag(si,'t'),function(x){if(x.parentNode.localName!=='rPh')t+=x.textContent});return t});
+  var names=Object.keys(zip.files).filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n)}).sort(function(a,b){return parseInt(a.replace(/\D+/g,''))-parseInt(b.replace(/\D+/g,''))});
+  for(var k=0;k<names.length;k++){
+    var doc=xml(await zip.file(names[k]).async('string')),rows=[];
+    [].forEach.call(tag(doc,'row'),function(r){var row=[];
+      [].forEach.call(tag(r,'c'),function(c,ci){var ref=(c.getAttribute('r')||'').replace(/\d+/g,''),col=ci;
+        if(ref){col=0;for(var i=0;i<ref.length;i++)col=col*26+(ref.charCodeAt(i)-64);col-=1}
+        var t=c.getAttribute('t'),v=tag(c,'v')[0],val='';
+        if(t==='s')val=v?(ss[+v.textContent]||''):'';else if(t==='inlineStr')[].forEach.call(tag(c,'t'),function(x){val+=x.textContent});else val=v?v.textContent:'';
+        row[col]=val});
+      for(var j=0;j<row.length;j++)if(row[j]===undefined)row[j]='';
+      rows.push(row)});
+    if(rows.length>1)return rows;
+  }
+  throw new Error('That workbook has no rows');
+}
+async function jbImpRead(file){
+  var nm=String(file.name||'');
+  if(file.size>12*1048576)throw new Error('That file is over 12 MB. Export just the games you need.');
+  if(/\.xls$/i.test(nm))throw new Error('That is the old .xls format. In Excel use Save As and pick .xlsx or .csv.');
+  var buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0x50&&u[1]===0x4B)return jbImpXlsx(buf);
+  return jbImpCsv(new TextDecoder('utf-8').decode(u));
+}
+function jbImpFindCols(head){var H=head.map(jbImpNorm),o={};Object.keys(JB_IMP_COLS).forEach(function(k){o[k]=-1;JB_IMP_COLS[k].some(function(n){var i=H.indexOf(n);if(i>=0){o[k]=i;return true}})});
+  if(o.dn>=0&&o.dist>=0)o.dd=-1;return o}
+// What a name can be matched to. id: 'u:<name>' = one the coach saved, 'b:<key>' = built in.
+function jbImpCands(kind){
+  var out=[];
+  if(kind==='f'){offPresets.forEach(function(p){out.push({id:'u:'+p.name,label:p.name,n:[jbImpNorm(p.name)],mine:1})});
+    Object.keys(FORMATIONS).forEach(function(k){var f=FORMATIONS[k];if(f.old||f.st)return;out.push({id:'b:'+k,label:f.name,n:[jbImpNorm(f.name)].concat(JB_IMP_ALIAS[k]||[])})})}
+  else customConcepts.forEach(function(c){out.push({id:'u:'+c.name,label:c.name,n:[jbImpNorm(c.name)],mine:1})});
+  return out;
+}
+// how: 'same' (same name), 'saved' (matched by hand before), 'flip' (other side of a saved one), 'close' (a saved name plus extra words), '' (nothing)
+// extra: names the coach matched by hand, [{n:'TRIO RT',id,flip}] (remembered ones and the ones picked in the open window).
+// They stand in for what they were matched to, so TRIO LT and TRIO RT ST follow once TRIO RT is matched.
+function jbImpExtra(kind,picks){
+  var out=[],seen={},mem=(jbPrefs.imp&&jbPrefs.imp[kind])||{};
+  (picks||[]).forEach(function(x){if(x.id&&x.n){seen[x.n]=1;out.push(x)}});
+  Object.keys(mem).forEach(function(k){var m=mem[k];if(m&&m.id&&m.n&&!seen[m.n])out.push({n:m.n,id:m.id,flip:!!m.flip})});
+  return out;
+}
+function jbImpMatch(kind,name,cands,extra){
+  if(!extra)extra=jbImpExtra(kind);
+  var n=jbImpNorm(name),key=n.replace(/ /g,''),mem=jbPrefs.imp&&jbPrefs.imp[kind]&&jbPrefs.imp[kind][key];
+  if(mem&&cands.some(function(c){return c.id===mem.id}))return {id:mem.id,flip:!!mem.flip,how:'saved'};
+  var eq=function(a,b){return a.replace(/ /g,'')===b.replace(/ /g,'')},hit=null;
+  cands.some(function(c){if(c.n.some(function(x){return eq(x,n)})){hit=c;return true}});
+  if(hit)return {id:hit.id,flip:false,how:'same'};
+  var has=function(id){return cands.some(function(c){return c.id===id})};
+  if(kind==='f'){var m=jbImpMirror(n);if(m!==n){cands.some(function(c){if(c.mine&&c.n.some(function(x){return eq(x,m)})){hit=c;return true}});if(hit)return {id:hit.id,flip:true,how:'flip'};
+    var ex=null;extra.some(function(x){if(eq(x.n,m)&&has(x.id)){ex=x;return true}});if(ex)return {id:ex.id,flip:!ex.flip,how:'flip'}}}
+  // a saved name followed by extra words (TRIO RT ST starts with TRIO RT): the longest one wins, and it is only a suggestion
+  var best=null,bl=0,bf=false,starts=function(full,pre){return full===pre||full.indexOf(pre+' ')===0};
+  cands.forEach(function(c){c.n.forEach(function(x){if(x.length<2)return;
+    if(starts(n,x)&&x.length>bl){best=c;bl=x.length;bf=false}
+    else if(kind==='f'&&c.mine&&starts(jbImpMirror(n),x)&&x.length>bl){best=c;bl=x.length;bf=true}})});
+  var bid=best?best.id:'';
+  extra.forEach(function(x){if(x.n.length<2||!has(x.id)||eq(x.n,n))return;
+    if(starts(n,x.n)&&x.n.length>bl){bid=x.id;bl=x.n.length;bf=!!x.flip}
+    else if(kind==='f'&&starts(jbImpMirror(n),x.n)&&x.n.length>bl){bid=x.id;bl=x.n.length;bf=!x.flip}});
+  if(bid)return {id:bid,flip:bf,how:'close'};
+  return {id:'',flip:false,how:''};
+}
+function jbImpNeeds(card){
+  var m=card&&card.imp;if(!m||(!m.nf&&!m.nc))return '';
+  var drawn=(card.asgn&&Object.keys(card.asgn).length>0)||(card.routePts&&Object.keys(card.routePts).some(function(k){return card.routePts[k]&&card.routePts[k].length}))||['lines','linesOff'].some(function(k){return card[k]&&card[k].length>0});
+  var nf=m.nf&&card.fk===m.fk&&!card.opos&&card._offPreset==null,nc=m.nc&&!drawn;
+  return nf&&nc?'needs its formation and routes':nf?'needs its formation':nc?'needs its routes':'';
+}
+function jbImpDot(card){var t=card&&card.imp?jbImpNeeds(card):'';return t?'<i class="jb-imp-dot" title="From your spreadsheet'+(card.imp.f?' ('+esc(card.imp.f)+')':'')+': '+t+'" aria-label="'+t+'"></i>':''}
+function jbImpOrd(n){n=+n;return n===1?'1st':n===2?'2nd':n===3?'3rd':n===4?'4th':''}
+// The plays in the sheet, from the picked columns. One entry per usable row (a formation or a play; not a timeout or penalty line).
+function jbImpEntries(S){
+  var c=S.cols,g=function(r,i){return i>=0&&r[i]!=null?String(r[i]).trim():''},out=[];
+  S.rows.slice(1).forEach(function(r){
+    var form=g(r,c.form),play=g(r,c.play);if(!form&&!play)return;
+    var pk=jbImpNorm(play);if(pk==='TIMEOUT'||pk==='PENALTY'||pk==='TIME OUT')return;
+    var h=jbImpNorm(g(r,c.hash)),hash=h==='LT'||h==='LEFT'?'L':h==='RT'||h==='RIGHT'?'R':h==='M'||h==='MIDDLE'||h==='MID'?'M':'';
+    var dd='';if(c.dd>=0)dd=g(r,c.dd);else{var o=jbImpOrd(g(r,c.dn)),ds=g(r,c.dist);if(o)dd=o+' & '+(ds||'')}
+    var ty=g(r,c.type).toLowerCase(),tag=/screen/.test(ty)?'Screen':/rpo/.test(ty)?'RPO':/play.?action|^pa$/.test(ty)?'Play Action':/^run|rush/.test(ty)?'Run':/pass/.test(ty)?'Pass':'';
+    out.push({form:form,play:play,hash:hash,dd:dd.trim().replace(/\s*&\s*$/,''),tag:tag,n:1})});
+  return out;
+}
+function jbImpItems(S){
+  var E=jbImpEntries(S);S.snaps=E.length;
+  var top=function(list){var c={},b='',bn=0;list.forEach(function(v){if(!v)return;c[v]=(c[v]||0)+1;if(c[v]>bn){bn=c[v];b=v}});return b};
+  var groups={},order=[];E.forEach(function(e){var k=jbImpKey(e.form)+'|'+jbImpKey(e.play);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(e)});
+  S.uniq=order.length;
+  if(S.mode==='all')return E;
+  return order.map(function(k){var g=groups[k],dds=g.map(function(e){return e.dd}),same=dds.every(function(d){return d===dds[0]});
+    return {form:g[0].form,play:g[0].play,hash:top(g.map(function(e){return e.hash})),dd:same?dds[0]:'',tag:top(g.map(function(e){return e.tag})),n:g.length}});
+}
+// Distinct names with how many snaps each, and its match (a pick made in this window wins).
+function jbImpNames(S,kind){
+  var f=kind==='f'?'form':'play',m={},order=[],cands=jbImpCands(kind);
+  S.items.forEach(function(it){var v=it[f];if(!v)return;var k=jbImpKey(v);if(!m[k]){m[k]={key:k,name:v,n:0};order.push(k)}m[k].n+=it.n});
+  var extra=jbImpExtra(kind,order.map(function(k){var pk=S.pick[kind][k];return pk&&pk.how==='pick'&&pk.id?{n:jbImpNorm(m[k].name),id:pk.id,flip:!!pk.flip}:null}).filter(Boolean));
+  return order.map(function(k){var o=m[k],pk=S.pick[kind][k];o.m=pk||jbImpMatch(kind,o.name,cands,extra);return o}).sort(function(a,b){return b.n-a.n});
+}
+function jbImpOpen(){
+  if(jbElsewhere()){showToast('Switch to My plays first: the new cards go in your own library.');return}
+  if(appMode==='playdesign'){showToast('This makes scout cards. Switch to Scout Cards first.');return}
+  if(window.JBAccess&&!window.JBAccess.canEdit()){showToast('Making cards adds to your library, so it needs an active plan.');return}
+  var old=document.getElementById('jbImpOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbImpOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Cards from a spreadsheet');
+  document.body.appendChild(ov);
+  var S=null,msg='',done=null,busy=false;
+  var close=function(){ov.remove();document.removeEventListener('keydown',key)},key=function(e){if(e.key==='Escape'&&!busy)close()};
+  document.addEventListener('keydown',key);
+  var head='<div class="jb-acct-h"><h2>Cards from a spreadsheet</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
+  function opt(v,l,sel){return '<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(l)+'</option>'}
+  function pill(m){return m.how==='same'||m.how==='saved'||m.how==='pick'?'<em class="ok">Matched</em>':m.how==='flip'?'<em class="ok">Matched, flipped</em>':m.how==='close'?'<em class="chk">Close: check it</em>':'<em class="no">No match</em>'}
+  function rowsHtml(kind,list){
+    var cands=jbImpCands(kind),mine=cands.filter(function(c){return c.mine}),built=cands.filter(function(c){return !c.mine});
+    return list.map(function(o){var m=o.m;
+      return '<div class="jb-imp-r'+(m.id?(m.how==='close'?' chk':' ok'):' no')+'"><span class="jb-imp-nm" title="'+esc(o.name)+'">'+esc(o.name)+'<i>&times;'+o.n+'</i></span>'+pill(m)+
+        '<select data-imp="'+kind+'|'+esc(o.key)+'" aria-label="Match for '+esc(o.name)+'">'+opt('',kind==='f'?'Not in my library yet':'No concept yet: just name the card',!m.id)+
+        (mine.length?'<optgroup label="Yours">'+mine.map(function(c){return opt(c.id,c.label,c.id===m.id)}).join('')+'</optgroup>':'')+
+        (built.length?'<optgroup label="Built in">'+built.map(function(c){return opt(c.id,c.label,c.id===m.id)}).join('')+'</optgroup>':'')+'</select>'+
+        (kind==='f'?'<label class="jb-imp-fl" title="Use the other side of the formation you picked"><input type="checkbox" data-impflip="'+esc(o.key)+'"'+(m.flip?' checked':'')+(m.id?'':' disabled')+'/> Flip</label>':'')+'</div>'}).join('');
+  }
+  function tally(){
+    var fm={},pm={};S.forms.forEach(function(o){fm[o.key]=o.m});S.plays.forEach(function(o){pm[o.key]=o.m});
+    var t={cards:S.items.length,ready:0,nc:0,nf:0};
+    S.items.forEach(function(it){var okF=!it.form||!!(fm[jbImpKey(it.form)]||{}).id,okC=!it.play||!!(pm[jbImpKey(it.play)]||{}).id;if(!okF)t.nf++;else if(!okC)t.nc++;else t.ready++});
+    return t;
+  }
+  function recompute(){S.items=jbImpItems(S);S.forms=jbImpNames(S,'f');S.plays=jbImpNames(S,'p')}
+  function paint(){
+    var h='<div class="jb-acct jb-imp">'+head;
+    if(done){
+      h+='<div class="jb-imp-stats"><div><b>'+done.snaps+'</b><span>plays read</span></div><div><b>'+done.cards+'</b><span>cards made</span></div><div class="g"><b>'+done.ready+'</b><span>ready</span></div><div class="'+(done.nc?'o':'')+'"><b>'+done.nc+'</b><span>need a concept</span></div><div class="'+(done.nf?'o':'')+'"><b>'+done.nf+'</b><span>need a formation</span></div></div>';
+      h+='<p class="jb-sub">They are in <b>'+esc(done.file)+'</b>'+(done.added?', after the cards that were already there':'')+'. '+(done.nc+done.nf?'Cards that still need drawing have an orange dot. Draw a play once, save it under My concepts with the same name, and the next sheet matches it on its own.':'Every card matched something you have saved.')+'</p>';
+      if(done.todo.length)h+='<div class="jb-imp-todo">'+done.todo.slice(0,60).map(function(t){return '<button type="button" data-imptodo="'+t.i+'"><b>#'+(t.i+1)+' '+esc(t.name||'Unnamed')+'</b><span>'+esc(t.form)+'</span><em>'+t.what+'</em></button>'}).join('')+(done.todo.length>60?'<p class="jb-sub">and '+(done.todo.length-60)+' more.</p>':'')+'</div>';
+      h+='<div class="jb-acct-f"><button class="jb-btn jb-pri" data-a="close">Done</button></div></div>';ov.innerHTML=h;return}
+    if(!S){
+      h+='<p class="jb-sub">Pick a Hudl breakdown or playlist export (.xlsx or .csv), or any sheet with a formation column and a play column. Juice Box matches each formation and play to the ones you have saved and makes a scout card for each.</p>'+
+        '<label class="jb-imp-drop" id="jbImpDrop"><input type="file" id="jbImpFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><b>Choose a spreadsheet</b><span>or drop it here</span></label>'+
+        '<p class="jb-msg" id="jbImpMsg" role="status">'+esc(msg)+'</p></div>';
+      ov.innerHTML=h;return}
+    var t=tally(),over=t.cards>JB_IMP_MAX,nF=S.forms.filter(function(o){return o.m.id}).length,nP=S.plays.filter(function(o){return o.m.id}).length;
+    h+='<p class="jb-sub"><b>'+esc(S.fname)+'</b> &middot; '+(S.rows.length-1)+' rows &middot; '+S.snaps+' with a formation or a play</p>';
+    h+='<div class="jb-imp-opts"><div class="jb-imp-seg" role="group" aria-label="How many cards"><button type="button" data-impmode="uniq" class="'+(S.mode==='uniq'?'on':'')+'" aria-pressed="'+(S.mode==='uniq')+'">One card per play<i>'+S.uniq+'</i></button><button type="button" data-impmode="all" class="'+(S.mode==='all'?'on':'')+'" aria-pressed="'+(S.mode==='all')+'">Every snap<i>'+S.snaps+'</i></button></div>'+
+      '<label class="jb-imp-name"><span>New file</span><input id="jbImpName" maxlength="80" value="'+esc(S.name)+'"'+(S.add?' disabled':'')+'/></label>'+
+      '<label class="jb-imp-add"><input type="checkbox" id="jbImpAdd"'+(S.add?' checked':'')+'/> Add to the file I have open instead</label></div>';
+    h+='<details class="jb-imp-cols"'+(S.colsOpen||S.cols.form<0||S.cols.play<0?' open':'')+'><summary>Columns: '+['form','play','hash','dn','dist'].filter(function(k){return S.cols[k]>=0}).map(function(k){return JB_IMP_LBL[k]+' = <b>'+esc(S.rows[0][S.cols[k]])+'</b>'}).join(', ')+(S.cols.dd>=0?', '+JB_IMP_LBL.dd+' = <b>'+esc(S.rows[0][S.cols.dd])+'</b>':'')+' <u>Change</u></summary><div class="jb-imp-colg">'+
+      ['form','play','hash','dn','dist','dd','type'].map(function(k){return '<label><span>'+JB_IMP_LBL[k]+'</span><select data-impcol="'+k+'">'+opt('-1','(none)',S.cols[k]<0)+S.rows[0].map(function(hn,i){return String(hn||'').trim()?opt(i,hn,S.cols[k]===i):''}).join('')+'</select></label>'}).join('')+'</div></details>';
+    if(!S.items.length)h+='<p class="jb-msg">No rows have a formation or a play in those columns. Open Columns and pick the right ones.</p>';
+    else{
+      if(S.forms.length)h+='<section class="jb-imp-sec"><h3>Formations <span>'+S.forms.length+' in the sheet &middot; '+nF+' matched</span></h3><div class="jb-imp-list" data-list="f">'+rowsHtml('f',S.forms)+'</div></section>';
+      if(S.plays.length)h+='<section class="jb-imp-sec"><h3>Plays <span>'+S.plays.length+' in the sheet &middot; '+nP+' matched'+(customConcepts.length?'':' &middot; you have no concepts saved yet')+'</span></h3><div class="jb-imp-list" data-list="p">'+rowsHtml('p',S.plays)+'</div></section>';
+    }
+    h+='<p class="jb-msg" id="jbImpMsg" role="status">'+(over?'That is '+t.cards+' cards. The most in one go is '+JB_IMP_MAX+': use One card per play, or trim the sheet.':esc(msg))+'</p>';
+    h+='<div class="jb-acct-f jb-imp-foot"><span class="jb-imp-tally"><b class="g">'+t.ready+' ready</b><b class="'+(t.nc?'o':'')+'">'+t.nc+' need a concept</b><b class="'+(t.nf?'o':'')+'">'+t.nf+' need a formation</b></span><button class="jb-btn" data-a="back">Pick another file</button><button class="jb-btn jb-pri" data-a="make"'+(over||!t.cards?' disabled':'')+'>Make '+t.cards+' card'+(t.cards===1?'':'s')+'</button></div></div>';
+    var sc={};ov.querySelectorAll('.jb-imp-list').forEach(function(l){sc[l.getAttribute('data-list')]=l.scrollTop});var top=ov.scrollTop;
+    ov.innerHTML=h;ov.querySelectorAll('.jb-imp-list').forEach(function(l){l.scrollTop=sc[l.getAttribute('data-list')]||0});ov.scrollTop=top;
+  }
+  async function load(file){
+    if(!file)return;msg='Reading '+file.name+'\u2026';paint();
+    try{
+      var rows=(await jbImpRead(file)).filter(function(r){return r.some(function(v){return String(v==null?'':v).trim()!==''})});
+      // a title line or two above the real header is skipped
+      for(var hi=0;hi<Math.min(rows.length,10);hi++){var hc=jbImpFindCols(rows[hi]);if(hc.form>=0||hc.play>=0){rows=rows.slice(hi);break}}
+      if(rows.length<2)throw new Error('That sheet has no rows under its header.');
+      var cols=jbImpFindCols(rows[0]),opp='';
+      if(cols.opp>=0){var cnt={},bn=0;rows.slice(1).forEach(function(r){var v=String(r[cols.opp]||'').trim();if(!v)return;cnt[v]=(cnt[v]||0)+1;if(cnt[v]>bn){bn=cnt[v];opp=v}})}
+      S={rows:rows,cols:cols,fname:file.name,name:(opp||String(file.name).replace(/\.[^.]+$/,'')).slice(0,80),mode:'uniq',add:false,pick:{f:{},p:{}}};msg='';
+      recompute();try{jbTrack('sheet_import_read',{rows:rows.length-1,snaps:S.snaps})}catch(_){}
+    }catch(e){S=null;msg='Could not read that file: '+(e&&e.message||e)}
+    paint();
+  }
+  function make(){
+    var fm={},pm={};S.forms.forEach(function(o){fm[o.key]=o.m});S.plays.forEach(function(o){pm[o.key]=o.m});
+    var src=cards[activeIdx],made=[],t={snaps:S.snaps,cards:0,ready:0,nc:0,nf:0,todo:[]};
+    S.items.forEach(function(it){
+      var c=mkCard();try{jbCarrySettings(c,src,false)}catch(_){}
+      if(c.fieldType==='full'){c.fieldType=blankHashOf(c);delete c.tall;delete c.fullAt;delete c.fullYds}
+      var f=it.form?fm[jbImpKey(it.form)]:null,p=it.play?pm[jbImpKey(it.play)]:null,okF=!it.form,okC=!it.play;
+      try{
+        if(f&&f.id){
+          if(f.id.charAt(0)==='u'){var fi=-1;offPresets.forEach(function(x,i){if(fi<0&&'u:'+x.name===f.id)fi=i});
+            if(fi>=0){jbLoadOffPreset(c,fi);okF=true;
+              // a saved formation keeps the spots it was saved at, hash and all: bring the ball back to the middle first, so the sheet's hash lands right
+              if(c.opos&&c.opos.C&&c.opos.C.x!==CX)jbHashShift(c,CX-c.opos.C.x);
+              // the other side, or the same set with extra words: the card carries the sheet's name, not the saved one
+              if(jbImpKey(it.form)!==jbImpKey(offPresets[fi].name)){c._offPreset=null;c._offName=it.form}}}
+          else if(FORMATIONS[f.id.slice(2)]){jbSetOffForm(c,f.id.slice(2));okF=true;
+            // the sheet's own words stay in the card header when they say more than the built-in name (motions, tags)
+            if(jbImpKey(it.form)!==jbImpKey(FORMATIONS[f.id.slice(2)].name)&&f.how!=='same')c._offName=it.form}
+          if(okF&&f.flip)jbFlipCard(c);
+        }else if(it.form)c._offName=it.form;
+        if(it.hash&&it.hash!==c.hash){var ho=getHashOffset(c);c.hash=it.hash;jbHashShift(c,getHashOffset(c)-ho)}
+        if(p&&p.id){var con=null;customConcepts.forEach(function(x){if(!con&&'u:'+x.name===p.id)con=x});if(con){jbApplyConcept(c,con,true);okC=true}}
+      }catch(e){console.warn('Import: card not finished',e)}
+      c.play=it.play||'';c.dd=it.dd||'';if(it.tag&&c.tags.indexOf(it.tag)<0)c.tags.push(it.tag);
+      c.imp={f:it.form,p:it.play};if(!okF){c.imp.nf=1;c.imp.fk=c.fk}if(!okC)c.imp.nc=1;
+      t.cards++;if(!okF)t.nf++;else if(!okC)t.nc++;else t.ready++;
+      made.push(c);
+    });
+    // what was matched here is remembered, so next week's sheet matches the same way without asking
+    if(!jbPrefs.imp||typeof jbPrefs.imp!=='object')jbPrefs.imp={};['f','p'].forEach(function(k){if(!jbPrefs.imp[k])jbPrefs.imp[k]={};(k==='f'?S.forms:S.plays).forEach(function(o){if(o.m.id&&o.m.how!=='same')jbPrefs.imp[k][o.key]=o.m.flip?{id:o.m.id,flip:1,n:jbImpNorm(o.name)}:{id:o.m.id,n:jbImpNorm(o.name)}})});
+    savePrefs();
+    var at=0;
+    if(S.add){pushUndo();at=cards.length;made.forEach(function(c){cards.push(c)});syncActiveFile();t.file=gameTitle;t.added=true;activeIdx=at}
+    else{syncActiveFile();exitSelectMode();var g=mkGame((S.name||'').trim()||'Imported plays');g.cards=made;games.push(g);switchGame(games.length-1);t.file=g.name}
+    made.forEach(function(c,i){var w=jbImpNeeds(c);if(w)t.todo.push({i:at+i,name:c.play,form:c.imp.f||'',what:w.replace(/^needs /,'Needs ')})});
+    games[activeGameIdx].updatedAt=Date.now();autoSave();render();
+    try{jbTrack('sheet_import_done',{cards:t.cards,ready:t.ready,nc:t.nc,nf:t.nf,mode:S.mode})}catch(_){}
+    done=t;paint();
+  }
+  paint();
+  ov.addEventListener('dragover',function(e){if(!S&&!done){e.preventDefault();var d=ov.querySelector('#jbImpDrop');if(d)d.classList.add('over')}});
+  ov.addEventListener('dragleave',function(){var d=ov.querySelector('#jbImpDrop');if(d)d.classList.remove('over')});
+  ov.addEventListener('drop',function(e){if(S||done)return;e.preventDefault();load(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])});
+  ov.addEventListener('input',function(e){if(e.target.id==='jbImpName'&&S)S.name=e.target.value});
+  ov.addEventListener('toggle',function(e){if(S&&e.target.classList&&e.target.classList.contains('jb-imp-cols'))S.colsOpen=e.target.open},true);
+  ov.addEventListener('change',function(e){
+    var t=e.target;if(t.id==='jbImpFile'){load(t.files&&t.files[0]);return}
+    if(!S)return;
+    if(t.id==='jbImpAdd'){S.add=t.checked;paint();return}
+    var col=t.getAttribute('data-impcol');if(col){S.cols[col]=+t.value;if(col==='dd'&&+t.value>=0){S.cols.dn=-1;S.cols.dist=-1}if((col==='dn'||col==='dist')&&+t.value>=0)S.cols.dd=-1;S.colsOpen=true;recompute();paint();return}
+    var im=t.getAttribute('data-imp');if(im){var kd=im.slice(0,1),k=im.slice(2),prev=S.pick[kd][k];var fl0=!!(t.value&&prev&&prev.flip&&prev.id===t.value);
+      if(kd==='f'&&t.value){var o0=S.forms.filter(function(x){return x.key===k})[0],cd=jbImpCands('f').filter(function(c){return c.id===t.value})[0],sd=function(n){return / RT( |$)/.test(' '+n)?'R':/ LT( |$)/.test(' '+n)?'L':''};
+        if(o0&&cd){var a1=sd(jbImpNorm(o0.name)),b1=sd(cd.n[0]);if(a1&&b1)fl0=a1!==b1}}
+      S.pick[kd][k]={id:t.value,flip:fl0,how:t.value?'pick':''};recompute();paint();return}
+    var fl=t.getAttribute('data-impflip');if(fl){var o=S.forms.filter(function(x){return x.key===fl})[0];if(o&&o.m.id){S.pick.f[fl]={id:o.m.id,flip:t.checked,how:'pick'};recompute();paint()}return}
+  });
+  ov.addEventListener('click',function(e){
+    var t=e.target;if(t===ov){if(!busy&&!S)close();return}
+    var md=t.closest('[data-impmode]');if(md&&S){S.mode=md.getAttribute('data-impmode');recompute();paint();return}
+    var td=t.closest('[data-imptodo]');if(td){var i=+td.getAttribute('data-imptodo');close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
+    var a=t.closest('[data-a]');if(!a)return;var act=a.getAttribute('data-a');
+    if(act==='close'){close();return}
+    if(act==='back'){S=null;msg='';paint();return}
+    if(act==='make'&&S&&!busy){busy=true;a.disabled=true;a.textContent='Making cards\u2026';setTimeout(function(){try{make()}catch(err){msg='Something went wrong making the cards: '+(err&&err.message||err);console.error(err);paint()}busy=false},30)}
+  });
+}
 // ===== Library =====
 // The left bar keeps a few quick picks. Everything else (built in or saved) lives in a popup you can browse
 // with a picture of each one, and pin to the bar. Built-in pins are a list (jbPrefs.lib.pin[kind]); saved
@@ -7656,7 +7952,7 @@ function buildLibPanelHtml(){
     var lcSel=cardSelectMode&&cardSel.indexOf(ci)>=0;
     h+='<button class="lib-play'+(ci===activeIdx&&!cardSelectMode?' on':'')+'" data-ci="'+ci+'"'+(cardSelectMode?'':' draggable="true"')+'>';
     if(cardSelectMode)h+='<span class="lp-check'+(lcSel?' on':'')+'">'+(lcSel?'&#10003;':'')+'</span>';
-    h+='<span class="lp-name">#'+(ci+1)+' '+(esc(lc.play)||'Unnamed')+'</span>';
+    h+='<span class="lp-name">'+jbImpDot(lc)+'#'+(ci+1)+' '+(esc(lc.play)||'Unnamed')+'</span>';
     if(!cardSelectMode)h+='<span data-cdel="'+ci+'" title="Delete card" style="color:var(--c-ink-faint);font-size:10px;padding:2px 4px;cursor:pointer">&#x2715;</span>';
     h+='</button>';
   }
@@ -7890,7 +8186,7 @@ function render0(){
   h+='<div class="v2-menu-wrap v2-split"><button class="v2-iconbtn" id="btnPlaybookTab" title="Open your call playbook">Playbook</button><button class="v2-iconbtn v2-caret" id="btnPlaybookMenu" data-menu="Playbook" aria-haspopup="menu" aria-expanded="false" aria-label="More Playbook actions">&#9662;</button>'+
     '<div class="v2-menu tm-menu" id="menuPlaybook" role="menu" aria-label="Playbook" style="display:none">'+tmI('btnPlaybookOpen','Open Playbook','Find any call in three taps')+tmI('btnCardToPlaybook','Add this card to Playbook','Save this play with its picture')+'</div></div>';
   h+=tmMenu('Build','Build','<svg viewBox="0 0 24 24"><path d="M4 20 L10 8 L14 14 L20 4"/><path d="M15 4h5v5"/></svg>',
-    tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
+    tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
@@ -8597,7 +8893,7 @@ function render0(){
     var ptOn=pti===activeIdx;
     var ptSel=cardSelectMode&&cardSel.indexOf(pti)>=0;
     h+='<button class="pt-tab'+((ptOn&&!cardSelectMode)||ptSel?' on':'')+'" data-ci="'+pti+'"'+(cardSelectMode?'':' draggable="true"')+'>';
-    h+='<span class="pt-name">#'+(pti+1)+' '+(esc(ptc.play)||'Unnamed')+'</span>';
+    h+='<span class="pt-name">'+jbImpDot(ptc)+'#'+(pti+1)+' '+(esc(ptc.play)||'Unnamed')+'</span>';
     var ptWho=jbTF&&ptc.tid&&games[activeGameIdx]?jbTF.locks[games[activeGameIdx].tid+'|'+(appMode==='playdesign'?'p:':'c:')+ptc.tid]:null;
     if(ptWho)h+='<span class="pt-who" title="'+esc(ptWho)+' has this card open">'+esc(String(ptWho).split(' ')[0].slice(0,12))+'</span>';
     if(ptOn&&!cardSelectMode&&!ptWho)h+='<span class="pt-x" data-cdel="'+pti+'" title="Delete card">&#x2715;</span>';
@@ -9968,29 +10264,7 @@ function bind(){
   var bFlip=document.getElementById('bFlip');
   var jbDoFlip=function(){
     pushUndo();
-    // Get fully rendered positions before flip
-    var renderedOff=getOffPlayers(card);
-    var renderedDef=getDefPlayers(card);
-    // Toggle mirror and flip hash
-    card.mir=!card.mir;
-    var hashFlip={'L':'R','R':'L','LM':'RM','RM':'LM','M':'M'};
-    card.hash=hashFlip[card.hash]||card.hash;
-    // Mirror all rendered positions around CX
-    card.opos={};var oks=Object.keys(renderedOff);
-    for(var i=0;i<oks.length;i++){card.opos[oks[i]]={x:CX+(CX-renderedOff[oks[i]].x),y:renderedOff[oks[i]].y}}
-    card.dpos={};var dks=Object.keys(renderedDef);
-    for(var i=0;i<dks.length;i++){card.dpos[dks[i]]={x:CX+(CX-renderedDef[dks[i]].x),y:renderedDef[dks[i]].y}}
-    // Mirror route waypoints
-    if(card.routePts){var rks=Object.keys(card.routePts);for(var ri=0;ri<rks.length;ri++){var rp=card.routePts[rks[ri]];if(rp){for(var rpi=0;rpi<rp.length;rpi++){rp[rpi].x=CX+(CX-rp[rpi].x)}}}}
-    // Mirror drawings
-    var clines=getCurLines(card);
-    for(var li=0;li<clines.length;li++){var pts=clines[li].pts;if(pts){for(var pi=0;pi<pts.length;pi++){pts[pi].x=CX+(CX-pts[pi].x)}}}
-    // Mirror text boxes
-    var flipTBs=getCurTB(card);
-    for(var ti=0;ti<flipTBs.length;ti++){flipTBs[ti].x=CX+(CX-flipTBs[ti].x)}
-    // Mirror label positions
-    if(card.lpos){var lks=Object.keys(card.lpos);for(var lki=0;lki<lks.length;lki++){card.lpos[lks[lki]].x=CX+(CX-card.lpos[lks[lki]].x)}}
-    jbFlipFormation(card);
+    jbFlipCard(card);
     selPlayer=null;render();
   };
   [bFlip,document.getElementById('tbFlip')].forEach(function(b){if(b)b.addEventListener('click',jbDoFlip)});
@@ -10376,6 +10650,7 @@ function bind(){
     jbApplyDark(jbDarkOn);
     if(typeof jbTrack==='function')jbTrack('dark_field_toggled',{on:jbDarkOn});
   })}
+  var btnImportSheet=document.getElementById('btnImportSheet');if(btnImportSheet)btnImportSheet.addEventListener('click',function(){jbImpOpen()});
   var btnRouteEditor=document.getElementById('btnRouteEditor');
   if(btnRouteEditor)btnRouteEditor.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';reOpen({})});
   var btnSchemeBuilder=document.getElementById('btnSchemeBuilder');
