@@ -3571,3 +3571,17 @@ html.jb-phone .tb-view{display:none}
 .ps-stc .ps-stc-pick{width:28px;height:28px;border-radius:7px;border:2px solid transparent;overflow:hidden;position:relative;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
 .ps-stc .ps-stc-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .ps-ov .ps-strow input.ps-stb::placeholder{color:var(--ph,#fff) !important}
+
+/* Sign In beside the trial button: same height, outlined */
+#landing-page .lp-hero-buttons{align-items:stretch}
+#landing-page .lp-hero-buttons .lp-btn{display:inline-flex;flex-direction:column;justify-content:center}
+
+/* Footer links wrap on a phone instead of running off the side */
+@media (max-width:600px){#landing-page .lp-footer-links{flex-wrap:wrap;justify-content:center;row-gap:10px}}
+/* Top-bar Sign In: readable on the dark bar (it was printing near-black), never wraps */
+#landing-page .lp-nav-signin{color:var(--l-ink,#f2f1ed)!important;opacity:.85;white-space:nowrap}
+#landing-page .lp-nav-signin:hover{opacity:1}
+#landing-page .lp-nav-right .lp-btn{white-space:nowrap}
+@media (max-width:480px){#landing-page .lp-nav-right{gap:12px}#landing-page #lpNavSignup{padding:7px 10px!important}}
+@media (max-width:480px){#landing-page .lp-nav-inner{padding-left:16px;padding-right:16px}#landing-page .lp-brand .jb-lockup-t small{display:none}#landing-page .lp-nav-right{gap:10px}#landing-page .lp-nav-signin{font-size:10px;letter-spacing:.06em}#landing-page #lpNavSignup{padding:7px 9px!important;font-size:9px!important;letter-spacing:.04em!important}}
+@media (max-width:360px){#landing-page .lp-brand .jb-lockup-t{display:none}}

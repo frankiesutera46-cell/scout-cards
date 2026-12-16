@@ -81,6 +81,7 @@ footer a{color:#a8a59f;margin:0 8px;text-decoration:none}
 .tpls.lib{grid-template-columns:repeat(3,1fr)}
 .tpl .btn.locked{background:transparent;border-color:rgba(255,255,255,.2);color:#a8a59f}
 @media(max-width:820px){.steps,.feats,.tpls,.tpls.lib{grid-template-columns:1fr}.nav .links{display:none}.gate form{grid-template-columns:1fr}}
+nav .signin{margin-left:auto;margin-right:14px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#a8a59f;text-decoration:none}nav .signin:hover{color:#fff}nav .signin+.cta{margin-left:0}.btns .btn{display:inline-flex;flex-direction:column;justify-content:center}.btn small{display:block}
 </style>
 <!-- Analytics (PostHog). Paste the project key between the quotes to turn it on. -->
 <script>window.JB_POSTHOG_KEY='phc_tY2YpojdHygyydSg8mdjj6acXJiSL6tt59BGD2rci2Ri';
@@ -94,10 +95,10 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 </head><body>
 <nav><div class="nav"><a class="brand" href="/"><img src="/jb-icon.svg" alt="" width="34" height="34"/>Juice Box</a>
 <div class="links"><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/defensive-playbook/">Defense</a><a href="/templates/">Free Templates</a><a href="/#lp-pricing">Pricing</a></div>
-<a class="btn pri cta" href="/?signup&amp;utm_source=youth">Start Free Trial</a></div></nav>
+<a class="signin" href="/?signin&amp;utm_source=youth">Sign In</a><a class="btn pri cta" href="/?signup&amp;utm_source=youth">Start Free Trial</a></div></nav>
 <main>
 <header class="hero"><div class="eyebrow">For youth football coaches</div><h1>Draw the play tonight. Hand every kid a sheet tomorrow.</h1><p class="lede">You have a day job and ninety minutes of practice. Juice Box draws clean plays fast, prints one page per play with each position’s job underneath, and keeps your whole playbook in one place.</p>
-<div class="btns"><a class="btn pri" href="/?signup&amp;utm_source=youth">Start 7-Day Free Trial<small>No card needed</small></a></div>
+<div class="btns"><a class="btn pri" href="/?signup&amp;utm_source=youth">Start 7-Day Free Trial<small>No card needed</small></a><a class="btn" href="/?signin&amp;utm_source=youth">Sign In<small>Already have an account</small></a></div>
 <p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>
 <div class="shot"><picture><source srcset="/lp-scout.webp" type="image/webp"/><img src="/lp-scout.jpg" width="1600" height="950" alt="Juice Box play editor showing a formation with routes against a defensive front"/></picture></div>
 </header>
@@ -107,7 +108,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 <section><h2>Questions coaches ask</h2><details><summary>How much does it cost?</summary><p>One coach is $15 a month or $150 a year, and every plan has every feature. Pay monthly and cancel when your season ends. The first 7 days are free with no card.</p></details><details><summary>Do I need to be good with computers?</summary><p>No. Pick a formation, tap a player and tap a route or a block. Most coaches draw their first play in a few minutes.</p></details><details><summary>Does it work for 8-man, 9-man or flag?</summary><p>Yes. Remove players from any formation to match your format and save it as your own formation to reuse.</p></details><details><summary>Can my assistant coaches and parents see the plays?</summary><p>Yes. Share a view-only playbook link, or print the sheets or export them to PDF. People with the link do not need an account and cannot change anything.</p></details><details><summary>Can I use it on an iPad at practice?</summary><p>Yes. It runs in the browser on iPad, Chromebook, Mac and Windows with nothing to install. It needs an internet connection, so print your sheets before you go to a field with no signal.</p></details><details><summary>Is this for tackle only?</summary><p>It is built for tackle football, 11-man first. Coaches also use it for smaller formats by removing players.</p></details></section>
 <section><h2>More from Juice Box</h2><div class="related"><a href="/scout-cards/">Football Scout Card Maker</a><a href="/play-sheets/">Football Play Sheet Maker</a><a href="/playbook/">Football Playbook Software</a><a href="/defensive-playbook/">Defensive Football Playbook</a><a href="/templates/">Free Football Scout Card Template</a><a href="/resources/">Free Football Coaching Resource Library</a></div></section>
 <div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
-<div class="btns"><a class="btn pri" href="/?signup&amp;utm_source=youth">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
+<div class="btns"><a class="btn pri" href="/?signup&amp;utm_source=youth">Start 7-Day Free Trial<small>No card needed</small></a><a class="btn" href="/?signin&amp;utm_source=youth">Sign In<small>Already have an account</small></a></div></div>
 </main>
 <footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>

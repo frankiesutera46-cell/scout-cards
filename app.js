@@ -242,12 +242,13 @@ function initAuth(){
     supabase.auth.getSession().catch(function(){return{}}).then(function(r){if(currentUser||(r&&r.data&&r.data.session))return;
       try{window.jbTrack(m[1]==='ambassador'?'ambassador_link_opened':'rewards_link_opened')}catch(x){}showSignIn(m[1]==='ambassador'?'up':'in')});
   })();
-  // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup
-  (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q);if(!t&&!su)return;
+  // Links from the feature pages: /?try opens the sample editor, /?signup opens the trial signup, /?signin the sign-in box
+  (function(){var q=location.search,t=/[?&]try\b/.test(q),su=/[?&]signup\b/.test(q),si=/[?&]signin\b/.test(q);if(!t&&!su&&!si)return;
     try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(_){}
     var from=(document.referrer||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,60)||'direct';
     supabase.auth.getSession().catch(function(){return{}}).then(function(r){if(currentUser||(r&&r.data&&r.data.session))return;
       if(t){try{window.jbTrack('demo_start',{from:'link '+from})}catch(x){}window.jbDemoSample=true;enterDemoMode()}
+      else if(si&&!su)showSignIn('in');
       else{try{window.jbTrack('trial_cta_clicked',{button:'link '+from})}catch(x){}showSignIn('up')}});
   })();
   // Landing page buttons — Sign Up
@@ -256,8 +257,8 @@ function initAuth(){
     var el=document.getElementById(id);
     if(el)el.addEventListener('click',function(e){e.preventDefault();try{jbTrack('trial_cta_clicked',{button:id})}catch(_){}showSignIn('up')});
   });
-  var navIn=document.getElementById('lpNavSignin');
-  if(navIn)navIn.addEventListener('click',function(e){e.preventDefault();showSignIn('in')});
+  ['lpNavSignin','lpHeroSignin','lpCtaSignin','lpPriceSignin'].forEach(function(id){var el=document.getElementById(id);
+    if(el)el.addEventListener('click',function(e){e.preventDefault();showSignIn('in')})});
 
   // Pricing calculator on the landing page
   (function(){
