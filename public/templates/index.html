@@ -81,6 +81,7 @@ footer a{color:#a8a59f;margin:0 8px;text-decoration:none}
 .tpls.lib{grid-template-columns:repeat(3,1fr)}
 .tpl .btn.locked{background:transparent;border-color:rgba(255,255,255,.2);color:#a8a59f}
 @media(max-width:820px){.steps,.feats,.tpls,.tpls.lib{grid-template-columns:1fr}.nav .links{display:none}.gate form{grid-template-columns:1fr}}
+nav .signin{margin-left:auto;margin-right:14px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#a8a59f;text-decoration:none}nav .signin:hover{color:#fff}nav .signin+.cta{margin-left:0}.btns .btn{display:inline-flex;flex-direction:column;justify-content:center}.btn small{display:block}
 </style>
 <!-- Analytics (PostHog). Paste the project key between the quotes to turn it on. -->
 <script>window.JB_POSTHOG_KEY='phc_tY2YpojdHygyydSg8mdjj6acXJiSL6tt59BGD2rci2Ri';
@@ -94,10 +95,10 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 </head><body>
 <nav><div class="nav"><a class="brand" href="/"><img src="/jb-icon.svg" alt="" width="34" height="34"/>Juice Box</a>
 <div class="links"><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/defensive-playbook/">Defense</a><a href="/templates/" class=on>Free Templates</a><a href="/#lp-pricing">Pricing</a></div>
-<a class="btn pri cta" href="/?signup">Start Free Trial</a></div></nav>
+<a class="signin" href="/?signin">Sign In</a><a class="btn pri cta" href="/?signup">Start Free Trial</a></div></nav>
 <main>
 <header class="hero"><div class="eyebrow">Free printable templates</div><h1>Free football scout card and play sheet templates.</h1><p class="lede">Printable PDFs for practice and game day. No signup, no email. When you’re done drawing them by hand, Juice Box builds them for you.</p>
-<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div>
+<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a><a class="btn" href="/?signin">Sign In<small>Already have an account</small></a></div>
 <p class="fine">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>
 </header>
 <section><h2>Download the templates</h2><div class="tpls"><div class="tpl"><img src="/templates/scout-card-blank.png" alt="Blank scout card template preview" loading="lazy"/><h3>Blank scout card</h3><p>One card per page with formation, play, down and distance, hash and personnel. Landscape, letter size.</p>
@@ -109,7 +110,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 <section><h2>Questions coaches ask</h2><details><summary>Are these templates really free?</summary><p>Yes. Download and print as many as you want. No account or email needed.</p></details><details><summary>Can I make these digitally instead?</summary><p>Yes. Juice Box builds scout cards, play sheets and call sheets on any device and prints them with your logo. It is free for 7 days.</p></details></section>
 <section><h2>More from Juice Box</h2><div class="related"><a href="/scout-cards/">Football Scout Card Maker</a><a href="/play-sheets/">Football Play Sheet Maker</a><a href="/playbook/">Football Playbook Software</a><a href="/defensive-playbook/">Defensive Football Playbook</a><a href="/resources/">Free Football Coaching Resource Library</a><a href="/youth/">Youth Football Playbook Maker</a></div></section>
 <div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
-<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
+<div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a><a class="btn" href="/?signin">Sign In<small>Already have an account</small></a></div></div>
 </main>
 <footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>
