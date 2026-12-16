@@ -7112,7 +7112,14 @@ var SP_HASHES=[['L','L'],['M','M'],['R','R']];
 // looks. Every section folds, and a folded section says what is set. Folded state is kept per browser.
 var spShut=(function(){try{var r=JSON.parse(localStorage.getItem('jbSpShut')||'null');return r&&typeof r==='object'?r:{field:1}}catch(_){return {field:1}}})();
 var spSaveOpen=null,spLookOpen=false,spHelp={};
+// Reorder: the coach can put the left panel's sections in his own order (saved with his account settings).
+var SP_ORDER_DEF=['details','view','look','field','st','off','def','con','cov'],spReorderOn=false;
+function spOrder(){var o=Array.isArray(jbPrefs.spOrder)?jbPrefs.spOrder.filter(function(k){return SP_ORDER_DEF.indexOf(k)>=0}):[];
+  SP_ORDER_DEF.forEach(function(k){if(o.indexOf(k)<0){var i=SP_ORDER_DEF.indexOf(k),at=o.length;for(var j=i-1;j>=0;j--){var q=o.indexOf(SP_ORDER_DEF[j]);if(q>=0){at=q+1;break}}o.splice(at,0,k)}});return o}
+function spOrderSet(o){if(o.join()===SP_ORDER_DEF.join())delete jbPrefs.spOrder;else jbPrefs.spOrder=o.slice();savePrefs()}
 function spSecOpen(key,title,sum,hint){
+  if(spReorderOn)return '<div class="sp-sec sp-ro" data-sec="'+key+'"><div class="sp-ro-h"><span class="sp-ro-grip" data-spgrip="'+key+'" aria-hidden="true" title="Drag to move">&#8942;&#8942;</span><span class="sp-ttl">'+esc(title)+'</span>'+
+    '<button class="sp-ro-mv" data-spmv="'+key+'_-1" aria-label="Move '+esc(title)+' up" title="Move up">&#9650;</button><button class="sp-ro-mv" data-spmv="'+key+'_1" aria-label="Move '+esc(title)+' down" title="Move down">&#9660;</button></div>';
   var shut=!!spShut[key];
   return '<div class="sp-sec'+(shut?' shut':'')+'" data-sec="'+key+'"><button class="sp-label sp-fold" data-spsec="'+key+'" aria-expanded="'+(!shut)+'" title="'+(shut?'Show':'Hide')+' '+esc(title)+'"><span class="sp-chev" aria-hidden="true">'+(shut?'&#9656;':'&#9662;')+'</span><span class="sp-ttl">'+esc(title)+'</span>'+(shut&&sum?'<span class="sp-sum">'+esc(sum)+'</span>':(!shut&&hint?'<span class="sp-hint">'+esc(hint)+'</span>':''))+'</button>'+(shut?'':'<div class="sp-body">');
 }
@@ -7135,7 +7142,25 @@ function jbLookAll(set){
   if(others>0)showToast('Look set on all '+cards.length+' cards. Undo puts them back.');
 }
 function buildSetupPanelHtml(card){
-  var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+'" id="setupPanel">';
+  var keepShut=spShut;if(spReorderOn){spShut={};SP_ORDER_DEF.forEach(function(k){spShut[k]=1})}
+  try{return spOrderHtml(buildSetupPanelHtml0(card))}finally{spShut=keepShut}
+}
+// Put the built sections in the coach's order. Each section is one top-level block, so the panel is cut at
+// the start of each and put back together; anything that is not a section stays where it was.
+function spOrderHtml(h){
+  var re=/<div class="sp-sec[^"]*" data-sec="([a-z]+)">/g,m,starts=[];while((m=re.exec(h)))starts.push({k:m[1],i:m.index});
+  var end=h.lastIndexOf('</aside>');if(starts.length<2||end<0)return h;
+  // keep only top-level starts: each one must begin where the previous block ended
+  var segs={},order=[],first=starts[0].i;
+  for(var j=0;j<starts.length;j++){var a=starts[j].i,b=j+1<starts.length?starts[j+1].i:end;segs[starts[j].k]=h.slice(a,b);order.push(starts[j].k)}
+  var want=spOrder().filter(function(k){return segs[k]!=null});order.forEach(function(k){if(want.indexOf(k)<0)want.push(k)});
+  var mid=want.map(function(k){return segs[k]}).join('');
+  if(mid.length!==end-first)return h;
+  var foot=spReorderOn?'<div class="sp-ro-foot"><button class="sp-pill" id="spReorderReset">Reset order</button><button class="sp-pill on" id="spReorderDone">Done</button></div>':'<div class="sp-ro-open"><button class="sp-ro-link" id="spReorder">Reorder sections</button></div>';
+  return h.slice(0,first)+(spReorderOn?'<p class="sp-ro-tip">Drag the dots, or use the arrows. Your order is saved to your account.</p>':'')+mid+foot+h.slice(end);
+}
+function buildSetupPanelHtml0(card){
+  var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+(spReorderOn?' sp-reordering':'')+'" id="setupPanel">';
   // ---- Details: what every card needs first
   h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||'',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
   if(!spShut.details){
@@ -7475,6 +7500,18 @@ function jbShelfOpen(kind){
     }
   });
 }
+// Drag a section by its dots while reordering: it swaps with its neighbour as it passes the middle of it.
+if(!window._jbSpDrag){window._jbSpDrag=1;
+  document.addEventListener('pointerdown',function(e){var g=e.target&&e.target.closest&&e.target.closest('[data-spgrip]');if(!g||!spReorderOn)return;
+    var sec=g.closest('.sp-sec'),box=sec&&sec.parentNode;if(!sec)return;e.preventDefault();sec.classList.add('sp-ro-drag');
+    var mv=function(ev){var y=ev.clientY,prev=sec.previousElementSibling,next=sec.nextElementSibling;
+      if(prev&&prev.classList.contains('sp-sec')){var r=prev.getBoundingClientRect();if(y<r.top+r.height/2){box.insertBefore(sec,prev);return}}
+      if(next&&next.classList.contains('sp-sec')){var r2=next.getBoundingClientRect();if(y>r2.top+r2.height/2)box.insertBefore(next,sec)}};
+    var up=function(){document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);sec.classList.remove('sp-ro-drag');
+      var o=[].map.call(box.querySelectorAll(':scope > .sp-sec'),function(x){return x.getAttribute('data-sec')});spOrderSet(o.concat(spOrder().filter(function(k){return o.indexOf(k)<0})));render()};
+    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  },true);
+}
 // Folding, the "+ Save" chips, Card look and the "?" explainers. One listener for the whole panel.
 if(!window._jbSpBound){window._jbSpBound=1;
   document.addEventListener('click',function(e){
@@ -7485,6 +7522,10 @@ if(!window._jbSpBound){window._jbSpBound=1;
     if(sec){var k=sec.getAttribute('data-spsec');if(spShut[k])delete spShut[k];else spShut[k]=1;try{localStorage.setItem('jbSpShut',JSON.stringify(spShut))}catch(_){}render();return}
     if(sv){spSaveOpen=sv.getAttribute('data-spsave')||null;render();var f=document.querySelector('#setupPanel [data-spautofocus]');if(f)try{f.focus()}catch(_){}return}
     if(hp){var hk=hp.getAttribute('data-sphelp');spHelp[hk]=!spHelp[hk];render();return}
+    if(t.closest('#spReorder')){spReorderOn=true;render();return}
+    if(t.closest('#spReorderDone')){spReorderOn=false;render();return}
+    if(t.closest('#spReorderReset')){spOrderSet(SP_ORDER_DEF);render();return}
+    var mvb=t.closest('[data-spmv]');if(mvb){var mp=mvb.getAttribute('data-spmv').split('_'),o=spOrder(),i=o.indexOf(mp[0]),j=i+(+mp[1]);if(i>=0&&j>=0&&j<o.length){o.splice(j,0,o.splice(i,1)[0]);spOrderSet(o);render();var nb=document.querySelector('[data-spmv="'+mp[0]+'_'+mp[1]+'"]');if(nb)try{nb.focus()}catch(_){}}return}
     var lb=t.closest('[data-splib]');if(lb){var lk2=lb.getAttribute('data-splib');jbShelfOpen(lk2);return}
     var hd=t.closest('[data-sphdr]');
     if(hd){var hon=hd.getAttribute('data-sphdr')==='1';if(cards[activeIdx])jbLookAll(function(c){c.showHeader=hon});return}
