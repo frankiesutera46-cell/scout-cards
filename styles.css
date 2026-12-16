@@ -3627,3 +3627,4 @@ html.jb-phone .tb-view{display:none}
 @media (max-width:600px){.jbsp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jbsp-ov{padding:0}.jbsp-box{max-height:none;border-radius:0}}
 .jbsp-ov select.jbsp-file,.jbsp-ov input.jbsp-q{background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.16) !important}
 .jbsp-ov select.jbsp-file option{background:#262624;color:#f2f1ed}
+.jbs-ph[hidden]{display:none !important}
