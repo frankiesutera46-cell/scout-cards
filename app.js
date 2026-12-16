@@ -2215,7 +2215,7 @@ function jbBanner(){
       '<button id="jbTeamBack">Back to my plays</button></div>'}
   if(jbTeamView)return '<div class="jb-banner jb-banner-team"><span class="jb-bn-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span>Team plays from <b>'+esc(jbTeamWho(jbTeamView))+'</b>. '+(jbTeamView.role==='creator'?'You can make sheets and export. Changes to the plays are not saved.':'View only.')+'</span><button id="jbTeamBack">Back to my plays</button></div>';
   var a=jbAccess;if(!a||demoMode)return '';
-  if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can still open and export everything, but changes won’t save. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
+  if(a.active===false)return '<div class="jb-banner jb-banner-stop">'+(a.status==='trialing'?'Your free trial ended.':a.status==='past_due'?'Your payment didn’t go through.':'Your plan has ended.')+' You can still open and export everything. Changes save on this device only and don’t reach your account or other devices until '+(a.role==='coach'?'your head coach renews':'you choose a plan')+'. <button id="jbBannerBtn">'+(a.role==='coach'?'Details':'Choose a plan')+'</button></div>';
   if(a.status==='trialing'&&a.role==='owner'){var d=jbDaysLeft(a);return '<div class="jb-banner">Free trial: <b>'+d+' day'+(d===1?'':'s')+' left</b>. <button id="jbBannerBtn">Choose a plan</button></div>'}
   if(a.status==='past_due'&&a.role==='owner')return '<div class="jb-banner jb-banner-stop">Your last payment didn’t go through. <button id="jbBannerBtn">Update card</button></div>';
   return '';
@@ -2569,7 +2569,23 @@ function jbMarkUnsaved(on){try{if(on)localStorage.setItem(lsKey('jbUnsaved'),Str
 function jbSyncActive(){if(!games[activeGameIdx])return;if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}else{games[activeGameIdx].cards=cards}games[activeGameIdx].name=gameTitle}
 function jbSavePending(){return !!(autoSaveTimer||savingToCloud||saveAgain||(jbTF&&(jbTF.pushing||jbTF.retry)))}
 // 'off' = nothing is kept (demo or signed out), 'saving', 'saved'
+var jbSaveErr=false; // the last save to the account did not go through
 function jbSaveStatus(){return (!supabase||!currentUser||demoMode)?'off':jbSavePending()?'saving':'saved'}
+// What the Library's save line says. saved: on the account. saving: on its way. device: kept on this device only
+// (plan ended, or files not loaded from the account yet). error: the last save failed. off: demo / signed out.
+function jbSyncState(){
+  if(demoMode||!supabase||!currentUser)return 'off';
+  if(jbTeamView||jbElsewhere())return 'none';
+  if(window.JBAccess&&!window.JBAccess.canEdit())return 'device';
+  if(!cloudLoaded)return 'device';
+  if(jbSavePending())return 'saving';
+  if(jbSaveErr)return 'error';
+  return 'saved';
+}
+var JB_SYNC_TXT={off:['Not saved','Demo: nothing is saved'],saved:['Saved','Saved to your account'],saving:['Saving…','Saving to your account'],
+  device:['This device only','Saved on this device. It reaches your account once your plan is active.'],error:['Not saved','The last save did not reach your account. It tries again on your next change.'],none:['','']};
+function jbSyncHTML(){var st=jbSyncState();if(st==='none')return '';var t=JB_SYNC_TXT[st];return '<span class="lib-sync s-'+st+'" id="libSync" title="'+t[1]+'" role="status" aria-live="polite">'+t[0]+'</span>'}
+function jbSyncPaint(){try{var el=document.getElementById('libSync');if(!el)return;var st=jbSyncState(),t=JB_SYNC_TXT[st];if(el.className!=='lib-sync s-'+st)el.className='lib-sync s-'+st;if(el.textContent!==t[0])el.textContent=t[0];el.title=t[1]}catch(_){}}
 // Save right now instead of waiting out the 2 second pause after an edit.
 function jbSaveNow(){if(jbTeamView||skipNextAutoSave)return;if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}jbSyncActive();if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();saveToCloud()}
 // The backup copy from this device, if it holds work the cloud copy (stamped cloudT) never got.
@@ -2589,7 +2605,7 @@ function saveToCloud(){
   if(!supabase||!currentUser)return;
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
   if(!cloudLoaded)return; // never save over the cloud copy before it has been read
-  if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}return} // view only after the trial
+  if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}setTimeout(jbSyncPaint,0);return} // plan ended: kept on this device only (the database refuses it too)
   var payload=buildSavePayload(),nowCount=jbCountCards(payload.games);
   // A save that would drop most of the library is never silent.
   if(jbBigDrop(jbCloudCount,nowCount)){
@@ -2601,16 +2617,17 @@ function saveToCloud(){
   // Nothing differs from the copy the cloud already has: do not write the whole library again.
   var sig=jbSaveSig(payload);
   jbSigLen=sig?sig.length:0;
-  if(sig&&sig===jbSavedSig){settingsDirty=false;if(!autoSaveTimer)jbMarkUnsaved(false);return}
+  if(sig&&sig===jbSavedSig){settingsDirty=false;if(!autoSaveTimer)jbMarkUnsaved(false);setTimeout(jbSyncPaint,0);return}
   jbKeepBackup(false);
-  savingToCloud=true;jbLastWrite=Date.now();
+  savingToCloud=true;jbLastWrite=Date.now();setTimeout(jbSyncPaint,0);
   if(settingsSyncTimer){clearTimeout(settingsSyncTimer);settingsSyncTimer=null}
   var iso=new Date().toISOString();
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
   function saved(r){savingToCloud=false;if(r&&r.error&&/JB_PLAN_ENDED/.test(r.error.message||'')){if(hadDirty)settingsDirty=true;saveAgain=false;loadAccess();return} // the plan ended while the app was open: switch to view only
+  jbSaveErr=!!(r&&r.error);setTimeout(jbSyncPaint,0);
   if(r&&!r.error){jbSavedSig=sig;cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
-  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false} // a dropped connection must not block every later save
+  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false;jbSaveErr=true;setTimeout(jbSyncPaint,0)} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
       supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
@@ -2635,6 +2652,7 @@ function autoSave(){
   if(supabase&&currentUser&&!demoMode&&!cloudLoaded)return;
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
   if(supabase&&currentUser&&!demoMode&&!jbTF)jbMarkUnsaved(true); // the marker is about his own library only
+  setTimeout(jbSyncPaint,0);
   autoSaveTimer=setTimeout(function(){
     autoSaveTimer=null; // so "is a save pending?" checks are true only while one really is
     if(appMode==='playdesign'){games[activeGameIdx].playDesigns=cards}
@@ -7623,7 +7641,7 @@ function buildLibPanelHtml(){
   h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libRen" style="flex:1">Rename</button><button class="sp-btn" id="libDelFile" style="flex:1">Delete</button></div>';
   if(jbCanSend()&&!jbElsewhere())h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libSendFile" style="flex:1" title="Send this whole file to another coach">Send to a coach</button></div>';
   if(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode)h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libToTeam" style="flex:1" title="Put a copy of this whole file in Team files, where your staff can work on it. Your own file stays as it is. For one card, use Export, Copy to Team files.">Copy file to Team files</button></div>';
-  h+='<span class="lib-sync">'+(demoMode?'Local only':(currentUser?'Synced':'Local'))+'</span>';
+  h+=jbSyncHTML();
   h+='</div>';
   h+='</div>'; // libBrowse
   h+='</aside>';
@@ -14176,7 +14194,7 @@ function jbsCardSvg(c){return jbSheet.hdr===false?tcDiagramSVG(c,true,false):bui
 function jbsCardThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbsCardSvg(c))}catch(e){return ''}}
 function jbSheetPages(){
   var last=-1;for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
-  var need=Math.max(last+2,1);if(jbSheet.sel>=0)need=Math.max(need,jbSheet.sel+1);
+  var need=Math.max(last+1,1);if(jbSheet.sel>=0)need=Math.max(need,jbSheet.sel+1);
   return jbPageBoxes(jbTotalBoxes(need)).length;
 }
 function jbSheetAdd(card){
@@ -14333,7 +14351,7 @@ function jbRenderSheet(){
   h+='</div><div class="jbs-pages">';
   var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],lst=-1;
   for(var li=0;li<jbSheet.slots.length;li++)if(jbSheet.slots[li])lst=li;
-  var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+2,jbSheet.sel+1))),pages=PB.length;
+  var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+1,jbSheet.sel+1,1))),pages=PB.length;
   for(var p=0;p<pages;p++){
     h+='<div class="jbs-page'+(jbSheet.ph===false?' noph':'')+'"><div class="jbs-ph"'+(jbSheet.ph===false?' hidden':'')+'><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
     h+='<div class="jbs-grid'+(jbSheet.tight?' tight':'')+(jbSheet.bar===false?' nobar':'')+'" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';

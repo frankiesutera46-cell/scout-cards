@@ -1545,6 +1545,10 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .lib-prop b{color:var(--c-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-sync{display:inline-flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--c-green);margin-top:6px}
 .lib-sync::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c-green)}
+.lib-sync.s-saving{color:#fbbf24}.lib-sync.s-saving::before{background:#fbbf24}
+.lib-sync.s-device{color:#fb923c}.lib-sync.s-device::before{background:#fb923c}
+.lib-sync.s-error{color:#f87171}.lib-sync.s-error::before{background:#f87171}
+.lib-sync.s-off{color:var(--c-ink-faint,#8a8984)}.lib-sync.s-off::before{background:var(--c-ink-faint,#8a8984)}
 
 /* ---- Object context card (player/text editing at the object) ---- */
 .ctx-card{position:absolute;left:0;top:16px;display:flex;flex-direction:column;padding:6px;
