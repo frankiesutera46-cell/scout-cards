@@ -39,6 +39,10 @@ function SD(){return SIDES[S.side]||SIDES.def}
 
 var S={calls:[],store:{def:[],off:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false,selecting:false,sel:{},dict:null,dictOn:false,dside:'def',dsec:null,dictState:''};
 var SHARE_TABLE='shares',shareTimer=null;
+// How the calls are shown: cards (pictures), list (one compact row each) or table (edit like a spreadsheet). Kept per device.
+function layoutOf(){try{var v=localStorage.getItem('jbPbLayout');return v==='list'||v==='table'?v:'cards'}catch(_){return 'cards'}}
+function layoutSet(v){try{localStorage.setItem('jbPbLayout',v)}catch(_){}}
+var TSORT={k:'name',d:1};
 var root=null,saveTimer=null;
 
 function jb(){return window.JBF||{}}
@@ -878,6 +882,51 @@ function sideSegHtml(){
     sides.map(function(k){return '<button class="'+(!S.dictOn&&S.side===k?'on':'')+'" data-act="side" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+
     (cd?'<button class="'+(S.dictOn?'on':'')+'" data-act="dict">Dictionary</button>':'')+'</div>';
 }
+function byName(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'})}
+// List: one compact row per call. Tap opens it (or ticks it while selecting).
+function listHtml(p2,sd){
+  var h='<section class="pbk-step"><h3>3 · '+(S.side==='off'?'Plays':'Calls')+' ('+p2.length+')</h3>';
+  if(!p2.length)return h+'<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div></section>';
+  h+='<div class="pbk-list" role="list">';
+  p2.slice().sort(byName).forEach(function(c){var src=imgSrc(c),on=S.selecting&&S.sel[c.id];
+    h+='<button role="listitem" class="pbk-lrow'+(on?' pbk-on':'')+'" data-act="'+(S.selecting?'tick':'open')+'" data-v="'+esc(c.id)+'"'+(S.selecting?' aria-pressed="'+(on?'true':'false')+'"':'')+'>'+
+      (S.selecting?'<span class="pbk-check" aria-hidden="true">'+(on?'&#10003;':'')+'</span>':'')+
+      '<span class="pbk-lthumb">'+(src?'<img loading="lazy" alt="" src="'+esc(src)+'"/>':'')+'</span>'+
+      '<span class="pbk-lname">'+esc(c.name)+'</span>'+
+      '<span class="pbk-lc">'+esc(frontOf(c))+'</span><span class="pbk-lc">'+esc(covs(c).join(' / '))+'</span>'+
+      '<span class="pbk-lty"><span class="pbk-ty pbk-ty-'+typeClass(typeOf(c))+'">'+esc(typeOf(c))+'</span></span>'+
+      '<span class="pbk-lc pbk-lwho">'+esc(c.who||'')+'</span>'+
+      '<span class="pbk-lbadges">'+(c.imgs.length>1?'<i>'+c.imgs.length+' sheets</i>':'')+(c.video?'<i>Video</i>':'')+(src?'':'<i class="pbk-lnp">No picture</i>')+'</span></button>'});
+  return h+'</div></section>';
+}
+// Table: edit the calls like a spreadsheet. Each box saves when you leave it (or press Enter). Read only on someone else's playbook.
+function tableHtml(p2,sd){
+  var ro=!!S.view,cols=[['name','Call'],['front',sd.K1],['coverage',sd.K2],['type',sd.typeLabel],['who',sd.who],['notes','Notes']];
+  var val=function(c,k){return k==='type'?typeOf(c):k==='coverage'?(c.coverage||''):String(c[k]||'')};
+  var list=p2.slice().sort(function(x,y){var a=val(x,TSORT.k).toLowerCase(),b=val(y,TSORT.k).toLowerCase();return (a<b?-1:a>b?1:byName(x,y))*TSORT.d});
+  var h='<section class="pbk-step"><h3>3 · '+(S.side==='off'?'Plays':'Calls')+' ('+p2.length+')'+(ro?'':' <span class="pbk-thint">Click a box to change it. It saves when you move on.</span>')+'</h3>';
+  if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
+  h+='<div class="pbk-twrap"><table class="pbk-table'+(ro?' ro':'')+'"><thead><tr>'+cols.map(function(c){var on=TSORT.k===c[0];return '<th><button data-act="tsort" data-v="'+c[0]+'" class="'+(on?'on':'')+'">'+esc(c[1])+(on?(TSORT.d>0?' &#9650;':' &#9660;'):'')+'</button></th>'}).join('')+'<th class="pbk-tact"></th></tr></thead><tbody>';
+  list.forEach(function(c){
+    h+='<tr data-id="'+esc(c.id)+'">'+cols.map(function(k){var v=val(c,k[0]);
+      if(ro)return '<td>'+(k[0]==='type'?'<span class="pbk-ty pbk-ty-'+typeClass(v)+'">'+esc(v)+'</span>':esc(v))+'</td>';
+      if(k[0]==='type'){var opts=sd.types.slice();if(v&&opts.indexOf(v)<0)opts.push(v);return '<td><select class="pbk-te" data-f="type" aria-label="'+esc(k[1])+' for '+esc(c.name)+'">'+(S.side==='off'?'<option value="">—</option>':'')+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></td>'}
+      return '<td><input class="pbk-te'+(k[0]==='name'?' pbk-tname':'')+'" data-f="'+k[0]+'" value="'+esc(v)+'" aria-label="'+esc(k[1])+' for '+esc(c.name)+'"'+(k[0]==='name'?' required':'')+'/></td>'}).join('')+
+      '<td class="pbk-tact"><button class="pbk-topen" data-act="open" data-v="'+esc(c.id)+'" title="Open: pictures, video, export">Open</button></td></tr>'});
+  h+='</tbody></table></div>';
+  if(!ro)h+='<div class="pbk-tadd"><input id="pbkTNew" placeholder="New '+(S.side==='off'?'play':'call')+' name" aria-label="New call name"/><button class="pbk-btn" data-act="tnew">+ Add row</button></div>';
+  return h+'</section>';
+}
+function tableEdit(el){
+  var tr=el.closest('tr'),c=tr&&find(tr.getAttribute('data-id')),f=el.getAttribute('data-f');if(!c||!f)return;
+  var v=String(el.value||'').trim();
+  if(f==='name'&&!v){el.value=c.name;toast('A call needs a name');return}
+  if(f==='coverage')v=v.split(/\s*\/\s*/).filter(Boolean).join(' / ');
+  var old=f==='type'?typeOf(c):String(c[f]||'');if(v===old)return;
+  c[f]=v;if(f==='type'&&!v)c.type=SD().defType;
+  el.classList.add('pbk-saved');setTimeout(function(){el.classList.remove('pbk-saved')},900);
+  save();
+}
 function draw(){
   if(!root)return;var main=root.querySelector('#pbkMain');if(!main)return;
   if(S.busy){main.innerHTML='<div class="pbk-empty"><p>'+esc(S.busy)+'</p></div>';return}
@@ -910,6 +959,7 @@ function draw(){
   h+='<div class="pbk-bar">'+sideSeg+'<div class="pbk-seg" role="group" aria-label="Sort order">'+
      '<button class="'+(S.mode==='fc'?'on':'')+'" data-act="mode" data-v="fc">'+sd.K1+', then '+sd.K2.toLowerCase()+'</button>'+
      '<button class="'+(S.mode==='cf'?'on':'')+'" data-act="mode" data-v="cf">'+sd.K2+', then '+sd.K1.toLowerCase()+'</button></div>'+
+     '<div class="pbk-seg pbk-lay" role="group" aria-label="How to show the calls">'+[['cards','Cards'],['list','List'],['table','Table']].map(function(o){var on=layoutOf()===o[0];return '<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-act="layout" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>'+
      '<span class="pbk-count">'+S.calls.length+' '+sd.noun+'</span></div>';
   if(S.selecting){
     var nSel=selected().length;
@@ -925,6 +975,9 @@ function draw(){
   h+='<section class="pbk-step"><h3>'+sd.typeLabel+'</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,sd.types),S.ty,z.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>1 · Pick a '+w1+'</h3><div class="pbk-chips">'+chipRow('a',tally(p,k1),S.a,p.length)+'</div></section>';
   h+='<section class="pbk-step"><h3>2 · Pick a '+w2+(S.a?' in <b>'+esc(S.a)+'</b>':'')+'</h3><div class="pbk-chips">'+chipRow('b',tally(p1,k2),S.b,p1.length)+'</div></section>';
+  var LY=layoutOf();
+  if(LY==='list'){h+=listHtml(p2,sd);main.innerHTML=h;return}
+  if(LY==='table'){h+=tableHtml(p2,sd);main.innerHTML=h;return}
   h+='<section class="pbk-step"><h3>3 · Play cards ('+p2.length+')</h3><div class="pbk-cards">';
   if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
   p2.slice().sort(function(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'})}).forEach(function(c){
@@ -1304,8 +1357,13 @@ function onClick(e){
   if(act==='a'){S.a=v||null;S.b=null;return draw()}
   if(act==='b'){S.b=v||null;return draw()}
   if(act==='open')return openCard(v);
+  if(act==='layout'){layoutSet(v);return draw()}
+  if(act==='tsort'){if(TSORT.k===v)TSORT.d=-TSORT.d;else TSORT={k:v,d:1};return draw()}
   if(act==='mybook'){if(T)teamExit();return}
   if(act==='teambook'){if(!T)teamEnter();return}
+  if(act==='tnew'&&!S.view){var ni=root.querySelector('#pbkTNew'),nm=ni&&ni.value.trim();if(!nm){if(ni)ni.focus();return}
+    var nc={id:newId(),img:'',imgs:[],name:nm,front:S.a&&S.mode==='fc'?S.a:'',coverage:S.b&&S.mode==='fc'?S.b:'',type:S.ty||SD().defType,who:'',snaps:0,tag:'',pages:[],page:0,link:'',notes:''};
+    S.calls.push(nc);if(S.q&&nm.toLowerCase().indexOf(S.q)<0)clearSearch();save();draw();var r=root.querySelector('tr[data-id="'+nc.id+'"] [data-f="front"]');if(r)r.focus();var n2=root.querySelector('#pbkTNew');toast((S.side==='off'?'Play':'Call')+' added');return}
   if(S.view&&!(teamCanExport()&&/^(selmode|seldone|tick|selshown|selclear|expdf|exppt)$/.test(act)))return;
   if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(keep.alt){var f=keep.alt[v]||{};keep.front=f.front||'';keep.coverage=f.coverage||'';keep.type=f.type||''}if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
   if(act==='selmode'){S.selecting=!S.selecting;draw();return}
@@ -1359,7 +1417,7 @@ function openPending(){
 }
 var api={
   open:function(){
-    if(!root){root=document.createElement('div');root.className='pbk';root.addEventListener('click',onClick);document.body.appendChild(root);
+    if(!root){root=document.createElement('div');root.className='pbk';root.addEventListener('click',onClick);root.addEventListener('change',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('pbk-te'))tableEdit(e.target)});root.addEventListener('keydown',function(e){var t=e.target;if(!t||!t.classList)return;if(t.classList.contains('pbk-te')&&t.tagName==='INPUT'&&e.key==='Enter'){e.preventDefault();tableEdit(t);var tr=t.closest('tr'),f=t.getAttribute('data-f'),nx=tr&&tr.nextElementSibling;var n=nx&&nx.querySelector('[data-f="'+f+'"]');if(n)n.focus();else t.blur()}if(t.classList.contains('pbk-te')&&e.key==='Escape'){var c=find(t.closest('tr').getAttribute('data-id'));if(c&&t.tagName==='INPUT'){var f2=t.getAttribute('data-f');t.value=String(c[f2]||'')}t.blur()}if(t.id==='pbkTNew'&&e.key==='Enter'){e.preventDefault();var b=root.querySelector('[data-act="tnew"]');if(b)b.click()}});document.body.appendChild(root);
       document.addEventListener('keydown',function(e){if(e.key==='Escape'&&root.classList.contains('open')){var m=root.querySelector('.pbk-ov');if(m)closeModal()}})}
     var u=user();
     if(T&&(!u||u.id!==T.uid)){T=null;S.view=false;S.viewError='';S.loadedFor=undefined}
