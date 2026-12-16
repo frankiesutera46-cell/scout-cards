@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -7186,6 +7186,7 @@ function buildSetupPanelHtml(card){
     JB_ST_UNITS.forEach(function(x){h+='<button class="sp-pill'+(stOn===x[0]?' on':'')+'" data-spst="'+x[0]+'" title="Start a '+x[1].toLowerCase()+' card: 22 players placed, the field and the view set. Undo puts the card back">'+x[1]+'</button>'});
     h+='</div>';
   }
+  if(!spShut.st&&jbTall(card))h+='<div class="sp-row"><button class="sp-btn" id="spKickSheet" style="flex:1" title="This card and one row per player for assignments, on one 8.5 x 11 page">Kickoff sheet</button></div>';
   h+=spSecClose('st');
   // ---- Offense
   var offName=(card._offPreset!=null&&offPresets[card._offPreset])?offPresets[card._offPreset].name:((FORMATIONS[card.fk]||{}).name||'');
@@ -7622,7 +7623,7 @@ function render0(){
   h+=tmMenu('Build','Build','<svg viewBox="0 0 24 24"><path d="M4 20 L10 8 L14 14 L20 4"/><path d="M15 4h5v5"/></svg>',
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
-    tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
+    tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnKickSheet','Kickoff sheet','A tall kickoff card and its assignments on one page')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
   if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread()+jbNetNew()+jbMsgUnread();
     h+='<button class="v2-iconbtn v2-share" id="btnShareMenu" aria-haspopup="dialog" title="Send plays to a coach, messages, what coaches sent you, and your friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8 0 5 1.8 5 4.6"/></svg>Coaches'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>';}
@@ -8477,6 +8478,7 @@ function bind(){
       render();
     });
   });
+  var spKs=document.getElementById('spKickSheet');if(spKs)spKs.addEventListener('click',function(){jbKsOpen()});
   document.querySelectorAll('[data-spst]').forEach(function(b){b.addEventListener('click',function(){jbStApply(card,this.getAttribute('data-spst'))})});
   document.querySelectorAll('[data-spfy]').forEach(function(b){b.addEventListener('click',function(){var v=+this.getAttribute('data-spfy');if(jbFullYds(card)===v)return;pushUndo();card.fullYds=v;render()})});
   document.querySelectorAll('[data-sptall]').forEach(function(b){b.addEventListener('click',function(){var on=this.getAttribute('data-sptall')==='1';if(!!card.tall===on)return;pushUndo();if(on)card.tall=1;else delete card.tall;fieldVB=null;render()})});
@@ -10866,6 +10868,8 @@ function bind(){
   if(btnCallSheet)btnCallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';csOpen()});
   var btnPacket=document.getElementById('btnPacket');
   if(btnPacket)btnPacket.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';pkOpen()});
+  var btnKickSheet=document.getElementById('btnKickSheet');
+  if(btnKickSheet)btnKickSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';jbKsOpen()});
   var btnInstallSheet=document.getElementById('btnInstallSheet');
   if(btnInstallSheet)btnInstallSheet.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';jbOpenInstallSheet()});
   var btnSavedSheets=document.getElementById('btnSavedSheets');
@@ -13952,6 +13956,106 @@ function jbSheetSaveTick(){var show=function(){var ov=document.getElementById('j
   el.className='jbs-save '+st;el.textContent=st==='off'?'Not saved in the demo':st==='saving'?'Saving\u2026':has?'Saved':'Add a play to save'};
   show();if(!_jbsTick)_jbsTick=setInterval(show,250)}
 function jbSheetChanged(){jbSheet.resumed=false;jbSheetStore();jbSaveNow();jbRenderSheet()}
+// ===== KICKOFF SHEET =====
+// One letter page (8.5 x 11, upright) for a tall special teams card: a title bar, the card at true scale, and a
+// band with one row per player on your unit (built from the card, typed on the page) plus coaching points.
+// What is typed is kept on the card (card.ks), so the sheet comes back the same next time.
+var JB_KS_W=816,JB_KS_H=1056; // the page in CSS px: 8.5 x 11 in at 96 a inch, the same on screen and on paper
+function jbKsRows(card){
+  // your unit: the bottom team in the view the starter sets
+  var keep=viewPerspective,km=appMode;viewPerspective='def';appMode='scout';
+  var p;try{p=getOffPlayers(card)}finally{viewPerspective=keep;appMode=km}
+  // front to back (nearest the ball first), then left to right
+  var ks=Object.keys(p).sort(function(a,b){return Math.round(p[a].y/8)-Math.round(p[b].y/8)||p[a].x-p[b].x});
+  var lab=function(k){return String((card.cl&&card.cl[k])||p[k].l||k)};
+  var n={},seen={};ks.forEach(function(k){var l=lab(k);n[l]=(n[l]||0)+1});
+  return ks.map(function(k){var l=lab(k);if(n[l]>1){seen[l]=(seen[l]||0)+1;l=l+seen[l]}return {k:k,l:l}});
+}
+function jbKsData(card){
+  var d=card.ks||{};
+  return {title:d.title!=null?d.title:(card.play||'Kickoff'),sub:d.sub!=null?d.sub:(gameTitle||''),asg:d.asg||{},pts:d.pts||''};
+}
+function jbKsPage(card,img,edit){
+  var d=jbKsData(card),rows=jbKsRows(card),col=COL_SKILL;
+  var logo=(teamBranding&&(teamBranding.logoData||teamBranding.logoUrl))||'';
+  // On paper a long assignment wraps onto a second, smaller line instead of being cut off
+  var f=function(key,val,cls,ph){return edit?'<input class="'+cls+'" data-ks="'+key+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'" spellcheck="false">':'<div class="'+cls+(cls==='jbks-a'&&String(val).length>24?' jbks-a2':'')+'">'+esc(val)+'</div>'};
+  var h='<div class="jbks-page">';
+  h+='<div class="jbks-hd">'+(logo?'<img class="jbks-logo" src="'+esc(logo)+'" alt="">':'')+f('title',d.title,'jbks-t','Kickoff')+f('sub',d.sub,'jbks-s','Opponent, week')+'</div>';
+  h+='<div class="jbks-card">'+(img?'<img src="'+img+'" alt="">':'<div class="jbks-wait">Drawing the card…</div>')+'</div>';
+  var half=Math.ceil(rows.length/2);
+  h+='<div class="jbks-band"><div class="jbks-col"><div class="jbks-h">Assignments</div>';
+  rows.forEach(function(r,i){
+    if(i===half)h+='</div><div class="jbks-col"><div class="jbks-h">&nbsp;</div>';
+    h+='<div class="jbks-row"><span class="jbks-b" style="background:'+col+'">'+esc(r.l)+'</span>'+f('a:'+r.k,d.asg[r.k]||'','jbks-a','')+'</div>';
+  });
+  h+='</div><div class="jbks-col jbks-pts"><div class="jbks-h">Coaching points</div>';
+  h+=edit?'<textarea class="jbks-p" data-ks="pts" spellcheck="false">'+esc(d.pts)+'</textarea>':'<div class="jbks-p">'+esc(d.pts)+'</div>';
+  h+='</div></div></div>';
+  return h;
+}
+var JB_KS_CSS='.jbks-page{width:'+JB_KS_W+'px;height:'+JB_KS_H+'px;box-sizing:border-box;padding:38px;background:#fff;color:#161614;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:12px;overflow:hidden}'+
+  '.jbks-hd{display:flex;align-items:center;gap:14px;background:#161614;color:#fff;padding:0 18px;height:54px;flex:none;border-radius:2px}'+
+  '.jbks-logo{height:38px;max-width:90px;object-fit:contain}'+
+  '.jbks-t{flex:1;min-width:0;font:900 26px Arial,Helvetica,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:none;border:none;padding:0;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+  '.jbks-s{flex:0 1 auto;max-width:40%;font:600 14px Arial,Helvetica,sans-serif;color:#bdbcb6;background:none;border:none;padding:0;outline:none;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+  '.jbks-card{flex:1;min-height:0;display:flex;justify-content:center}'+
+  '.jbks-card img{height:100%;width:auto;max-width:100%;object-fit:contain;border:2px solid #161614;box-sizing:border-box}'+
+  '.jbks-wait{align-self:center;color:#8a8a86;font-size:14px}'+
+  '.jbks-band{flex:none;height:228px;display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:22px}'+
+  '.jbks-col{display:flex;flex-direction:column;gap:5px;min-width:0}'+
+  '.jbks-h{font:900 13px Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;height:20px;line-height:20px}'+
+  '.jbks-row{display:flex;align-items:center;gap:9px;height:28px}'+
+  '.jbks-b{flex:none;min-width:34px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:5px;color:#fff;font:700 12px/22px Arial,Helvetica,sans-serif;text-align:center}'+
+  '.jbks-a{flex:1;min-width:0;height:24px;font:14px/24px Arial,Helvetica,sans-serif;color:#161614;border:none;border-bottom:1px solid #cfcfca;background:none;padding:0 2px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+  '.jbks-a2{white-space:normal;font-size:11.5px;line-height:12px;height:26px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-bottom:0}'+
+  '.jbks-p{flex:1;width:100%;box-sizing:border-box;font:14px/29px Arial,Helvetica,sans-serif;color:#161614;border:none;outline:none;resize:none;padding:0 2px;white-space:pre-wrap;overflow:hidden;'+
+  'background:repeating-linear-gradient(#fff 0 28px,#cfcfca 28px 29px)}';
+var _jbKsImg=null;
+function jbKsOpen(){
+  var card=cards[activeIdx];
+  if(!jbTall(card)){showToast('Open a tall card first: Special teams \u2192 Kickoff or Kick return in the left panel.');return}
+  var old=document.getElementById('jbKsOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbKsOv';ov.className='jbks-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Kickoff sheet');
+  var paint=function(){
+    ov.innerHTML='<style>'+JB_KS_CSS+'</style><div class="jbks-bar"><b>Kickoff sheet</b><span class="jbks-tip">Type on the page. It saves with the card.</span><button class="jbks-btn" id="jbksPrint">Print / Save PDF</button><button class="jbks-x" id="jbksClose" aria-label="Close">&#x2715;</button></div><div class="jbks-stage"><div class="jbks-fit">'+jbKsPage(card,_jbKsImg,true)+'</div></div>';
+    fit();wire();
+  };
+  var fit=function(){var st=ov.querySelector('.jbks-stage'),f=ov.querySelector('.jbks-fit'),pg=ov.querySelector('.jbks-page');if(!st||!pg)return;
+    var sc=Math.min((st.clientHeight-24)/JB_KS_H,(st.clientWidth-24)/JB_KS_W,1.25);f.style.width=(JB_KS_W*sc)+'px';f.style.height=(JB_KS_H*sc)+'px';pg.style.transform='scale('+sc+')'};
+  var saveT=0;
+  var wire=function(){
+    ov.querySelector('#jbksClose').onclick=close;
+    ov.querySelector('#jbksPrint').onclick=function(){jbKsPrint(card)};
+    [].forEach.call(ov.querySelectorAll('[data-ks]'),function(el){el.addEventListener('input',function(){
+      var k=el.getAttribute('data-ks'),d=card.ks||(card.ks={});
+      if(k.indexOf('a:')===0){d.asg=d.asg||{};var pk=k.slice(2);if(el.value)d.asg[pk]=el.value;else delete d.asg[pk]}
+      else d[k]=el.value;
+      clearTimeout(saveT);saveT=setTimeout(function(){try{jbSaveNow()}catch(_){}},600);
+    })});
+  };
+  var onKey=function(e){if(e.key==='Escape'){e.preventDefault();close()}};
+  var close=function(){clearTimeout(saveT);try{jbSaveNow()}catch(_){}document.removeEventListener('keydown',onKey,true);window.removeEventListener('resize',fit);ov.remove()};
+  document.addEventListener('keydown',onKey,true);window.addEventListener('resize',fit);
+  document.body.appendChild(ov);_jbKsImg=null;paint();
+  jbKsPicture(card).then(function(u){_jbKsImg=u;var c=ov.querySelector('.jbks-card');if(c&&u)c.innerHTML='<img src="'+u+'" alt="">'});
+}
+// The card at true scale, without its header strip (the sheet's title bar takes its place)
+function jbKsPicture(card){
+  var c=Object.assign({},card,{showHeader:false}),keep=viewPerspective;viewPerspective='def';
+  var s;try{s=buildFullSVG(c,false,true)}finally{viewPerspective=keep}
+  return svgToCanvas(s,FW*2,jbCardH(card)*2).then(function(cv){return cv?cv.toDataURL('image/png'):''});
+}
+async function jbKsPrint(card){
+  var w=window.open('','_blank','width=900,height=1100');if(!w){alert('Please allow popups to print');return}
+  var img=_jbKsImg||await jbKsPicture(card);
+  var d=jbKsData(card);
+  w.document.write('<!DOCTYPE html><html><head><title>'+esc(d.title||'Kickoff sheet')+'</title><style>@page{size:letter portrait;margin:0}html,body{margin:0;background:#eee}'+JB_KS_CSS+
+    '.jbks-bar{font:14px Arial,sans-serif;text-align:center;padding:14px;color:#555}.jbks-bar button{background:#8b5cf6;color:#fff;border:none;border-radius:4px;padding:10px 26px;font-weight:700;cursor:pointer;margin-right:12px}'+
+    '.jbks-page{margin:0 auto 24px;box-shadow:0 2px 14px rgba(0,0,0,.18)}@media print{html,body{background:#fff}.jbks-bar{display:none}.jbks-page{margin:0;box-shadow:none}}</style></head><body>'+
+    '<div class="jbks-bar"><button onclick="window.print()">SAVE PDF</button>Opens the print dialog. Choose Save as PDF, or your printer.</div>'+jbKsPage(card,img,false)+'</body></html>');
+  w.document.close();
+}
 function jbOpenInstallSheet(){
   var g0=games[activeGameIdx];
   if(jbSheet._g!==g0){ // first open, or a different file: pick up that file's last install, else a blank one
