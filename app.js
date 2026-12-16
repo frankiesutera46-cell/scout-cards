@@ -12764,7 +12764,7 @@ function psSheet(card){
     frontTitle:card.frontTitle||t.front,frontNotes:card.frontNotes||'',
     covTitle:card.covTitle||t.cov,coverageNotes:card.coverageNotes||'',
     layout:card.sheetLayout||(jbTall(card)?'st':'notes'),cardId:card.id,
-    st:{asg:Object.assign({},(card.ks&&card.ks.asg)||{}),lab:Object.assign({},(card.ks&&card.ks.lab)||{}),pts:(card.ks&&card.ks.pts)||'',h1:card.ks&&card.ks.h1!=null?card.ks.h1:'ASSIGNMENTS',h2:card.ks&&card.ks.h2!=null?card.ks.h2:'COACHING POINTS',rows:jbKsRows(card)},
+    st:{asg:Object.assign({},(card.ks&&card.ks.asg)||{}),lab:Object.assign({},(card.ks&&card.ks.lab)||{}),lc:(card.ks&&card.ks.lc)||'',pts:(card.ks&&card.ks.pts)||'',h1:card.ks&&card.ks.h1!=null?card.ks.h1:'ASSIGNMENTS',h2:card.ks&&card.ks.h2!=null?card.ks.h2:'COACHING POINTS',rows:jbKsRows(card)},
     labels:Array.isArray(card.sheetLabels)?card.sheetLabels:[],
     font:card.sheetFont||'',
     plays:card.sheetPlays&&card.sheetPlays.length?card.sheetPlays.map(function(p){var old=p.tag==null&&card.sheetLayout==='stack';return {id:p.id,cap:old?'':(p.cap||''),tag:p.tag!=null?p.tag:(old?p.cap||'':''),z:p.z||1,x:p.x==null?.5:p.x,y:p.y==null?.5:p.y}}):[{id:card.id,cap:'',tag:'',z:1,x:.5,y:.5}],
@@ -12837,6 +12837,10 @@ function psFitCell(ctx,text,w,h,max,min,bold){
 }
 // Draws the plays and the rules table under the title bar. Coordinates are below the bar.
 // Special teams: the card (a tall card at true scale) over a band with one row per player and coaching points.
+// Label color on the Special teams sheet: the coach's pick, else the team color (readable on white), else black.
+var PS_ST_COLORS=[['#000000','Black'],['#cc0000','Red'],['#1d4ed8','Blue'],['#15803d','Green'],['#c2410c','Orange'],['#6d28d9','Purple'],['#6b7280','Gray']];
+function psStTextOn(hex){var m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return '#fff';var n=parseInt(m[1],16);
+  return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>170?'#000':'#fff'}
 function psDrawSt(ctx,fields,sh,B,ink,footH){
   // The card on top, one box across the bottom: a row per player (red label, then his assignment).
   var H=PS_H-PS_BAR-footH,st=sh.st||{asg:{},lab:{},rows:[]},rows=st.rows||[],lab=st.lab||{};
@@ -12850,11 +12854,11 @@ function psDrawSt(ctx,fields,sh,B,ink,footH){
   if(st.h1){psHit('sth1',0,gx,gy,lw,headH);
     var cx=gx+lw/2,bt=psRunLine(ctx,st.h1,cx,gy+headH-25,lw-2*pad,{max:26,min:15,bold:true,color:ink,align:'center'});
     ctx.fillStyle=ink;ctx.fillRect(cx-bt.width/2,gy+headH-11,bt.width,2.4);ctx.textAlign='left'}
-  var cg=22,colW=(lw-2*pad-cg*(cols-1))/cols,bw=60,bh=rowH-10,small=18;
+  var cg=22,colW=(lw-2*pad-cg*(cols-1))/cols,bw=60,bh=rowH-10,small=18,lc=st.lc||ink||'#000',lt=psStTextOn(lc);
   rows.forEach(function(r,i){
     var col=Math.floor(i/per),ri=i%per,x=gx+pad+col*(colW+cg),y=gy+headH+3+ri*rowH;
-    ctx.fillStyle=JB_PLAYER_RED;if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,bw,bh,6);ctx.fill()}else ctx.fillRect(x,y,bw,bh);
-    psRunLine(ctx,lab[r.k]||r.l,x+bw/2,y+bh/2+1,bw-8,{max:17,min:9,bold:true,color:'#fff',align:'center'});
+    ctx.fillStyle=lc;if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,bw,bh,6);ctx.fill()}else ctx.fillRect(x,y,bw,bh);
+    psRunLine(ctx,lab[r.k]||r.l,x+bw/2,y+bh/2+1,bw-8,{max:17,min:9,bold:true,color:lt,align:'center'});
     ctx.fillStyle='#c9c8c3';ctx.fillRect(x+bw+10,y+bh+1,colW-bw-10,1.2);
     var t=st.asg[r.k]||'';if(t){var m=psRunLine(ctx,t,x+bw+12,y+bh/2+1,colW-bw-14,{max:18,min:8,color:'#000'});if(m&&m.size)small=Math.min(small,m.size)}
     psHit('stl',i,x,y-2,bw+6,rowH,{key:r.k});psHit('sta',i,x+bw+8,y-2,colW-bw-8,rowH,{key:r.k});
@@ -13521,7 +13525,7 @@ async function openPlaySheet(){
       '<div class="ps-f"><span>Font</span><div class="ps-fontrow" id="psFontRow" role="group" aria-label="Font for this sheet">'+
         JB_FONTS.map(function(f){var on=(card.sheetFont||'')===f[0];return '<button type="button" data-psfont="'+f[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" style="font-family:'+PS_FAMS[f[0]].replace(/"/g,"'")+'">'+f[1]+'</button>'}).join('')+'</div></div>'+
       '<div class="ps-brand" id="psBrandRow"></div>'+
-      '<p class="ps-hint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
+      '<p class="ps-hint" id="psPtsHint">One line per point. Start a line with a term and a dash (<b>-Read- #2 attached&hellip;</b> or <b>Mix - #2 detached&hellip;</b>) and the term prints in red. Highlight words and tap <b>B</b> for bold or <b>Red</b> for red. Text shrinks to fit the boxes.</p>'+
     '</div><div class="ps-prev"><div class="ps-stage" id="psStage"><canvas id="psCanvas"></canvas></div><div class="ps-fitnote" id="psFit"></div></div></div>'+
     '<div class="ps-foot"><span class="ps-msg" id="psMsg"></span>'+
       '<button class="ps-btn" data-ps="png">PNG</button>'+
@@ -13536,18 +13540,28 @@ async function openPlaySheet(){
   var field=null,cv=ov.querySelector('#psCanvas'),fcache={},fields=[];
   // Assignment layouts: which plays go across the top, the rules rows, and the side box.
   var asg={st:sh.st,layout:sh.layout,plays:sh.plays,rows:sh.rows,side:sh.side,zoom:sh.zoom,heads:sh.heads,pkg:sh.pkg,col3:!!sh.col3,cx:sh.cx,capOn:sh.capOn,only:sh.only||'',player:!!sh.player,capSet:card.sheetCapOn!=null},hitsLast=[];
+  function stTint(){
+    var c=asg.st&&asg.st.lc||null;
+    if(!c)c=brand&&brand.on&&brand.ink?brand.ink:'#000000';
+    var t=psStTextOn(c);ov.querySelectorAll('.ps-strow input.ps-stb').forEach(function(el){el.style.setProperty('background',c,'important');el.style.setProperty('color',t,'important');el.style.setProperty('--ph',t)});
+  }
   function asgHTML(){
     inlClose();
-    var stL=asg.layout==='st';ov.classList.toggle('ps-st',stL);ov.querySelector('#psTpl').parentNode.hidden=stL;ov.querySelector('#psTpl').parentNode.style.display=stL?'none':''; // the offense / defense templates fill the two note boxes, which this layout doesn't have
+    var stL=asg.layout==='st';ov.classList.toggle('ps-st',stL);ov.querySelector('#psTpl').parentNode.hidden=stL;ov.querySelector('#psTpl').parentNode.style.display=stL?'none':'';var ph0=ov.querySelector('#psPtsHint');if(ph0)ph0.hidden=stL; // the offense / defense templates fill the two note boxes, which this layout doesn't have
     if(stL){
       ov.querySelector('#psNotesF').hidden=true;['ps-six','ps-cx','ps-two'].forEach(function(c){ov.classList.remove(c)});
       var sb=ov.querySelector('#psAsgF');sb.hidden=false;asg.st.rows=jbKsRows(card);
       var sh2='<label class="ps-f"><span>Box title</span><input id="psStH1" value="'+esc(asg.st.h1)+'" placeholder="ASSIGNMENTS"/></label>'+
+        '<div class="ps-f"><span>Label color</span><div class="ps-stc" role="group" aria-label="Label color">'+
+          '<button type="button" data-psstc="" class="ps-stc-auto'+(!asg.st.lc?' on':'')+'" aria-pressed="'+(!asg.st.lc)+'" title="Team color when team branding is on, else black">Auto</button>'+
+          PS_ST_COLORS.map(function(c){var on=asg.st.lc===c[0];return '<button type="button" data-psstc="'+c[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" title="'+c[1]+'" aria-label="'+c[1]+'" style="--c:'+c[0]+'"></button>'}).join('')+
+          '<label class="ps-stc-pick'+(asg.st.lc&&!PS_ST_COLORS.some(function(c){return c[0]===asg.st.lc})?' on':'')+'" title="Any color"><input type="color" id="psStCol" value="'+esc(asg.st.lc||'#000000')+'" aria-label="Pick any color"/></label>'+
+        '</div></div>'+
         '<div class="ps-f"><span>Assignments (label, then what he does)</span>';
       asg.st.rows.forEach(function(r){sh2+='<div class="ps-arow ps-strow"><input class="ps-stb" data-psstl="'+esc(r.k)+'" value="'+esc(asg.st.lab[r.k]||'')+'" placeholder="'+esc(r.l)+'" maxlength="6" aria-label="Label for '+esc(r.l)+'" title="Type a different label for this row. Leave it empty to use the one on the card"/><input class="ps-asg" data-psst="'+esc(r.k)+'" value="'+esc(asg.st.asg[r.k]||'')+'" placeholder="Assignment" aria-label="Assignment for '+esc(asg.st.lab[r.k]||r.l)+'"/></div>'});
       if(!asg.st.rows.length)sh2+='<p class="ps-hint">No players on this card yet. Pick a starter under Special teams in the left panel.</p>';
-      sh2+='<p class="ps-hint">One row per player on your unit, nearest the ball first. Type over a red label to rename that row on the sheet; the card keeps its own.</p></div>';
-      sb.innerHTML=sh2;return;
+      sh2+='<p class="ps-hint">One row per player on your unit, nearest the ball first. Type over a label to rename that row on the sheet; the card keeps its own.</p></div>';
+      sb.innerHTML=sh2;stTint();return;
     }
     var on=asg.layout!=='notes',slots=psLayoutSlots(asg.layout),six=asg.layout==='six',two=asg.layout==='two',cxL=asg.layout==='concept';
     ov.querySelector('#psNotesF').hidden=on&&!six&&!cxL;ov.classList.toggle('ps-six',six);ov.classList.toggle('ps-cx',cxL);ov.classList.toggle('ps-two',two);var box=ov.querySelector('#psAsgF');box.hidden=!on;if(!on){box.innerHTML='';return}
@@ -13610,7 +13624,7 @@ async function openPlaySheet(){
     asgRead();
     var s=cur();card.sheetTitle=s.title;card.sheetField=s.field;card.frontTitle=s.frontTitle;card.frontNotes=s.frontNotes;card.covTitle=s.covTitle;card.coverageNotes=s.coverageNotes;
     if(asg.layout==='notes'){if(jbTall(card))card.sheetLayout='notes';else delete card.sheetLayout}else card.sheetLayout=asg.layout;
-    if(asg.layout==='st'||card.ks)card.ks={asg:Object.assign({},asg.st.asg),lab:Object.assign({},asg.st.lab),pts:asg.st.pts,h1:asg.st.h1,h2:asg.st.h2};
+    if(asg.layout==='st'||card.ks)card.ks={asg:Object.assign({},asg.st.asg),lab:Object.assign({},asg.st.lab),lc:asg.st.lc||'',pts:asg.st.pts,h1:asg.st.h1,h2:asg.st.h2};
     card.sheetPlays=asg.plays.filter(function(p){return p.id!=null||p.cap||p.tag}).map(function(p){return {id:p.id,cap:p.cap,tag:p.tag||'',z:p.z||1,x:p.x,y:p.y}});if(asg.capSet)card.sheetCapOn=asg.capOn;
     card.sheetZoom={z:asg.zoom.z,x:asg.zoom.x,y:asg.zoom.y};card.sheetHeads={pos:asg.heads.pos,a:asg.heads.a,n:asg.heads.n,t:asg.heads.t};card.sheetCol3=!!asg.col3;if(asg.layout==='concept')card.sheetCx=asg.cx;
     card.sheetOnly=asg.only||'';card.sheetPlayer=!!asg.player;
@@ -13628,7 +13642,7 @@ async function openPlaySheet(){
   function brandRow(){
     var r=ov.querySelector('#psBrandRow');
     if(!r.querySelector('.jb-bp')){r.innerHTML='<div class="ps-f"><span>Branding</span>'+jbBrandPickerHTML('sheet',true)+'</div><div id="psBrandWarn"></div>';
-      jbBindBrandPicker(r,'sheet',async function(){brand=await jbBrandFor('sheet');brandRow();paint()})}
+      jbBindBrandPicker(r,'sheet',async function(){brand=await jbBrandFor('sheet');brandRow();stTint();paint()})}
     r.querySelector('#psBrandWarn').innerHTML=brand.mode!=='team'?'':
       (brand.problem==='link'?'<span class="ps-warn">Your logo is a web link, which can\'t be put into downloads. Upload the logo file in <button class="ps-link" data-ps="branding">Account &rarr; Team branding</button>.</span>':
        brand.problem==='file'?'<span class="ps-warn">Your uploaded logo could not be read. Upload it again in Account &rarr; Team branding.</span>':'');
@@ -13649,6 +13663,7 @@ async function openPlaySheet(){
   ov.addEventListener('input',function(e){
     var zi=e.target.closest&&e.target.closest('[data-pszoom]');if(zi){var p=asg.plays[+zi.getAttribute('data-pszoom')];if(p)p.z=zi.value/100}
     if(e.target.id==='psNZ')asg.zoom.z=e.target.value/100;
+    if(e.target.id==='psStCol'&&asg.st){asg.st.lc=e.target.value;ov.querySelectorAll('[data-psstc]').forEach(function(b){b.classList.remove('on');b.setAttribute('aria-pressed','false')});var pk=ov.querySelector('.ps-stc-pick');if(pk)pk.classList.add('on');stTint()}
     store();tplSync();var pn=ov.querySelector('#psPlayerNote');if(pn)pn.hidden=!asg.player;paint()});
   // Preview: drag a play to move it, scroll / pinch to zoom it, tap words to jump to their box.
   function hitAt(e){var r=cv.getBoundingClientRect();if(!r.width)return null;var PW=cv._pw||PS_W,PH=cv._ph||PS_H,px=(e.clientX-r.left)*PW/r.width,py=(e.clientY-r.top)*PH/r.height;
@@ -13759,6 +13774,8 @@ async function openPlaySheet(){
     if(e.target===ov){close();return}
     var lB=e.target.closest('#psLay button');
     if(lB){store();asg.layout=lB.getAttribute('data-v');if(!asg.capSet)asg.capOn=asg.layout!=='stack';ov.querySelectorAll('#psLay button').forEach(function(b){b.classList.toggle('on',b===lB);b.setAttribute('aria-pressed',b===lB)});asgHTML();store();loadFields();paint();return}
+    var sc=e.target.closest('[data-psstc]');
+    if(sc){store();asg.st.lc=sc.getAttribute('data-psstc');asgHTML();store();paint();return}
     var rs=e.target.closest('[data-psrows]');
     if(rs){store();var hasText=asg.rows.some(function(r){return r.a||r.n});if(hasText&&!confirm('Replace the rows? The rules you typed will be cleared.'))return;
       asg.rows=psRowPreset(rs.getAttribute('data-psrows'));asgHTML();store();paint();return}
@@ -13791,7 +13808,7 @@ async function openPlaySheet(){
   function onKey(e){if(e.key==='Escape'&&document.body.contains(ov)){e.preventDefault();e.stopPropagation();if(inl){inlClose();return}close()}}
   document.addEventListener('keydown',onKey,true);
   asgHTML();tplSync();brandRow();paint();
-  brand=await jbBrandFor('sheet');brandRow();paint();
+  brand=await jbBrandFor('sheet');brandRow();if(asg.layout==='st')stTint();paint();
   if(asg.layout!=='notes')await loadFields();
   field=await psFieldImage(card);fcache[card.id]=fcache[card.id]||field;paint();
 }
