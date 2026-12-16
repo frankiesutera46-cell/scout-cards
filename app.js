@@ -7468,23 +7468,27 @@ function jbImpOrd(n){n=+n;return n===1?'1st':n===2?'2nd':n===3?'3rd':n===4?'4th'
 // The plays in the sheet, from the picked columns. One entry per usable row (a formation or a play; not a timeout or penalty line).
 function jbImpEntries(S){
   var c=S.cols,g=function(r,i){return i>=0&&r[i]!=null?String(r[i]).trim():''},out=[];
+  // ODK: which side of the ball the row is (Offense, Defense, Kicking). Counted for the chips, then filtered by them.
+  S.odkN={O:0,D:0,K:0};S.odkBare={O:0,D:0,K:0};if(!S.odkOff)S.odkOff={};
   S.rows.slice(1).forEach(function(r){
-    var form=g(r,c.form),play=g(r,c.play);if(!form&&!play)return;
+    var form=g(r,c.form),play=g(r,c.play),od=c.odk>=0?g(r,c.odk).toUpperCase().charAt(0):'';if(od&&!S.odkN.hasOwnProperty(od))od='';
+    if(!form&&!play){if(od)S.odkBare[od]++;return}
     var pk=jbImpNorm(play);if(pk==='TIMEOUT'||pk==='PENALTY'||pk==='TIME OUT')return;
     var h=jbImpNorm(g(r,c.hash)),hash=h==='LT'||h==='LEFT'?'L':h==='RT'||h==='RIGHT'?'R':h==='M'||h==='MIDDLE'||h==='MID'?'M':'';
     var dd='';if(c.dd>=0)dd=g(r,c.dd);else{var o=jbImpOrd(g(r,c.dn)),ds=g(r,c.dist);if(o)dd=o+' & '+(ds||'')}
     var ty=g(r,c.type).toLowerCase(),tag=/screen/.test(ty)?'Screen':/rpo/.test(ty)?'RPO':/play.?action|^pa$/.test(ty)?'Play Action':/^run|rush/.test(ty)?'Run':/pass/.test(ty)?'Pass':'';
-    out.push({form:form,play:play,hash:hash,dd:dd.trim().replace(/\s*&\s*$/,''),tag:tag,n:1})});
+    if(od){S.odkN[od]++;if(S.odkOff[od])return}
+    out.push({form:form,play:play,hash:hash,dd:dd.trim().replace(/\s*&\s*$/,''),tag:tag,n:1,odk:od})});
   return out;
 }
 function jbImpItems(S){
   var E=jbImpEntries(S);S.snaps=E.length;
   var top=function(list){var c={},b='',bn=0;list.forEach(function(v){if(!v)return;c[v]=(c[v]||0)+1;if(c[v]>bn){bn=c[v];b=v}});return b};
-  var groups={},order=[];E.forEach(function(e){var k=jbImpKey(e.form)+'|'+jbImpKey(e.play);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(e)});
+  var groups={},order=[];E.forEach(function(e){var k=(e.odk||'')+'|'+jbImpKey(e.form)+'|'+jbImpKey(e.play);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(e)});
   S.uniq=order.length;
   if(S.mode==='all')return E;
   return order.map(function(k){var g=groups[k],dds=g.map(function(e){return e.dd}),same=dds.every(function(d){return d===dds[0]});
-    return {form:g[0].form,play:g[0].play,hash:top(g.map(function(e){return e.hash})),dd:same?dds[0]:'',tag:top(g.map(function(e){return e.tag})),n:g.length}});
+    return {form:g[0].form,play:g[0].play,hash:top(g.map(function(e){return e.hash})),dd:same?dds[0]:'',tag:top(g.map(function(e){return e.tag})),n:g.length,odk:g[0].odk}});
 }
 // Distinct names with how many snaps each, and its match (a pick made in this window wins).
 function jbImpNames(S,kind){
@@ -7539,6 +7543,10 @@ function jbImpOpen(){
     h+='<div class="jb-imp-opts"><div class="jb-imp-seg" role="group" aria-label="How many cards"><button type="button" data-impmode="uniq" class="'+(S.mode==='uniq'?'on':'')+'" aria-pressed="'+(S.mode==='uniq')+'">One card per play<i>'+S.uniq+'</i></button><button type="button" data-impmode="all" class="'+(S.mode==='all'?'on':'')+'" aria-pressed="'+(S.mode==='all')+'">Every snap<i>'+S.snaps+'</i></button></div>'+
       '<label class="jb-imp-name"><span>New file</span><input id="jbImpName" maxlength="80" value="'+esc(S.name)+'"'+(S.add?' disabled':'')+'/></label>'+
       '<label class="jb-imp-add"><input type="checkbox" id="jbImpAdd"'+(S.add?' checked':'')+'/> Add to the file I have open instead</label></div>';
+    if(S.cols.odk>=0&&(S.odkN.O+S.odkN.D+S.odkN.K+S.odkBare.O+S.odkBare.D+S.odkBare.K)>0){
+      h+='<div class="jb-imp-odk"><span>Use plays from</span>'+[['O','Offense'],['D','Defense'],['K','Kicking']].map(function(o){var n=S.odkN[o[0]],bare=S.odkBare[o[0]],on=n>0&&!S.odkOff[o[0]];
+        return '<button type="button" data-impodk="'+o[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(n?'':' disabled title="'+(bare?bare+' '+o[1].toLowerCase()+' rows, but none has a formation or a play filled in':'No '+o[1].toLowerCase()+' rows')+'"')+'>'+o[1]+'<i>'+n+'</i></button>'}).join('')+
+        (S.odkBare.D&&!S.odkN.D?'<em>'+S.odkBare.D+' defense rows have no formation or play in this sheet, so they are left out.</em>':'')+'</div>'}
     h+='<details class="jb-imp-cols"'+(S.colsOpen||S.cols.form<0||S.cols.play<0?' open':'')+'><summary>Columns: '+['form','play','hash','dn','dist'].filter(function(k){return S.cols[k]>=0}).map(function(k){return JB_IMP_LBL[k]+' = <b>'+esc(S.rows[0][S.cols[k]])+'</b>'}).join(', ')+(S.cols.dd>=0?', '+JB_IMP_LBL.dd+' = <b>'+esc(S.rows[0][S.cols.dd])+'</b>':'')+' <u>Change</u></summary><div class="jb-imp-colg">'+
       ['form','play','hash','dn','dist','dd','type'].map(function(k){return '<label><span>'+JB_IMP_LBL[k]+'</span><select data-impcol="'+k+'">'+opt('-1','(none)',S.cols[k]<0)+S.rows[0].map(function(hn,i){return String(hn||'').trim()?opt(i,hn,S.cols[k]===i):''}).join('')+'</select></label>'}).join('')+'</div></details>';
     if(!S.items.length)h+='<p class="jb-msg">No rows have a formation or a play in those columns. Open Columns and pick the right ones.</p>';
@@ -7589,7 +7597,8 @@ function jbImpOpen(){
         if(p&&p.id){var con=null;customConcepts.forEach(function(x){if(!con&&'u:'+x.name===p.id)con=x});if(con){jbApplyConcept(c,con,true);okC=true}}
       }catch(e){console.warn('Import: card not finished',e)}
       c.play=it.play||'';c.dd=it.dd||'';if(it.tag&&c.tags.indexOf(it.tag)<0)c.tags.push(it.tag);
-      c.imp={f:it.form,p:it.play};if(!okF){c.imp.nf=1;c.imp.fk=c.fk}if(!okC)c.imp.nc=1;
+      if(it.odk==='K'&&c.tags.indexOf('Special Teams')<0)c.tags.push('Special Teams');
+      c.imp={f:it.form,p:it.play};if(it.odk)c.imp.odk=it.odk;if(!okF){c.imp.nf=1;c.imp.fk=c.fk}if(!okC)c.imp.nc=1;
       t.cards++;if(!okF)t.nf++;else if(!okC)t.nc++;else t.ready++;
       made.push(c);
     });
@@ -7623,6 +7632,7 @@ function jbImpOpen(){
   });
   ov.addEventListener('click',function(e){
     var t=e.target;if(t===ov){if(!busy&&!S)close();return}
+    var ok=t.closest('[data-impodk]');if(ok&&S&&!ok.disabled){var ov0=ok.getAttribute('data-impodk');S.odkOff[ov0]=!S.odkOff[ov0];recompute();paint();return}
     var md=t.closest('[data-impmode]');if(md&&S){S.mode=md.getAttribute('data-impmode');recompute();paint();return}
     var td=t.closest('[data-imptodo]');if(td){var i=+td.getAttribute('data-imptodo');close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
     var a=t.closest('[data-a]');if(!a)return;var act=a.getAttribute('data-a');
