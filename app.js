@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd){return buildFullSVG(c,pd)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -2721,6 +2721,8 @@ function _ry(v){return Math.round(OL_Y+(v-58)*_YS)}
 function _p(px,py,l,s){return{x:_rx(px),y:_ry(py),l:l,side:s}}
 var FORMATIONS={
 // — SPECIAL TEAMS (starters; built for the Full field) —
+'stKR2':{st:'ko',name:'Kick return',p:function(){var o={};[-20,-10,0,10,20].forEach(function(x,i){o['F'+(i+1)]=_so(x,12,'F','wr','kr')});[-14,0,14].forEach(function(x,i){o['M'+(i+1)]=_so(x,28,'T','wr','kr')});o.U=_so(0,45,'U','wr','kr');o.R1=_so(-8,62,'R','wr','kr');o.R2=_so(8,62,'R','wr','kr');return o}},
+'stKO2':{st:'ko',name:'Kickoff',p:function(){var o={},xs=[-23,-18.5,-14,-9.5,-5];xs.forEach(function(x,i){o['L'+(5-i)]=_so(x,0,'L'+(5-i),'wr','kt');o['R'+(5-i)]=_so(-x,0,'R'+(5-i),'wr','kt')});o.K=_so(0,5,'K','qb','kt');return o}},
 'stKO':{st:'ko',name:'Kickoff',p:function(){var o={},xs=[-23,-18.5,-14,-9.5,-5];xs.forEach(function(x,i){o['L'+(5-i)]=_so(x,0,'L'+(5-i),'wr','ko');o['R'+(5-i)]=_so(-x,0,'R'+(5-i),'wr','ko')});o.K=_so(0,5,'K','qb','ko');return o}},
 'stPunt':{st:'punt',name:'Punt',p:function(){var o=olBase();o.C.l='LS';o.LW=_so(-6.4,1.2,'W','te','punt');o.RW=_so(6.4,1.2,'W','te','punt');o.GL=_so(-21,0,'G','wr','punt');o.GR=_so(21,0,'G','wr','punt');o.PP=_so(-1.5,5,'PP','rb','punt');o.P=_so(0,14,'P','qb','punt');return o}},
 'stFG':{st:'fg',name:'Field goal',p:function(){var o=olBase();o.C.l='LS';o.LE={x:CX-OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.RE={x:CX+OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.LW={x:CX-OL_SP*3-22,y:OL_Y+16,l:'W',side:'rb'};o.RW={x:CX+OL_SP*3+22,y:OL_Y+16,l:'W',side:'rb'};o.H={x:CX+10,y:Math.round(OL_Y+7*YPX),l:'H',side:'qb'};o.K={x:CX-16,y:Math.round(OL_Y+9*YPX),l:'K',side:'wr'};return o}},
@@ -2769,11 +2771,17 @@ function jbFlipFormation(card){var k=jbMirrorKey(FORMATIONS,card.fk);if(k){card.
 var JB_ST_PX={ko:(FH-MARGIN_TOP-MARGIN_BOT)/90,punt:(FH-MARGIN_TOP-MARGIN_BOT)/75};
 // A kickoff's ball sits JB_ST_AT.ko px behind the usual spot (down by the near edge), so 65 yards of return fits.
 var JB_ST_AT={ko:90,punt:0};
+// The tall kickoff: 75 yards, the ball 8 yards from the bottom (kt). The older 90-yard kickoff stays for cards made with it.
+JB_ST_PX.kt=490/75;JB_ST_AT.kt=505-8*JB_ST_PX.kt-LOS_Y;
+// Tall kick return: the ball line near the top (8 yards down), the return team below it down to its goal line.
+JB_ST_PX.kr=JB_ST_PX.kt;JB_ST_AT.kr=15+8*JB_ST_PX.kt-LOS_Y;
 function _so(x,d,l,side,u){return{x:Math.round(CX+x*12),y:Math.round(OL_Y+JB_ST_AT[u]+d*JB_ST_PX[u]),l:l,side:side}} // offense: d yards behind the ball
 function _sd(x,d,l,u){return{x:Math.round(CX+x*12),y:Math.round(LOS_Y+JB_ST_AT[u]-d*JB_ST_PX[u]-6),l:l,side:'db'}} // defense: d yards past it
 var DEF_FRONTS={
 'none':{name:'No Defense',p:function(){return{}}},
 // — SPECIAL TEAMS (starters; they line up by yard depth, not on the offense, so they skip the auto alignment) —
+'stKK2':{st:'ko',name:'Kickoff team',p:function(){var o={},xs=[-23,-18.5,-14,-9.5,-5];xs.forEach(function(x,i){o['L'+(5-i)]=_sd(-x,0,'L'+(5-i),'kr');o['R'+(5-i)]=_sd(x,0,'R'+(5-i),'kr')});o.K=_sd(0,4,'K','kr');return o}},
+'stKOR2':{st:'ko',name:'Kick return',p:function(){var o={};[-20,-10,0,10,20].forEach(function(x,i){o['F'+(i+1)]=_sd(x,12,'F','kt')});[-14,0,14].forEach(function(x,i){o['M'+(i+1)]=_sd(x,28,'T','kt')});o.U=_sd(0,45,'U','kt');o.R1=_sd(-8,62,'R','kt');o.R2=_sd(8,62,'R','kt');return o}},
 'stKOR':{st:'ko',name:'Kick return',p:function(){var o={};[-20,-10,0,10,20].forEach(function(x,i){o['F'+(i+1)]=_sd(x,12,'F','ko')});[-14,0,14].forEach(function(x,i){o['M'+(i+1)]=_sd(x,28,'T','ko')});o.U=_sd(0,45,'U','ko');o.R1=_sd(-8,62,'R','ko');o.R2=_sd(8,62,'R','ko');return o}},
 'stPR':{st:'punt',name:'Punt return',p:function(){var o={};[-7.5,-4.5,-1.5,1.5,4.5,7.5].forEach(function(x,i){o['L'+(i+1)]=_sd(x,1,'X','punt')});o.B1=_sd(-5,5,'B','punt');o.B2=_sd(5,5,'B','punt');o.J1=_sd(-21,1.5,'J','punt');o.J2=_sd(21,1.5,'J','punt');o.R=_sd(0,40,'R','punt');return o}},
 'stFGB':{st:'fg',name:'FG block',p:function(){var o={};[-10.4,-7.9,-5.6,-3.4,-1.1,1.1,3.4,5.6,7.9,10.4].forEach(function(x,i){o['L'+(i+1)]={x:Math.round(CX+x*12),y:Math.round(LOS_Y-0.5*YPX-6),l:i===4||i===5?'N':'X',side:'dl'}});o.S={x:CX,y:Math.round(LOS_Y-5*YPX-6),l:'S',side:'db'};return o}},
@@ -2970,7 +2978,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
@@ -5001,7 +5009,30 @@ function jbCondSqX(g,x){
   ad=B+(ad-B)*(lim-B)/(side-B);
   return g.bx+(d<0?-ad:ad);
 }
+// ===== TALL CARD =====
+// card.tall on a Full field: the editor and PNG / PDF draw the field at true scale on a card as tall as it needs
+// to be (12 px a yard both ways), players 1.3x bigger. Like Condensed it is only a way of DRAWING: the card is
+// saved on the usual squeezed full field, so every other place (Play sheet, Install sheet, Teaching Card...)
+// shows it as before. _jbTallOn is set only while a card is being drawn tall.
+var JB_TALL_P=1.3,_jbTallOn=false;
+function jbTall(card){return !!(card&&card.tall&&card.fieldType==='full')}
+function jbTallH(card){return 30+12*jbFullYds(card)}
+function jbCardH(card){return jbTall(card)?jbTallH(card):FH}
+function jbTallK(card){return (jbTallH(card)-30)/490}
+function jbTallNow(card){return _jbTallOn&&jbTall(card)}
+function jbFullAt(card){return +card.fullAt||0}
+function jbTallGeo(card){var l=jbLosY(),dir=l===LOS_Y?-1:1,ls=l-dir*jbFullAt(card),k=jbTallK(card);return {tall:1,k:k,K:JB_TALL_P,cx:CX,cy:15+(ls-15)*k}}
+function jbTallS(g,y){return 15+(y-15)*g.k}
+function jbTallX(g,x){return g.cx+(x-g.cx)/g.K}
+function jbTallY(g,y){return g.cy+(jbTallS(g,y)-g.cy)/g.K}
+// Draw fn() with the card's tall height in place, if it is tall. Every other card draws exactly as before.
+function jbTallRun(card,fn){
+  if(!jbTall(card)||_jbTallOn)return fn();
+  var fh=FH;FH=jbTallH(card);_jbTallOn=true;
+  try{return fn()}finally{FH=fh;_jbTallOn=false}
+}
 function jbCondWalk(g,o){
+  if(g.tall)return jbTallWalk(g,o);
   if(!o||typeof o!=='object')return o;
   if(Array.isArray(o)){for(var i=0;i<o.length;i++)jbCondWalk(g,o[i]);return o}
   for(var k in o){var v=o[k];
@@ -5009,15 +5040,33 @@ function jbCondWalk(g,o){
     else if(v&&typeof v==='object')jbCondWalk(g,v)}
   return o;
 }
+function jbTallWalk(g,o){
+  if(!o||typeof o!=='object')return o;
+  if(Array.isArray(o)){for(var i=0;i<o.length;i++)jbTallWalk(g,o[i]);return o}
+  for(var k in o){var v=o[k];
+    if((k==='x'||k==='x1'||k==='x2')&&typeof v==='number')o[k]=jbTallX(g,v);
+    else if((k==='y'||k==='y1'||k==='y2')&&typeof v==='number')o[k]=jbTallY(g,v);
+    else if(v&&typeof v==='object')jbTallWalk(g,v)}
+  return o;
+}
 // The players of a condensed card, squeezed. Only the drawing copy (card._cv) asks for this; every tool
 // that moves or measures players works on the real card, to scale.
 function jbCondPl(card,p){
   if(!card||!card._cv)return p;
+  if(card._tall){var tg=jbTallGeo(card);Object.keys(p).forEach(function(k){p[k].x=jbTallX(tg,p[k].x);p[k].y=jbTallY(tg,p[k].y)});return p}
   var g=jbCondGeo(card);Object.keys(p).forEach(function(k){p[k].x=jbCondSqX(g,p[k].x)});return p;
 }
 // A copy of the card to draw from: same card, with this view's lines, routes and text squeezed. A logo or
 // picture is furniture, not part of the play, so it is placed to come out where and how big it was.
 function jbCondCard(card){
+  if(card&&!card._cv&&jbTallNow(card)){
+    var tg=jbTallGeo(card),tc=Object.assign({},card),tlk=getCurLinesKey(),ttk=getCurTBKey();tc._cv=1;tc._tall=1;
+    getCurLines(card);
+    if(card[tlk]&&card[tlk].length)tc[tlk]=jbTallWalk(tg,JSON.parse(JSON.stringify(card[tlk])));
+    if(card.routePts)tc.routePts=jbTallWalk(tg,JSON.parse(JSON.stringify(card.routePts)));
+    if(card[ttk]&&card[ttk].length)tc[ttk]=card[ttk].map(function(tb){var t=Object.assign({},tb);t.x=jbTallX(tg,tb.x);t.y=jbTallY(tg,tb.y);return t});
+    return tc;
+  }
   if(!jbCond(card)||card._cv)return card;
   var g=jbCondGeo(card),c=Object.assign({},card),lk=getCurLinesKey(),tk=getCurTBKey();c._cv=1;
   getCurLines(card); // keeps branch lines attached on the real card first; the copy is not re-synced
@@ -5032,11 +5081,13 @@ function jbCondCard(card){
 }
 // The group the play is drawn in. Clipped to the field so a deep route can't run over the header.
 function jbCondOpen(card){
+  if(card&&card._tall){var tg=jbTallGeo(card),th=hdrH(card);
+    return '<g clip-path="url(#jbTallClip)"><clipPath id="jbTallClip"><rect x="0" y="'+th+'" width="'+FW+'" height="'+(FH-th)+'"/></clipPath><g class="jb-tallg" transform="translate('+tg.cx.toFixed(2)+' '+tg.cy.toFixed(2)+') scale('+tg.K+') translate('+(-tg.cx).toFixed(2)+' '+(-tg.cy).toFixed(2)+')">'}
   if(!jbCond(card))return '';
   var g=jbCondGeo(card),hh=hdrH(card);
   return '<g clip-path="url(#jbCondClip)"><clipPath id="jbCondClip"><rect x="0" y="'+hh+'" width="'+FW+'" height="'+(FH-hh)+'"/></clipPath><g class="jb-cond" transform="translate('+g.bx.toFixed(2)+' '+(g.by+g.dy).toFixed(2)+') scale('+g.k+') translate('+(-g.bx).toFixed(2)+' '+(-g.by).toFixed(2)+')">';
 }
-function jbCondClose(card){return jbCond(card)?'</g></g>':''}
+function jbCondClose(card){return (card&&card._tall)||jbCond(card)?'</g></g>':''}
 function jbCondUnsqX(g,x){
   var d=x-g.bx,ad=Math.abs(d),side=d<0?g.bx-SL:SR-g.bx,lim=side/g.k,B=Math.min(JB_COND_B,lim*0.8);
   if(ad<=B||side<=B)return x;
@@ -5044,24 +5095,29 @@ function jbCondUnsqX(g,x){
   return g.bx+(d<0?-ad:ad);
 }
 // Where a spot on the card (what you tapped) is in the play's own to-scale positions, and back.
-function jbCondInv(card,p){var g=jbCondGeo(card);return {x:jbCondUnsqX(g,g.bx+(p.x-g.bx)/g.k),y:g.by+(p.y-g.by-g.dy)/g.k}}
-function jbCondFwd(card,p){var g=jbCondGeo(card);return {x:g.bx+g.k*(jbCondSqX(g,p.x)-g.bx),y:g.by+g.dy+g.k*(p.y-g.by)}}
+function jbCondInv(card,p){if(jbTall(card)){var tk=jbTallK(card);return {x:p.x,y:15+(p.y-15)/tk}}var g=jbCondGeo(card);return {x:jbCondUnsqX(g,g.bx+(p.x-g.bx)/g.k),y:g.by+(p.y-g.by-g.dy)/g.k}}
+function jbCondFwd(card,p){if(jbTall(card)){var tk=jbTallK(card);return {x:p.x,y:15+(p.y-15)*tk}}var g=jbCondGeo(card);return {x:g.bx+g.k*(jbCondSqX(g,p.x)-g.bx),y:g.by+g.dy+g.k*(p.y-g.by)}}
 // Live previews (the pen line under your finger, the selection box) are drawn straight into the field while you
 // move. On a condensed card they go inside the play's group, with their x squeezed the same way the play is.
+// On a tall card they go in card space instead (no group), with y stretched the same way the field is.
 function jbLx(x){var c=cards[activeIdx];return jbCond(c)?jbCondSqX(jbCondGeo(c),x):x}
-function jbLpts(pts){var c=cards[activeIdx];if(!jbCond(c))return pts;var g=jbCondGeo(c);return pts.map(function(q){return {x:jbCondSqX(g,q.x),y:q.y}})}
+function jbLy(y){var c=cards[activeIdx];return jbTall(c)?15+(y-15)*jbTallK(c):y}
+function jbLpts(pts){var c=cards[activeIdx];if(jbTall(c)){var tk=jbTallK(c);return pts.map(function(q){return {x:q.x,y:15+(q.y-15)*tk}})}if(!jbCond(c))return pts;var g=jbCondGeo(c);return pts.map(function(q){return {x:jbCondSqX(g,q.x),y:q.y}})}
 function jbLayer(svg){var a=svg.querySelectorAll('g.jb-cond');return a.length?a[a.length-1]:svg}
 // The route shapes other tools snap to (routeGeom) are recorded while drawing, so on a condensed card they
 // come out squeezed. Put them back to scale.
-function jbCondGeomBack(card){var g=jbCondGeo(card);for(var k in routeGeom){var r=routeGeom[k];if(r)for(var i=0;i<r.length;i++)r[i].x=jbCondUnsqX(g,r[i].x)}}
+function jbCondGeomBack(card,tall){
+  if(tall){var tg=jbTallGeo(card);for(var tk in routeGeom){var tr=routeGeom[tk];if(tr)for(var ti=0;ti<tr.length;ti++){var ty=tg.cy+tg.K*(tr[ti].y-tg.cy);tr[ti].x=tg.cx+tg.K*(tr[ti].x-tg.cx);tr[ti].y=15+(ty-15)/tg.k}}return}
+  var g=jbCondGeo(card);for(var k in routeGeom){var r=routeGeom[k];if(r)for(var i=0;i<r.length;i++)r[i].x=jbCondUnsqX(g,r[i].x)}}
 // A tap on a header, a notes label, or a placed logo or picture works in card space: those are not part of
 // the play and are not scaled. Decided when the finger goes down, before any tool reads where it is.
 var _jbCondRaw=false;
 function jbCondDown(e){
   _jbCondRaw=false;var t=e.target;if(!t||!t.closest||!t.closest('#fSvg'))return;
-  var c=cards[activeIdx];if(!jbCond(c))return;
+  var c=cards[activeIdx];if(!jbCond(c)&&!jbTall(c))return;
   if(jbPlace||textMode||drawMode||shapeMode||lineMode||readMode||eraserMode)return;
   if(t.closest('[data-dp^="t_"]')){_jbCondRaw=true;return}
+  if(jbTall(c))return; // on a tall card a logo or picture is drawn with the play, so it maps like the rest
   var el=t.closest('[data-tb],[data-tbk],[data-tbdup],[data-dp^="rsz_tb_"]');if(!el)return;
   var v=el.getAttribute('data-tb');if(v==null)v=el.getAttribute('data-tbk');if(v==null)v=el.getAttribute('data-tbdup');if(v==null)v=String(el.getAttribute('data-dp')||'').replace('rsz_tb_','');
   var tb=getCurTB(c)[parseInt(v,10)];if(tb&&(tb.kind==='logo'||tb.kind==='pic'))_jbCondRaw=true;
@@ -5070,7 +5126,7 @@ function jbCondDown(e){
 // While you drag on a condensed card the field is redrawn each move (only the field, the <svg> itself stays so
 // the drag keeps hold of it). The quick in-place nudges the to-scale card uses don't know about the squeeze.
 function jbCondRedraw(){
-  var svg=document.getElementById('fSvg'),c=cards[activeIdx];if(!svg||!jbCond(c))return;
+  var svg=document.getElementById('fSvg'),c=cards[activeIdx];if(!svg||(!jbCond(c)&&!jbTall(c)))return;
   var keep=[].slice.call(svg.querySelectorAll('#jbMeasure,#routeBuildPreview'));
   svg.innerHTML=jbFieldInner(c);
   var L=jbLayer(svg);keep.forEach(function(n){L.appendChild(n)});
@@ -5506,7 +5562,8 @@ function jbFullField(card,hh){
   var px=jbFullPx(card),dir=jbLosY()===LOS_Y?-1:1,B=jbBallOn(card)||35,hp=getHashPositions(card),s='';
   // card.fullAt: how far behind the usual spot the ball's yard line sits, in px. A kickoff uses it to put the
   // kicking team down by the near edge so the whole return fits; it follows the view like the players do.
-  var los=jbLosY()-dir*(+card.fullAt||0);
+  var los=jbLosY()-dir*jbFullAt(card);
+  if(jbTallNow(card))los=15+(los-15)*jbTallK(card);
   var Y=function(yd){return los+(yd-B)*px*dir}; // yd: 0 = the offense's own goal line, 100 = the one it attacks
   var top=Math.min(Y(-10),Y(110)),bot=Math.max(Y(-10),Y(110));
   // end zones
@@ -5537,8 +5594,8 @@ function jbFullField(card,hh){
 // Kickoff and punt units go on the Full field; field goal units use the regular field, in the red zone.
 // view: 'def' puts the kicking team on the bottom, 'off' puts the return / block team on the bottom.
 var JB_ST_UNITS=[
-  ['ko','Kickoff',{fk:'stKO',dfk:'stKOR',view:'def',yds:90,at:90,ball:35}],
-  ['kor','Kick return',{fk:'stKO',dfk:'stKOR',view:'off',yds:90,at:90,ball:35}],
+  ['ko','Kickoff',{fk:'stKO2',dfk:'stKOR2',view:'def',yds:75,at:JB_ST_AT.kt,ball:35,tall:1}],
+  ['kor','Kick return',{fk:'stKR2',dfk:'stKK2',view:'def',yds:75,at:JB_ST_AT.kr,ball:65,tall:1}],
   ['punt','Punt',{fk:'stPunt',dfk:'stPR',view:'def',yds:75,at:0,ball:30}],
   ['pr','Punt return',{fk:'stPunt',dfk:'stPR',view:'off',yds:75,at:0,ball:30}],
   ['fg','Field goal',{fk:'stFG',dfk:'stFGB',view:'def',yds:0}],
@@ -5556,8 +5613,11 @@ function jbStApply(card,key){
   if(u.yds){
     if(was!=='blank'&&was!=='full')card.blankHash=was;
     card.fieldType='full';card.fullYds=u.yds;if(u.at)card.fullAt=u.at;else delete card.fullAt;card.ballOn=u.ball;
+    if(u.tall){card.tall=1;
+    }else delete card.tall;
   }else{
     if(was==='full'){card.fieldType=blankHashOf(card);delete card.ballOn}
+    delete card.tall;
     delete card.fullAt;if(!jbBallOn(card))card.fieldZone='rz';
   }
   jbHashShift(card,getHashOffset(card)-oldHo);
@@ -6563,7 +6623,7 @@ function jbLosY(){var pd=(appMode==='playdesign'&&viewPerspective==='def')||(app
 // On a full field a yard is shorter top to bottom, and the ball's line may sit off the usual spot.
 function jbFullNow(){var c=cards[activeIdx];return c&&c.fieldType==='full'?c:null}
 function jbYpxNow(){var c=jbFullNow();return c?jbFullPx(c):YPX}
-function jbLosNow(){var c=jbFullNow(),l=jbLosY();return c?l-(l===LOS_Y?-1:1)*(+c.fullAt||0):l}
+function jbLosNow(){var c=jbFullNow(),l=jbLosY();return c?l-(l===LOS_Y?-1:1)*jbFullAt(c):l}
 function jbSnapPt(prev,x,y){
   if(!prev)return {x:x,y:y};
   var los=jbLosNow(),YPX=jbYpxNow();
@@ -6598,15 +6658,15 @@ function jbShowMeasure(svg,pts,idx){
     var dep=Math.round((los-pts[i].y)/_yp);
     // Put the depth tag on the side away from the route's legs so it never sits on a line.
     var leftLeg=(pts[i-1].x<pts[i].x-5)||(i<pts.length-1&&pts[i+1].x<pts[i].x-5);
-    h+=leftLeg?jbMeasureTag(jbLx(pts[i].x)+9,pts[i].y-10,dep+' Yds','start'):jbMeasureTag(jbLx(pts[i].x)-9,pts[i].y-10,dep+' Yds','end');
+    h+=leftLeg?jbMeasureTag(jbLx(pts[i].x)+9,jbLy(pts[i].y)-10,dep+' Yds','start'):jbMeasureTag(jbLx(pts[i].x)-9,jbLy(pts[i].y)-10,dep+' Yds','end');
   }
   var segs=[];if(idx>0)segs.push(idx-1);if(idx<pts.length-1)segs.push(idx);
   for(var k=0;k<segs.length;k++){
     var a=pts[segs[k]],b=pts[segs[k]+1],L=jbYdLen(a,b);
     var flat=Math.abs(b.x-a.x)>Math.abs(b.y-a.y);
-    var _mx=(jbLx(a.x)+jbLx(b.x))/2;if(L>=1)h+=flat?jbMeasureTag(_mx,(a.y+b.y)/2+15,(Math.round(L*2)/2)+' yd','middle'):jbMeasureTag(_mx+8,(a.y+b.y)/2+4,(Math.round(L*2)/2)+' yd','start');
+    var _mx=(jbLx(a.x)+jbLx(b.x))/2,_my=(jbLy(a.y)+jbLy(b.y))/2;if(L>=1)h+=flat?jbMeasureTag(_mx,_my+15,(Math.round(L*2)/2)+' yd','middle'):jbMeasureTag(_mx+8,_my+4,(Math.round(L*2)/2)+' yd','start');
   }
-  if(idx>0&&idx<pts.length-1){var dg=jbBreakDeg(pts[idx-1],pts[idx],pts[idx+1]);if(dg!==null)h+=jbMeasureTag(jbLx(pts[idx].x)+10,pts[idx].y+16,dg+'°','start')}
+  if(idx>0&&idx<pts.length-1){var dg=jbBreakDeg(pts[idx-1],pts[idx],pts[idx+1]);if(dg!==null)h+=jbMeasureTag(jbLx(pts[idx].x)+10,jbLy(pts[idx].y)+16,dg+'°','start')}
   g.innerHTML=h;
 }
 function buildWaypointHandles(card,players){
@@ -7089,6 +7149,9 @@ function buildSetupPanelHtml(card){
       var fy=jbFullYds(card);
       h+='<div class="sp-row sp-inline sp-i3" role="group" aria-label="How many yards show, top to bottom"><span class="sp-mini">Depth</span>';
       JB_FULL_YDS.forEach(function(v){h+='<button class="sp-pill'+(fy===v?' on':'')+'" data-spfy="'+v+'" aria-pressed="'+(fy===v)+'" title="'+v+' yards from top to bottom">'+v+' yd</button>'});
+      h+='</div><div class="sp-row sp-inline" role="group" aria-label="Card shape"><span class="sp-mini">Card</span>'+
+        '<button class="sp-pill'+(card.tall?'':' on')+'" data-sptall="0" aria-pressed="'+(!card.tall)+'" title="The usual card shape, field squeezed to fit">Squeezed</button>'+
+        '<button class="sp-pill'+(card.tall?' on':'')+'" data-sptall="1" aria-pressed="'+(!!card.tall)+'" title="A tall card with the field at true scale. Prints one per page; everywhere else it shows squeezed">Tall</button>';
       h+='</div><div class="sp-row sp-inline" role="group" aria-label="Where the ball sits on the card"><span class="sp-mini">Ball sits</span>'+
         '<button class="sp-pill'+(card.fullAt?'':' on')+'" data-spfat="0" aria-pressed="'+(!card.fullAt)+'">Middle</button>'+
         '<button class="sp-pill'+(card.fullAt?' on':'')+'" data-spfat="1" aria-pressed="'+(!!card.fullAt)+'" title="Down by the near edge, so a whole kickoff return fits">Near edge</button></div>';
@@ -7469,6 +7532,7 @@ var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
 // Everything inside the field's <svg>. One function so the page and a condensed card's live redraw
 // (jbCondRedraw) draw the same thing. dc is the card itself unless it is condensed, and O/C are empty.
 function jbFieldInner(card){
+  if(jbTall(card)&&!_jbTallOn)return jbTallRun(card,function(){return jbFieldInner(card)});
   var h='',dc=jbCondCard(card),O=jbCondOpen(dc),C=jbCondClose(dc);
   h+=buildField(card);h+=O;h+=buildZones(getCurLines(dc));
   var rOff=getCurOffPlayers(dc);
@@ -7502,7 +7566,7 @@ function jbFieldInner(card){
     h+=C;h+=buildTextLabels(card);h+=O;h+=buildTextBoxes(dc);
     h+=buildShapeHandles(dc);h+=buildWaypointHandles(dc,selSide==='def'?rDef:rOff);h+=C;
   }
-  if(dc!==card)jbCondGeomBack(card);
+  if(dc!==card)jbCondGeomBack(card,!!dc._tall);
   return h;
 }
 function render(){jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
@@ -7992,8 +8056,10 @@ function render0(){
   // collapses a viewBox-only SVG with CSS width:auto/height:auto/aspect-ratio to zero height (blank
   // field); the attributes prevent that. They're 4x the viewBox so CSS max-width:100% always scales
   // them DOWN to fill the container — the field still grows to fill the space, never capped at 720.
-  var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+FH);
-  h+='<div class="field-wrap"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(FH*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+'>';
+  var _vh=jbVH(),_tl=_vh!==FH;
+  var vbStr=fieldVB?(fieldVB.x.toFixed(1)+' '+fieldVB.y.toFixed(1)+' '+fieldVB.w.toFixed(1)+' '+fieldVB.h.toFixed(1)):('0 0 '+FW+' '+_vh);
+  if(_tl)svgClass=(svgClass?svgClass+' ':'')+'jb-tall';
+  h+='<div class="field-wrap'+(_tl?' jb-tallwrap':'')+'"><svg viewBox="'+vbStr+'" width="'+(FW*4)+'" height="'+(_vh*4)+'" preserveAspectRatio="xMidYMid meet" id="fSvg"'+(svgClass?' class="'+svgClass+'"':'')+(_tl?' style="aspect-ratio:'+FW+'/'+_vh+'"':'')+'>';
   h+=jbFieldInner(card);
   h+='</svg>';
   // Floating two-level player context popup — categories on bottom, sub-options on top when active
@@ -8413,6 +8479,7 @@ function bind(){
   });
   document.querySelectorAll('[data-spst]').forEach(function(b){b.addEventListener('click',function(){jbStApply(card,this.getAttribute('data-spst'))})});
   document.querySelectorAll('[data-spfy]').forEach(function(b){b.addEventListener('click',function(){var v=+this.getAttribute('data-spfy');if(jbFullYds(card)===v)return;pushUndo();card.fullYds=v;render()})});
+  document.querySelectorAll('[data-sptall]').forEach(function(b){b.addEventListener('click',function(){var on=this.getAttribute('data-sptall')==='1';if(!!card.tall===on)return;pushUndo();if(on)card.tall=1;else delete card.tall;fieldVB=null;render()})});
   document.querySelectorAll('[data-spfat]').forEach(function(b){b.addEventListener('click',function(){var on=this.getAttribute('data-spfat')==='1';if(!!card.fullAt===on)return;pushUndo();if(on)card.fullAt=JB_ST_AT.ko;else delete card.fullAt;render()})});
   document.querySelectorAll('[data-spcond]').forEach(function(b){
     b.addEventListener('click',function(){
@@ -9090,7 +9157,7 @@ function bind(){
         var px=parseFloat(pPop.getAttribute('data-pp-x'));
         var py=parseFloat(pPop.getAttribute('data-pp-y'));
         if(ctm&&!isNaN(px)&&!isNaN(py)){
-          if(jbCond(cards[activeIdx])){var _pf=jbCondFwd(cards[activeIdx],{x:px,y:py});px=_pf.x;py=_pf.y}
+          if(jbCond(cards[activeIdx])||jbTall(cards[activeIdx])){var _pf=jbCondFwd(cards[activeIdx],{x:px,y:py});px=_pf.x;py=_pf.y}
           var sx=ctm.a*px+ctm.c*py+ctm.e;
           var sy=ctm.b*px+ctm.d*py+ctm.f;
           // Position relative to field-wrap (which has position:relative)
@@ -10910,8 +10977,9 @@ function bindDrag(){
         jbLayer(svg).appendChild(mEl);
       }
       var _mxa=jbLx(marquee.x1),_mxb=jbLx(marquee.x2);
-      var mx=Math.min(_mxa,_mxb),my=Math.min(marquee.y1,marquee.y2);
-      var mw=Math.abs(_mxb-_mxa),mh=Math.abs(marquee.y2-marquee.y1);
+      var _mya=jbLy(marquee.y1),_myb=jbLy(marquee.y2);
+      var mx=Math.min(_mxa,_mxb),my=Math.min(_mya,_myb);
+      var mw=Math.abs(_mxb-_mxa),mh=Math.abs(_myb-_mya);
       mEl.setAttribute('x',mx);mEl.setAttribute('y',my);mEl.setAttribute('width',mw);mEl.setAttribute('height',mh);
       e.preventDefault();return;
     }
@@ -10923,7 +10991,7 @@ function bindDrag(){
         var slPts=jbLpts(currentStraightLine.pts);
         var d='M '+slPts[0].x.toFixed(1)+' '+slPts[0].y.toFixed(1);
         for(var si=1;si<slPts.length;si++){d+=' L '+slPts[si].x.toFixed(1)+' '+slPts[si].y.toFixed(1)}
-        d+=' L '+jbLx(pt.x).toFixed(1)+' '+pt.y.toFixed(1);
+        d+=' L '+jbLx(pt.x).toFixed(1)+' '+jbLy(pt.y).toFixed(1);
         el.setAttribute('d',d);
       }
       return;
@@ -10979,7 +11047,7 @@ function bindDrag(){
       var zShape={oval:'circle',circle:'circle',square:'rect',tri:'tri'}[currentShape.type.slice(1)];
       var zg=document.getElementById('shapePreview');
       if(!zg){zg=document.createElementNS('http://www.w3.org/2000/svg','g');zg.id='shapePreview';jbLayer(svg).appendChild(zg)}
-      zg.innerHTML=zoneSvg({shape:zShape,x1:jbLx(currentShape.x1),y1:currentShape.y1,x2:jbLx(currentShape.x2),y2:currentShape.y2,color:currentShape.color});
+      zg.innerHTML=zoneSvg({shape:zShape,x1:jbLx(currentShape.x1),y1:jbLy(currentShape.y1),x2:jbLx(currentShape.x2),y2:jbLy(currentShape.y2),color:currentShape.color});
       e.preventDefault();return;
     }
     if(currentShape){
@@ -10996,17 +11064,17 @@ function bindDrag(){
       }
       el2.setAttribute('stroke',currentShape.color);
       el2.setAttribute('stroke-width',currentShape.width);
-      var _sxa=jbLx(currentShape.x1),_sxb=jbLx(currentShape.x2);
+      var _sxa=jbLx(currentShape.x1),_sxb=jbLx(currentShape.x2),_sya=jbLy(currentShape.y1),_syb=jbLy(currentShape.y2);
       if(currentShape.type==='circle'){
-        var cx2=(_sxa+_sxb)/2,cy2=(currentShape.y1+currentShape.y2)/2;
-        var rx2=Math.abs(_sxb-_sxa)/2,ry2=Math.abs(currentShape.y2-currentShape.y1)/2;
+        var cx2=(_sxa+_sxb)/2,cy2=(_sya+_syb)/2;
+        var rx2=Math.abs(_sxb-_sxa)/2,ry2=Math.abs(_syb-_sya)/2;
         el2.setAttribute('cx',cx2);el2.setAttribute('cy',cy2);
         el2.setAttribute('rx',rx2);el2.setAttribute('ry',ry2);
       }else if(currentShape.type==='tri'){
-        el2.setAttribute('d',jbTriD(_sxa===currentShape.x1&&_sxb===currentShape.x2?currentShape:Object.assign({},currentShape,{x1:_sxa,x2:_sxb})));
+        el2.setAttribute('d',jbTriD(_sxa===currentShape.x1&&_sxb===currentShape.x2&&_sya===currentShape.y1&&_syb===currentShape.y2?currentShape:Object.assign({},currentShape,{x1:_sxa,x2:_sxb,y1:_sya,y2:_syb})));
       }else{
-        var sx=Math.min(_sxa,_sxb),sy=Math.min(currentShape.y1,currentShape.y2);
-        var sw=Math.abs(_sxb-_sxa),sh=Math.abs(currentShape.y2-currentShape.y1);
+        var sx=Math.min(_sxa,_sxb),sy=Math.min(_sya,_syb);
+        var sw=Math.abs(_sxb-_sxa),sh=Math.abs(_syb-_sya);
         el2.setAttribute('x',sx);el2.setAttribute('y',sy);
         el2.setAttribute('width',sw);el2.setAttribute('height',sh);
       }
@@ -11174,9 +11242,9 @@ function bindDrag(){
         jbLayer(svg).appendChild(preview);
       }
       preview.setAttribute('x1',jbLx(dragInfo.startX));
-      preview.setAttribute('y1',dragInfo.startY);
+      preview.setAttribute('y1',jbLy(dragInfo.startY));
       preview.setAttribute('x2',jbLx(nx));
-      preview.setAttribute('y2',ny);
+      preview.setAttribute('y2',jbLy(ny));
       return;
     }
 
@@ -11393,7 +11461,7 @@ function bindDrag(){
   var _jbMv=svg.onpointermove;
   svg.onpointermove=function(e){
     var di=dragInfo,r=_jbMv.call(this,e);
-    if(di&&dragInfo===di&&di.moved&&!di.isRouteBuild&&jbCond(cards[activeIdx])){jbCondRedraw();if(di.isWaypoint||di.isCurve||di.isRouteBuild){var _pp=document.getElementById('playerPopup');if(_pp)_pp.style.visibility='hidden'}}
+    if(di&&dragInfo===di&&di.moved&&!di.isRouteBuild&&(jbCond(cards[activeIdx])||jbTall(cards[activeIdx]))){jbCondRedraw();if(di.isWaypoint||di.isCurve||di.isRouteBuild){var _pp=document.getElementById('playerPopup');if(_pp)_pp.style.visibility='hidden'}}
     return r;
   };
   svg.onpointerup=function(){
@@ -11734,27 +11802,28 @@ function svgPoint(svg,e){
   pt.x=e.clientX;pt.y=e.clientY;
   var ctm=svg.getScreenCTM().inverse();
   var q=pt.matrixTransform(ctm);
-  if(svg.id==='fSvg'&&!_jbCondRaw){var c=cards[activeIdx];if(jbCond(c))return jbCondInv(c,q)}
+  if(svg.id==='fSvg'&&!_jbCondRaw){var c=cards[activeIdx];if(jbCond(c)||jbTall(c))return jbCondInv(c,q)}
   return q;
 }
 
 // ===== ZOOM CONTROL (buttons) =====
 // The field already zooms by pinch (iPad) and ctrl-scroll (trackpad). These buttons do the same thing
 // for a mouse, and show the current zoom. Zoom is only a change of view: nothing on the card changes.
+function jbVH(){var c=cards[activeIdx];return c?jbCardH(c):FH} // the editor card's height: tall cards are taller
 function jbZoomPct(){return Math.round(100*FW/((fieldVB&&fieldVB.w)||FW))}
 function jbZoomLabel(){var l=document.getElementById('zmPct');if(l)l.textContent=jbZoomPct()+'%';var o=document.getElementById('zmOut');if(o)o.disabled=!fieldVB;var i=document.getElementById('zmIn');if(i)i.disabled=jbZoomPct()>=500;var w=document.getElementById('jbZoom');if(w)w.classList.toggle('zoomed',!!fieldVB)}
 function jbZoomSet(vb){
   var svg=document.getElementById('fSvg'),minW=FW/5;
   if(!vb||vb.w>=FW-0.5){fieldVB=null}
   else{if(vb.w<minW){vb.h=vb.h*(minW/vb.w);vb.w=minW}
-    vb.x=Math.max(0,Math.min(FW-vb.w,vb.x));vb.y=Math.max(0,Math.min(FH-vb.h,vb.y));fieldVB=vb}
-  var v=fieldVB||{x:0,y:0,w:FW,h:FH};
+    vb.x=Math.max(0,Math.min(FW-vb.w,vb.x));vb.y=Math.max(0,Math.min(jbVH()-vb.h,vb.y));fieldVB=vb}
+  var v=fieldVB||{x:0,y:0,w:FW,h:jbVH()};
   if(svg)svg.setAttribute('viewBox',v.x.toFixed(1)+' '+v.y.toFixed(1)+' '+v.w.toFixed(1)+' '+v.h.toFixed(1));
   jbZoomLabel();
 }
 // Zoom in or out one step, keeping the middle of the view where it is.
 function jbZoomStep(dir){
-  var v=fieldVB||{x:0,y:0,w:FW,h:FH},steps=[100,125,150,200,250,300,400,500],cur=jbZoomPct(),next=cur;
+  var v=fieldVB||{x:0,y:0,w:FW,h:jbVH()},steps=[100,125,150,200,250,300,400,500],cur=jbZoomPct(),next=cur;
   if(dir>0){for(var i=0;i<steps.length;i++){if(steps[i]>cur+1){next=steps[i];break}}}
   else{for(var j=steps.length-1;j>=0;j--){if(steps[j]<cur-1){next=steps[j];break}}}
   if(next===cur)return;
@@ -11775,14 +11844,14 @@ function bindPinchZoom(){
   var svg=document.getElementById('fSvg');
   if(!fw||!svg||fw._pinchBound)return;
   fw._pinchBound=true;
-  function curVB(){return fieldVB||{x:0,y:0,w:FW,h:FH};}
+  function curVB(){return fieldVB||{x:0,y:0,w:FW,h:jbVH()};}
   function setVB(vb){
     var minW=FW/5; // 5x max zoom
     if(vb.w>=FW){fieldVB=null;} // pinched out past fit — snap back to full card
     else{
       if(vb.w<minW){vb.h=vb.h*(minW/vb.w);vb.w=minW;}
       if(vb.x<0)vb.x=0; if(vb.y<0)vb.y=0;
-      if(vb.x+vb.w>FW)vb.x=FW-vb.w; if(vb.y+vb.h>FH)vb.y=FH-vb.h;
+      if(vb.x+vb.w>FW)vb.x=FW-vb.w; if(vb.y+vb.h>FH)vb.y=jbVH()-vb.h;
       fieldVB=vb;
     }
     var v=curVB();
@@ -11887,12 +11956,13 @@ function jbCardView(card){
   if(a!==b)return a>b?'def':'off';
   return viewPerspective;
 }
-function buildFullSVG(card,forPlayDesign){
+function buildFullSVG(card,forPlayDesign,tall){
   // The card on screen draws in the view you are looking at; every other card (print all, install
-  // sheets, grids, shares) draws in the view it was built in.
-  if(card===cards[activeIdx])return buildFullSVGInner(card,forPlayDesign);
+  // sheets, grids, shares) draws in the view it was built in. tall: draw a tall card tall (PNG, PDF).
+  var go=function(){return tall?jbTallRun(card,function(){return buildFullSVGInner(card,forPlayDesign)}):buildFullSVGInner(card,forPlayDesign)};
+  if(card===cards[activeIdx])return go();
   var keep=viewPerspective;viewPerspective=jbCardView(card);
-  try{return buildFullSVGInner(card,forPlayDesign)}finally{viewPerspective=keep}
+  try{return go()}finally{viewPerspective=keep}
 }
 function buildFullSVGInner(card,forPlayDesign){
   var isPD=forPlayDesign||false;
@@ -12084,8 +12154,8 @@ async function exportPNG(){
   // Export current card as PNG
   var card = cards[activeIdx];
   var isPD=appMode==='playdesign';
-  var svgStr = buildFullSVG(card,isPD);
-  var canvas = await svgToCanvas(svgStr, FW*2, FH*2);
+  var svgStr = buildFullSVG(card,isPD,true);
+  var canvas = await svgToCanvas(svgStr, FW*2, jbCardH(card)*2);
   if(!canvas){alert('Export failed');return}
   var name = (card.play||'card_'+(activeIdx+1)).replace(/[^a-zA-Z0-9]/g,'_')+'.png';
   // On iPad/iOS, hand the image straight to the native share sheet (AirDrop / Messages / Mail /
@@ -13695,6 +13765,7 @@ async function exportPrintView(subsetCards,pvOpts){
     html += '.card{page-break-after:always;padding:0;margin:0;text-align:center;display:flex;align-items:center;justify-content:center;height:100vh}';
     html += '.card:last-child{page-break-after:auto}';
     html += '.card img{width:100%;height:100%;object-fit:contain}';
+    html += '@page tall{size:portrait;margin:0.3in}.card.tall{page:tall}'; // a tall card prints on a page turned upright
   }
   html += '.instructions{text-align:center;padding:16px;color:#666;font-size:13px;border-bottom:1px solid #ddd;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:16px}';
   html += '.save-btn{background:#8b5cf6;color:#fff;border:none;padding:10px 28px;font-size:14px;font-weight:700;border-radius:4px;cursor:pointer;font-family:Arial,sans-serif;letter-spacing:.05em}';
@@ -13742,12 +13813,12 @@ async function exportPrintView(subsetCards,pvOpts){
       html+='<div class="notes-body">'+esc(card.coverageNotes||'')+'</div></div>';
       html+='</div></div>';
     } else {
-      var eh=FH;
-      svgStr = buildFullSVG(card,false);
+      var eh=jbCardH(card);
+      svgStr = buildFullSVG(card,false,true);
       var canvas=await svgToCanvas(svgStr,FW*2,eh*2);
       if(!canvas)continue;
       var dataUrl=canvas.toDataURL('image/png');
-      html+='<div class="card"><img src="'+dataUrl+'"/></div>';
+      html+='<div class="card'+(eh!==FH?' tall':'')+'"><img src="'+dataUrl+'"/></div>';
     }
   }
 
