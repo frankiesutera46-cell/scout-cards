@@ -2271,6 +2271,7 @@ function openAccount(isPaywall){
       h+='<div class="jb-row"><span>Team</span><div>'+esc(a.teamName||'Your staff')+'</div></div>';
       h+='<div class="jb-row"><span>Plan</span><div>'+(a.status==='comped'?'<b>Covered</b> by your head coach&rsquo;s account.':jbPlanLine(a))+'</div></div>';
       h+='<p class="jb-note">Your seat is '+(a.status==='comped'?'covered':'paid for')+' by <b>'+esc(a.ownerEmail||'your head coach')+'</b>.'+(a.status==='comped'?'':' Billing questions go to them.')+'</p>';
+      h+=myStaffsHTML();
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
     }
     h+='<div class="jb-row"><span>Team name</span><div class="jb-inline"><input id="jbTeamName" maxlength="80" placeholder="e.g. Corner Canyon Football" value="'+esc(a.teamName||'')+'"/><button class="jb-btn" data-a="name">Save</button></div></div>';
@@ -2293,6 +2294,7 @@ function openAccount(isPaywall){
         '<div class="jb-sub" style="margin:0 0 10px">Free forever covers your account. Coaches you share Juice Box with get their own 7-day free trial, then pick a plan.</div>'+
         '<button class="jb-btn" data-a="share">Copy link to Juice Box</button></div>';
       h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
+      h+=myStaffsHTML();
       return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button></div></div>';
     }
     // Staff seats
@@ -2302,11 +2304,26 @@ function openAccount(isPaywall){
       (a.members||[]).map(function(m){var rl=jbRoles?(jbRoles[m.email]||'none'):null;return '<div class="jb-member"><span>'+esc(m.email)+'</span><em>'+(m.joined?'Joined':'Invited')+'</em>'+(rl!==null?'<select class="jb-role" data-role-e="'+esc(m.email)+'" aria-label="What '+esc(m.email)+' can do with your plays">'+['none','viewer','creator'].map(function(k){return '<option value="'+k+'"'+(k===rl?' selected':'')+'>'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+(jbTfEd?'<label class="jb-tfed" title="Let this coach change the files in Team files. Off: he can open them, make sheets and export."><input type="checkbox" data-tfed-e="'+esc(m.email)+'"'+(jbTfEd[m.email]?' checked':'')+'/><span>Edits team files</span></label>':'')+(jbCanSend()?'<button class="jb-link jb-link-plain" data-a="sendto" data-e="'+esc(m.email)+'" title="Send the open file to this coach">Send plays</button>':'')+'<button class="jb-link" data-a="remove" data-e="'+esc(m.email)+'">Remove</button></div>'}).join('')+
       '<div class="jb-inline"><input id="jbInvite" type="email" placeholder="coach@school.org"/>'+(jbRoles?'<select class="jb-role" id="jbInviteRole" aria-label="What this coach can do with your plays">'+['viewer','creator','none'].map(function(k){return '<option value="'+k+'">'+JB_ROLE_NAMES[k]+'</option>'}).join('')+'</select>':'')+'<button class="jb-btn" data-a="invite">Invite</button></div>'+
       '<div class="jb-sub">They sign in to Juice Box with that email. Every coach has his own cards and playbook on your plan.'+(jbRoles?' You choose what each coach can do with <b>your</b> plays: <b>Own plays only</b> (he never sees yours), <b>Can view your plays</b> (opens your files, read only), or <b>Can view and make sheets</b> (also makes play sheets, install sheets, wristbands, teaching cards and exports from them). Nobody on your staff can change or delete your plays.':'')+(jbTfEd?' <b>Team files</b> (top of the Library) are a separate set of files your whole staff can open. Tick <b>Edits team files</b> for each coach who should be able to change them; you always can. A card one coach has open cannot be changed by another until he moves on.':'')+' To show them your playbook, send a view-only link from <b>Playbook &rarr; Share</b>.</div></div>';
+    h+=myStaffsHTML();
     if(jbShareSw!==null)h+='<label class="jb-sharesw"><input type="checkbox" id="jbShareOutside"'+(jbShareSw?' checked':'')+'/><span><b>Staff can send plays to coaches outside the staff</b><br/>Turn this off and your staff can send plays to each other and to you only. You can always send to anyone.</span></label>';
     h+='<p class="jb-msg" id="jbMsg" role="status"></p>';
     return h+'<div class="jb-acct-f"><button class="jb-btn" data-a="signout">Sign out</button>'+(isPaywall&&a.active===false?'<button class="jb-btn" data-a="close">Just look around</button>':'')+'</div></div>';
   }
   var seats=Math.max(1,(a&&a.used)||1);
+  // The staffs this coach is on (as an assistant), even when his own account is free forever or on a plan.
+  var jbMyStaffs=null;
+  function loadMyStaffs(){if(!supabase||!a)return;try{supabase.rpc('jb_my_staffs').then(function(r){if(r&&!r.error&&Array.isArray(r.data)){jbMyStaffs=r.data;if(r.data.length){var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}}},function(){})}catch(e){}}
+  function myStaffsHTML(){
+    if(!jbMyStaffs||!jbMyStaffs.length)return '';
+    var who=function(n,e){return n?'<span class="jb-mname">'+esc(n)+'</span><span class="jb-memail">'+esc(e)+'</span>':'<span>'+esc(e)+'</span>'};
+    return jbMyStaffs.map(function(st){
+      var others=(st.members||[]).filter(function(m){return m.joined||m.me});
+      return '<div class="jb-staff jb-onstaff"><div class="jb-plan-h">'+(st.teamName?esc(st.teamName):'Staff you&rsquo;re on')+' <span>'+(others.length+1)+' coach'+(others.length?'es':'')+'</span></div>'+
+        '<div class="jb-member">'+who(st.ownerName,st.ownerEmail)+'<em>Head coach</em></div>'+
+        others.map(function(m){return '<div class="jb-member">'+who(m.name,m.email)+'<em>'+(m.me?'You':'Staff')+'</em></div>'}).join('')+
+        (st.myRole?'<div class="jb-sub">'+(st.myRole==='none'?'You keep your own plays. Your head coach hasn&rsquo;t shared his with you.':st.myRole==='viewer'?'You can open your head coach&rsquo;s plays, read only.':'You can open your head coach&rsquo;s plays and make sheets from them.')+'</div>':'')+
+        '</div>'}).join('');
+  }
   // Staff roles: loaded when the window opens. If the database has no roles yet, the pickers stay hidden.
   var jbTfEd=null; // who can change team files, once loaded (stays hidden if the database has no team files yet)
   function loadTfEd(){if(!supabase||!a||a.role!=='owner')return;try{supabase.rpc('jb_tf_staff').then(function(r){if(r&&!r.error&&Array.isArray(r.data)){jbTfEd={};r.data.forEach(function(m){jbTfEd[m.email]=!!m.edit});var keep=(ov.querySelector('#jbInvite')||{}).value||'';paint();var ni=ov.querySelector('#jbInvite');if(ni)ni.value=keep}},function(){})}catch(e){}}
@@ -2358,7 +2375,7 @@ function openAccount(isPaywall){
     if(act==='remove'){var e2=b.getAttribute('data-e');jbCall('jb_remove_member',{p_email:e2}).then(function(){a=jbAccess;paint();say('Removed '+e2+'.')},function(err){say(err.message)});return}
   });
   document.addEventListener('keydown',onKey,true);
-  document.body.appendChild(ov);paint();loadRoles();loadShareSw();loadTfEd();
+  document.body.appendChild(ov);paint();loadRoles();loadShareSw();loadTfEd();loadMyStaffs();
 }
 
 function showApp(){
