@@ -2934,9 +2934,12 @@ html.jb-phone-land .fb-bar button{padding:9px 10px;font-size:10px}
 .lib-team{display:flex;gap:4px;padding:10px 12px 0}
 .lib-team-b{flex:1;padding:8px 6px;border-radius:9px;border:1px solid var(--c-line-strong,#44443f);background:transparent;color:var(--c-ink-dim,#a9a8a2);font:700 10px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-team-b.on{background:var(--c-accent,#8b5cf6);border-color:var(--c-accent,#8b5cf6);color:#fff}
-.jb-banner.jb-banner-team{background:rgba(34,197,94,.16)}
-.jb-banner.jb-banner-team b{color:#86efac}
-.jb-banner.jb-banner-team button{background:#16a34a}
+.jb-banner.jb-banner-team{background:#1c1c1a;border-bottom:2px solid #8b5cf6}
+.jb-banner.jb-banner-team b{color:#fff}
+.jb-banner.jb-banner-team button,.jb-banner.jb-banner-tf button{background:transparent;border:1px solid rgba(242,241,237,.28);color:#f2f1ed;border-radius:7px;padding:4px 12px;letter-spacing:.02em}
+.jb-banner.jb-banner-team button:hover,.jb-banner.jb-banner-tf button:hover{border-color:#8b5cf6;background:rgba(139,92,246,.14)}
+.jb-banner.jb-banner-team .jb-bn-ic{display:inline-flex;width:16px;height:16px;color:#cdb8ff}
+.jb-banner.jb-banner-team .jb-bn-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .jb-acct select.jb-role,.jb-role{background:#262624 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.18) !important;border-radius:8px;padding:7px 8px;font:500 12px 'Inter Tight',system-ui,sans-serif;max-width:210px;flex:none}
 .jb-member .jb-role{margin-left:auto}
 /* The head coach's plays are read only for staff: the drawing tools and anything that adds, renames,
