@@ -3585,3 +3585,7 @@ html.jb-phone .tb-view{display:none}
 @media (max-width:480px){#landing-page .lp-nav-right{gap:12px}#landing-page #lpNavSignup{padding:7px 10px!important}}
 @media (max-width:480px){#landing-page .lp-nav-inner{padding-left:16px;padding-right:16px}#landing-page .lp-brand .jb-lockup-t small{display:none}#landing-page .lp-nav-right{gap:10px}#landing-page .lp-nav-signin{font-size:10px;letter-spacing:.06em}#landing-page #lpNavSignup{padding:7px 9px!important;font-size:9px!important;letter-spacing:.04em!important}}
 @media (max-width:360px){#landing-page .lp-brand .jb-lockup-t{display:none}}
+
+/* Account: staffs you are on */
+.jb-onstaff .jb-member span.jb-mname{flex:none;color:#f2f1ed;font-weight:600;margin-right:8px}
+.jb-onstaff .jb-member span.jb-memail{flex:1;min-width:0;color:rgba(242,241,237,.55);overflow:hidden;text-overflow:ellipsis}
