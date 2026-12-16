@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -14207,6 +14207,69 @@ function jbSheetSaveTick(){var show=function(){var ov=document.getElementById('j
   var st=jbSaveStatus(),has=jbInstalls().some(function(r){return r.id===jbSheet.id});
   el.className='jbs-save '+st;el.textContent=st==='off'?'Not saved in the demo':st==='saving'?'Saving\u2026':has?'Saved':'Add a play to save'};
   show();if(!_jbsTick)_jbsTick=setInterval(show,250)}
+// Add plays to the Install sheet: a window with a picture of every play in a file. It opens on the file you
+// have open, with the play you have open first and already picked. Pick several (the order you tap is the
+// order they go on the sheet), switch files, then Add. Boxes fill from the picked box, else the first empty one.
+var _jbsPk={gi:-1,sel:[]};
+function jbsPickerCards(gi){return gi===activeGameIdx?cards:((games[gi]&&games[gi].cards)||[])}
+function jbsPickerOpen(){
+  if(games[activeGameIdx])games[activeGameIdx].cards=cards;
+  var open=cards[activeIdx]||null;
+  _jbsPk={gi:activeGameIdx,sel:open&&jbSheet.slots.indexOf(open)<0?[open]:[],q:''};
+  var old=document.getElementById('jbsPkOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbsPkOv';ov.className='jbsp-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Add plays');
+  document.body.appendChild(ov);
+  var gen=0,pics={};
+  var close=function(){ov.remove();document.removeEventListener('keydown',key)},key=function(e){if(e.key==='Escape'){e.stopPropagation();close()}};
+  document.addEventListener('keydown',key,true);
+  function list(){var gc=jbsPickerCards(_jbsPk.gi).slice(),q=(_jbsPk.q||'').trim().toLowerCase();
+    var out=gc.map(function(c,i){return {c:c,n:i+1}});
+    if(_jbsPk.gi===activeGameIdx&&open){var oi=-1;out.forEach(function(x,k){if(x.c===open)oi=k});if(oi>0)out.unshift(out.splice(oi,1)[0])}
+    if(q)out=out.filter(function(x){return jbCardName(x.c).toLowerCase().indexOf(q)>=0});
+    return out}
+  function foot(){var n=_jbsPk.sel.length,f=ov.querySelector('.jbsp-f');if(!f)return;
+    f.querySelector('.jbsp-n').textContent=n?n+' picked'+(jbSheet.sel>=0?' · start at box '+(jbSheet.sel+1):''):'Tap plays to pick them';
+    var ad=f.querySelector('[data-a="add"]');ad.disabled=!n;ad.textContent=n?'Add '+n+' play'+(n===1?'':'s'):'Add plays';
+    ov.querySelectorAll('.jbsp-t').forEach(function(t){var c=t._c,k=_jbsPk.sel.indexOf(c);t.classList.toggle('on',k>=0);t.setAttribute('aria-pressed',k>=0);var b=t.querySelector('.jbsp-k');b.textContent=k>=0?k+1:''})}
+  function draw(){
+    var my=++gen,items=list(),files=[];games.forEach(function(g,i){var n=jbsPickerCards(i).length;if(n)files.push([i,g.name||('File '+(i+1)),n])});
+    var h='<div class="jbsp-box"><div class="jbsp-h"><h2>Add plays</h2>'+
+      '<select class="jbsp-file" aria-label="File">'+files.map(function(f){return '<option value="'+f[0]+'"'+(f[0]===_jbsPk.gi?' selected':'')+'>'+esc(f[1])+' ('+f[2]+')</option>'}).join('')+'</select>'+
+      '<input type="search" class="jbsp-q" placeholder="Search plays" aria-label="Search plays" value="'+esc(_jbsPk.q||'')+'"/>'+
+      '<button class="jbsp-mini" data-a="all">Pick all</button><button class="jbsp-mini" data-a="none">Clear</button>'+
+      '<button class="jbsp-x" data-a="close" aria-label="Close">&times;</button></div>'+
+      '<div class="jbsp-grid">'+(items.length?items.map(function(x,k){var on=jbSheet.slots.indexOf(x.c)>=0,cur=x.c===open;
+        return '<button type="button" class="jbsp-t" data-k="'+k+'" aria-pressed="false" title="'+esc(jbCardName(x.c))+'">'+
+          '<span class="jbsp-pic"><img alt="" data-k="'+k+'"/></span>'+
+          '<span class="jbsp-nm"><em>#'+x.n+'</em>'+esc(jbCardName(x.c))+'</span>'+
+          '<span class="jbsp-tags">'+(cur?'<i class="jbsp-open">Open now</i>':'')+(on?'<i>On sheet</i>':'')+'</span>'+
+          '<b class="jbsp-k"></b></button>'}).join(''):'<p class="jbsp-empty">'+(_jbsPk.q?'No play matches that.':'No plays in this file.')+'</p>')+'</div>'+
+      '<div class="jbsp-f"><span class="jbsp-n"></span><button class="jbsp-btn" data-a="close">Cancel</button><button class="jbsp-btn jbsp-pri" data-a="add" disabled>Add plays</button></div></div>';
+    ov.innerHTML=h;
+    ov.querySelectorAll('.jbsp-t').forEach(function(t){t._c=items[+t.getAttribute('data-k')].c});
+    foot();
+    // Pictures a few at a time so the window opens at once even on a big file.
+    var imgs=[].slice.call(ov.querySelectorAll('.jbsp-pic img')),at=0;
+    (function step(){if(my!==gen)return;var end=Math.min(imgs.length,at+4);for(;at<end;at++){var im=imgs[at],c=items[+im.getAttribute('data-k')].c,key2=c.id||c;
+      if(!pics[key2])pics[key2]=jbsCardThumb(c);im.src=pics[key2]}if(at<imgs.length)setTimeout(step,0)})();
+  }
+  draw();
+  ov.addEventListener('change',function(e){if(e.target.classList.contains('jbsp-file')){_jbsPk.gi=+e.target.value;_jbsPk.q='';draw()}});
+  ov.addEventListener('input',function(e){if(!e.target.classList.contains('jbsp-q'))return;_jbsPk.q=e.target.value;var at=e.target.selectionStart;draw();var f=ov.querySelector('.jbsp-q');if(f){f.focus();try{f.setSelectionRange(at,at)}catch(_){}}});
+  ov.addEventListener('click',function(e){
+    if(e.target===ov){close();return}
+    var t=e.target.closest('.jbsp-t');
+    if(t){var c=t._c,k=_jbsPk.sel.indexOf(c);if(k>=0)_jbsPk.sel.splice(k,1);else _jbsPk.sel.push(c);foot();return}
+    var a=e.target.closest('[data-a]');if(!a)return;var act=a.getAttribute('data-a');
+    if(act==='close'){close();return}
+    if(act==='all'){list().forEach(function(x){if(_jbsPk.sel.indexOf(x.c)<0&&jbSheet.slots.indexOf(x.c)<0)_jbsPk.sel.push(x.c)});foot();return}
+    if(act==='none'){_jbsPk.sel=[];foot();return}
+    if(act==='add'){var pick=_jbsPk.sel.slice();close();if(!pick.length)return;
+      pick.forEach(function(c){jbSheetAdd(c)});jbSheet.sel=-1;
+      try{jbTrack('install_plays_added',{n:pick.length})}catch(_){}
+      jbSheetChanged();return}
+  });
+}
 function jbSheetChanged(){jbSheet.resumed=false;jbSheetStore();jbSaveNow();jbRenderSheet()}
 // ===== SPECIAL TEAMS SHEET (a Play sheet template) =====
 // One row per player on your unit, built from the card: nearest the ball first, then left to right. Your unit is
@@ -14262,16 +14325,10 @@ function jbRenderSheet(){
   h+=(jbSavedCan()?'<button class="jbs-print jbs-send" id="jbsKeep" title="Keep a frozen copy of this install sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button class="jbs-print jbs-send" id="jbsSend" title="Send this install sheet to another coach. He opens it in his own Install sheet.">Send to a coach</button>':'')+'<button class="jbs-print" id="jbsPrint">Print / PDF</button><button class="jbs-x" id="jbsClose" aria-label="Close">&#x2715;</button></div>';
   h+='</div>';
   // Branding sits in the left column, not across the top, so the whole page fits in view (like the Play sheet)
-  h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install',true)+'</div><div class="jbs-libh">Your plays</div><div class="jbs-hint">'+(jbSheet.sel>=0?'Pick a play for box '+(jbSheet.sel+1):'Tap a play to add it. Tap a box first to fill that box.')+'</div>';
-  for(var gi=0;gi<games.length;gi++){
-    var gc=games[gi].cards||[];if(!gc.length)continue;
-    h+='<div class="jbs-grp"><div class="jbs-grph"><span>'+esc(games[gi].name||('Week '+(gi+1)))+'</span><button class="jbs-all" data-jbs-all="'+gi+'">Add all</button></div>';
-    for(var ci=0;ci<gc.length;ci++){
-      var used=jbSheet.slots.indexOf(gc[ci])>=0;
-      h+='<button class="jbs-play'+(used?' used':'')+'" data-jbs-add="'+gi+'_'+ci+'"><span class="jbs-pn">'+esc(jbCardName(gc[ci]))+'</span>'+(used?'<span class="jbs-on">on sheet</span>':'')+'</button>';
-    }
-    h+='</div>';
-  }
+  h+='<div class="jbs-body"><div class="jbs-lib"><div class="jbs-brand"><span class="jbs-lbl">Branding</span>'+jbBrandPickerHTML('install',true)+'</div><div class="jbs-libh">Plays</div>'+
+    '<button class="jbs-addbtn" id="jbsAddPlays">'+(jbSheet.sel>=0&&jbSheet.slots[jbSheet.sel]?'Replace box '+(jbSheet.sel+1):'+ Add plays')+'</button>'+
+    '<div class="jbs-hint">'+(jbSheet.sel>=0?'Box '+(jbSheet.sel+1)+' is picked. Plays you add go there first, then the boxes after it.':'Opens your plays with a picture of each. Pick the ones you want, in order. Tap an empty box to start from that box.')+'</div>'+
+    '<div class="jbs-onsh">'+(nFill?nFill+' play'+(nFill===1?'':'s')+' on this sheet':'No plays on this sheet yet')+'</div>';
   h+='</div><div class="jbs-pages">';
   var cap=jbCap(),rc=JB_SHEET_LAYOUT[cap],lst=-1;
   for(var li=0;li<jbSheet.slots.length;li++)if(jbSheet.slots[li])lst=li;
@@ -14292,8 +14349,7 @@ function jbRenderSheet(){
   ov.innerHTML=h;
   var q=function(sel){return ov.querySelectorAll(sel)};
   q('[data-jbs-per]').forEach(function(b){b.onclick=function(){jbSheet.per=parseInt(b.getAttribute('data-jbs-per'));jbSheet.sel=-1;jbSheetChanged()}});
-  q('[data-jbs-add]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-jbs-add').split('_');var c=games[+p[0]].cards[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}}});
-  q('[data-jbs-all]').forEach(function(b){b.onclick=function(){var gc=games[+b.getAttribute('data-jbs-all')].cards||[];jbSheet.sel=-1;gc.forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()}});
+  var ab=ov.querySelector('#jbsAddPlays');if(ab)ab.onclick=function(){jbsPickerOpen()};
   // Zoom and move the play in a box: drag it, the - and + in the box's bar, pinch or Ctrl-scroll, double-tap to reset.
   var jbsSaveSoon=function(){clearTimeout(jbsSaveSoon.t);jbsSaveSoon.t=setTimeout(function(){jbSheet.resumed=false;jbSheetStore();jbSaveNow()},400)};
   q('.jbs-cell:not(.empty) .jbs-img').forEach(function(box){
@@ -14313,7 +14369,7 @@ function jbRenderSheet(){
   q('[data-jbs-zm]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=b.getAttribute('data-jbs-zm').split('_'),i=+p[0],v=jbsView(i)||{z:1,x:.5,y:.5};
     jbsViewSet(i,Math.round(v.z*(+p[1]>0?1.2:1/1.2)*100)/100,v.x,v.y);
     var im=ov.querySelector('[data-jbs-slot="'+i+'"] .jbs-img img'),bx=im&&im.parentNode;if(im){var r=bx.getBoundingClientRect();im.style.cssText=jbsViewCss(jbsView(i),Math.max(1,r.width-4)/Math.max(1,r.height-4))}jbsSaveSoon()}});
-  q('[data-jbs-slot]').forEach(function(el){el.onclick=function(e){if(e.target.closest('[data-jbs-rm]'))return;if(el._moved&&Date.now()-el._moved<500)return;var i=+el.getAttribute('data-jbs-slot');jbSheet.sel=(jbSheet.sel===i)?-1:i;jbRenderSheet()}});
+  q('[data-jbs-slot]').forEach(function(el){el.onclick=function(e){if(e.target.closest('[data-jbs-rm]'))return;if(el._moved&&Date.now()-el._moved<500)return;var i=+el.getAttribute('data-jbs-slot');if(!jbSheet.slots[i]){jbSheet.sel=i;jbRenderSheet();jbsPickerOpen();return}jbSheet.sel=(jbSheet.sel===i)?-1:i;jbRenderSheet()}});
   q('[data-jbs-rm]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var i=+b.getAttribute('data-jbs-rm');jbSheet.slots[i]=null;jbSheetChanged()}});
   var ti=ov.querySelector('#jbsTitle');if(ti)ti.oninput=function(){jbSheet.title=ti.value;jbSheetStore();var po=ov.querySelector('#jbsPick option:checked');if(po)po.textContent=po.textContent.replace(/^.*( \([^()]*\))$/,(ti.value||'Install')+'$1');ov.querySelectorAll('.jbs-pt').forEach(function(t){t.textContent=ti.value||'Install'})};
   ov.querySelector('#jbsNum').onclick=function(){jbSheet.num=!jbSheet.num;jbSheetChanged()};
