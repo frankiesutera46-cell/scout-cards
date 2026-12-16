@@ -3562,3 +3562,12 @@ html.jb-phone .tb-view{display:none}
 .jb-lib-del{width:28px;height:28px;border-radius:7px;border:1px solid rgba(242,241,237,.14);background:none;color:rgba(242,241,237,.55);cursor:pointer}
 .jb-lib-empty{margin-top:16px}
 @media (max-width:600px){.jb-lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jb-acct.jb-lib{padding:14px}}
+
+/* Special teams sheet: label color */
+.ps-stc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ps-stc button{width:28px;height:28px;border-radius:7px;border:2px solid transparent;background:var(--c);cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ps-stc button.on,.ps-stc .ps-stc-pick.on{border-color:#f2f1ed}
+.ps-stc button.ps-stc-auto{width:auto;padding:0 10px;background:#262624;color:#f2f1ed;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.04em}
+.ps-stc .ps-stc-pick{width:28px;height:28px;border-radius:7px;border:2px solid transparent;overflow:hidden;position:relative;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+.ps-stc .ps-stc-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ps-ov .ps-strow input.ps-stb::placeholder{color:var(--ph,#fff) !important}
