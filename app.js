@@ -2980,7 +2980,7 @@ function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
   ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
-  if(src.oShape==='circle')nc.oShape='circle';else delete nc.oShape; // an oval card stores no shape at all
+  if(src.oShape==='circle'||src.oShape==='letters')nc.oShape=src.oShape;else delete nc.oShape; // an oval card stores no shape at all
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   return nc;
 }
@@ -6526,6 +6526,21 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         var noteCol=isSel?'#8b5cf6':'#cc0000';
         s+='<text x="'+pp.x+'" y="'+(pp.y+20)+'" text-anchor="middle" fill="'+noteCol+'" font-size="9" font-family="Arial,sans-serif" font-weight="bold" font-style="italic" pointer-events="none">'+esc(pnMap[pk])+'</text>';
       }
+    } else if(bpCard()&&bpCard().oShape==='letters'){
+      // Look > Shape > Letters: every player on offense is just his letter, like the defense. Skill players keep
+      // their color (Markers: Color) or go black (White); a color given to one player still wins.
+      var lt=lbl;
+      if(pp.side==='qb')lt=cl[pk]||(pp.l&&pp.l!=='QB'?pp.l:'Q');
+      else if((pp.side==='ol'||pp.side==='c')&&!cl[pk]&&!olLet)lt=JB_OL_LETTERS[pk]||pp.l||'';
+      var lSty=(bpCard().oStyle)||'color',lPc=cl._pc&&cl._pc[pk];
+      if(lPc&&(((bpCard().pcMode)||{})[pk]||'color')!==lSty)lPc=null;
+      var lFills={'wr':'#cc0000','rb':'#22862a','te':'#d4a017'};
+      var lCol=isSel?'#8b5cf6':(lPc||(lSty!=='white'&&lFills[pp.side])||'#222222');
+      if(lCol.toLowerCase()==='#ffffff'||lCol.toLowerCase()==='#fff')lCol='#222222';
+      var lfs=lt.length>2?14:18;
+      s+='<rect x="'+(pp.x-14)+'" y="'+(pp.y-10)+'" width="28" height="20" fill="transparent" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<text x="'+pp.x+'" y="'+(pp.y+5)+'" text-anchor="middle" fill="'+lCol+'" font-size="'+lfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lt+'</text>';
+      if(showSelBox){s+='<rect x="'+(pp.x-16)+'" y="'+(pp.y-13)+'" width="32" height="26" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='c'){
       // CENTER: black-outline square, white fill
       var sz=9;
@@ -7072,7 +7087,7 @@ function spSaveRow(key,inputId,btnId,ph,chip,extra){
 }
 // Look is for the whole file: changing Markers, Shape, Label font, OL letters or Header sets it on every card,
 // so a file never ends up half one way and half the other. One Undo puts every card back.
-function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'?'circle':'oval',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
+function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'||c.oShape==='letters'?c.oShape:'oval',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
 function jbLookAll(set){
   var before=cards.map(jbLookKey);
   // Try it on copies first: if no card would change there is no undo step and no redraw.
@@ -7104,7 +7119,7 @@ function buildSetupPanelHtml(card){
   // ---- View: which side is on the bottom, flip and reset. Marker look is behind "Card look".
   var curOsty=card.oStyle||'color';
   if(curOsty==='text')curOsty='color'; // retired card-wide mode — letter is per-player now
-  var curOshape=card.oShape==='circle'?'circle':'oval';
+  var curOshape=card.oShape==='circle'||card.oShape==='letters'?card.oShape:'oval';
   h+=spSecOpen('view','View',(viewPerspective==='off'?'Defense':'Offense')+' on the bottom');
   if(!spShut.view){
     // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
@@ -7122,8 +7137,8 @@ function buildSetupPanelHtml(card){
   if(!spShut.look){
     h+='<div class="sp-row sp-inline" style="margin-top:0"><span class="sp-mini">Markers</span>';
     [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
-    h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Shape</span>';
-    [['oval','Oval'],['circle','Circle']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="Offense marker shape">'+o[1]+'</button>'});
+    h+='</div><div class="sp-row sp-inline sp-i3"><span class="sp-mini">Shape</span>';
+    [['oval','Oval'],['circle','Circle'],['letters','Letters']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="'+(o[0]==='letters'?'Every player on offense as just his letter, like the defense':'Offense marker shape')+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Label font</span>';
     [['','Standard'],['serif','Serif']].forEach(function(o){var on=(card.pFont||'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-sppfont="'+o[0]+'" aria-pressed="'+on+'" title="The font for the letter on every player" style="font-family:'+jbFont(o[0])[2].replace(/"/g,"'")+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini" title="O-line letters: T G C G T on the offensive line">OL letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
@@ -8448,7 +8463,7 @@ function bind(){
     b.addEventListener('click',function(){
       var v=this.getAttribute('data-sposhape');
       try{localStorage.setItem('jbOShape',v)}catch(_){}
-      jbLookAll(function(c){if(v==='circle')c.oShape='circle';else delete c.oShape});
+      jbLookAll(function(c){if(v==='circle'||v==='letters')c.oShape=v;else delete c.oShape});
     });
   });
   document.querySelectorAll('[data-sppfont]').forEach(function(b){
@@ -9934,7 +9949,7 @@ function bind(){
   });
 
   var btnA=document.getElementById('btnA');
-  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{if(localStorage.getItem('jbOShape')==='circle')nc0.oShape='circle'}catch(_){}jbCarrySettings(nc0,cards[activeIdx],true);jbCarryLineup(nc0,cards[activeIdx]);cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
+  if(btnA)btnA.addEventListener('click',function(){var nc0=appMode==='playdesign'?mkPlayCard():mkCard();try{var _os=localStorage.getItem('jbOShape');if(_os==='circle'||_os==='letters')nc0.oShape=_os}catch(_){}jbCarrySettings(nc0,cards[activeIdx],true);jbCarryLineup(nc0,cards[activeIdx]);cards.push(nc0);activeIdx=cards.length-1;selPlayer=null;render()});
   var btnSelMode=document.getElementById('btnSelMode');
   if(btnSelMode)btnSelMode.addEventListener('click',function(){cardSelectMode=!cardSelectMode;cardSel=[];render()});
   var selDone=document.getElementById('selDone');
