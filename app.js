@@ -1485,7 +1485,7 @@ function jbPackSheet(tool,arg){
     var used=[],slots=jbSheet.slots.map(function(c){if(!c)return null;var i=used.indexOf(c);if(i<0){used.push(c);i=used.length-1}return i});
     if(!used.length){showToast('Put at least one play on the sheet first.');return null}
     var t=jbSheet.title||'Install';
-    return {tool:tool,title:t,what:'the install sheet <b>'+esc(t)+'</b> ('+used.length+' play'+(used.length===1?'':'s')+')',payload:{count:used.length,sheet:(function(){var sh={title:t,per:jbSheet.per,num:!!jbSheet.num,slots:slots},vw=jbsViewsKeep();if(jbSheet.bar===false)sh.bar=false;if(jbSheet.tight)sh.tight=true;if(jbSheet.hdr===false)sh.hdr=false;if(vw){sh.views={};for(var k in vw)sh.views[k]={z:vw[k].z,x:vw[k].x,y:vw[k].y}}return sh})(),games:[jbSheetGame(t,used)]}};
+    return {tool:tool,title:t,what:'the install sheet <b>'+esc(t)+'</b> ('+used.length+' play'+(used.length===1?'':'s')+')',payload:{count:used.length,sheet:(function(){var sh={title:t,per:jbSheet.per,num:!!jbSheet.num,slots:slots},vw=jbsViewsKeep();if(jbSheet.bar===false)sh.bar=false;if(jbSheet.tight)sh.tight=true;if(jbSheet.hdr===false)sh.hdr=false;if(jbSheet.ph===false)sh.ph=false;if(vw){sh.views={};for(var k in vw)sh.views[k]={z:vw[k].z,x:vw[k].x,y:vw[k].y}}return sh})(),games:[jbSheetGame(t,used)]}};
   }
   if(tool==='callsheet'){
     var cs=arg.cs,side=arg.side==='off'?'off':'def',ct=String(cs.title||'Call sheet').trim()+(String(cs.opp||'').trim()?' vs '+String(cs.opp).trim():'');
@@ -1611,7 +1611,7 @@ function jbSheetTake(d,open,from){
     if(fresh){
       var per=[2,4,6,8,10,12].indexOf(+sh.per)>=0?+sh.per:6;
       jbSheet={id:null,per:per,title:String(sh.title||title).slice(0,120),num:sh.num!==false,slots:(Array.isArray(sh.slots)?sh.slots:[]).slice(0,12).map(function(i){return (i==null||!cs[i])?null:cs[i]}),sel:-1,_g:g};
-      jbSheet.bar=sh.bar!==false;jbSheet.tight=!!sh.tight;jbSheet.hdr=sh.hdr!==false;
+      jbSheet.bar=sh.bar!==false;jbSheet.tight=!!sh.tight;jbSheet.hdr=sh.hdr!==false;jbSheet.ph=sh.ph!==false;
       if(sh.views&&typeof sh.views==='object'){jbSheet.views={};Object.keys(sh.views).forEach(function(k){var v=sh.views[k],c=jbSheet.slots[+k];if(c&&v&&v.z>0)jbSheet.views[k]={z:+v.z||1,x:+v.x,y:+v.y,c:c.id}})}
       jbSheetStore();
     }else jbSheet._g=null; // pick up the install kept in that file
@@ -14196,11 +14196,11 @@ function jbInstallName(base){var L=jbInstalls().map(function(r){return (r.title|
 function jbSheetStore(){var L=jbInstalls(),has=jbSheet.slots.some(Boolean),at=-1;for(var i=0;i<L.length;i++)if(L[i].id===jbSheet.id)at=i;
   if(at<0&&!has)return; // nothing worth saving yet
   if(!jbSheet.id)jbSheet.id='in'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
-  var rec={id:jbSheet.id,title:jbSheet.title||'Install',per:jbSheet.per,num:!!jbSheet.num,slots:jbSheet.slots.map(jbSlotRef),at:Date.now()};var _vw=jbsViewsKeep();if(_vw)rec.views=_vw;if(jbSheet.bar===false)rec.bar=false;if(jbSheet.tight)rec.tight=true;if(jbSheet.hdr===false)rec.hdr=false;
+  var rec={id:jbSheet.id,title:jbSheet.title||'Install',per:jbSheet.per,num:!!jbSheet.num,slots:jbSheet.slots.map(jbSlotRef),at:Date.now()};var _vw=jbsViewsKeep();if(_vw)rec.views=_vw;if(jbSheet.bar===false)rec.bar=false;if(jbSheet.tight)rec.tight=true;if(jbSheet.hdr===false)rec.hdr=false;if(jbSheet.ph===false)rec.ph=false;
   if(at<0)L.push(rec);else L[at]=rec;
   var g=games[activeGameIdx];g.lastInstall=rec.id;g.updatedAt=Date.now();autoSave()}
-function jbSheetLoad(rec){jbSheet={id:rec.id,per:rec.per||6,title:rec.title||'Install',num:rec.num!==false,slots:(rec.slots||[]).map(jbSlotCard),sel:-1,_g:games[activeGameIdx],views:rec.views?JSON.parse(JSON.stringify(rec.views)):null,bar:rec.bar!==false,tight:!!rec.tight,hdr:rec.hdr!==false};var g=games[activeGameIdx];if(g)g.lastInstall=rec.id}
-function jbSheetNew(title){jbSheet={id:null,per:jbSheet.per||6,title:jbInstallName(title),num:jbSheet.num!==false,bar:jbSheet.bar!==false,tight:!!jbSheet.tight,hdr:jbSheet.hdr!==false,slots:[],sel:-1,_g:games[activeGameIdx]}}
+function jbSheetLoad(rec){jbSheet={id:rec.id,per:rec.per||6,title:rec.title||'Install',num:rec.num!==false,slots:(rec.slots||[]).map(jbSlotCard),sel:-1,_g:games[activeGameIdx],views:rec.views?JSON.parse(JSON.stringify(rec.views)):null,bar:rec.bar!==false,tight:!!rec.tight,hdr:rec.hdr!==false,ph:rec.ph!==false};var g=games[activeGameIdx];if(g)g.lastInstall=rec.id}
+function jbSheetNew(title){jbSheet={id:null,per:jbSheet.per||6,title:jbInstallName(title),num:jbSheet.num!==false,bar:jbSheet.bar!==false,tight:!!jbSheet.tight,hdr:jbSheet.hdr!==false,ph:jbSheet.ph!==false,slots:[],sel:-1,_g:games[activeGameIdx]}}
 // Saving / Saved next to the install name, kept current while the builder is open.
 var _jbsTick=null;
 function jbSheetSaveTick(){var show=function(){var ov=document.getElementById('jbSheetOv'),el=ov&&ov.querySelector('#jbsSave');if(!ov||ov.style.display==='none'||!el){clearInterval(_jbsTick);_jbsTick=null;return}
@@ -14319,6 +14319,7 @@ function jbRenderSheet(){
   h+='<button class="jbs-chip'+(jbSheet.num?' on':'')+'" id="jbsNum" aria-pressed="'+(jbSheet.num?'true':'false')+'"># Numbers</button>';
   // Titles: the bar with the play's name over each box. Spacing: the gap between boxes. Both on unless turned off.
   h+='<button class="jbs-chip'+(jbSheet.bar!==false?' on':'')+'" id="jbsBar" aria-pressed="'+(jbSheet.bar!==false)+'" title="The bar with the play name over each box">Titles</button>';
+  h+='<button class="jbs-chip'+(jbSheet.ph!==false?' on':'')+'" id="jbsPh" aria-pressed="'+(jbSheet.ph!==false)+'" title="The team-color bar across the top of each page: logo and the install title">Sheet header</button>';
   h+='<button class="jbs-chip'+(jbSheet.hdr!==false?' on':'')+'" id="jbsHdr" aria-pressed="'+(jbSheet.hdr!==false)+'" title="The strip across the top of each card: formation, play name, down and distance">Card headers</button>';
   h+='<button class="jbs-chip'+(jbSheet.tight?'':' on')+'" id="jbsGap" aria-pressed="'+(!jbSheet.tight)+'" title="The space between the boxes">Spacing</button>';
   h+='<button class="jbs-chip" id="jbsClear">Clear</button>';
@@ -14334,7 +14335,7 @@ function jbRenderSheet(){
   for(var li=0;li<jbSheet.slots.length;li++)if(jbSheet.slots[li])lst=li;
   var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+2,jbSheet.sel+1))),pages=PB.length;
   for(var p=0;p<pages;p++){
-    h+='<div class="jbs-page"><div class="jbs-ph"><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
+    h+='<div class="jbs-page'+(jbSheet.ph===false?' noph':'')+'"><div class="jbs-ph"'+(jbSheet.ph===false?' hidden':'')+'><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
     h+='<div class="jbs-grid'+(jbSheet.tight?' tight':'')+(jbSheet.bar===false?' nobar':'')+'" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){h+='<div class="jbs-cell jbs-none" aria-hidden="true"></div>';continue}
@@ -14375,6 +14376,7 @@ function jbRenderSheet(){
   ov.querySelector('#jbsNum').onclick=function(){jbSheet.num=!jbSheet.num;jbSheetChanged()};
   ov.querySelector('#jbsBar').onclick=function(){jbSheet.bar=jbSheet.bar===false;jbSheetChanged()};
   ov.querySelector('#jbsHdr').onclick=function(){jbSheet.hdr=jbSheet.hdr===false;jbSheetChanged()};
+  ov.querySelector('#jbsPh').onclick=function(){jbSheet.ph=jbSheet.ph===false;jbSheetChanged()};
   ov.querySelector('#jbsGap').onclick=function(){jbSheet.tight=!jbSheet.tight;jbSheetChanged()};
   ov.querySelector('#jbsClear').onclick=function(){jbSheet.slots=[];jbSheet.sel=-1;jbSheetChanged()};
   var mkNew=function(){jbSheetNew();jbSheet.resumed=false;jbRenderSheet();var t2=ov.querySelector('#jbsTitle');if(t2){t2.focus();t2.select()}};
@@ -14428,7 +14430,7 @@ async function jbPrintSheet(){
   var d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
   var hh='<!DOCTYPE html><html><head><title>'+esc(jbSheet.title||'Install sheet')+'</title><style>@page{size:letter portrait;margin:0.35in}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#161614}';
   // Fixed inch sizes (not flex guesses) so each page prints on exactly one sheet.
-  var GAP=jbSheet.tight?0:0.08,HDR=0.62,FTR=0.22,CH=jbSheet.bar===false?0:0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
+  var GAP=jbSheet.tight?0:0.08,HDR=jbSheet.ph===false?0:0.62,FTR=0.22,CH=jbSheet.bar===false?0:0.24,PG=10.2,gridH=PG-HDR-FTR-0.06,rowH=(gridH-GAP*(rc[1]-1))/rc[1],imH=rowH-CH-0.04;
   hh+='.pg{height:'+PG+'in;overflow:hidden;display:flex;flex-direction:column;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}';
   // Solid team-color bar across the top (same as the play sheet), so a white or light logo shows up.
   hh+='*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
@@ -14444,7 +14446,7 @@ async function jbPrintSheet(){
   hh+='.pg{position:relative}.wm{position:absolute;left:50%;top:'+(HDR+gridH/2).toFixed(3)+'in;width:62%;max-height:'+(gridH*0.62).toFixed(3)+'in;object-fit:contain;transform:translate(-50%,-50%);opacity:.09;mix-blend-mode:multiply;pointer-events:none}';
   hh+='.pf{height:'+FTR+'in;flex:none;display:flex;align-items:flex-end;justify-content:space-between;font-size:9px;color:#555}</style></head><body>';
   for(var p=0;p<pages;p++){
-    hh+='<div class="pg"><div class="ph">'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'<div class="pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'</div><div class="gr">';
+    hh+='<div class="pg">'+(jbSheet.ph===false?'':'<div class="ph">'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'<div class="pt">'+esc(jbSheet.title||'Install')+'</div>'+(logo?'<img src="'+esc(logo)+'">':'<span></span>')+'</div>')+'<div class="gr">';
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){hh+='<div></div>';continue}
       var idx=PB[p][k],cc=jbSheet.slots[idx];
