@@ -13082,7 +13082,7 @@ function buildFullSVG(card,forPlayDesign,tall){
   // The card on screen draws in the view you are looking at; every other card (print all, install
   // sheets, grids, shares) draws in the view it was built in. tall: draw a tall card tall (PNG, PDF).
   var go=function(){return tall?jbTallRun(card,function(){return buildFullSVGInner(card,forPlayDesign)}):buildFullSVGInner(card,forPlayDesign)};
-  if(card===cards[activeIdx])return go();
+  if(card===cards[activeIdx]||card._jbsV)return go(); // _jbsV: an install sheet's drawing copy, its view already set
   var keep=viewPerspective;viewPerspective=jbCardView(card);
   try{return go()}finally{viewPerspective=keep}
 }
@@ -15125,10 +15125,17 @@ function jbsDrawCard(c){
   var x=JSON.parse(JSON.stringify(c));
   if(cond){if(lay==='cond')x.cond=1;else delete x.cond}
   if(ctr){var dx=-getHashOffset(x);x.hash='M';jbHashShift(x,dx);
+    // jbHashShift moves the stores of one view; the other view's players move too
+    ['oposOff','dposOff','pdOposOff','pdDposOff'].forEach(function(k){var st=x[k];if(st&&typeof st==='object')Object.keys(st).forEach(function(q){if(st[q]&&typeof st[q].x==='number')st[q].x=Math.max(SL+15,Math.min(SR-15,st[q].x+dx))})});
     ['lines','linesOff','linesPd','linesOffPd','textBoxes','textBoxesOff','pdTextBoxes','pdTextBoxesOff'].forEach(function(k){if(x[k])jbsSlide(x[k],dx)})}
   return x;
 }
-function jbsCardSvg(c){c=jbsDrawCard(c);return jbSheet.hdr===false?tcDiagramSVG(c,true,false):buildFullSVG(c)}
+// A copy is never the card on screen, so left alone it would pick its own view: give it the view the original draws in.
+function jbsCardSvg(c){
+  var x=jbsDrawCard(c);if(x===c||!c)return jbSheet.hdr===false?tcDiagramSVG(c,true,false):buildFullSVG(c);
+  var keep=viewPerspective;viewPerspective=c===cards[activeIdx]?keep:jbCardView(c);
+  try{x._jbsV=1;return jbSheet.hdr===false?tcDiagramSVG(x,true,false):buildFullSVG(x)}finally{viewPerspective=keep}
+}
 function jbsCardThumb(c){try{return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbsCardSvg(c))}catch(e){return ''}}
 function jbSheetPages(){
   var last=-1;for(var i=0;i<jbSheet.slots.length;i++)if(jbSheet.slots[i])last=i;
@@ -15294,7 +15301,7 @@ function jbRenderSheet(){
   var PB=jbPageBoxes(jbTotalBoxes(Math.max(lst+1,jbSheet.sel+1,1))),pages=PB.length;
   for(var p=0;p<pages;p++){
     h+='<div class="jbs-page'+(jbSheet.ph===false?' noph':'')+'"><div class="jbs-ph"'+(jbSheet.ph===false?' hidden':'')+'><img class="jbs-logo" alt="" hidden><div class="jbs-pt">'+esc(jbSheet.title||'Install')+'</div><img class="jbs-logo" alt="" hidden></div>';
-    h+='<div class="jbs-grid'+(jbSheet.tight?' tight':'')+(jbSheet.bar===false?' nobar':'')+'" style="grid-template-columns:repeat('+rc[0]+',1fr);grid-template-rows:repeat('+rc[1]+',1fr)">';
+    h+='<div class="jbs-grid'+(jbSheet.tight?' tight':'')+(jbSheet.bar===false?' nobar':'')+'" style="grid-template-columns:repeat('+rc[0]+',minmax(0,1fr));grid-template-rows:repeat('+rc[1]+',minmax(0,1fr))">';
     for(var k=0;k<cap;k++){
       if(k>=PB[p].length){h+='<div class="jbs-cell jbs-none" aria-hidden="true"></div>';continue}
       var idx=PB[p][k],c=jbSheet.slots[idx];
