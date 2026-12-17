@@ -3804,3 +3804,9 @@ html.jb-phone .tb-view{display:none}
 .jb-prac-name em.per{background:rgba(139,92,246,.25);color:#e0d4ff}
 .jb-prac-name span.note{color:#f2f1ed;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:760px){.jb-scr-rep{flex-wrap:wrap}.jb-scr-pic{width:72px}.jb-scr .jb-scr-note{flex-basis:100%;order:5}.jb-scr-tot{margin-left:0}.jb-scr .jb-scr-pname{width:150px}}
+
+.jb-scr-up{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+.jb-scr-up input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.jb-scr-rep.typed .jb-scr-nm b{color:#ffd58a}
+.jb-scr-rep.typed .jb-scr-pic,.jb-scr-rep.gone .jb-scr-pic{background:#262624;border:1px dashed rgba(242,241,237,.25)}
+.jb-scr-i.pick{border-color:#8b5cf6;color:#e0d4ff;white-space:nowrap}
