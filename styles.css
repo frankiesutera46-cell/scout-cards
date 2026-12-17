@@ -3856,3 +3856,5 @@ html.jb-phone .tb-view{display:none}
 .jb-wk-fl{display:flex;align-items:center;border-top:1px solid #3a3a38}.jb-wk-fl .jb-wk-sh{border-top:0;flex:1;min-width:0}.jb-wk-fl .jb-scr-i{margin-right:10px;flex:none}
 .jb-wk-fmsg{margin:0;padding:0 16px;font-size:13px;line-height:1.5;color:#f2f1ed}.jb-wk-fmsg:not(:empty){padding:10px 16px;border-top:1px solid #3a3a38}
 .jb-wk .jb-scr-up.busy{opacity:.6}
+
+@media(max-width:760px){.lp-founder-fig{display:flex;flex-direction:column;align-items:center}.lp-founder-photo{margin:0 auto}}
