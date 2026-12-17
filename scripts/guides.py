@@ -112,21 +112,21 @@ guide(slug='teaching-cards', group='Create', title='Make a teaching card video',
 
 guide(slug='practice-mode', group='Practice', title='Run practice from your cards', time='2 min',
       lede='One card at a time, full screen, for the scout team on the field.',
-      steps=[('Start practice mode', 'Open the file, then Create > Practice mode. It starts on the card you had open.', 'practice-1'),
+      steps=[('Start practice mode', 'Open the file, then Practice > Practice mode. It starts on the card you had open.', 'practice-1'),
              ('Run the reps', 'Swipe or use the arrows. Repeat runs a card again, Flip shows it to the other side, and Flag marks a rep to fix later (flagged cards get a red mark in the file).', None),
              ('Jump around', 'All plays shows every card in the file; you can also open another file or the Juice Box Library from there.', None)],
       qs=['How do I run practice from the cards?', 'How do I show a card full screen?'])
 
 guide(slug='practice-scripts', group='Practice', title='Build a practice script', time='5 min',
       lede='Periods, reps and plays in order, printed for the staff or run straight in Practice mode.',
-      steps=[('Open the script builder', 'Create > Practice script. Name it and set the date.', None),
+      steps=[('Open the script builder', 'Practice > Practice script. Name it and set the date.', None),
              ('Add periods', 'Tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it, then pick the plays for each rep.', 'script-1'),
              ('Run or share it', 'Print it, Run it in Practice mode, send it to your staff, or upload a script from a spreadsheet.', None)],
       qs=[])
 
 guide(slug='game-week', group='Practice', title='Plan the week on the Game week board', time='4 min',
       lede='The game, the days to kickoff, the scripts by day, the sheets and the staff notes for the week in one place.',
-      steps=[('Make a file a game week', 'Open the file for the opponent, then Create > Game week (or Game week on the file in the Library). Add the opponent, date and time.', '/lp-week'),
+      steps=[('Make a file a game week', 'Open the file for the opponent, then Practice > Game week (or Game week on the file in the Library). Add the opponent, date and time.', '/lp-week'),
              ('Put the week together', 'Scripts by day, the install and call sheets in the file, attachments like the opponent’s roster, and coach’s notes your staff can add to.', None),
              ('Share it with the staff', 'In Team files, the whole staff sees the board and adds their notes.', None)],
       qs=[])
@@ -145,7 +145,7 @@ guide(slug='library-and-files', group='Organize', title='Your library, files and
              ('Copy plays between files', 'Drag a play onto a file (or a folder) in the Library to copy it there, or Select the plays and use Copy or Move.', None),
              ('Back it up', 'Account > Download backup saves your whole library as one file. Everything also saves and syncs on its own.', None)],
       qs=['How do I put files in a folder?', 'How do I search my plays?', 'How do I copy or move a card to another file?',
-          'How do I build a packet of every 3rd & long (or any group of cards)?', 'Does my work save? Can I use it on other devices?', 'How do I back up, restore or take all my files with me?',
+          'Does my work save? Can I use it on other devices?', 'How do I back up, restore or take all my files with me?',
           'How do I use it on my iPad like an app?'])
 
 GROUPS = ['Draw', 'Organize', 'Create', 'Practice', 'Team']
