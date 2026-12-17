@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={scripts:function(){return jbScrEvery()},scrMine:function(){return jbScrAll()},tfFlat:function(g){return jbTfFlat(g)},weekOpen:function(){jbWeekOpen()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={scripts:function(){return jbScrEvery()},ballX:function(){return CX+getHashOffset(cards[activeIdx])},offXY:function(){var o=getOffPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},defXY:function(){var o=getDefPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},scrMine:function(){return jbScrAll()},tfFlat:function(g){return jbTfFlat(g)},weekOpen:function(){jbWeekOpen()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -7376,7 +7376,7 @@ function buildSetupPanelHtml0(card){
 // Nothing is guessed past that: what has no match still gets a named card, marked so he can finish it.
 var JB_IMP_MAX=250;
 var JB_IMP_COLS={form:['OFF FORM','OFF FORMATION','FORMATION','FORM','OFFENSIVE FORMATION'],play:['OFF PLAY','PLAY','PLAY NAME','PLAY CALL','CONCEPT','OFFENSIVE PLAY'],
-  hash:['HASH'],dn:['DN','DOWN'],dist:['DIST','DISTANCE','TO GO'],dd:['D D','DD','DOWN DISTANCE','DOWN AND DISTANCE','DN DIST'],type:['PLAY TYPE','TYPE','RUN PASS'],odk:['ODK'],opp:['OPP TEAM','OPPONENT']};
+  front:['DEF FRONT','FRONT','DEFENSIVE FRONT','DEF FORM','DEF FORMATION'],cov:['COVERAGE','COV','DEF COVERAGE','COVERAGE CALL'],hash:['HASH'],dn:['DN','DOWN'],dist:['DIST','DISTANCE','TO GO'],dd:['D D','DD','DOWN DISTANCE','DOWN AND DISTANCE','DN DIST'],type:['PLAY TYPE','TYPE','RUN PASS'],odk:['ODK'],opp:['OPP TEAM','OPPONENT']};
 var JB_IMP_LBL={form:'Formation',play:'Play',hash:'Hash',dn:'Down',dist:'Distance',dd:'Down & distance (one column)',type:'Run / pass'};
 var JB_IMP_ALIAS={doubR:['DOUBLES RT','DBLS RT','2X2 RT','DOUBLES','DBLS','2X2'],doubL:['DOUBLES LT','DBLS LT','2X2 LT'],'3x1R2':['TRIPS RT','3X1 RT'],'3x1L2':['TRIPS LT','3X1 LT'],
   treyR2:['TREY RT'],treyL2:['TREY LT'],deuceR2:['DEUCE RT'],deuceL2:['DEUCE LT'],empty2:['EMPTY','EMPTY 3X2','3X2']};
@@ -7464,8 +7464,16 @@ function jbImpMatch(kind,name,cands,extra){
   if(bid)return {id:bid,flip:bf,how:'close'};
   return {id:'',flip:false,how:''};
 }
+// A front or coverage from the sheet, matched only by the same name as one the coach saved (or a built-in front).
+function jbImpDefFront(name){var k=jbImpKey(name),di=-1,dk='';if(!k)return null;
+  defPresets.forEach(function(x,i){if(di<0&&jbImpKey(x.name)===k)di=i});if(di>=0)return {preset:di};
+  Object.keys(DEF_FRONTS).forEach(function(q){var F=DEF_FRONTS[q];if(!dk&&q!=='none'&&!F.st&&!F.old&&jbImpKey(F.name)===k)dk=q});return dk?{key:dk}:null}
+function jbImpDefCov(name){var k=jbImpKey(name),cv=null;if(!k)return null;customCoverages.forEach(function(x){if(!cv&&jbImpKey(x.name)===k)cv=x});return cv}
 function jbImpNeeds(card){
   var m=card&&card.imp;if(!m||(!m.nf&&!m.nc))return '';
+  if(m.def){var dr=['lines','linesOff'].some(function(k){return card[k]&&card[k].length>0})||!!card.covName;
+    var df=m.nf&&card.dfk===m.dfk&&!card.dpos&&card._defPreset==null,dc=m.nc&&!dr;
+    return df&&dc?'needs its front and coverage':df?'needs its front':dc?'needs its coverage':''}
   var drawn=(card.asgn&&Object.keys(card.asgn).length>0)||(card.routePts&&Object.keys(card.routePts).some(function(k){return card.routePts[k]&&card.routePts[k].length}))||['lines','linesOff'].some(function(k){return card[k]&&card[k].length>0});
   var nf=m.nf&&card.fk===m.fk&&!card.opos&&card._offPreset==null,nc=m.nc&&!drawn;
   return nf&&nc?'needs its formation and routes':nf?'needs its formation':nc?'needs its routes':'';
@@ -7479,23 +7487,25 @@ function jbImpEntries(S){
   S.odkN={O:0,D:0,K:0};S.odkBare={O:0,D:0,K:0};if(!S.odkOff)S.odkOff={};
   S.rows.slice(1).forEach(function(r){
     var form=g(r,c.form),play=g(r,c.play),od=c.odk>=0?g(r,c.odk).toUpperCase().charAt(0):'';if(od&&!S.odkN.hasOwnProperty(od))od='';
-    if(!form&&!play){if(od)S.odkBare[od]++;return}
+    var front=g(r,c.front),cov=g(r,c.cov),isDef=!form&&!play&&!!(front||cov);
+    if(!form&&!play&&!isDef){if(od)S.odkBare[od]++;return}
     var pk=jbImpNorm(play);if(pk==='TIMEOUT'||pk==='PENALTY'||pk==='TIME OUT')return;
     var h=jbImpNorm(g(r,c.hash)),hash=h==='LT'||h==='LEFT'?'L':h==='RT'||h==='RIGHT'?'R':h==='M'||h==='MIDDLE'||h==='MID'?'M':'';
     var dd='';if(c.dd>=0)dd=g(r,c.dd);else{var o=jbImpOrd(g(r,c.dn)),ds=g(r,c.dist);if(o)dd=o+' & '+(ds||'')}
     var ty=g(r,c.type).toLowerCase(),tag=/screen/.test(ty)?'Screen':/rpo/.test(ty)?'RPO':/play.?action|^pa$/.test(ty)?'Play Action':/^run|rush/.test(ty)?'Run':/pass/.test(ty)?'Pass':'';
     if(od){S.odkN[od]++;if(S.odkOff[od])return}
-    out.push({form:form,play:play,hash:hash,dd:dd.trim().replace(/\s*&\s*$/,''),tag:tag,n:1,odk:od})});
+    var e={form:form,play:play,hash:hash,dd:dd.trim().replace(/\s*&\s*$/,''),tag:tag,n:1,odk:od};if(isDef){e.def=1;e.front=front;e.cov=cov;e.tag=''}
+    out.push(e)});
   return out;
 }
 function jbImpItems(S){
   var E=jbImpEntries(S);S.snaps=E.length;
   var top=function(list){var c={},b='',bn=0;list.forEach(function(v){if(!v)return;c[v]=(c[v]||0)+1;if(c[v]>bn){bn=c[v];b=v}});return b};
-  var groups={},order=[];E.forEach(function(e){var k=(e.odk||'')+'|'+jbImpKey(e.form)+'|'+jbImpKey(e.play);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(e)});
+  var groups={},order=[];E.forEach(function(e){var k=(e.odk||'')+'|'+jbImpKey(e.form)+'|'+jbImpKey(e.play)+(e.def?'|d|'+jbImpKey(e.front)+'|'+jbImpKey(e.cov):'');if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(e)});
   S.uniq=order.length;
   if(S.mode==='all')return E;
   return order.map(function(k){var g=groups[k],dds=g.map(function(e){return e.dd}),same=dds.every(function(d){return d===dds[0]});
-    return {form:g[0].form,play:g[0].play,hash:top(g.map(function(e){return e.hash})),dd:same?dds[0]:'',tag:top(g.map(function(e){return e.tag})),n:g.length,odk:g[0].odk}});
+    return {form:g[0].form,play:g[0].play,hash:top(g.map(function(e){return e.hash})),dd:same?dds[0]:'',tag:top(g.map(function(e){return e.tag})),n:g.length,odk:g[0].odk,def:g[0].def,front:g[0].front,cov:g[0].cov}});
 }
 // Distinct names with how many snaps each, and its match (a pick made in this window wins).
 function jbImpNames(S,kind){
@@ -7529,14 +7539,14 @@ function jbImpOpen(){
   function tally(){
     var fm={},pm={};S.forms.forEach(function(o){fm[o.key]=o.m});S.plays.forEach(function(o){pm[o.key]=o.m});
     var t={cards:S.items.length,ready:0,nc:0,nf:0};
-    S.items.forEach(function(it){var okF=!it.form||!!(fm[jbImpKey(it.form)]||{}).id,okC=!it.play||!!(pm[jbImpKey(it.play)]||{}).id;if(!okF)t.nf++;else if(!okC)t.nc++;else t.ready++});
+    S.items.forEach(function(it){var okF=!it.form||!!(fm[jbImpKey(it.form)]||{}).id,okC=!it.play||!!(pm[jbImpKey(it.play)]||{}).id;if(it.def){okF=!it.front||!!jbImpDefFront(it.front);okC=!it.cov||!!jbImpDefCov(it.cov)}if(!okF)t.nf++;else if(!okC)t.nc++;else t.ready++});
     return t;
   }
   function recompute(){S.items=jbImpItems(S);S.forms=jbImpNames(S,'f');S.plays=jbImpNames(S,'p')}
   function paint(){
     var h='<div class="jb-acct jb-imp">'+head;
     if(done){
-      h+='<div class="jb-imp-stats"><div><b>'+done.snaps+'</b><span>plays read</span></div><div><b>'+done.cards+'</b><span>cards made</span></div><div class="g"><b>'+done.ready+'</b><span>ready</span></div><div class="'+(done.nc?'o':'')+'"><b>'+done.nc+'</b><span>need a concept</span></div><div class="'+(done.nf?'o':'')+'"><b>'+done.nf+'</b><span>need a formation</span></div></div>';
+      h+='<div class="jb-imp-stats"><div><b>'+done.snaps+'</b><span>plays read</span></div><div><b>'+done.cards+'</b><span>cards made</span></div><div class="g"><b>'+done.ready+'</b><span>ready</span></div><div class="'+(done.nc?'o':'')+'"><b>'+done.nc+'</b><span>need a concept or coverage</span></div><div class="'+(done.nf?'o':'')+'"><b>'+done.nf+'</b><span>need a formation or front</span></div></div>';
       h+='<p class="jb-sub">They are in <b>'+esc(done.file)+'</b>'+(done.added?', after the cards that were already there':'')+'. '+(done.nc+done.nf?'Cards that still need drawing have an orange dot. Draw a play once, save it under My concepts with the same name, and the next sheet matches it on its own.':'Every card matched something you have saved.')+'</p>';
       if(done.todo.length)h+='<div class="jb-imp-todo">'+done.todo.slice(0,60).map(function(t){return '<button type="button" data-imptodo="'+t.i+'"><b>#'+(t.i+1)+' '+esc(t.name||'Unnamed')+'</b><span>'+esc(t.form)+'</span><em>'+t.what+'</em></button>'}).join('')+(done.todo.length>60?'<p class="jb-sub">and '+(done.todo.length-60)+' more.</p>':'')+'</div>';
       h+='<div class="jb-acct-f"><button class="jb-btn jb-pri" data-a="close">Done</button></div></div>';ov.innerHTML=h;return}
@@ -7546,23 +7556,26 @@ function jbImpOpen(){
         '<p class="jb-msg" id="jbImpMsg" role="status">'+esc(msg)+'</p></div>';
       ov.innerHTML=h;return}
     var t=tally(),over=t.cards>JB_IMP_MAX,nF=S.forms.filter(function(o){return o.m.id}).length,nP=S.plays.filter(function(o){return o.m.id}).length;
-    h+='<p class="jb-sub"><b>'+esc(S.fname)+'</b> &middot; '+(S.rows.length-1)+' rows &middot; '+S.snaps+' with a formation or a play</p>';
+    h+='<p class="jb-sub"><b>'+esc(S.fname)+'</b> &middot; '+(S.rows.length-1)+' rows &middot; '+S.snaps+' with a formation, a play or a defensive front</p>';
     h+='<div class="jb-imp-opts"><div class="jb-imp-seg" role="group" aria-label="How many cards"><button type="button" data-impmode="uniq" class="'+(S.mode==='uniq'?'on':'')+'" aria-pressed="'+(S.mode==='uniq')+'">One card per play<i>'+S.uniq+'</i></button><button type="button" data-impmode="all" class="'+(S.mode==='all'?'on':'')+'" aria-pressed="'+(S.mode==='all')+'">Every snap<i>'+S.snaps+'</i></button></div>'+
       '<label class="jb-imp-name"><span>New file</span><input id="jbImpName" maxlength="80" value="'+esc(S.name)+'"'+(S.add?' disabled':'')+'/></label>'+
       '<label class="jb-imp-add"><input type="checkbox" id="jbImpAdd"'+(S.add?' checked':'')+'/> Add to the file I have open instead</label></div>';
     if(S.cols.odk>=0&&(S.odkN.O+S.odkN.D+S.odkN.K+S.odkBare.O+S.odkBare.D+S.odkBare.K)>0){
       h+='<div class="jb-imp-odk"><span>Use plays from</span>'+[['O','Offense'],['D','Defense'],['K','Kicking']].map(function(o){var n=S.odkN[o[0]],bare=S.odkBare[o[0]],on=n>0&&!S.odkOff[o[0]];
         return '<button type="button" data-impodk="'+o[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(n?'':' disabled title="'+(bare?bare+' '+o[1].toLowerCase()+' rows, but none has a formation or a play filled in':'No '+o[1].toLowerCase()+' rows')+'"')+'>'+o[1]+'<i>'+n+'</i></button>'}).join('')+
-        (S.odkBare.D&&!S.odkN.D?'<em>'+S.odkBare.D+' defense rows have no formation or play in this sheet, so they are left out.</em>':'')+'</div>'}
+        (S.odkBare.D&&!S.odkN.D?'<em>'+S.odkBare.D+' defense rows have no formation, play, front or coverage in this sheet, so they are left out.</em>':'')+'</div>'}
     h+='<details class="jb-imp-cols"'+(S.colsOpen||S.cols.form<0||S.cols.play<0?' open':'')+'><summary>Columns: '+['form','play','hash','dn','dist'].filter(function(k){return S.cols[k]>=0}).map(function(k){return JB_IMP_LBL[k]+' = <b>'+esc(S.rows[0][S.cols[k]])+'</b>'}).join(', ')+(S.cols.dd>=0?', '+JB_IMP_LBL.dd+' = <b>'+esc(S.rows[0][S.cols.dd])+'</b>':'')+' <u>Change</u></summary><div class="jb-imp-colg">'+
       ['form','play','hash','dn','dist','dd','type'].map(function(k){return '<label><span>'+JB_IMP_LBL[k]+'</span><select data-impcol="'+k+'">'+opt('-1','(none)',S.cols[k]<0)+S.rows[0].map(function(hn,i){return String(hn||'').trim()?opt(i,hn,S.cols[k]===i):''}).join('')+'</select></label>'}).join('')+'</div></details>';
     if(!S.items.length)h+='<p class="jb-msg">No rows have a formation or a play in those columns. Open Columns and pick the right ones.</p>';
     else{
       if(S.forms.length)h+='<section class="jb-imp-sec"><h3>Formations <span>'+S.forms.length+' in the sheet &middot; '+nF+' matched</span></h3><div class="jb-imp-list" data-list="f">'+rowsHtml('f',S.forms)+'</div></section>';
+      var dI=S.items.filter(function(it){return it.def});
+      if(dI.length){var dF={},dC={},mf=0,mc=0;dI.forEach(function(it){if(it.front)dF[jbImpKey(it.front)]=it.front;if(it.cov)dC[jbImpKey(it.cov)]=it.cov});Object.keys(dF).forEach(function(k){if(jbImpDefFront(dF[k]))mf++});Object.keys(dC).forEach(function(k){if(jbImpDefCov(dC[k]))mc++});
+        h+='<section class="jb-imp-sec" id="jbImpDef"><h3>Defense <span>'+Object.keys(dF).length+' front'+(Object.keys(dF).length===1?'':'s')+' &middot; '+mf+' matched &middot; '+Object.keys(dC).length+' coverage'+(Object.keys(dC).length===1?'':'s')+' &middot; '+mc+' matched</span></h3><p class="jb-sub">Defense rows become cards named for their front and coverage. One is drawn when you have a saved front or coverage with the same name ('+esc(Object.keys(dF).slice(0,3).map(function(k){return dF[k]}).join(', '))+'). The rest get an orange dot.</p></section>'}
       if(S.plays.length)h+='<section class="jb-imp-sec"><h3>Plays <span>'+S.plays.length+' in the sheet &middot; '+nP+' matched'+(customConcepts.length?'':' &middot; you have no concepts saved yet')+'</span></h3><div class="jb-imp-list" data-list="p">'+rowsHtml('p',S.plays)+'</div></section>';
     }
     h+='<p class="jb-msg" id="jbImpMsg" role="status">'+(over?'That is '+t.cards+' cards. The most in one go is '+JB_IMP_MAX+': use One card per play, or trim the sheet.':esc(msg))+'</p>';
-    h+='<div class="jb-acct-f jb-imp-foot"><span class="jb-imp-tally"><b class="g">'+t.ready+' ready</b><b class="'+(t.nc?'o':'')+'">'+t.nc+' need a concept</b><b class="'+(t.nf?'o':'')+'">'+t.nf+' need a formation</b></span><button class="jb-btn" data-a="back">Pick another file</button><button class="jb-btn jb-pri" data-a="make"'+(over||!t.cards?' disabled':'')+'>Make '+t.cards+' card'+(t.cards===1?'':'s')+'</button></div></div>';
+    h+='<div class="jb-acct-f jb-imp-foot"><span class="jb-imp-tally"><b class="g">'+t.ready+' ready</b><b class="'+(t.nc?'o':'')+'">'+t.nc+' need a concept or coverage</b><b class="'+(t.nf?'o':'')+'">'+t.nf+' need a formation or front</b></span><button class="jb-btn" data-a="back">Pick another file</button><button class="jb-btn jb-pri" data-a="make"'+(over||!t.cards?' disabled':'')+'>Make '+t.cards+' card'+(t.cards===1?'':'s')+'</button></div></div>';
     var sc={};ov.querySelectorAll('.jb-imp-list').forEach(function(l){sc[l.getAttribute('data-list')]=l.scrollTop});var top=ov.scrollTop;
     ov.innerHTML=h;ov.querySelectorAll('.jb-imp-list').forEach(function(l){l.scrollTop=sc[l.getAttribute('data-list')]||0});ov.scrollTop=top;
   }
@@ -7586,6 +7599,14 @@ function jbImpOpen(){
     S.items.forEach(function(it){
       var c=mkCard();try{jbCarrySettings(c,src,false)}catch(_){}
       if(c.fieldType==='full'){c.fieldType=blankHashOf(c);delete c.tall;delete c.fullAt;delete c.fullYds}
+      if(it.def){var dOkF=!it.front,dOkC=!it.cov;
+        try{var dm=it.front?jbImpDefFront(it.front):null;if(dm){if(dm.preset!=null)jbLoadDefPreset(c,dm.preset);else jbSetDefFront(c,dm.key);dOkF=true}
+          if(it.hash&&it.hash!==c.hash){var dho=getHashOffset(c);c.hash=it.hash;jbHashShift(c,getHashOffset(c)-dho)}
+          var dcv=it.cov?jbImpDefCov(it.cov):null;if(dcv){jbApplyCoverage(c,dcv,true);dOkC=true}
+        }catch(e){console.warn('Import: defense card not finished',e)}
+        c.play=[it.front,it.cov].filter(Boolean).join(' ');c.dd=it.dd||'';if(c.tags.indexOf('Defense')<0)c.tags.push('Defense');
+        c.imp={f:it.front||'',p:it.cov||'',def:1,odk:it.odk||'D'};if(!dOkF){c.imp.nf=1;c.imp.dfk=c.dfk}if(!dOkC)c.imp.nc=1;
+        t.cards++;if(!dOkF)t.nf++;else if(!dOkC)t.nc++;else t.ready++;made.push(c);return}
       var f=it.form?fm[jbImpKey(it.form)]:null,p=it.play?pm[jbImpKey(it.play)]:null,okF=!it.form,okC=!it.play;
       try{
         if(f&&f.id){
@@ -8191,18 +8212,28 @@ function jbSetDefFront(card,k){
   delete card._defName;card._defPreset=null;card.dfk=k;
   if(appMode==='playdesign'){card.pdDpos={};card.pdDposOff={}}else{card.dpos=null;card.dposOff=null}
 }
+// A saved formation or front keeps the spots it was saved at, and those spots were on whatever hash the card was on
+// that day. Loading it slides the whole group so it sits on this card's ball. Where the ball was when it was saved:
+// the center (offense), or the ball spot kept with it (bx, saved from now on; older saved fronts have none and load as before).
+function jbPresetAtBall(card,pos,fromX){
+  if(typeof fromX!=='number'||!isFinite(fromX))return pos;
+  var d=(CX+getHashOffset(card))-fromX;if(Math.abs(d)<0.5)return pos;
+  Object.keys(pos).forEach(function(k){var q=pos[k];if(q&&typeof q.x==='number')q.x=Math.max(SL+15,Math.min(SR-15,q.x+d))});
+  return pos}
 function jbLoadOffPreset(card,idx){
   var p=offPresets[idx];if(!p)return;
   card.fk=p.data.fk;delete card._offName;card._offPreset=idx;jbPresetPlayers(card,p.data,false);
-  if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.opos)),true)}
-  else{card.opos=JSON.parse(JSON.stringify(p.data.opos))}
+  var op=jbPresetAtBall(card,JSON.parse(JSON.stringify(p.data.opos)),p.data.opos.C?p.data.opos.C.x:p.data.bx);
+  if(appMode==='playdesign'){card.pdOpos=scoutToPdPos(op,true)}
+  else{card.opos=op}
   applyPresetCl(card,p.data.cl);card.mir=false;
 }
 function jbLoadDefPreset(card,idx){
   var p=defPresets[idx];if(!p)return;
   card.dfk=p.data.dfk;delete card._defName;card._defPreset=idx;jbPresetPlayers(card,p.data,true);
-  if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(JSON.parse(JSON.stringify(p.data.dpos)),false)}
-  else{card.dpos=JSON.parse(JSON.stringify(p.data.dpos))}
+  var dp=jbPresetAtBall(card,JSON.parse(JSON.stringify(p.data.dpos)),p.data.bx);
+  if(appMode==='playdesign'){card.pdDpos=scoutToPdPos(dp,false)}
+  else{card.dpos=dp}
   applyPresetCl(card,p.data.cl);
 }
 // Put a library item on a card. quiet: a preview copy (no undo step, no redraw, no message). Returns the view to draw it in.
@@ -11466,7 +11497,7 @@ function bind(){
     for(var i=0;i<ks.length;i++){if(card.cl[ks[i]])clData[ks[i]]=card.cl[ks[i]]}
     if(card.cl._pc){var pcData={};for(var i=0;i<ks.length;i++){if(card.cl._pc[ks[i]])pcData[ks[i]]=card.cl._pc[ks[i]]}if(Object.keys(pcData).length)clData._pc=pcData}
     var hideO=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf('o_')===0});
-    offPresets.push({name:name,data:{fk:card.fk,opos:posData,cl:clData,xOff:card.xOff&&Object.keys(card.xOff).length?JSON.parse(JSON.stringify(card.xOff)):undefined,hide:hideO.length?hideO:undefined}});
+    offPresets.push({name:name,data:{fk:card.fk,bx:CX+getHashOffset(card),opos:posData,cl:clData,xOff:card.xOff&&Object.keys(card.xOff).length?JSON.parse(JSON.stringify(card.xOff)):undefined,hide:hideO.length?hideO:undefined}});
     savePresets();render();
   });
 
@@ -11512,7 +11543,7 @@ function bind(){
     for(var i=0;i<ks.length;i++){if(card.cl[ks[i]])clData[ks[i]]=card.cl[ks[i]]}
     if(card.cl._dc){var dcData={};for(var i=0;i<ks.length;i++){if(card.cl._dc[ks[i]])dcData[ks[i]]=card.cl._dc[ks[i]]}if(Object.keys(dcData).length)clData._dc=dcData}
     var hideD=Object.keys(card.hideP||{}).filter(function(k){return k.indexOf('d_')===0});
-    defPresets.push({name:name,data:{dfk:card.dfk,dpos:posData,cl:clData,xDef:card.xDef&&Object.keys(card.xDef).length?JSON.parse(JSON.stringify(card.xDef)):undefined,hide:hideD.length?hideD:undefined}});
+    defPresets.push({name:name,data:{dfk:card.dfk,bx:CX+getHashOffset(card),dpos:posData,cl:clData,xDef:card.xDef&&Object.keys(card.xDef).length?JSON.parse(JSON.stringify(card.xDef)):undefined,hide:hideD.length?hideD:undefined}});
     savePresets();render();
   });
 
