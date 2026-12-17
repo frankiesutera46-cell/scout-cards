@@ -547,7 +547,7 @@ select:focus{
 .lp-footer-copy{font-family:var(--font-body),cursive !important}
 /* Hero screenshot — a real card in the editor, framed in the hand-drawn style. */
 .lp-hero-byline{font-size:13px !important;opacity:.75;max-width:560px !important;margin:-36px auto 40px !important;line-height:1.5 !important}
-.lp-hero-img img,.lp-hero-img video{aspect-ratio:16/10;background:#1c1c1b}
+.lp-hero-img img{aspect-ratio:16/10;background:#1c1c1b}.lp-hero-img video{aspect-ratio:1920/1026;background:#1c1c1b}
 @media(max-width:768px){.lp-hero-byline{margin:-24px auto 28px !important;font-size:12px !important}}
 /* Trust pill above the hero headline */
 .lp-hero-pill{display:inline-block;margin:0 auto 22px;font-family:var(--font-body),monospace;font-weight:700}
