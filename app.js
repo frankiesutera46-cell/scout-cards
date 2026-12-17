@@ -7659,74 +7659,127 @@ function jbPracPic(card,flip){
 }
 function jbPracOpen(){
   if(games[activeGameIdx]&&appMode!=='playdesign')games[activeGameIdx].cards=cards;
-  var list=[];cards.forEach(function(c,i){if(!activeTagFilter||(c.tags&&c.tags.indexOf(activeTagFilter)>=0))list.push(i)});
+  var pd=appMode==='playdesign',fileCards=function(gi){return gi===activeGameIdx?cards:((games[gi]&&(pd?games[gi].playDesigns:games[gi].cards))||[])};
+  var list=cards.filter(function(c){return !activeTagFilter||(c.tags&&c.tags.indexOf(activeTagFilter)>=0)});
   if(!list.length){showToast('No cards to run.');return}
   var canSave=!jbElsewhere()&&!(window.JBAccess&&!window.JBAccess.canEdit());
-  var reps=list.slice(),at=Math.max(0,list.indexOf(activeIdx)),flip=false,clock=0,left=0,tick=null,run=false,done=false,wake=null,flags={};
-  cards.forEach(function(c,i){if(c.pflag)flags[i]=1});
+  // a rep is a card. Cards from another file or from the Juice Box Library can be dropped in while practice runs.
+  var reps=list.slice(),at=Math.max(0,list.indexOf(cards[activeIdx])),flip=false,clock=0,left=0,tick=null,run=false,done=false,wake=null,flagged=[],expired=false;
+  games.forEach(function(g,gi){fileCards(gi).forEach(function(c){if(c.pflag)flagged.push(c)})});
+  var where=function(c){for(var gi=0;gi<games.length;gi++){var i=fileCards(gi).indexOf(c);if(i>=0)return {gi:gi,ci:i}}return null};
+  var num=function(c){var w=where(c);return w?'#'+(w.ci+1)+' ':''};
+  var isFl=function(c){return flagged.indexOf(c)>=0};
   var old=document.getElementById('jbPracOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbPracOv';ov.className='jb-prac';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Practice mode');
   document.body.appendChild(ov);
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w},function(){})}catch(_){}
   var fmt=function(n){return String(Math.max(0,Math.ceil(n)))};
-  var expired=false;
   function stopClock(){if(tick){clearInterval(tick);tick=null}run=false}
   function startClock(){stopClock();expired=false;if(!clock)return;left=clock;run=true;var t0=Date.now();
     tick=setInterval(function(){left=clock-(Date.now()-t0)/1000;if(left<=0){left=0;stopClock();expired=true}paintClock()},200);paintClock()}
   function paintClock(){var el=ov.querySelector('#jbPracClock');if(!el)return;el.textContent=!clock?'':run?fmt(left):expired?'0':String(clock);
     el.classList.toggle('low',run&&left<=5);el.classList.toggle('zero',expired&&!run)}
-  function close(){stopClock();try{if(wake)wake.release()}catch(_){}document.removeEventListener('keydown',key,true);ov.remove();
+  function openCard(c){var w=where(c);if(!w)return;if(w.gi!==activeGameIdx)switchGame(w.gi);activeIdx=w.ci;selPlayer=null;render()}
+  function close(goTo){stopClock();try{if(wake)wake.release()}catch(_){}document.removeEventListener('keydown',key,true);ov.remove();
     try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}
-    var ci=reps[Math.min(at,reps.length-1)];if(cards[ci]&&!done){activeIdx=ci;selPlayer=null}render()}
-  function setFlag(i,on){if(on)flags[i]=1;else delete flags[i];
-    if(canSave&&cards[i]){if(on)cards[i].pflag=1;else delete cards[i].pflag;if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();autoSave()}}
+    if(goTo){openCard(goTo);return}
+    var c=reps[Math.min(at,reps.length-1)],i=cards.indexOf(c);if(i>=0&&!done){activeIdx=i;selPlayer=null}render()}
+  function setFlag(c,on){var k=flagged.indexOf(c);if(on&&k<0)flagged.push(c);if(!on&&k>=0)flagged.splice(k,1);
+    var w=where(c);if(canSave&&w){if(on)c.pflag=1;else delete c.pflag;games[w.gi].updatedAt=Date.now();autoSave()}}
   function paint(){
-    if(done){var fl=Object.keys(flags).map(Number).sort(function(a,b){return a-b});
-      ov.innerHTML='<div class="jb-prac-end"><h2>Practice done</h2><p>'+reps.length+' rep'+(reps.length===1?'':'s')+' &middot; '+fl.length+' flagged to fix</p>'+
-        (fl.length?'<div class="jb-prac-fl">'+fl.map(function(i){return '<button type="button" data-pgo="'+i+'"><b>#'+(i+1)+' '+esc(cards[i].play||'Unnamed')+'</b><span>'+esc(cards[i].dd||'')+'</span></button>'}).join('')+'</div>'+
+    if(done){
+      ov.innerHTML='<div class="jb-prac-end"><h2>Practice done</h2><p>'+reps.length+' rep'+(reps.length===1?'':'s')+' &middot; '+flagged.length+' flagged to fix</p>'+
+        (flagged.length?'<div class="jb-prac-fl">'+flagged.map(function(c,i){var w=where(c);return '<button type="button" data-pgo="'+i+'"'+(w?'':' disabled')+'><b>'+num(c)+esc(c.play||'Unnamed')+'</b><span>'+esc(w&&w.gi!==activeGameIdx?(games[w.gi].name||''):(w?(c.dd||''):'Juice Box Library'))+'</span></button>'}).join('')+'</div>'+
           '<p class="jb-prac-sub">'+(canSave?'Flagged cards keep a red mark in the file until you clear it. Tap one to open it.':'Flags are not saved here, because these are not your own plays. Tap one to open it.')+'</p>':'')+
-        '<div class="jb-prac-endb">'+(fl.length&&canSave?'<button class="jb-prac-b" data-p="clearflags">Clear the flags</button>':'')+'<button class="jb-prac-b" data-p="back">Back to the reps</button><button class="jb-prac-b pri" data-p="exit">Done</button></div></div>';return}
-    var ci=reps[at],c=cards[ci],svg='';try{svg=jbPracPic(c,flip)}catch(e){svg=''}
-    var rpt=reps.filter(function(x,k){return x===ci&&k<=at}).length;
+        '<div class="jb-prac-endb">'+(flagged.length&&canSave?'<button class="jb-prac-b" data-p="clearflags">Clear the flags</button>':'')+'<button class="jb-prac-b" data-p="back">Back to the reps</button><button class="jb-prac-b pri" data-p="exit">Done</button></div></div>';return}
+    var c=reps[at],svg='';try{svg=jbPracPic(c,flip)}catch(e){svg=''}
+    var rpt=reps.filter(function(x,k){return x===c&&k<=at}).length,fl=isFl(c);
     ov.innerHTML='<div class="jb-prac-top"><div class="jb-prac-rep" aria-live="polite">Rep <b>'+(at+1)+'</b> of '+reps.length+'</div>'+
       '<div class="jb-prac-name"><b>'+esc(c.play||'Unnamed')+'</b>'+(c.dd?'<span>'+esc(c.dd)+'</span>':'')+(rpt>1?'<em>Repeat '+(rpt-1)+'</em>':'')+(flip?'<em>Flipped</em>':'')+'</div>'+
       '<button class="jb-prac-clock" id="jbPracClock" data-p="clockgo" title="Tap to start the play clock again" '+(clock?'':'hidden')+'></button>'+
       '<button class="jb-prac-b" data-p="exit" aria-label="Leave practice mode">Exit</button></div>'+
       '<div class="jb-prac-stage" id="jbPracStage">'+(svg?'<img alt="'+esc(c.play||'Play card')+'" draggable="false" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'"/>':'<p>This card could not be drawn.</p>')+
         '<button class="jb-prac-nav l" data-p="prev" aria-label="Previous rep"'+(at===0?' disabled':'')+'>&#8249;</button><button class="jb-prac-nav r" data-p="next" aria-label="'+(at===reps.length-1?'Finish':'Next rep')+'">'+(at===reps.length-1?'&#10003;':'&#8250;')+'</button></div>'+
-      '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
+      '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="plays" title="See every play, in this file or another, and jump to one">All plays</button><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
         '<button class="jb-prac-b" data-p="repeat" title="Run this card again as the next rep">Repeat</button>'+
         '<button class="jb-prac-b'+(flip?' on':'')+'" data-p="flip" aria-pressed="'+flip+'" title="See it run to the other side. The card itself is not changed">Flip</button>'+
-        '<button class="jb-prac-b flag'+(flags[ci]?' on':'')+'" data-p="flag" aria-pressed="'+!!flags[ci]+'" title="Mark this rep to fix later">'+(flags[ci]?'Flagged':'Flag')+'</button>'+
+        '<button class="jb-prac-b flag'+(fl?' on':'')+'" data-p="flag" aria-pressed="'+fl+'" title="Mark this rep to fix later">'+(fl?'Flagged':'Flag')+'</button>'+
         '<span class="jb-prac-seg" role="group" aria-label="Play clock">'+[[0,'No clock'],[25,'25'],[40,'40']].map(function(o){return '<button data-pclock="'+o[0]+'" class="'+(clock===o[0]?'on':'')+'" aria-pressed="'+(clock===o[0])+'">'+o[1]+'</button>'}).join('')+'</span>'+
         '<button class="jb-prac-b pri" data-p="next">'+(at===reps.length-1?'Finish':'Next')+'</button></div>';
     paintClock();
   }
+  // All plays: this run, any other file, or the Juice Box Library. A play from this run jumps to its rep;
+  // one from anywhere else is dropped in as the next rep.
+  var pkSrc='run',pkGen=0,pkList=[],libBuilt={},picOf=typeof WeakMap==='function'?new WeakMap():null;
+  function srcCards(){
+    if(pkSrc==='run'){var u=[];reps.forEach(function(c){if(u.indexOf(c)<0)u.push(c)});return u}
+    if(pkSrc.indexOf('f:')===0)return fileCards(+pkSrc.slice(2)).slice();
+    if(pkSrc.indexOf('l:')===0){var cat=pkSrc.slice(2);return JB_LIB.filter(function(d){return d.cat===cat}).map(function(d){if(!libBuilt[d.id]){try{libBuilt[d.id]=jbLibCard(d)}catch(e){libBuilt[d.id]=null}}return libBuilt[d.id]}).filter(Boolean)}
+    return [];
+  }
+  function playsGrid(pk){
+    var my=++pkGen,cur=reps[at];pkList=srcCards();
+    var q=(pk.querySelector('#jbPracQ').value||'').trim().toLowerCase();
+    pk.querySelector('#jbPracPkN').textContent=pkList.length+(pkSrc==='run'?' in this run. Tap one to jump to it.':' plays. Tap one to run it next.');
+    pk.querySelector('.jb-prac-pkgrid').innerHTML=pkList.length?pkList.map(function(c,i){var inRun=reps.indexOf(c)>=0,n=String(c.play||'');
+      return '<button type="button" class="jb-prac-pkt'+(c===cur?' on':'')+'" data-pkgo="'+i+'"'+(q&&n.toLowerCase().indexOf(q)<0?' hidden':'')+' data-n="'+esc(n.toLowerCase())+'"><span class="jb-prac-pkpic"><img alt="" data-i="'+i+'"/></span>'+
+        '<span class="jb-prac-pkn">'+(pkSrc.indexOf('l:')===0?'':'<em>'+num(c).trim()+'</em>')+esc(n||'Unnamed')+'</span><span class="jb-prac-pkm">'+(c.dd?'<i>'+esc(c.dd)+'</i>':'')+(c===cur?'<i class="now">On now</i>':(inRun&&pkSrc!=='run'?'<i>In this run</i>':''))+(isFl(c)?'<i class="fl">Flagged</i>':'')+'</span></button>'}).join(''):'<p class="jb-prac-pkempty">No plays here.</p>';
+    var on=pk.querySelector('.jb-prac-pkt.on');if(on)try{on.scrollIntoView({block:'center'})}catch(_){}
+    var imgs=[].slice.call(pk.querySelectorAll('.jb-prac-pkpic img')),i=0;
+    (function step(){if(my!==pkGen||!document.body.contains(pk))return;var end=Math.min(imgs.length,i+4);
+      for(;i<end;i++){var c=pkList[+imgs[i].getAttribute('data-i')],u=picOf&&picOf.get(c);
+        if(u===undefined){try{u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbPracPic(c,false))}catch(e){u=''}if(picOf)picOf.set(c,u)}if(u)imgs[i].src=u}
+      if(i<imgs.length)setTimeout(step,0)})();
+  }
+  function plays(){
+    pkSrc='run';
+    var files=[];games.forEach(function(g,gi){var n=fileCards(gi).length;if(n)files.push([gi,g.name||('File '+(gi+1)),n])});
+    var libOn=false;try{libOn=jbLibraryOn()&&!pd}catch(_){}
+    var pk=document.createElement('div');pk.className='jb-prac-pk';pk.id='jbPracPk';pk.setAttribute('role','dialog');pk.setAttribute('aria-label','All plays');
+    pk.innerHTML='<div class="jb-prac-pkbox"><div class="jb-prac-pkh"><h2>All plays</h2>'+
+      '<select id="jbPracSrc" aria-label="Where to look"><option value="run">This run</option>'+
+        '<optgroup label="'+(jbTeamView?'Coach&rsquo;s files':jbTF?'Team files':'Your files')+'">'+files.map(function(f){return '<option value="f:'+f[0]+'">'+esc(f[1])+' ('+f[2]+')'+(f[0]===activeGameIdx?' · open':'')+'</option>'}).join('')+'</optgroup>'+
+        (libOn?JB_LIB_CATS.map(function(g){return '<optgroup label="Juice Box Library: '+g[0]+'">'+g[1].map(function(k){var n=JB_LIB.filter(function(d){return d.cat===k}).length;return n?'<option value="l:'+esc(k)+'">'+esc(k)+' ('+n+')</option>':''}).join('')+'</optgroup>'}).join(''):'')+'</select>'+
+      '<input type="search" id="jbPracQ" placeholder="Search plays" aria-label="Search plays"/><button class="jb-prac-b" data-pk="close">Close</button><span id="jbPracPkN"></span></div>'+
+      '<div class="jb-prac-pkgrid"></div></div>';
+    ov.appendChild(pk);playsGrid(pk);
+    pk.addEventListener('input',function(e){if(e.target.id!=='jbPracQ')return;var q=e.target.value.trim().toLowerCase();pk.querySelectorAll('.jb-prac-pkt').forEach(function(t){t.hidden=!!q&&t.getAttribute('data-n').indexOf(q)<0})});
+    pk.addEventListener('change',function(e){if(e.target.id!=='jbPracSrc')return;pkSrc=e.target.value;playsGrid(pk)});
+  }
+  function playsClose(){pkGen++;var pk=ov.querySelector('#jbPracPk');if(pk)pk.remove()}
+  function pick(c){playsClose();if(!c)return;var k=reps.indexOf(c);
+    if(k<0||pkSrc!=='run'){reps.splice(at+1,0,c);k=at+1} // from another file or the Library: it becomes the next rep
+    at=k;flip=false;paint();if(clock)startClock()}
   function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();return}at=n;flip=false;paint();if(clock)startClock()}
   function act(a){
     if(a==='exit'){close();return}
     if(a==='back'){done=false;paint();return}
-    if(a==='clearflags'){Object.keys(flags).forEach(function(i){setFlag(+i,false)});paint();return}
+    if(a==='clearflags'){flagged.slice().forEach(function(c){setFlag(c,false)});paint();return}
     if(done)return;
+    if(a==='plays'){stopClock();plays();return}
     if(a==='next')go(1);else if(a==='prev')go(-1);
     else if(a==='repeat'){reps.splice(at+1,0,reps[at]);go(1)}
     else if(a==='flip'){flip=!flip;paint()}
-    else if(a==='flag'){setFlag(reps[at],!flags[reps[at]]);paint()}
+    else if(a==='flag'){setFlag(reps[at],!isFl(reps[at]));paint()}
     else if(a==='clockgo'){if(clock)startClock()}
   }
   function key(e){if(!document.body.contains(ov))return;var k=e.key;
+    if(ov.querySelector('#jbPracPk')){if(k==='Escape'){e.preventDefault();e.stopPropagation();playsClose()}return}
     if(k==='Escape'){e.preventDefault();e.stopPropagation();close();return}
     if(done)return;
     var m={ArrowRight:'next',' ':'next',Enter:'next',ArrowLeft:'prev',r:'repeat',R:'repeat',f:'flip',F:'flip',x:'flag',X:'flag',c:'clockgo',C:'clockgo'}[k];
     if(m){e.preventDefault();e.stopPropagation();act(m)}}
   document.addEventListener('keydown',key,true);
   ov.addEventListener('click',function(e){
-    var g=e.target.closest('[data-pgo]');if(g){var i=+g.getAttribute('data-pgo');done=true;close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
+    var pkc=e.target.closest('[data-pk="close"]');if(pkc||e.target.id==='jbPracPk'){playsClose();return}
+    var pg0=e.target.closest('[data-pkgo]');if(pg0){pick(pkList[+pg0.getAttribute('data-pkgo')]);return}
+    if(e.target.closest('#jbPracPk'))return;
+    var g=e.target.closest('[data-pgo]');if(g&&!g.disabled){done=true;close(flagged[+g.getAttribute('data-pgo')]);return}
     var pc=e.target.closest('[data-pclock]');if(pc){clock=+pc.getAttribute('data-pclock');stopClock();expired=false;left=clock;paint();return}
     var b=e.target.closest('[data-p]');if(b&&!b.disabled)act(b.getAttribute('data-p'))});
   // swipe left / right on the card
   var sw=null;
-  ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button'))return;sw={x:e.clientX,y:e.clientY}});
+  ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button')||ov.querySelector('#jbPracPk'))return;sw={x:e.clientX,y:e.clientY}});
   ov.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)act(dx<0?'next':'prev')});
   ov.addEventListener('pointercancel',function(){sw=null});
   paint();
