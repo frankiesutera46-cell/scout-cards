@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -3865,6 +3865,7 @@ var JB_HELP_QA=[
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Account &rarr; Team branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
+  {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Create &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, started with a tap.'},
   {q:'How do I turn a Hudl breakdown into scout cards?',k:'hudl breakdown spreadsheet excel csv xlsx import playlist export scout cards generate formation play match',a:'Open <b>Build &rarr; Cards from a spreadsheet</b> and pick the .xlsx or .csv you exported. Juice Box reads the formation, play, hash and down and distance, matches each formation and play to the ones you have saved, and makes a card for each. Anything it could not match still gets a named card with an orange dot, ready for you to draw. What you match by hand is remembered for next time.'},
   {q:'How do I import my playbook?',k:'import csv pdf upload playbook calls slides existing',a:'Open <b>Playbook &rarr; Import</b>. Upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.'},
   {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Or search by name.'},
@@ -7641,6 +7642,96 @@ function jbImpOpen(){
     if(act==='make'&&S&&!busy){busy=true;a.disabled=true;a.textContent='Making cards\u2026';setTimeout(function(){try{make()}catch(err){msg='Something went wrong making the cards: '+(err&&err.message||err);console.error(err);paint()}busy=false},30)}
   });
 }
+// ===== Practice mode =====
+// The open file, one card at a time, full screen, for the coach on the field: Rep 7 of 24, next / back / swipe,
+// repeat a rep, flip the picture to the other side, flag a rep to fix later, and an optional play clock.
+// It only shows pictures of the cards. Nothing on a card changes except the flag (card.pflag).
+function jbPracFlag(card){return card&&card.pflag?'<i class="jb-prac-mark" title="Flagged in practice to fix" aria-label="Flagged in practice"></i>':''}
+function jbPracPic(card,flip){
+  var c=card,pd=appMode==='playdesign';
+  if(flip){c=JSON.parse(JSON.stringify(card));var keep=viewPerspective;viewPerspective=card===cards[activeIdx]?keep:jbCardView(card);
+    try{c.lastView=viewPerspective;jbFlipCard(c)}finally{viewPerspective=keep}
+    // the copy is not the card on screen, so it draws in its own view: give it the view the original draws in
+    var keep2=viewPerspective;viewPerspective=card===cards[activeIdx]?keep2:jbCardView(card);
+    try{var s0=jbTall(c)?jbTallRun(c,function(){return buildFullSVGInner(c,pd)}):buildFullSVGInner(c,pd)}finally{viewPerspective=keep2}
+    return s0}
+  return buildFullSVG(card,pd,jbTall(card));
+}
+function jbPracOpen(){
+  if(games[activeGameIdx]&&appMode!=='playdesign')games[activeGameIdx].cards=cards;
+  var list=[];cards.forEach(function(c,i){if(!activeTagFilter||(c.tags&&c.tags.indexOf(activeTagFilter)>=0))list.push(i)});
+  if(!list.length){showToast('No cards to run.');return}
+  var canSave=!jbElsewhere()&&!(window.JBAccess&&!window.JBAccess.canEdit());
+  var reps=list.slice(),at=Math.max(0,list.indexOf(activeIdx)),flip=false,clock=0,left=0,tick=null,run=false,done=false,wake=null,flags={};
+  cards.forEach(function(c,i){if(c.pflag)flags[i]=1});
+  var old=document.getElementById('jbPracOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbPracOv';ov.className='jb-prac';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Practice mode');
+  document.body.appendChild(ov);
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w},function(){})}catch(_){}
+  var fmt=function(n){return String(Math.max(0,Math.ceil(n)))};
+  var expired=false;
+  function stopClock(){if(tick){clearInterval(tick);tick=null}run=false}
+  function startClock(){stopClock();expired=false;if(!clock)return;left=clock;run=true;var t0=Date.now();
+    tick=setInterval(function(){left=clock-(Date.now()-t0)/1000;if(left<=0){left=0;stopClock();expired=true}paintClock()},200);paintClock()}
+  function paintClock(){var el=ov.querySelector('#jbPracClock');if(!el)return;el.textContent=!clock?'':run?fmt(left):expired?'0':String(clock);
+    el.classList.toggle('low',run&&left<=5);el.classList.toggle('zero',expired&&!run)}
+  function close(){stopClock();try{if(wake)wake.release()}catch(_){}document.removeEventListener('keydown',key,true);ov.remove();
+    try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}
+    var ci=reps[Math.min(at,reps.length-1)];if(cards[ci]&&!done){activeIdx=ci;selPlayer=null}render()}
+  function setFlag(i,on){if(on)flags[i]=1;else delete flags[i];
+    if(canSave&&cards[i]){if(on)cards[i].pflag=1;else delete cards[i].pflag;if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();autoSave()}}
+  function paint(){
+    if(done){var fl=Object.keys(flags).map(Number).sort(function(a,b){return a-b});
+      ov.innerHTML='<div class="jb-prac-end"><h2>Practice done</h2><p>'+reps.length+' rep'+(reps.length===1?'':'s')+' &middot; '+fl.length+' flagged to fix</p>'+
+        (fl.length?'<div class="jb-prac-fl">'+fl.map(function(i){return '<button type="button" data-pgo="'+i+'"><b>#'+(i+1)+' '+esc(cards[i].play||'Unnamed')+'</b><span>'+esc(cards[i].dd||'')+'</span></button>'}).join('')+'</div>'+
+          '<p class="jb-prac-sub">'+(canSave?'Flagged cards keep a red mark in the file until you clear it. Tap one to open it.':'Flags are not saved here, because these are not your own plays. Tap one to open it.')+'</p>':'')+
+        '<div class="jb-prac-endb">'+(fl.length&&canSave?'<button class="jb-prac-b" data-p="clearflags">Clear the flags</button>':'')+'<button class="jb-prac-b" data-p="back">Back to the reps</button><button class="jb-prac-b pri" data-p="exit">Done</button></div></div>';return}
+    var ci=reps[at],c=cards[ci],svg='';try{svg=jbPracPic(c,flip)}catch(e){svg=''}
+    var rpt=reps.filter(function(x,k){return x===ci&&k<=at}).length;
+    ov.innerHTML='<div class="jb-prac-top"><div class="jb-prac-rep" aria-live="polite">Rep <b>'+(at+1)+'</b> of '+reps.length+'</div>'+
+      '<div class="jb-prac-name"><b>'+esc(c.play||'Unnamed')+'</b>'+(c.dd?'<span>'+esc(c.dd)+'</span>':'')+(rpt>1?'<em>Repeat '+(rpt-1)+'</em>':'')+(flip?'<em>Flipped</em>':'')+'</div>'+
+      '<button class="jb-prac-clock" id="jbPracClock" data-p="clockgo" title="Tap to start the play clock again" '+(clock?'':'hidden')+'></button>'+
+      '<button class="jb-prac-b" data-p="exit" aria-label="Leave practice mode">Exit</button></div>'+
+      '<div class="jb-prac-stage" id="jbPracStage">'+(svg?'<img alt="'+esc(c.play||'Play card')+'" draggable="false" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'"/>':'<p>This card could not be drawn.</p>')+
+        '<button class="jb-prac-nav l" data-p="prev" aria-label="Previous rep"'+(at===0?' disabled':'')+'>&#8249;</button><button class="jb-prac-nav r" data-p="next" aria-label="'+(at===reps.length-1?'Finish':'Next rep')+'">'+(at===reps.length-1?'&#10003;':'&#8250;')+'</button></div>'+
+      '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
+        '<button class="jb-prac-b" data-p="repeat" title="Run this card again as the next rep">Repeat</button>'+
+        '<button class="jb-prac-b'+(flip?' on':'')+'" data-p="flip" aria-pressed="'+flip+'" title="See it run to the other side. The card itself is not changed">Flip</button>'+
+        '<button class="jb-prac-b flag'+(flags[ci]?' on':'')+'" data-p="flag" aria-pressed="'+!!flags[ci]+'" title="Mark this rep to fix later">'+(flags[ci]?'Flagged':'Flag')+'</button>'+
+        '<span class="jb-prac-seg" role="group" aria-label="Play clock">'+[[0,'No clock'],[25,'25'],[40,'40']].map(function(o){return '<button data-pclock="'+o[0]+'" class="'+(clock===o[0]?'on':'')+'" aria-pressed="'+(clock===o[0])+'">'+o[1]+'</button>'}).join('')+'</span>'+
+        '<button class="jb-prac-b pri" data-p="next">'+(at===reps.length-1?'Finish':'Next')+'</button></div>';
+    paintClock();
+  }
+  function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();return}at=n;flip=false;paint();if(clock)startClock()}
+  function act(a){
+    if(a==='exit'){close();return}
+    if(a==='back'){done=false;paint();return}
+    if(a==='clearflags'){Object.keys(flags).forEach(function(i){setFlag(+i,false)});paint();return}
+    if(done)return;
+    if(a==='next')go(1);else if(a==='prev')go(-1);
+    else if(a==='repeat'){reps.splice(at+1,0,reps[at]);go(1)}
+    else if(a==='flip'){flip=!flip;paint()}
+    else if(a==='flag'){setFlag(reps[at],!flags[reps[at]]);paint()}
+    else if(a==='clockgo'){if(clock)startClock()}
+  }
+  function key(e){if(!document.body.contains(ov))return;var k=e.key;
+    if(k==='Escape'){e.preventDefault();e.stopPropagation();close();return}
+    if(done)return;
+    var m={ArrowRight:'next',' ':'next',Enter:'next',ArrowLeft:'prev',r:'repeat',R:'repeat',f:'flip',F:'flip',x:'flag',X:'flag',c:'clockgo',C:'clockgo'}[k];
+    if(m){e.preventDefault();e.stopPropagation();act(m)}}
+  document.addEventListener('keydown',key,true);
+  ov.addEventListener('click',function(e){
+    var g=e.target.closest('[data-pgo]');if(g){var i=+g.getAttribute('data-pgo');done=true;close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
+    var pc=e.target.closest('[data-pclock]');if(pc){clock=+pc.getAttribute('data-pclock');stopClock();expired=false;left=clock;paint();return}
+    var b=e.target.closest('[data-p]');if(b&&!b.disabled)act(b.getAttribute('data-p'))});
+  // swipe left / right on the card
+  var sw=null;
+  ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button'))return;sw={x:e.clientX,y:e.clientY}});
+  ov.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)act(dx<0?'next':'prev')});
+  ov.addEventListener('pointercancel',function(){sw=null});
+  paint();
+  try{jbTrack('practice_mode_opened',{cards:list.length})}catch(_){}
+}
 // ===== Library =====
 // The left bar keeps a few quick picks. Everything else (built in or saved) lives in a popup you can browse
 // with a picture of each one, and pin to the bar. Built-in pins are a list (jbPrefs.lib.pin[kind]); saved
@@ -7962,7 +8053,7 @@ function buildLibPanelHtml(){
     var lcSel=cardSelectMode&&cardSel.indexOf(ci)>=0;
     h+='<button class="lib-play'+(ci===activeIdx&&!cardSelectMode?' on':'')+'" data-ci="'+ci+'"'+(cardSelectMode?'':' draggable="true"')+'>';
     if(cardSelectMode)h+='<span class="lp-check'+(lcSel?' on':'')+'">'+(lcSel?'&#10003;':'')+'</span>';
-    h+='<span class="lp-name">'+jbImpDot(lc)+'#'+(ci+1)+' '+(esc(lc.play)||'Unnamed')+'</span>';
+    h+='<span class="lp-name">'+jbImpDot(lc)+jbPracFlag(lc)+'#'+(ci+1)+' '+(esc(lc.play)||'Unnamed')+'</span>';
     if(!cardSelectMode)h+='<span data-cdel="'+ci+'" title="Delete card" style="color:var(--c-ink-faint);font-size:10px;padding:2px 4px;cursor:pointer">&#x2715;</span>';
     h+='</button>';
   }
@@ -8199,7 +8290,7 @@ function render0(){
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
-    tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
+    tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+tmI('btnPractice','Practice mode','Run this file rep by rep, full screen')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
   if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread()+jbNetNew()+jbMsgUnread();
     h+='<button class="v2-iconbtn v2-share" id="btnShareMenu" aria-haspopup="dialog" title="Send plays to a coach, messages, what coaches sent you, and your friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8 0 5 1.8 5 4.6"/></svg>Coaches'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>';}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
@@ -8903,7 +8994,7 @@ function render0(){
     var ptOn=pti===activeIdx;
     var ptSel=cardSelectMode&&cardSel.indexOf(pti)>=0;
     h+='<button class="pt-tab'+((ptOn&&!cardSelectMode)||ptSel?' on':'')+'" data-ci="'+pti+'"'+(cardSelectMode?'':' draggable="true"')+'>';
-    h+='<span class="pt-name">'+jbImpDot(ptc)+'#'+(pti+1)+' '+(esc(ptc.play)||'Unnamed')+'</span>';
+    h+='<span class="pt-name">'+jbImpDot(ptc)+jbPracFlag(ptc)+'#'+(pti+1)+' '+(esc(ptc.play)||'Unnamed')+'</span>';
     var ptWho=jbTF&&ptc.tid&&games[activeGameIdx]?jbTF.locks[games[activeGameIdx].tid+'|'+(appMode==='playdesign'?'p:':'c:')+ptc.tid]:null;
     if(ptWho)h+='<span class="pt-who" title="'+esc(ptWho)+' has this card open">'+esc(String(ptWho).split(' ')[0].slice(0,12))+'</span>';
     if(ptOn&&!cardSelectMode&&!ptWho)h+='<span class="pt-x" data-cdel="'+pti+'" title="Delete card">&#x2715;</span>';
@@ -10592,6 +10683,7 @@ function bind(){
 
   var btnC2P=document.getElementById('btnCardToPlaybook');
   if(btnC2P)btnC2P.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';cardToPlaybook()});
+  var btnPrac=document.getElementById('btnPractice');if(btnPrac)btnPrac.addEventListener('click',function(){jbPracOpen()});
   var btnTC=document.getElementById('btnTeachingCard');
   if(btnTC)btnTC.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openTeachingCard()});
   var btnShare=document.getElementById('btnShare');

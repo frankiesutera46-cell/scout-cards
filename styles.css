@@ -3703,3 +3703,38 @@ html.jb-phone .tb-view{display:none}
 .jb-imp-odk button.on{background:rgba(139,92,246,.2);border-color:#8b5cf6;color:#f2f1ed}
 .jb-imp-odk button:disabled{opacity:.4;cursor:default}
 .jb-imp-odk em{font-style:normal;color:rgba(242,241,237,.5)}
+
+/* Practice mode */
+.jb-prac{position:fixed;inset:0;z-index:9800;background:#111110;color:#f2f1ed;display:flex;flex-direction:column;font-family:'Inter Tight',system-ui,sans-serif;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.jb-prac-top{display:flex;align-items:center;gap:16px;padding:10px 16px;flex:none}
+.jb-prac-rep{font:600 15px 'JetBrains Mono',monospace;color:rgba(242,241,237,.7);white-space:nowrap}
+.jb-prac-rep b{font:700 26px 'Space Grotesk',sans-serif;color:#f2f1ed;margin:0 2px}
+.jb-prac-name{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;overflow:hidden}
+.jb-prac-name b{font:700 22px 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-prac-name span{font:600 15px 'JetBrains Mono',monospace;color:rgba(242,241,237,.7);white-space:nowrap}
+.jb-prac-name em{font:700 10px 'JetBrains Mono',monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:rgba(139,92,246,.22);color:#cdb8ff;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.jb-prac-clock{min-width:74px;height:48px;border-radius:10px;border:1px solid rgba(242,241,237,.2);background:#1c1c1a;color:#f2f1ed;font:700 28px 'JetBrains Mono',monospace;cursor:pointer}
+.jb-prac-clock.low{color:#fbbf24;border-color:#fbbf24}.jb-prac-clock.zero{color:#fff;background:#dc2626;border-color:#dc2626}
+.jb-prac-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0 12px}
+.jb-prac-stage img{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;background:#fff;border-radius:6px;pointer-events:none}
+.jb-prac-nav{position:absolute;top:50%;transform:translateY(-50%);width:56px;height:110px;border-radius:12px;border:0;background:rgba(28,28,26,.72);color:#f2f1ed;font-size:40px;line-height:1;cursor:pointer}
+.jb-prac-nav.l{left:16px}.jb-prac-nav.r{right:16px}.jb-prac-nav:disabled{opacity:.25;cursor:default}
+.jb-prac-bar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));flex:none}
+.jb-prac-b{min-height:48px;min-width:84px;padding:0 18px;border-radius:10px;border:1px solid rgba(242,241,237,.22);background:#1c1c1a;color:#f2f1ed;font:700 14px 'Inter Tight',system-ui,sans-serif;cursor:pointer}
+.jb-prac-b:disabled{opacity:.35;cursor:default}
+.jb-prac-b.on{border-color:#8b5cf6;background:rgba(139,92,246,.2)}
+.jb-prac-b.flag.on{border-color:#dc2626;background:rgba(220,38,38,.22);color:#fff}
+.jb-prac-b.pri{background:#8b5cf6;border-color:#8b5cf6;color:#fff;min-width:120px}
+.jb-prac-seg{display:inline-flex;border:1px solid rgba(242,241,237,.22);border-radius:10px;overflow:hidden}
+.jb-prac-seg button{min-height:46px;padding:0 14px;background:transparent;border:0;color:rgba(242,241,237,.7);font:600 13px 'JetBrains Mono',monospace;cursor:pointer}
+.jb-prac-seg button.on{background:rgba(139,92,246,.2);color:#f2f1ed}
+.jb-prac-end{margin:auto;max-width:560px;width:100%;padding:24px;text-align:center}
+.jb-prac-end h2{font:700 30px 'Space Grotesk',sans-serif;margin:0 0 6px;color:#f2f1ed}
+.jb-prac-end p{color:rgba(242,241,237,.7);margin:0 0 16px}.jb-prac-sub{font-size:12px}
+.jb-prac-fl{display:flex;flex-direction:column;max-height:44vh;overflow:auto;border:1px solid rgba(242,241,237,.14);border-radius:10px;margin-bottom:12px;text-align:left}
+.jb-prac-fl button{display:flex;justify-content:space-between;gap:12px;background:none;border:0;border-top:1px solid rgba(242,241,237,.08);color:#f2f1ed;font:inherit;padding:12px 14px;cursor:pointer}
+.jb-prac-fl button:first-child{border-top:0}.jb-prac-fl span{color:rgba(242,241,237,.6)}
+.jb-prac-endb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.jb-prac-mark{display:inline-block;width:6px;height:6px;border-radius:1px;background:#dc2626;margin-right:5px;vertical-align:middle}
+@media (max-width:900px){.jb-prac-nav{display:none}}
+@media (max-width:700px){.jb-prac-name b{font-size:16px}.jb-prac-rep b{font-size:20px}.jb-prac-b{min-width:0;padding:0 12px}.jb-prac-top{gap:10px}}
