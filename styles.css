@@ -3860,3 +3860,10 @@ html.jb-phone .tb-view{display:none}
 @media(max-width:760px){.lp-founder-fig{display:flex;flex-direction:column;align-items:center}.lp-founder-photo{margin:0 auto}}
 
 .jbs-seg{display:inline-flex;gap:6px}
+
+/* Library: a play or file held over a file or folder it can drop on */
+.lib-file.jb-drop,.lib-folder-h.jb-drop{outline:2px dashed var(--c-accent);outline-offset:-2px;background:rgba(139,92,246,.12)}
+.jb-fdp-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:46vh;overflow:auto}
+.jb-fdp-list .jb-btn{display:flex;justify-content:space-between;gap:10px;text-align:left}
+.jb-fdp-list .jb-btn b{font-weight:500;opacity:.6}
+.jb-fdp-new{display:flex;gap:8px;margin-top:10px}.jb-fdp-new .jb-in{flex:1;min-width:0}
