@@ -1627,7 +1627,7 @@ function jbSheetTake(d,open,from){
     if(fresh){if(!g.callSheets)g.callSheets={};g.callSheets[side]=JSON.parse(JSON.stringify(sh));g.updatedAt=Date.now();autoSave()}
     if(open)csOpen(side);
   }else if(tool==='script'){
-    var made=jbScrTake(p.script,title,p.games&&p.games[0]&&jbShareVisible(p.games[0]).length?cs:[]);
+    var made=jbScrTake(p.script,title,p.games&&p.games[0]&&jbShareVisible(p.games[0]).length?cs:[],g);
     if(!made)throw new Error('That practice script could not be read.');
     name=made.name;if(open)jbScrOpen();
   }else if(tool==='wristband'){
@@ -7972,12 +7972,21 @@ function jbScrFlush(){savePrefs();if(_jbScrFileDirty){_jbScrFileDirty=false;if(!
 function jbScrCur(){var a=jbScrEvery();for(var i=0;i<a.length;i++)if(a[i].id===_jbScrCur)return a[i];return a[a.length-1]||null}
 function jbScrNew(name,day){var d=new Date(),s={id:jbScrId(),name:name||'Practice',date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),pic:true,periods:[{id:jbScrId(),name:'Team',min:15,reps:[]}]};if(day)s.date=day;return jbScrPut(s,day)}
 function jbScrLists(gi){var g=games[gi]||{},pd=appMode==='playdesign',a=g.cards||[],b=g.playDesigns||[];if(gi===activeGameIdx){if(pd)b=cards;else a=cards}return pd?[b,a]:[a,b]}
-// rep -> {c:card, f:file name} or null when the play is gone
+// A file's own id, made the first time something needs to point at it (card ids are only unique inside one file).
+function jbFid(g){if(!g)return '';if(!g.fid){g.fid='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);clearTimeout(jbFid._t);jbFid._t=setTimeout(function(){try{autoSave()}catch(_){}},0)}return g.fid}
+// rep -> {c:card, f:file name} or null when the play is gone. A rep names its file (fid) and the card in it;
+// older reps without a file look in the open file first, then the rest, so a card id that two files share
+// can't pull in another opponent's play.
 function jbScrFind(r){
   if(!r.lib&&r.id==null)return null;
   if(r.lib){if(!(r.lib in _jbScrLib)){var d=null;for(var i=0;i<JB_LIB.length;i++)if(JB_LIB[i].id===r.lib)d=JB_LIB[i];try{_jbScrLib[r.lib]=d?jbLibCard(d):null}catch(e){_jbScrLib[r.lib]=null}}
     return _jbScrLib[r.lib]?{c:_jbScrLib[r.lib],f:'Juice Box Library'}:null}
-  for(var k=0;k<2;k++)for(var gi=0;gi<games.length;gi++){var l=jbScrLists(gi)[k];for(var j=0;j<l.length;j++)if(l[j].id===r.id)return {c:l[j],f:games[gi].name||''}}
+  var hit=function(gi,k){var l=jbScrLists(gi)[k];for(var j=0;j<l.length;j++)if(l[j].id===r.id)return {c:l[j],f:games[gi].name||''};return null},x,gi,k;
+  if(r.fid){var own=[];if(games[activeGameIdx]&&games[activeGameIdx].fid===r.fid)own.push(activeGameIdx);for(gi=0;gi<games.length;gi++)if(gi!==activeGameIdx&&games[gi]&&games[gi].fid===r.fid)own.push(gi);
+    for(var oi=0;oi<own.length;oi++)for(k=0;k<2;k++)if((x=hit(own[oi],k)))return x;
+    if(own.length)return null} // its file is here but the play was deleted: don't borrow another file's card
+  var order=[activeGameIdx];for(gi=0;gi<games.length;gi++)if(gi!==activeGameIdx)order.push(gi);
+  for(k=0;k<2;k++)for(var o2=0;o2<order.length;o2++)if(games[order[o2]]&&(x=hit(order[o2],k)))return x;
   return null}
 function jbScrTotals(s){var reps=0,min=0;s.periods.forEach(function(p){reps+=p.reps.length;min+=(+p.min||0)});return {periods:s.periods.length,reps:reps,min:min}}
 function jbScrDate(s){if(!s.date)return '';var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s.date);if(!m)return s.date;try{return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}catch(_){return s.date}}
@@ -7988,9 +7997,9 @@ function jbScrPick(done){
   var ov=document.createElement('div');ov.id='jbScrPkOv';ov.className='jbsp-ov jb-scr-pkov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Add plays');document.body.appendChild(ov);
   var close=function(){gen++;ov.remove();document.removeEventListener('keydown',key,true)},key=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
   document.addEventListener('keydown',key,true);
-  var keyOf=function(x){return x.lib?'l'+x.lib:'c'+x.id};
+  var keyOf=function(x){return x.lib?'l'+x.lib:'c'+x.gi+'_'+x.id};
   function list(){var out=[];
-    if(src.indexOf('f:')===0)jbScrLists(+src.slice(2))[0].forEach(function(c,i){out.push({id:c.id,c:c,n:'#'+(i+1)})});
+    if(src.indexOf('f:')===0){var sgi=+src.slice(2);jbScrLists(sgi)[0].forEach(function(c,i){out.push({id:c.id,gi:sgi,c:c,n:'#'+(i+1)})})}
     else JB_LIB.forEach(function(d){if(d.cat===src.slice(2)){var f=jbScrFind({lib:d.id});if(f)out.push({lib:d.id,c:f.c,n:''})}});
     var ql=q.trim().toLowerCase();if(ql)out=out.filter(function(x){return jbCardName(x.c).toLowerCase().indexOf(ql)>=0});return out}
   function foot(){var n=sel.length,ad=ov.querySelector('[data-a="add"]');ov.querySelector('.jbsp-n').textContent=n?n+' picked, in the order you tapped':'Tap plays to pick them';ad.disabled=!n;ad.textContent=n?'Add '+n+' play'+(n===1?'':'s'):'Add plays';
@@ -8011,7 +8020,7 @@ function jbScrPick(done){
     var a=e.target.closest('[data-a]');if(a){var w=a.getAttribute('data-a');
       if(w==='close')close();else if(w==='none'){sel=[];foot()}
       else if(w==='all'){items.forEach(function(x){if(!sel.some(function(y){return keyOf(y)===keyOf(x)}))sel.push(x)});foot()}
-      else if(w==='add'&&sel.length){var out=sel.map(function(x){return x.lib?{lib:x.lib}:{id:x.id}});close();done(out)}return}
+      else if(w==='add'&&sel.length){var newF=false,out=sel.map(function(x){if(x.lib)return {lib:x.lib};var g=games[x.gi];if(g&&!g.fid)newF=true;return {id:x.id,fid:jbFid(g)}});close();if(newF)try{autoSave()}catch(_){}done(out)}return}
     var t=e.target.closest('.jbsp-t');if(t){var x=items[+t.getAttribute('data-k')],k=-1;sel.forEach(function(y,i){if(keyOf(y)===keyOf(x))k=i});if(k>=0)sel.splice(k,1);else sel.push(x);foot()}});
 }
 // A script as it leaves for another coach: the plays it uses (his own copies) and the script pointing at them by number.
@@ -8024,12 +8033,12 @@ function jbScrPack(s){
   return {tool:'script',title:t,what:'the practice script <b>'+esc(t)+'</b> ('+n+' rep'+(n===1?'':'s')+')',payload:{count:n,script:{name:t,date:s.date||'',pic:s.pic!==false,periods:per},games:used.length?[jbSheetGame(t,used)]:[]}};
 }
 // A script a coach sent me becomes one of mine. list = my new copies of its plays, in the order it numbers them.
-function jbScrTake(sc,title,list){
+function jbScrTake(sc,title,list,g){
   if(!sc||typeof sc!=='object'||!Array.isArray(sc.periods))return null;
   var s={id:jbScrId(),name:String(sc.name||title||'Practice script').slice(0,60),date:/^\d{4}-\d\d-\d\d$/.test(sc.date||'')?sc.date:'',pic:sc.pic!==false,periods:[]};
   sc.periods.slice(0,40).forEach(function(p){if(!p||typeof p!=='object')return;
     s.periods.push({id:jbScrId(),name:String(p.name||'').slice(0,40),min:Math.max(0,Math.min(180,Math.round(+p.min||0))),reps:(Array.isArray(p.reps)?p.reps:[]).slice(0,300).map(function(r){r=r||{};var c=list[+r.k],o={};
-      if(r.k!=null&&c)o.id=c.id;else o.txt=String(r.txt||'Play not found').slice(0,80);
+      if(r.k!=null&&c){o.id=c.id;if(g)o.fid=jbFid(g)}else o.txt=String(r.txt||'Play not found').slice(0,80);
       if(r.dd!=null)o.dd=String(r.dd).slice(0,24);if(r.note)o.note=String(r.note).slice(0,120);if(r.flip)o.flip=1;return o})})});
   if(!s.periods.length)return null;
   jbScrPut(s);jbScrFlush();return s;
@@ -8046,7 +8055,7 @@ function jbScrFromRows(rows,name){
     Object.keys(JB_SCR_COLS).forEach(function(k){col[k]=-1;JB_SCR_COLS[k].some(function(n){var j=H.indexOf(n);if(j>=0&&!Object.keys(col).some(function(o){return o!==k&&col[o]===j})){col[k]=j;return true}})})}}
   if(hi<0)throw new Error('No Play column found. The sheet needs a header row with a column named Play (Period, Down, Hash and Notes are read too).');
   // every play the coach can point a rep at, by name
-  var cand=[];games.forEach(function(g,gi){jbScrLists(gi)[0].forEach(function(c){var k=jbImpKey(c.play);if(k)cand.push({k:k,n:jbImpNorm(c.play),fk:jbImpKey(((FORMATIONS[c.fk]||{}).name||'')+' '+c.play),ref:{id:c.id},open:gi===activeGameIdx})})});
+  var cand=[];games.forEach(function(g,gi){jbScrLists(gi)[0].forEach(function(c){var k=jbImpKey(c.play);if(k)cand.push({k:k,n:jbImpNorm(c.play),fk:jbImpKey(((FORMATIONS[c.fk]||{}).name||'')+' '+c.play),ref:{id:c.id,fid:jbFid(g)},open:gi===activeGameIdx})})});
   try{if(jbLibraryOn())JB_LIB.forEach(function(d){var k=jbImpKey(d.n);if(k)cand.push({k:k,n:jbImpNorm(d.n),fk:'',ref:{lib:d.id}})})}catch(_){}
   cand.sort(function(a,b){return (b.open?1:0)-(a.open?1:0)});
   function match(play,form){var n=jbImpNorm(play),k=n.replace(/ /g,''),fk=jbImpKey(form+' '+play),mk=jbImpMirror(n).replace(/ /g,''),h=null;if(!k)return null;
@@ -8146,7 +8155,7 @@ function jbScrOpen(opt){
     if(k==='del'){if(!confirm('Delete the script "'+(s.name||'Practice')+'"? Your cards are not touched.'))return;var hm1=jbScrHome(s);hm1.splice(hm1.indexOf(s),1);if(hm1!==jbScrAll())_jbScrFileDirty=true;if(!jbScrEvery().length)jbScrNew('Practice');_jbScrCur=jbScrEvery()[jbScrEvery().length-1].id;save();draw();return}
     if(k==='print'){jbScrPrint(s);return}
     if(k==='send'){clearTimeout(saveT);jbScrFlush();var pk=jbScrPack(s);if(pk)jbSendSheet('script',pk.title,pk.what,pk.payload,{z:10060,sub:'Each coach gets his own copy: the script lands in his Practice script, and its plays land in his Library as a new file. Yours stays as it is.'});return}
-    if(k==='pick'){jbScrPick(function(list){var x=list[0],r0=w.p.reps[w.ri];if(!x)return;delete r0.id;delete r0.lib;if(x.lib)r0.lib=x.lib;else r0.id=x.id;save();draw()});return}
+    if(k==='pick'){jbScrPick(function(list){var x=list[0],r0=w.p.reps[w.ri];if(!x)return;delete r0.id;delete r0.lib;delete r0.fid;if(x.lib)r0.lib=x.lib;else{r0.id=x.id;if(x.fid)r0.fid=x.fid}save();draw()});return}
     if(k==='run'){var reps=[];s.periods.forEach(function(p){p.reps.forEach(function(r){var f=jbScrFind(r);if(f)reps.push({c:f.c,flip:!!r.flip,per:p.name||'',note:r.note||'',dd:r.dd!=null?r.dd:null})})});
       if(!reps.length){showToast('Add plays to a period first.');return}var sid=s.id;close(true);jbPracOpen({reps:reps,onDone:function(){var sx=jbScrEvery().filter(function(x){return x.id===sid})[0];if(sx&&!jbTeamView){sx.ran=Date.now();if(jbScrFileArr().indexOf(sx)>=0)_jbScrFileDirty=true;jbScrFlush()}},onClose:function(){jbScrOpen({id:sid,onClose:back})}});return}
     if(k==='add'){jbScrPick(function(list){list.forEach(function(x){w.p.reps.push(x)});save();draw()});return}
