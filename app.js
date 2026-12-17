@@ -1874,7 +1874,7 @@ function jbTfCurKey(){ // the card on screen, as the cloud knows it
 }
 // Who else has the card on screen open (their name), or null.
 function jbTfHeld(){if(!jbTF||!jbTF.canEdit)return null;var k=jbTfCurKey();return k?(jbTF.locks[k.f+'|'+k.k]||null):null}
-function jbTfBlankSig(g){return JSON.stringify(g,function(k,v){return (k==='tid'||k==='updatedAt'||k==='lastView'||k==='id')?undefined:v})}
+function jbTfBlankSig(g){return JSON.stringify(g,function(k,v){return (k==='tid'||k==='updatedAt'||k==='lastView'||k==='view'||k==='id')?undefined:v})}
 function jbTfEnter(){
   if(!jbTFMeta||jbTF||!supabase||!currentUser)return;
   if(!cloudLoaded){showToast('Your own plays are still loading. Try again in a moment.');return}
@@ -5692,7 +5692,7 @@ function jbStApply(card,key,quiet){
   }
   jbHashShift(card,getHashOffset(card)-oldHo);
   if(!card.tags)card.tags=[];if(card.tags.indexOf('Special Teams')<0)card.tags.push('Special Teams');
-  card.lastView=u.view;if(quiet)return u.view; // a Library preview: the copy is set up, the screen is left alone
+  card.lastView=u.view;card.view=u.view;if(quiet)return u.view; // a Library preview: the copy is set up, the screen is left alone
   viewPerspective=u.view;selPlayer=null;selLine=null;selTextBox=null;selLabel=null;
   render();
 }
@@ -8732,7 +8732,24 @@ function jbFieldInner(card){
   if(dc!==card)jbCondGeomBack(card,!!dc._tall);
   return h;
 }
-function render(){jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
+// Each card keeps its own view (offense or defense on the bottom). Switching the view changes only the open
+// card (card.view); opening another card shows it in its own view. Exports draw each card in its own view.
+var _jbViewCard=null;
+function jbViewFollow(){
+  var c=cards[activeIdx];if(c===_jbViewCard)return;
+  _jbViewCard=c;
+  if(c){var v=jbCardView(c);if(v!==viewPerspective){viewPerspective=v;selPlayer=null}}
+}
+function jbViewSet(v){
+  var c=cards[activeIdx];
+  // A card with nothing to tell its view by draws in the current view: pin those first, so this switch moves only the open card
+  if(viewPerspective!==v){var pin=function(x){if(x&&x!==c&&!x.view&&!x.lastView)x.lastView=viewPerspective};
+    cards.forEach(pin);games.forEach(function(g){if(g){(g.cards||[]).forEach(pin);(g.playDesigns||[]).forEach(pin)}})}
+  if(c){c.view=v;c.lastView=v}
+  if(viewPerspective!==v){viewPerspective=v;selPlayer=null}
+  try{autoSave()}catch(_){}
+}
+function render(){try{jbViewFollow()}catch(_){}jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
   var out=render0.apply(this,arguments);try{jbTbFit()}catch(_){}return out}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
 function render0(){
@@ -9858,9 +9875,9 @@ function bind(){
     render();
   });
   var cvDef=document.getElementById('cvDef');
-  if(cvDef)cvDef.addEventListener('click',function(){viewPerspective='def';selPlayer=null;popupCat=null;render();});
+  if(cvDef)cvDef.addEventListener('click',function(){jbViewSet('def');popupCat=null;render();});
   var cvOff=document.getElementById('cvOff');
-  if(cvOff)cvOff.addEventListener('click',function(){viewPerspective='off';selPlayer=null;popupCat=null;render();});
+  if(cvOff)cvOff.addEventListener('click',function(){jbViewSet('off');popupCat=null;render();});
 
   // SVG interactions
   var svg=document.getElementById('fSvg');
@@ -11253,7 +11270,7 @@ function bind(){
 
   // Perspective toggle
   var btnVD=document.getElementById('btnViewDef');
-  var jbSetView=function(v){if(viewPerspective!==v){viewPerspective=v;selPlayer=null;render()}};
+  var jbSetView=function(v){var ch=viewPerspective!==v||(cards[activeIdx]&&cards[activeIdx].view!==v);jbViewSet(v);if(ch)render()};
   [btnVD,document.getElementById('tbViewDef')].forEach(function(b){if(b)b.addEventListener('click',function(){jbSetView('def')})});
   var btnVO=document.getElementById('btnViewOff');
   [btnVO,document.getElementById('tbViewOff')].forEach(function(b){if(b)b.addEventListener('click',function(){jbSetView('off')})});
@@ -13088,6 +13105,7 @@ function upSB(){
 // Which view a card was built in: the side that has its drawings, text and moved players; if both or
 // neither do, the view it was last edited in; otherwise the current view.
 function jbCardView(card){
+  if(card&&(card.view==='off'||card.view==='def'))return card.view; // set by the coach for this card
   var pd=appMode==='playdesign',n=function(o){return o?(Array.isArray(o)?o.length:Object.keys(o).length):0};
   var kA=pd?['linesPd','pdTextBoxes','pdOpos','pdDpos']:['lines','textBoxes','opos','dpos'];
   var kB=pd?['linesOffPd','pdTextBoxesOff','pdOposOff','pdDposOff']:['linesOff','textBoxesOff','oposOff','dposOff'];
