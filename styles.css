@@ -3858,3 +3858,5 @@ html.jb-phone .tb-view{display:none}
 .jb-wk .jb-scr-up.busy{opacity:.6}
 
 @media(max-width:760px){.lp-founder-fig{display:flex;flex-direction:column;align-items:center}.lp-founder-photo{margin:0 auto}}
+
+.jbs-seg{display:inline-flex;gap:6px}
