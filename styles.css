@@ -3881,3 +3881,10 @@ html.jb-phone .tb-view{display:none}
 /* Preview: the route / blocks with no points, bend handles or labels */
 .ed-clean .re-pt,.ed-clean .re-bend,.ed-clean .re-tag,.ed-clean .re-ghost{display:none}
 .ed-clean svg{cursor:pointer}
+
+.cs-small{font:600 12px 'Inter Tight',sans-serif;color:#713f12;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:9px 11px;margin:0 0 10px}
+
+.hs-links{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:8px 0 4px}.hs-links .hs-guides{margin:0}
+button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
+.hk-grp{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8b5cf6;margin:14px 0 6px}
+.hk-flash{animation:hkflash 1.4s ease}@keyframes hkflash{0%,40%{background:rgba(139,92,246,.18)}100%{background:transparent}}

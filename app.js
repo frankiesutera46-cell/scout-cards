@@ -9046,7 +9046,7 @@ function render0(){
   function hK(keys,t){return '<div style="'+ts+'"><kbd style="'+kb+'">'+keys+'</kbd> &nbsp; '+t+'</div>'}
 
   h+='<div class="hs-box"><input type="search" id="helpSearch" placeholder="Search help: &ldquo;export a video&rdquo;, &ldquo;curved line&rdquo;&hellip;" aria-label="Search help" autocomplete="off"/></div>';
-  h+='<a class="hs-guides" href="/guides/" target="_blank" rel="noopener">Step-by-step guides for every feature &rarr;</a>';
+  h+='<div class="hs-links"><a class="hs-guides" href="/guides/" target="_blank" rel="noopener">Step-by-step guides for every feature &rarr;</a><button type="button" class="hs-guides hs-keys" id="helpKeysGo">Keyboard shortcuts</button></div>';
   h+='<div id="helpResults" class="hs-results" hidden></div>';
   h+='<div id="helpPopular" class="hs-pop"><div class="hs-poph">Popular questions</div>';
   [0,6,23,27,1,20].forEach(function(i){var e=JB_HELP_QA[i];if(e)h+='<button type="button" class="hs-chip" data-hq="'+i+'">'+e.q+'</button>'});
@@ -9175,16 +9175,43 @@ function render0(){
   h+=hI('Logos on the color bar','If your logo would disappear on your team color (a navy logo on a navy bar), it is set on a small white or dark backing automatically. Logos that already stand out are left alone.');
   h+=hI('Staff seats and share links','A coach you add under <b>Account &rarr; Your staff</b> gets his own login with his own cards and playbook. To let staff see your playbook, send a view-only link from <b>Playbook &rarr; Share</b>. To send cards, tap <b>Select</b> in the library, pick them, then <b>Export</b>.');
 
-  h+=hSec('Keyboard shortcuts');
-  h+=hK('Ctrl/Cmd + Z','Undo');
-  h+=hK('Ctrl/Cmd + Shift + Z','Redo (Ctrl/Cmd + Y also works)');
-  h+=hK('Ctrl/Cmd + C','Copy the selected line or text box, or the whole card if nothing is selected');
-  h+=hK('Ctrl/Cmd + V','Paste');
+  // Keyboard shortcuts, by where you are. Help's "Keyboard shortcuts" link jumps here.
+  var MK=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'')?'&#8984;':'Ctrl',OP=MK==='Ctrl'?'Alt':'Option';
+  h+='<div id="helpKeys"></div>'+hSec('Keyboard shortcuts');
+  var kg=function(t){return '<div class="hk-grp">'+t+'</div>'};
+  h+=kg('Editing a card');
+  h+=hK(MK+' + Z','Undo');
+  h+=hK(MK+' + Shift + Z','Redo ('+MK+' + Y also works)');
+  h+=hK(MK+' + C','Copy the selected line or text box, or the whole card if nothing is selected');
+  h+=hK(MK+' + V','Paste');
   h+=hK('Delete / Backspace','Delete the selected item');
   h+=hK('Escape','Leave a drawing tool, deselect, close a menu, or exit Coach View');
-  h+=hK('/','Jump to the library search');
+  h+=hK('Shift + drag','Draw a perfectly straight line, or keep a moved point in line with the one before it');
+  h+=hK(OP+' + drag','Move a point without snapping to the yard lines');
+  h+=hK(MK+' + scroll','Zoom the field in or out (a trackpad pinch does the same)');
   h+=hK('Tab, then Enter','Move to a player on the field and open his menu');
   h+=hK('Arrow keys','Move between players on the field, or between items in an open menu');
+  h+=kg('Library');
+  h+=hK('/','Jump to the Library search');
+  h+=hK('Enter','In the search box, open the first result');
+  h+=hK('Shift + click','Pick a whole run of plays at once in the play and print pickers');
+  h+=kg('Route editor and Blocking schemes');
+  h+=hK('Backspace / Delete','Delete the picked point, or the last one if nothing is picked');
+  h+=hK('Escape','Let go of the pick. Press again to preview it clean, with no points or labels');
+  h+=hK(MK+' + Z','Undo inside the editor');
+  h+=hK('Shift + click a lineman','Edit more than one lineman at once (Blocking schemes)');
+  h+=hK('Right-click a point','Delete it (on iPad, hold the point)');
+  h+=kg('Practice mode');
+  h+=hK('&rarr; / Space / Enter','Next rep');
+  h+=hK('&larr;','Previous rep');
+  h+=hK('R','Repeat this rep');
+  h+=hK('F','Flip the play');
+  h+=hK('X','Flag this rep');
+  h+=hK('C','Restart the play clock (when the clock is on)');
+  h+=hK('Escape','Leave Practice mode');
+  h+=kg('Messages');
+  h+=hK('Enter','Send');
+  h+=hK('Shift + Enter','New line');
 
   h+='</div>';
   h+='<div style="margin-top:24px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.3);letter-spacing:.1em;text-transform:uppercase">Juice Box Football &middot; juiceboxfootball.cc</div>';
@@ -11588,6 +11615,9 @@ function bind(){
   }
   var btnHelp=document.getElementById('btnHelp');
   var helpModal=document.getElementById('helpModal');
+  var hkGo=document.getElementById('helpKeysGo');if(hkGo)hkGo.addEventListener('click',function(){var t=document.getElementById('helpKeys');if(!t)return;
+    var res=document.getElementById('helpResults');if(res&&!res.hidden){var q=document.getElementById('helpSearch');if(q){q.value='';q.dispatchEvent(new Event('input'))}}
+    t.scrollIntoView({behavior:'smooth',block:'start'});var sec=t.nextElementSibling;if(sec){sec.classList.add('hk-flash');setTimeout(function(){sec.classList.remove('hk-flash')},1400)}});
   if(btnHelp&&helpModal){
     btnHelp.addEventListener('click',function(){helpModal.style.display='flex';jbScreenNote(helpModal);var hsI=document.getElementById('helpSearch');if(hsI&&!('ontouchstart' in window))setTimeout(function(){hsI.focus()},30)});
     jbHelpWire();
@@ -18076,7 +18106,7 @@ async function csRender(cs,brand){
   if(lg&&lg.width){try{var r=Math.min((bar-14)/lg.height,(bar*1.6)/lg.width);x.drawImage(lg,W-m-10-lg.width*r,m+(bar-lg.height*r)/2,lg.width*r,lg.height*r)}catch(_){}}
   var secs=cs.sections.filter(function(sc){return sc.n.trim()}),cols=4,rows=Math.ceil(secs.length/cols),g=10,top=m+bar+g;
   var bw=(W-2*m-g*(cols-1))/cols,bh=(H-top-m-g*(rows-1))/rows;
-  var hotRe=(CS_SIDES[cs.side||'off']||CS_SIDES.off).hot,over=[];
+  var hotRe=(CS_SIDES[cs.side||'off']||CS_SIDES.off).hot,over=[],small=[];
   secs.forEach(function(sc,i){var cx=m+(i%cols)*(bw+g),cy=top+Math.floor(i/cols)*(bh+g),hot=hotRe.test(sc.n);
     x.strokeStyle='#161614';x.lineWidth=2;x.strokeRect(cx,cy,bw,bh);
     var oi=cs.sections.indexOf(sc);csHit(c,'[data-csn="'+oi+'"]',cx,cy,bw,36);csHit(c,'[data-csc="'+oi+'"]',cx,cy+36,bw,bh-36);
@@ -18087,7 +18117,8 @@ async function csRender(cs,brand){
     if(stripe){x.fillStyle='#8b5cf6';x.fillRect(cx,cy,10,34);x.fillRect(cx,cy+34,bw,4)}
     x.fillStyle=hot&&teamCol?jbOnColor(teamCol):'#fff';x.font=psFont(21,true);x.textAlign='left';x.textBaseline='middle';x.fillText(sc.n.toUpperCase(),cx+(stripe?20:10),cy+18);
     var L=(sc.calls||'').split('\n').map(function(t){return t.trim()}).filter(Boolean),fs=22,lh;
-    for(;fs>12;fs--){if(L.length*fs*1.28<=bh-46)break}
+    for(;fs>CS_MIN_FS;fs--){if(L.length*fs*1.28<=bh-46)break}
+    if(fs<CS_SMALL_FS&&L.length)small.push({n:sc.n,calls:L.length,fs:fs});
     lh=fs*1.28;var cap=Math.max(1,Math.floor((bh-42)/lh)),cut=L.length>cap?L.length-(cap-1):0;
     // More calls than the box holds: print what fits and say how many are missing, on the page itself.
     if(cut){over.push({i:cs.sections.indexOf(sc),n:sc.n,total:L.length,shown:cap-1,cut:cut});
@@ -18097,8 +18128,13 @@ async function csRender(cs,brand){
       x.fillStyle='#8a8a85';x.font=psFont(fs,true);x.fillText(String(j+1),cx+10,yy);x.fillStyle='#111';x.font=psFont(fs,false);x.fillText(tt,cx+10+fs*1.4,yy)});
     if(!L.length){x.strokeStyle='#d6d6d0';x.lineWidth=1;for(var yy=cy+64;yy<cy+bh-6;yy+=28){x.beginPath();x.moveTo(cx+10,yy);x.lineTo(cx+bw-10,yy);x.stroke()}}
   });
-  c._over=over;c._title=csBare((cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:''));return c;
+  c._over=over;c._small=small;c._title=csBare((cs.title||'Call sheet')+(cs.opp?' vs '+cs.opp:''));return c;
 }
+// Call sheets print at 150 px an inch. Text never goes below CS_MIN_FS (about 8 pt); a box that needs it
+// prints what fits and a count of the rest. Under CS_SMALL_FS (about 9 pt) the editor warns it prints small.
+var CS_MIN_FS=17,CS_SMALL_FS=19;
+function csPt(fs){return Math.round(fs*72/150*10)/10}
+function csSmallText(sm){return sm.map(function(o){return o.n+' ('+o.calls+' calls) prints at '+csPt(o.fs)+' pt'}).join('. ')+'.'}
 function csOverText(over){return over.map(function(o){return o.n+' has '+o.total+' calls and '+o.shown+' fit'}).join('. ')+'.'}
 function csOpen(side){
   if(!side){try{side=localStorage.getItem('jbCsSide')}catch(_){}if(side!=='off'&&side!=='def')side=viewPerspective==='def'?'def':'off'}
@@ -18113,7 +18149,7 @@ function csOpen(side){
     '<div class="cs-body"><div class="cs-left"><div class="cs-row"><label><span>Title</span><input id="csTitle" value="'+esc(cs.title||'')+'"/></label><label><span>Opponent</span><input id="csOpp" value="'+esc(cs.opp||'')+'"/></label></div>'+
     (GP||CB?'':'<div class="cs-row cs-scope"><label><span>Fill from</span><select id="csScope" aria-label="Which Playbook calls to fill from"><option value="">Every '+(side==='off'?'offensive':'defensive')+' Playbook call</option></select></label></div>')+
     '<div class="cs-row cs-acts">'+(CB?'':'<button data-cs="fill">'+(side==='off'?'Fill from this file&rsquo;s cards and your offensive Playbook':'Fill from your defensive Playbook')+'</button>')+'<button data-cs="clear">Clear calls</button></div>'+
-    (GP?'':'<div class="cs-over" id="csOver" role="alert" hidden></div>')+
+    (GP?'':'<div class="cs-over" id="csOver" role="alert" hidden></div>')+'<div class="cs-small" id="csSmall" role="status" hidden></div>'+
     (CB?'<div id="csSecs">'+cbEditorHTML(cs)+'</div>':GP?'<div id="csSecs">'+gpEditorHTML(cs)+'</div>':PG?'<div id="csSecs">'+pgEditorHTML(cs)+'</div>':'<div class="cs-secs" id="csSecs">'+secHTML()+'</div>')+'</div>'+
     '<div class="cs-right"><div class="cs-pages"><canvas id="csCv"></canvas>'+(GP||PG||CB?'<canvas id="csCv2"></canvas>':'')+'</div><div class="cs-dl"><button class="cs-pri" data-cs="pdf">Download PDF</button><button data-cs="png">PNG</button>'+(jbSavedCan()?'<button data-cs="keep" title="Keep a frozen copy of this call sheet under Create, Saved">Save a copy</button>':'')+(jbCanSend()&&!jbElsewhere()?'<button data-cs="send" title="Send this call sheet to another coach. He opens it in his own Call sheet.">Send to a coach</button>':'')+'</div><div class="cs-msg" id="csMsg"></div></div></div></div>';
   document.body.appendChild(ov);
@@ -18121,13 +18157,14 @@ function csOpen(side){
   var paint=async function(){await paint0();csRtFields(ov);csRtSync(ov);inlPlace()};
   var paint0=async function(){if(!brand)brand=await jbBrandFor('sheet');
     if(GP){var pg=await gpRender(cs,brand);[cv,ov.querySelector('#csCv2')].forEach(function(cc,i){if(cc&&pg[i]){cc.width=pg[i].width;cc.height=pg[i].height;cc.getContext('2d').drawImage(pg[i],0,0);cc._hits=pg[i]._hits||[]}});return}
-    var pp=PG?await pgRender(cs,brand):CB?cbRender(cs,brand):null,c=pp?pp[0]:await csRender(cs,brand);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);cv._hits=c._hits||[];overNow=c._over||[];
+    var pp=PG?await pgRender(cs,brand):CB?cbRender(cs,brand):null,c=pp?pp[0]:await csRender(cs,brand);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);cv._hits=c._hits||[];overNow=c._over||[];smallNow=(c._small||[]).filter(function(o){return !overNow.some(function(v){return v.n===o.n})});
     if(pp){var c2=ov.querySelector('#csCv2');if(c2){c2.style.display=pp[1]?'':'none';c2._hits=pp[1]?pp[1]._hits||[]:[];if(pp[1]){c2.width=pp[1].width;c2.height=pp[1].height;c2.getContext('2d').drawImage(pp[1],0,0)}}
       if(CB){var pm=ov.querySelector('#csMsg');if(pm&&!/Building/.test(pm.textContent))pm.textContent=pp.length>2?'This sheet is '+pp.length+' pages. The first two are shown; the PDF has them all.':''}}
     var ob=ov.querySelector('#csOver');if(ob){ob.hidden=!overNow.length;ob.textContent=overNow.length?'Too many calls to print. '+csOverText(overNow)+' Cut the list, or the page prints the first ones and a count of the rest.':''}
+    var sb=ov.querySelector('#csSmall');if(sb){sb.hidden=!smallNow.length;sb.textContent=smallNow.length?'Prints small. '+csSmallText(smallNow)+' Cut a few calls or split them into another box to read it from the sideline.':''}
     if(PG||CB)return;
     ov.querySelectorAll('.cs-sec').forEach(function(d,i){var o=overNow.filter(function(q){return q.i===i})[0];d.classList.toggle('over',!!o);var sp=d.querySelector('.cs-sec-h span');if(sp){var n=(cs.sections[i].calls||'').split('\n').filter(function(q){return q.trim()}).length;sp.textContent=o?n+' ('+o.cut+' will not print)':n}})};
-  var overNow=[];
+  var overNow=[],smallNow=[];
   // Edit on the page: clicking text on the preview opens a box right on top of it, with the style
   // toolbar. It writes into the same field the form uses, so form, preview and saved sheet stay in step.
   var inl=null,pagesEl=ov.querySelector('.cs-pages');
@@ -18259,7 +18296,7 @@ function cbRender(cs,brand){
         var fit=Math.max(1,Math.floor((avail-y-bandH-hdH)/rowH)),take=Math.min(left,fit);
         cols[cols.length-1].push({si:si,y:y,from:at,n:take,cont:!first});y+=bandH+hdH+take*rowH+g;at+=take;left-=take;first=false}});
     return {cols:cols,rowH:rowH,bandH:bandH,hdH:hdH,fs:fs}};
-  var P=null;for(var fs=24;fs>=13;fs--){P=plan(fs);if(P.cols.length<=2)break}
+  var P=null;for(var fs=24;fs>=CS_MIN_FS;fs--){P=plan(fs);if(P.cols.length<=2)break}
   var pages=[],nPages=Math.min(6,Math.ceil(P.cols.length/2));
   var lum=function(hex){var v=parseInt(hex.slice(1),16);return (((v>>16)&255)*299+((v>>8)&255)*587+(v&255)*114)/1000};
   for(var pi=0;pi<nPages;pi++){
@@ -18290,7 +18327,7 @@ function cbRender(cs,brand){
   return pages;
 }
 async function pgRender(cs,brand){
-  var P=cs.pers,W=1650,H=1275,teamCol=brand&&brand.on&&brand.color?brand.color:'',m=30,bar=70,g=10,over=[],x,C,IW=W-2*m,top=m+bar+g;
+  var P=cs.pers,W=1650,H=1275,teamCol=brand&&brand.on&&brand.color?brand.color:'',m=30,bar=70,g=10,over=[],small=[],x,C,IW=W-2*m,top=m+bar+g;
   // Each page is its own canvas with the title bar; text is recorded for the PDF text layer.
   var page=function(sub){var c=document.createElement('canvas');c.width=W;c.height=H;x=csCtx(c);C=c;
     csHit(c,'#csTitle',m,m,IW*.6,bar);csHit(c,'#csOpp',m+IW*.6,m,IW*.4,bar);
@@ -18309,7 +18346,8 @@ async function pgRender(cs,brand){
     x.fillText(fit(String(t||'').toUpperCase(),hw-22),left?hx+18:hx+hw/2,hy+hh/2+1)};
   var rp=function(rx,ry,rw,v){x.fillStyle='#f1f0ec';x.fillRect(rx,ry,rw,26);x.fillStyle='#55554f';x.font=psFont(16,true);x.textAlign='center';x.textBaseline='middle';x.fillText(pgRunPass(v)||'R ___%  |  P ___%',rx+rw/2,ry+14)};
   var calls=function(txt,bx,by,bw,bh,label,ncol){ncol=ncol||1;var L=pgLines(txt),fs=21;
-    for(;fs>13;fs--){if(Math.max(1,Math.floor((bh-6)/(fs*1.26)))*ncol>=L.length)break}
+    for(;fs>CS_MIN_FS-1;fs--){if(Math.max(1,Math.floor((bh-6)/(fs*1.26)))*ncol>=L.length)break}
+    if(fs<CS_SMALL_FS-1&&L.length)small.push({n:label,calls:L.length,fs:fs});
     var lh=fs*1.26,per=Math.max(1,Math.floor((bh-6)/lh)),cap=per*ncol,cut=L.length>cap?L.length-(cap-1):0,cw=bw/ncol;
     if(cut){over.push({n:label,total:L.length,shown:cap-1,cut:cut});L=L.slice(0,cap-1)}
     x.textAlign='left';x.textBaseline='top';x.font=psFont(fs,false);x.fillStyle='#111';
@@ -18341,7 +18379,7 @@ async function pgRender(cs,brand){
   var tw=IW/P.strip.length,sh=H-m-y;
   P.strip.forEach(function(s,i){csHit(C,'[data-pgsn="'+i+'"]',m+i*tw,y,tw,hh);csHit(C,'[data-pgsc="'+i+'"]',m+i*tw,y+hh,tw,sh-hh);head(m+i*tw,y,tw,hh,s.n);calls(s.c,m+i*tw,y+hh,tw,sh-hh,s.n||'Box',2)});
   frame(m,y,IW,sh);for(var si=1;si<P.strip.length;si++)vline(m+si*tw,y+hh,y+sh);
-  p1._over=over;return [p1,p2];
+  p1._over=over;p1._small=small;return [p1,p2];
 }
 function pgEditorHTML(cs){var P=cs.pers,ta=function(attr,val,label,rows){return '<textarea '+attr+' rows="'+(rows||3)+'" placeholder="One call per line" aria-label="'+esc(label)+'">'+esc(val||'')+'</textarea>'},
   run=function(attr,val,label){return '<input type="number" min="0" max="100" inputmode="numeric" class="pg-run" '+attr+' value="'+esc(val||'')+'" placeholder="Run %" aria-label="'+esc(label)+' run percent"/>'};
