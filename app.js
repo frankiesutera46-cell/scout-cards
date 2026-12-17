@@ -9567,13 +9567,33 @@ function bind(){
   var cardDragIdx=null;
   for(var cdi=0;cdi<cis.length;cdi++){
     (function(el,idx){
-      el.addEventListener('dragstart',function(e){cardDragIdx=idx;el.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',idx)});
+      el.addEventListener('dragstart',function(e){cardDragIdx=idx;el.classList.add('dragging');e.dataTransfer.effectAllowed='copyMove';e.dataTransfer.setData('text/plain',idx)});
       el.addEventListener('dragend',function(){el.classList.remove('dragging');cardDragIdx=null;var all=document.querySelectorAll('[data-ci].drag-over');for(var r=0;r<all.length;r++)all[r].classList.remove('drag-over')});
       el.addEventListener('dragover',function(e){e.preventDefault();e.dataTransfer.dropEffect='move';var all=document.querySelectorAll('[data-ci].drag-over');for(var r=0;r<all.length;r++)all[r].classList.remove('drag-over');if(idx!==cardDragIdx)el.classList.add('drag-over')});
       el.addEventListener('dragleave',function(){el.classList.remove('drag-over')});
       el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drag-over');if(cardDragIdx===null||cardDragIdx===idx)return;var moved=cards.splice(cardDragIdx,1)[0];cards.splice(idx,0,moved);if(activeIdx===cardDragIdx)activeIdx=idx;else if(cardDragIdx<activeIdx&&idx>=activeIdx)activeIdx--;else if(cardDragIdx>activeIdx&&idx<=activeIdx)activeIdx++;cardDragIdx=null;render()});
     })(cis[cdi],parseInt(cis[cdi].getAttribute('data-ci')));
   }
+  // Drop a play on a file in the Library: a copy goes into that file. On a folder: pick a file in it, or a new one.
+  // Drag a file onto a folder to put it in that folder.
+  var dropOn=function(el,ok,onDrop){
+    el.addEventListener('dragover',function(e){if(!ok())return;e.preventDefault();e.dataTransfer.dropEffect=cardDragIdx!==null?'copy':'move';el.classList.add('jb-drop')});
+    el.addEventListener('dragleave',function(){el.classList.remove('jb-drop')});
+    el.addEventListener('drop',function(e){el.classList.remove('jb-drop');if(!ok())return;e.preventDefault();e.stopPropagation();onDrop()});
+  };
+  document.querySelectorAll('.lib-file[data-fopen2]').forEach(function(el){
+    var t=+el.getAttribute('data-fopen2');
+    el.setAttribute('draggable','true');
+    el.addEventListener('dragstart',function(e){jbFileDragIdx=t;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','file:'+t)});
+    el.addEventListener('dragend',function(){jbFileDragIdx=null});
+    dropOn(el,function(){return cardDragIdx!==null&&t!==activeGameIdx},function(){var i=cardDragIdx;cardDragIdx=null;var n=jbCopyCardsTo([i],t);jbDropCopied(n,t,cards[i]&&cards[i].play)});
+  });
+  document.querySelectorAll('.lib-folder-h[data-ftog]').forEach(function(el){
+    var fn=el.getAttribute('data-ftog');
+    dropOn(el,function(){return cardDragIdx!==null||(jbFileDragIdx!==null&&games[jbFileDragIdx]&&games[jbFileDragIdx].folder!==fn)},function(){
+      if(cardDragIdx!==null){var i=cardDragIdx;cardDragIdx=null;jbFolderDropAsk(fn,i);return}
+      var g=games[jbFileDragIdx];jbFileDragIdx=null;if(!g)return;g.folder=fn;g.updatedAt=Date.now();autoSave();render();showToast('Moved “'+(g.name||'File')+'” to '+fn)});
+  });
 
   // ===== v2 chrome bindings =====
   // Eraser tool (the old iPad rail's eraser is gone; the dock never had one)
@@ -16646,6 +16666,42 @@ function jbFileBrowse(idx){
   draw();setTimeout(function(){var f=ov.querySelector('[data-fb="open"]');if(f)f.focus()},30);
   try{jbTrack('file_browser_opened',{plays:arr(g).length})}catch(_){}
 }
+// Copy plays (indexes in the open file) into another file. The plays stay where they are.
+function jbCopyCardsTo(idxs,tIdx){
+  var target=games[tIdx];if(!target||!idxs.length)return 0;
+  syncActiveFile();
+  var arr=appMode==='playdesign'?(target.playDesigns||(target.playDesigns=[])):(target.cards||(target.cards=[]));
+  idxs.slice().sort(function(a,b){return a-b}).forEach(function(i){if(!cards[i])return;var cl=JSON.parse(JSON.stringify(cards[i]));cl.id=nid++;arr.push(cl)});
+  target.updatedAt=Date.now();
+  return idxs.length;
+}
+function jbDropCopied(n,tIdx,play){autoSave();render();showToast((n===1&&play?'Copied “'+play+'”':n+' play'+(n===1?'':'s')+' copied')+' to “'+games[tIdx].name+'”')}
+// A play dropped on a folder: pick one of its files, or start a new file in it.
+function jbFolderDropAsk(fn,idx){
+  var old=document.getElementById('jbFolderDrop');if(old)old.remove();
+  var c=cards[idx];if(!c)return;
+  var inside=[];games.forEach(function(g,gi){if(g&&g.folder===fn&&gi!==activeGameIdx)inside.push(gi)});
+  var ov=document.createElement('div');ov.className='jb-acct-ov';ov.id='jbFolderDrop';
+  ov.innerHTML='<div class="jb-acct jb-restore" role="dialog" aria-modal="true" aria-label="Copy to a file in '+esc(fn)+'"><div class="jb-acct-h"><h2>Copy &ldquo;'+esc(c.play||'Play')+'&rdquo; to a file in '+esc(fn)+'</h2><button class="jb-x" data-fdp="close" aria-label="Close">&times;</button></div>'+
+    (inside.length?'<div class="jb-fdp-list">'+inside.map(function(gi){var g=games[gi],n=(g.cards||[]).length;return '<button class="jb-btn" data-fdp="'+gi+'"><span>'+esc(g.name||'File')+'</span><b>'+n+' card'+(n===1?'':'s')+'</b></button>'}).join('')+'</div>':'<p class="jb-sub">No other files in this folder yet.</p>')+
+    '<div class="jb-fdp-new"><input id="jbFdpName" class="jb-in" maxlength="60" placeholder="New file name" aria-label="New file name"/><button class="jb-btn jb-pri" data-fdp="new">New file</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();close()}}
+  document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var b=e.target.closest('[data-fdp]');if(!b)return;var act=b.getAttribute('data-fdp');
+    if(act==='close')return close();
+    var t;
+    if(act==='new'){var nm=ov.querySelector('#jbFdpName').value.trim();if(!nm){ov.querySelector('#jbFdpName').focus();return}
+      var g=mkGame(nm);g.cards=[];g.folder=fn;games.push(g);t=games.length-1}
+    else t=+act;
+    var n=jbCopyCardsTo([idx],t);close();jbDropCopied(n,t,c.play);
+  });
+  ov.querySelector('#jbFdpName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ov.querySelector('[data-fdp="new"]').click()}});
+}
+var jbFileDragIdx=null;
 function copySelectedToFile(move){
   if(!cardSel.length){showToast('Tap cards to select them first');return;}
   openFilePickerModal(move?'Move '+cardSel.length+' to file':'Copy '+cardSel.length+' to file',move?activeGameIdx:null,function(tIdx){
