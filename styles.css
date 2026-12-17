@@ -3888,3 +3888,19 @@ html.jb-phone .tb-view{display:none}
 button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .hk-grp{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8b5cf6;margin:14px 0 6px}
 .hk-flash{animation:hkflash 1.4s ease}@keyframes hkflash{0%,40%{background:rgba(139,92,246,.18)}100%{background:transparent}}
+
+/* Playbook > Dictionary > Merge terms */
+.pbk-mrg h3{font-size:13px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+.pbk-mrg-n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#8b5cf6;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.pbk-mrg-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px solid rgba(128,128,128,.25);border-radius:8px;margin-bottom:8px}
+.pbk-mrg-g i,.pbk-mrg-t i{font-style:normal;opacity:.6;font-size:12px}
+.pbk-mrg-g .pbk-btn{margin-left:auto}
+.pbk-mrg-f{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#8b5cf6}
+.pbk-mrg-list{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
+.pbk-mrg-t{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(128,128,128,.25);border-radius:7px;cursor:pointer;font-size:13px}
+.pbk-mrg-keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0;padding:10px 12px;background:rgba(139,92,246,.08);border-radius:8px;font-size:13px}
+.pbk-mrg-keep>span{font-weight:700}.pbk-mrg-keep .pbk-btn{margin-left:auto}
+.pbk-mrg-hint,.pbk-mrg-none{font-size:13px;opacity:.75}
+.pbk-mrg-names{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13px}
+.pbk-mrg-keep[hidden]{display:none}
+.pbk-mrg-names{margin:4px 0 6px!important}

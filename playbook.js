@@ -549,7 +549,7 @@ function drawDict(main){
   h+='<div class="pbk-bar">'+sideSegHtml()+'<div class="pbk-seg pbk-dside" role="group" aria-label="Which words">'+
     ['off','def'].map(function(k){return '<button class="'+(side===k?'on':'')+'" data-act="dside" data-v="'+k+'" aria-pressed="'+(side===k)+'">'+SIDES[k].name+' words</button>'}).join('')+'</div>'+
     '<span class="pbk-count">'+D.words.length+' '+(D.words.length===1?'word':'words')+'</span>'+
-    (own?'<span class="pbk-dacts">'+(D.words.length?'<button class="pbk-btn" data-act="ordopen">Call order</button>':'')+'<button class="pbk-btn" data-act="dpaste">Paste to import</button><button class="pbk-btn pbk-primary" data-act="dadd">Add a word</button></span>':'')+'</div>';
+    (own?'<span class="pbk-dacts">'+(mrgHasTerms(side)?'<button class="pbk-btn" data-act="mrgopen">Merge terms'+(mrgGroups(side).length?' <span class="pbk-mrg-n">'+mrgGroups(side).length+'</span>':'')+'</button>':'')+(D.words.length?'<button class="pbk-btn" data-act="ordopen">Call order</button>':'')+'<button class="pbk-btn" data-act="dpaste">Paste to import</button><button class="pbk-btn pbk-primary" data-act="dadd">Add a word</button></span>':'')+'</div>';
   if(!D.words.length){
     main.innerHTML=h+'<div class="pbk-empty"><h2>'+(own?'Build your '+nm.toLowerCase()+' dictionary':'No '+nm.toLowerCase()+' words yet')+'</h2>'+
       '<p>'+(own?'Write each word once with what it means. Your staff can read it, and every play shows the meaning of the words in its name. Full calls stay in the Playbook as plays.':esc(teamWho())+' has not added any '+nm.toLowerCase()+' words yet.')+'</p>'+
@@ -654,6 +654,48 @@ function doRename(){
     if(a!==c.name||b!==c.front||d!==c.coverage){c.name=a;c.front=b;c.coverage=d;n++}});
   S.calls=S.store[S.side];save();closeModal();toast(n+' renamed');afterWord();
 }
+/* Merge terms: the same formation or concept typed two ways (Trips Right / Trips Rt) splits the Playbook's
+   filters. List every term with how many plays use it, suggest the ones that look alike, and merge the ones
+   the coach picks into the one he keeps. Play names change only if he ticks the box. */
+function mrgKey(t){return String(t||'').toLowerCase().replace(/\b(right|rght|rgt|rite)\b/g,'rt').replace(/\b(left|lft)\b/g,'lt').replace(/[^a-z0-9]+/g,'')}
+function mrgTerms(side,f){sync();var n={},show={};S.store[side].forEach(function(c){var vs=f==='front'?[String(c.front||'').trim()]:String(c.coverage||'').split(/\s+\/\s+/).map(function(x){return x.trim()});
+  vs.forEach(function(v){if(!v)return;var k=v.toLowerCase();n[k]=(n[k]||0)+1;if(!show[k])show[k]=v})});
+  return Object.keys(n).map(function(k){return {t:show[k],n:n[k]}}).sort(function(a,b){return a.t.localeCompare(b.t)})}
+function mrgHasTerms(side){return mrgTerms(side,'front').length+mrgTerms(side,'coverage').length>1}
+function mrgGroups(side){var out=[];['front','coverage'].forEach(function(f){var by={};mrgTerms(side,f).forEach(function(x){var k=mrgKey(x.t);if(!k)return;(by[k]=by[k]||[]).push(x)});
+  Object.keys(by).forEach(function(k){if(by[k].length>1)out.push({f:f,list:by[k].sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)})})})});return out}
+function openMerge(){
+  var side=S.dside==='off'?'off':'def',SDs=SIDES[side],gr=mrgGroups(side);S.mrg={side:side,pick:{front:{},coverage:{}}};
+  var lab={front:SDs.K1,coverage:SDs.K2},noun=function(n){return n+' '+(n===1?(side==='off'?'play':'call'):SDs.noun)};
+  var h='<div class="pbk-dh"><h2>Merge '+SDs.name.toLowerCase()+' terms</h2><button class="pbk-btn" data-act="mrgclose">Done</button></div><div class="pbk-form pbk-mrg">';
+  h+='<p>The same '+lab.front.toLowerCase()+' or '+lab.coverage.toLowerCase()+' typed two ways shows up as two filters. Merge them into the one you keep.</p>';
+  h+='<label class="pbk-mrg-names"><input type="checkbox" id="mrgNames"/> Also change it in play names</label>';
+  if(gr.length){h+='<h3>Look alike</h3>';gr.forEach(function(g,gi){h+='<div class="pbk-mrg-g"><span class="pbk-mrg-f">'+esc(lab[g.f])+'</span>'+g.list.map(function(x){return '<b>'+esc(x.t)+'</b> <i>'+noun(x.n)+'</i>'}).join(' &middot; ')+
+    '<button class="pbk-btn pbk-primary" data-act="mrgsug" data-v="'+gi+'">Merge into '+esc(g.list[0].t)+'</button></div>'})}
+  else h+='<p class="pbk-mrg-none">Nothing looks alike right now. You can still merge any terms below.</p>';
+  ['front','coverage'].forEach(function(f){var ts=mrgTerms(side,f);if(ts.length<2)return;
+    h+='<h3>Every '+esc(lab[f].toLowerCase())+'</h3><p class="pbk-mrg-hint">Tick two or more, then pick the one to keep.</p><div class="pbk-mrg-list" data-f="'+f+'">'+ts.map(function(x){return '<label class="pbk-mrg-t"><input type="checkbox" data-mrgt="'+f+'" value="'+esc(x.t)+'"/> '+esc(x.t)+' <i>'+x.n+'</i></label>'}).join('')+'</div>'+
+      '<div class="pbk-mrg-keep" data-keep="'+f+'" hidden></div>'});
+  h+='</div>';
+  modal(h);
+  root.querySelectorAll('[data-mrgt]').forEach(function(cb){cb.addEventListener('change',function(){mrgKeepRow(cb.getAttribute('data-mrgt'))})});
+}
+function mrgKeepRow(f){var box=root.querySelector('[data-keep="'+f+'"]');if(!box)return;
+  var on=[].slice.call(root.querySelectorAll('[data-mrgt="'+f+'"]:checked')).map(function(c){return c.value});
+  if(on.length<2){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;box.innerHTML='<span>Keep</span>'+on.map(function(t,i){return '<label><input type="radio" name="mrgk_'+f+'" value="'+esc(t)+'"'+(i===0?' checked':'')+'/> '+esc(t)+'</label>'}).join('')+'<button class="pbk-btn pbk-primary" data-act="mrgsel" data-v="'+f+'">Merge '+on.length+'</button>'}
+function mrgDo(side,f,from,to,names){
+  // every spelling of the merged terms, any case, becomes exactly the kept one
+  sync();var low={};from.concat([to]).forEach(function(t){low[t.toLowerCase()]=t});var n=0;
+  S.store[side].forEach(function(c){var ch=false;
+    if(f==='front'){var v=String(c.front||'').trim();if(low[v.toLowerCase()]&&v!==to){c.front=to;ch=true}}
+    else{var parts=String(c.coverage||'').split(/\s+\/\s+/).map(function(x){return x.trim()}),seen={},out=[];
+      parts.forEach(function(x){if(!x)return;var y=low[x.toLowerCase()]?to:x;if(y!==x)ch=true;if(!seen[y.toLowerCase()]){seen[y.toLowerCase()]=1;out.push(y)}});if(ch||out.length!==parts.filter(Boolean).length){c.coverage=out.join(' / ');ch=true}}
+    if(names)from.forEach(function(t){if(t.toLowerCase()===to.toLowerCase())return;var nn=swapWord(c.name,t,to);if(nn!==c.name){c.name=nn;ch=true}});
+    if(ch)n++});
+  S.calls=S.store[S.side];if(S.a&&low[String(S.a).toLowerCase()])S.a=null;if(S.b&&low[String(S.b).toLowerCase()])S.b=null;
+  save();return n}
+function mrgAfter(n,to){toast(n+' '+(n===1?'play':'plays')+' now use '+to);openMerge();}
 /* Paste a glossary: a line in capitals starts a section, "Term - meaning" is a word, "Term (Other name)"
    fills Also called. Rows copied from a spreadsheet work too (term, also called, meaning). */
 function secCase(hd){
@@ -1393,6 +1435,11 @@ function onClick(e){
   if(act==='dmean'){var mc=v.split('|');S.afterWord=mc[0];closeModal();S.dside=S.side;return openWord(null,decodeURIComponent(mc[1]||''))}
   if(act==='dsecname')return openSecName(v);
   if(act==='dpaste')return openPaste();
+  if(act==='mrgopen')return openMerge();
+  if(act==='mrgclose'){S.mrg=null;closeModal();return draw()}
+  if(act==='mrgsug'){var mg=mrgGroups(S.mrg?S.mrg.side:S.dside)[+v];if(!mg)return;var mn=root.querySelector('#mrgNames');return mrgAfter(mrgDo(S.mrg.side,mg.f,mg.list.map(function(x){return x.t}),mg.list[0].t,mn&&mn.checked),mg.list[0].t)}
+  if(act==='mrgsel'){var fr=[].slice.call(root.querySelectorAll('[data-mrgt="'+v+'"]:checked')).map(function(c){return c.value}),kp=root.querySelector('input[name="mrgk_'+v+'"]:checked'),mn2=root.querySelector('#mrgNames');
+    if(fr.length<2||!kp)return;return mrgAfter(mrgDo(S.mrg.side,v,fr,kp.value,mn2&&mn2.checked),kp.value)}
   if(act==='bpick')return buildPick(v);
   if(act==='ordopen'){S.ordBack=v==='form'?'form':'';return openOrder()}
   if(act==='ordtog'||act==='ordup'||act==='orddn')return orderStep(act,+v);
