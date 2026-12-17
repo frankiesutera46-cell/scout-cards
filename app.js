@@ -7694,7 +7694,7 @@ function jbPracOpen(){
       '<button class="jb-prac-b" data-p="exit" aria-label="Leave practice mode">Exit</button></div>'+
       '<div class="jb-prac-stage" id="jbPracStage">'+(svg?'<img alt="'+esc(c.play||'Play card')+'" draggable="false" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'"/>':'<p>This card could not be drawn.</p>')+
         '<button class="jb-prac-nav l" data-p="prev" aria-label="Previous rep"'+(at===0?' disabled':'')+'>&#8249;</button><button class="jb-prac-nav r" data-p="next" aria-label="'+(at===reps.length-1?'Finish':'Next rep')+'">'+(at===reps.length-1?'&#10003;':'&#8250;')+'</button></div>'+
-      '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
+      '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="plays" title="See every play and jump to one">All plays</button><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
         '<button class="jb-prac-b" data-p="repeat" title="Run this card again as the next rep">Repeat</button>'+
         '<button class="jb-prac-b'+(flip?' on':'')+'" data-p="flip" aria-pressed="'+flip+'" title="See it run to the other side. The card itself is not changed">Flip</button>'+
         '<button class="jb-prac-b flag'+(flags[ci]?' on':'')+'" data-p="flag" aria-pressed="'+!!flags[ci]+'" title="Mark this rep to fix later">'+(flags[ci]?'Flagged':'Flag')+'</button>'+
@@ -7702,12 +7702,31 @@ function jbPracOpen(){
         '<button class="jb-prac-b pri" data-p="next">'+(at===reps.length-1?'Finish':'Next')+'</button></div>';
     paintClock();
   }
+  // Every play in the run, with a picture of each. Tap one to jump to it.
+  var pics={},pkGen=0;
+  function plays(){
+    var my=++pkGen,seen={},uniq=[];reps.forEach(function(ci,k){if(seen[ci]===undefined){seen[ci]=k;uniq.push(ci)}});
+    var pk=document.createElement('div');pk.className='jb-prac-pk';pk.id='jbPracPk';pk.setAttribute('role','dialog');pk.setAttribute('aria-label','All plays');
+    pk.innerHTML='<div class="jb-prac-pkbox"><div class="jb-prac-pkh"><h2>All plays</h2><span>'+uniq.length+' in this run. Tap one to jump to it.</span><input type="search" id="jbPracQ" placeholder="Search plays" aria-label="Search plays"/><button class="jb-prac-b" data-pk="close">Close</button></div>'+
+      '<div class="jb-prac-pkgrid">'+uniq.map(function(ci){var c=cards[ci];
+        return '<button type="button" class="jb-prac-pkt'+(ci===reps[at]?' on':'')+'" data-pkgo="'+ci+'" data-n="'+esc(String(c.play||'').toLowerCase())+'"><span class="jb-prac-pkpic"><img alt="" data-ci="'+ci+'"/></span>'+
+          '<span class="jb-prac-pkn"><em>#'+(ci+1)+'</em>'+esc(c.play||'Unnamed')+'</span><span class="jb-prac-pkm">'+(c.dd?'<i>'+esc(c.dd)+'</i>':'')+(ci===reps[at]?'<i class="now">On now</i>':'')+(flags[ci]?'<i class="fl">Flagged</i>':'')+'</span></button>'}).join('')+'</div></div>';
+    ov.appendChild(pk);
+    var cur=pk.querySelector('.jb-prac-pkt.on');if(cur)try{cur.scrollIntoView({block:'center'})}catch(_){}
+    var imgs=[].slice.call(pk.querySelectorAll('img')),i=0;
+    (function step(){if(my!==pkGen||!document.body.contains(pk))return;var end=Math.min(imgs.length,i+4);
+      for(;i<end;i++){var ci=+imgs[i].getAttribute('data-ci');if(!pics[ci]){try{pics[ci]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(jbPracPic(cards[ci],false))}catch(e){pics[ci]=''}}if(pics[ci])imgs[i].src=pics[ci]}
+      if(i<imgs.length)setTimeout(step,0)})();
+    pk.addEventListener('input',function(e){if(e.target.id!=='jbPracQ')return;var q=e.target.value.trim().toLowerCase();pk.querySelectorAll('.jb-prac-pkt').forEach(function(t){t.hidden=!!q&&t.getAttribute('data-n').indexOf(q)<0})});
+  }
+  function playsClose(){pkGen++;var pk=ov.querySelector('#jbPracPk');if(pk)pk.remove()}
   function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();return}at=n;flip=false;paint();if(clock)startClock()}
   function act(a){
     if(a==='exit'){close();return}
     if(a==='back'){done=false;paint();return}
     if(a==='clearflags'){Object.keys(flags).forEach(function(i){setFlag(+i,false)});paint();return}
     if(done)return;
+    if(a==='plays'){stopClock();plays();return}
     if(a==='next')go(1);else if(a==='prev')go(-1);
     else if(a==='repeat'){reps.splice(at+1,0,reps[at]);go(1)}
     else if(a==='flip'){flip=!flip;paint()}
@@ -7715,18 +7734,22 @@ function jbPracOpen(){
     else if(a==='clockgo'){if(clock)startClock()}
   }
   function key(e){if(!document.body.contains(ov))return;var k=e.key;
+    if(ov.querySelector('#jbPracPk')){if(k==='Escape'){e.preventDefault();e.stopPropagation();playsClose()}return}
     if(k==='Escape'){e.preventDefault();e.stopPropagation();close();return}
     if(done)return;
     var m={ArrowRight:'next',' ':'next',Enter:'next',ArrowLeft:'prev',r:'repeat',R:'repeat',f:'flip',F:'flip',x:'flag',X:'flag',c:'clockgo',C:'clockgo'}[k];
     if(m){e.preventDefault();e.stopPropagation();act(m)}}
   document.addEventListener('keydown',key,true);
   ov.addEventListener('click',function(e){
+    var pkc=e.target.closest('[data-pk="close"]');if(pkc||e.target.id==='jbPracPk'){playsClose();return}
+    var pg0=e.target.closest('[data-pkgo]');if(pg0){var ci0=+pg0.getAttribute('data-pkgo'),k0=reps.indexOf(ci0);playsClose();if(k0>=0){at=k0;flip=false;paint();if(clock)startClock()}return}
+    if(e.target.closest('#jbPracPk'))return;
     var g=e.target.closest('[data-pgo]');if(g){var i=+g.getAttribute('data-pgo');done=true;close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
     var pc=e.target.closest('[data-pclock]');if(pc){clock=+pc.getAttribute('data-pclock');stopClock();expired=false;left=clock;paint();return}
     var b=e.target.closest('[data-p]');if(b&&!b.disabled)act(b.getAttribute('data-p'))});
   // swipe left / right on the card
   var sw=null;
-  ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button'))return;sw={x:e.clientX,y:e.clientY}});
+  ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button')||ov.querySelector('#jbPracPk'))return;sw={x:e.clientX,y:e.clientY}});
   ov.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)act(dx<0?'next':'prev')});
   ov.addEventListener('pointercancel',function(){sw=null});
   paint();
