@@ -119,7 +119,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={scripts:function(){return jbScrAll()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={scripts:function(){return jbScrEvery()},scrMine:function(){return jbScrAll()},tfFlat:function(g){return jbTfFlat(g)},weekOpen:function(){jbWeekOpen()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -7663,6 +7663,127 @@ function jbPracPic(card,flip){
     return s0}
   return buildFullSVG(card,pd,jbTall(card));
 }
+// ===== Game week =====
+// A file becomes a game week when it has a game on it (g.week). The dashboard reads what the file already
+// holds (cards, install sheets, call sheets) plus two things kept in the file for the staff: practice
+// scripts by day (g.scripts) and coach's notes (g.notes). In Team files both sync a piece at a time.
+function jbWkDate(k){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(k||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+function jbWkKey(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+// The days on the board: Monday of game week through game day (at least the four days before it).
+function jbWkDays(w){var gd=jbWkDate(w&&w.date);if(!gd)return [];var back=Math.max((gd.getDay()+6)%7,4),out=[],t=jbWkKey(new Date());
+  for(var i=back;i>=0;i--){var d=new Date(gd.getFullYear(),gd.getMonth(),gd.getDate()-i),k=jbWkKey(d);
+    out.push({k:k,dow:d.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),day:d.toLocaleDateString('en-US',{weekday:'long'}),md:d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),long:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),game:i===0,today:k===t,past:k<t})}
+  return out}
+function jbWkTime(t){var m=/^(\d\d?):(\d\d)$/.exec(t||'');if(!m)return '';var h=+m[1];return ((h+11)%12+1)+':'+m[2]+(h<12?' AM':' PM')}
+function jbWkMe(){return String((jbMe&&jbMe.name)||(currentUser&&currentUser.email)||'Coach').slice(0,60)}
+function jbWkBody(t){var out='',ul=[];var flush=function(){if(ul.length){out+='<ul>'+ul.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';ul=[]}};
+  String(t||'').split(/\r?\n/).forEach(function(l){var m=/^\s*[-•*]\s+(.*)$/.exec(l);if(m)ul.push(m[1]);else{flush();if(l.trim())out+='<p>'+esc(l)+'</p>'}});flush();return out}
+function jbWeekOpen(){
+  jbSyncActive();
+  var g=games[activeGameIdx];if(!g){showToast('Open a file first.');return}
+  var canEdit=!jbTeamView&&!(window.JBAccess&&!window.JBAccess.canEdit())&&!(jbTF&&jbTFMeta&&!jbTFMeta.canEdit);
+  var old=document.getElementById('jbWkOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbWkOv';ov.className='jb-wk';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Game week');document.body.appendChild(ov);
+  var setup=!(g.week&&g.week.date),openNote=null,editNote=null,timer=null,lastSig;
+  var close=function(){clearInterval(timer);ov.remove();document.removeEventListener('keydown',key,true)};
+  var key=function(e){if(e.key!=='Escape'||!document.body.contains(ov)||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;e.preventDefault();e.stopPropagation();if(editNote!==null){editNote=null;draw()}else close()};
+  document.addEventListener('keydown',key,true);
+  var saved=function(){g.updatedAt=Date.now();autoSave()};
+  var again=function(){jbWeekOpen()};
+  var btn=function(a,t,c,x){return '<button class="jb-scr-b'+(c?' '+c:'')+'" data-w="'+a+'"'+(x||'')+'>'+t+'</button>'};
+  var chip=function(k,t){return '<span class="jb-wk-chip '+k+'"><i aria-hidden="true"></i>'+t+'</span>'};
+  function form(){var w=g.week||{};
+    return '<div class="jb-wk-top"><div class="jb-wk-ttl"><span class="jb-wk-lbl">Game week</span><h1>'+esc(g.name||'This file')+'</h1></div><span class="jb-scr-sp"></span>'+btn('close','Close')+'</div>'+
+      '<div class="jb-wk-body"><form class="jb-wk-form" id="jbWkForm"><h2>'+(w.date?'The game':'Make this file a game week')+'</h2><p>Put the game on this file and it gets a board for the week: a practice script for each day, the call sheets, and notes the staff can add to. Nothing in the file is changed.</p>'+
+      '<label>Opponent<input type="text" id="jbWkOpp" maxlength="60" placeholder="Lone Peak" value="'+esc(w.opp||'')+'"/></label>'+
+      '<div class="jb-wk-row"><label>Game date<input type="date" id="jbWkDate" required value="'+esc(w.date||'')+'"/></label><label>Kickoff<input type="time" id="jbWkTime" value="'+esc(w.time||'19:00')+'"/></label>'+
+      '<label>Where<select id="jbWkSite"><option value="home"'+(w.site!=='away'?' selected':'')+'>Home</option><option value="away"'+(w.site==='away'?' selected':'')+'>Away</option></select></label></div>'+
+      '<p class="jb-wk-msg" id="jbWkMsg" role="status"></p><div class="jb-wk-fb">'+(w.date?btn('unweek','Not a game week','',' type="button" title="Take the game off this file. Scripts and notes stay."')+btn('formcancel','Cancel','',' type="button"'):'')+'<button class="jb-scr-b pri" type="submit"'+(canEdit?'':' disabled')+'>'+(w.date?'Save':'Make it a game week')+'</button></div>'+
+      (canEdit?'':'<p class="jb-wk-msg">You can look at this file but not change it.</p>')+'</form></div>'}
+  function noteForm(n){return '<form class="jb-wk-nf" id="jbWkNf" data-id="'+(n?n.id:'')+'"><label>Title<input type="text" id="jbWkNt" maxlength="100" placeholder="#7 is their guy. Bracket him on 3rd down." value="'+esc(n?n.t:'')+'"/></label><label>The note<textarea id="jbWkNbd" rows="7" maxlength="4000" placeholder="Write as much as you need. Start a line with - for a bullet.">'+esc(n?n.body:'')+'</textarea></label><div class="jb-wk-db">'+btn('note:cancel','Cancel','',' type="button"')+'<button class="jb-scr-b pri" type="submit">Save note</button></div></form>'}
+  function sig(){return jbCanon([g.week||null,g.notes||[],(g.scripts||[]).map(function(s){return [s.id,s.day||'',s.name||'',s.ran||0,jbScrTotals(s)]}),(g.cards||[]).length])}
+  function draw(){
+    var sc=ov.querySelector('.jb-wk-body'),top=sc?sc.scrollTop:0;lastSig=sig();
+    if(setup){ov.innerHTML=form();return}
+    var w=g.week,days=jbWkDays(w),gd=jbWkDate(w.date),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),left=Math.round((gd-t0)/86400000);
+    var scr=Array.isArray(g.scripts)?g.scripts:[],by={};scr.forEach(function(s){(by[s.day]=by[s.day]||[]).push(s)});
+    var prac=days.filter(function(d){return !d.game}),have=prac.filter(function(d){return by[d.k]}).length,ran=scr.filter(function(s){return s.ran}).length;
+    var nextDay=days.filter(function(d){return !d.game&&!d.past&&!by[d.k]})[0],today=days.filter(function(d){return d.today})[0],todayS=today&&by[today.k]&&by[today.k][0];
+    var cs=g.callSheets||{},filled=function(side){var x=cs[side];return x&&Array.isArray(x.sections)?x.sections.filter(function(z){return z&&String(z.calls||'').trim()}).length:0},tot=function(side){var x=cs[side];return x&&Array.isArray(x.sections)?x.sections.length:0},fd=filled('def'),fo=filled('off');
+    var inst=Array.isArray(g.installs)?g.installs:[],nc=(g.cards||[]).length;
+    var next=nextDay?nextDay.day+' has no script yet.':(!fd&&!fo?'The call sheet is empty.':(left>=0?'Every practice day has a script.':'This game is played.'));
+    var pri=todayS?btn('open:'+todayS.id,'Open '+today.day.slice(0,3)+' script','pri'):(nextDay&&canEdit?btn('new:'+nextDay.k,'New '+nextDay.day.slice(0,3)+' script','pri'):'');
+    var head=function(d){return '<div class="jb-wk-dd"><b>'+d.dow+'</b><span>'+d.md+'</span></div>'};
+    var h='<div class="jb-wk-top"><div class="jb-wk-ttl"><span class="jb-wk-lbl">Game week &middot; '+esc(g.name||'')+'</span><h1>'+(w.opp?(w.site==='away'?'at ':'vs ')+esc(w.opp):'Game week')+'</h1></div>'+
+      '<div class="jb-wk-count"><b>'+(left>1?left+' days':left===1?'1 day':left===0?'Today':'Played')+'</b><span>'+(left>0?'to kickoff &middot; ':'')+esc(gd.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))+(jbWkTime(w.time)?' '+jbWkTime(w.time):'')+', '+(w.site==='away'?'away':'home')+'</span></div>'+
+      '<div class="jb-wk-btns">'+(canEdit?btn('editgame','Edit game'):'')+pri+btn('close','Close')+'</div></div><div class="jb-wk-body">'+
+      '<section aria-label="Ready for game day"><div class="jb-wk-h"><h2>Ready for '+esc(days.length?days[days.length-1].day:'game day')+'</h2><span>'+esc(next)+'</span></div><div class="jb-wk-tiles">'+
+        '<button class="jb-wk-tile" data-w="cards"><span class="jb-wk-lbl">Scout cards</span><b>'+nc+'</b><span>Cards in this file.</span>'+chip(nc>1?'ok':'no',nc>1?'In the file':'Not started')+'</button>'+
+        '<button class="jb-wk-tile" data-w="install"><span class="jb-wk-lbl">Install sheets</span><b>'+inst.length+'</b><span>'+(inst.length?esc(inst.slice(-3).map(function(x){return x.title||'Install'}).join(', ')):'None saved in this file yet.')+'</span>'+chip(inst.length?'ok':'no',inst.length?'Saved':'Not started')+'</button>'+
+        '<button class="jb-wk-tile" data-w="scripts"><span class="jb-wk-lbl">Practice scripts</span><b>'+have+' <small>of '+prac.length+'</small></b><span>'+(ran?ran+' run so far. ':'')+(nextDay?nextDay.day+' is next.':have>=prac.length?'Every practice day has one.':(prac.length-have)+' day'+(prac.length-have===1?'':'s')+' went without one.')+'</span>'+chip(have>=prac.length&&prac.length?'ok':have?'draft':'no',have>=prac.length&&prac.length?'All days set':have?(nextDay?nextDay.day.slice(0,3)+' is next':'In progress'):'Not started')+'</button>'+
+        '<button class="jb-wk-tile" data-w="cs:'+(fo&&!fd?'off':'def')+'"><span class="jb-wk-lbl">Call sheet</span><b>'+(fd+fo)+' <small>situations</small></b><span>Defense '+fd+(tot('def')?' of '+tot('def'):'')+'. Offense '+fo+(tot('off')?' of '+tot('off'):'')+'.</span>'+chip(fd||fo?'draft':'no',fd||fo?'In draft':'Not started')+'</button>'+
+        '<button class="jb-wk-tile" data-w="wb"><span class="jb-wk-lbl">Wristbands</span><b>'+nc+' <small>calls</small></b><span>Numbered calls from this file&rsquo;s cards.</span>'+chip('no','Open to print')+'</button></div></section>'+
+      '<div class="jb-wk-cols"><div class="jb-wk-main">'+
+      '<section class="jb-wk-card" id="jbWkWeek"><div class="jb-wk-ch"><div><h2>This week</h2><span>One practice script a day. Today is marked.</span></div></div>'+
+        days.map(function(d){var L=by[d.k]||[],prev=null,cl='<div class="jb-wk-day'+(d.today?' today':'')+'" data-day="'+d.k+'">';days.forEach(function(x){if(x.k<d.k&&by[x.k])prev=by[x.k][by[x.k].length-1]});
+          var rows=L.map(function(s){var t=jbScrTotals(s);return cl+head(d)+'<div class="jb-wk-dn"><b>'+esc(s.name||'Practice')+'</b><span>'+t.periods+' period'+(t.periods===1?'':'s')+' &middot; '+t.reps+' rep'+(t.reps===1?'':'s')+' &middot; '+t.min+' min</span></div>'+chip(s.ran?'ok':'draft',s.ran?'Run':'Draft')+'<div class="jb-wk-db">'+btn('open:'+s.id,'Open')+btn('print:'+s.id,'Print')+btn('run:'+s.id,'Run it',d.today&&!s.ran?'pri':'')+'</div></div>'}).join('');
+          if(d.game)rows+=cl+head(d)+'<div class="jb-wk-dn"><b>Game day'+(w.opp?(w.site==='away'?' at ':' vs ')+esc(w.opp):'')+'</b><span>'+(jbWkTime(w.time)?'Kickoff '+jbWkTime(w.time)+', ':'')+(w.site==='away'?'away':'home')+'. Call sheets and wristbands print from here.</span></div>'+chip(fd||fo?'draft':'no',fd||fo?'Call sheet in draft':'Call sheet not started')+'<div class="jb-wk-db">'+btn('cs:def','Defense')+btn('cs:off','Offense')+btn('wb','Wristbands')+'</div></div>';
+          else if(!L.length)rows=cl+head(d)+'<div class="jb-wk-dn"><b>No script yet</b><span>'+(prev?'Start a new one, or copy '+esc(prev.name||'the last one')+'.':'Start a new one. You can upload one you already typed from inside it.')+'</span></div>'+chip('no','Not started')+'<div class="jb-wk-db">'+(canEdit?btn('new:'+d.k,'New script')+(prev?btn('copy:'+prev.id+':'+d.k,'Copy last'):''):'')+'</div></div>';
+          return rows}).join('')+'</section>'+
+      '<section class="jb-wk-card" id="jbWkNotes"><div class="jb-wk-ch"><div><h2>Coach&rsquo;s notes</h2><span>For this week. Anyone who can edit this file can add one. Tap a note to open it.</span></div>'+(canEdit?btn('note:new','New note'):'')+'</div>'+
+        (editNote==='new'?noteForm(null):'')+
+        ((g.notes||[]).length?(g.notes||[]).map(function(n){var op=openNote===n.id,me=n.by===jbWkMe();
+          if(editNote===n.id)return noteForm(n);
+          return '<div class="jb-wk-note'+(op?' open':'')+'"><button class="jb-wk-nh" data-w="note:tog:'+n.id+'" aria-expanded="'+op+'"><span class="jb-wk-nt"><b>'+esc(n.t||'Note')+'</b>'+(op?'':'<span>'+esc(String(n.body||'').replace(/\s+/g,' ').slice(0,140))+'</span>')+'</span><em>'+esc(me?'You':n.by||'Coach')+' &middot; '+esc(new Date(n.at||Date.now()).toLocaleDateString('en-US',{weekday:'short'}))+'</em><i aria-hidden="true">'+(op?'&#9652;':'&#9662;')+'</i></button>'+
+            (op?'<div class="jb-wk-nb">'+(jbWkBody(n.body)||'<p class="jb-wk-dim">Nothing written under this one.</p>')+(canEdit?'<div class="jb-wk-db">'+btn('note:edit:'+n.id,'Edit')+btn('note:del:'+n.id,'Delete')+'</div>':'')+'</div>':'')+'</div>'}).join(''):(editNote==='new'?'':'<p class="jb-wk-empty">No notes yet. Personnel, the plan for their best player, weather: put it here so the whole staff sees it.</p>'))+'</section>'+
+      '</div><div class="jb-wk-side"><section class="jb-wk-card pad"><span class="jb-wk-lbl">Game day</span><b>Print the call sheet and wristbands the night before.</b><p>Both pull from this file, so a card you fix on the last practice day is right on game day.</p><div class="jb-wk-db">'+btn('cs:def','Defense')+btn('cs:off','Offense')+btn('wb','Wristbands')+'</div></section>'+
+      '<section class="jb-wk-card pad" id="jbWkWho"><span class="jb-wk-lbl">Who sees this</span><p>'+(jbTF?'This file is in Team files, so the whole staff sees the same scripts and notes.':jbTeamView?'These are the head coach&rsquo;s plays. You can look, not change.':'This file is in your own library, so the week is yours alone. Copy the file to Team files to work it with your staff.')+'</p></section></div></div></div>';
+    ov.innerHTML=h;sc=ov.querySelector('.jb-wk-body');if(sc)sc.scrollTop=top;
+    var f=ov.querySelector('#jbWkNt');if(f&&!f.value)f.focus();
+  }
+  draw();
+  timer=setInterval(function(){ // staff changes arrive on their own in Team files: repaint unless he is typing
+    if(!document.body.contains(ov)){clearInterval(timer);return}if(setup||editNote!==null||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;
+    if(sig()!==lastSig)draw()},4000);
+  ov.addEventListener('submit',function(e){e.preventDefault();if(!canEdit)return;
+    if(e.target.id==='jbWkForm'){var d=ov.querySelector('#jbWkDate').value;if(!jbWkDate(d)){ov.querySelector('#jbWkMsg').textContent='Pick the game date.';return}
+      g.week={opp:ov.querySelector('#jbWkOpp').value.trim().slice(0,60),date:d,time:ov.querySelector('#jbWkTime').value||'',site:ov.querySelector('#jbWkSite').value==='away'?'away':'home'};setup=false;saved();draw();try{jbTrack('game_week_set',{})}catch(_){}return}
+    if(e.target.id==='jbWkNf'){var t=ov.querySelector('#jbWkNt').value.trim(),b=ov.querySelector('#jbWkNbd').value.replace(/\s+$/,''),id=e.target.getAttribute('data-id');
+      if(!t&&!b){editNote=null;draw();return}if(!t)t=b.split('\n')[0];t=t.slice(0,100);b=b.slice(0,4000);
+      if(!Array.isArray(g.notes))g.notes=[];
+      if(id){var n=g.notes.filter(function(x){return x.id===id})[0];if(n)g.notes[g.notes.indexOf(n)]={id:n.id,t:t,body:b,by:n.by,at:n.at,ed:Date.now()}}
+      else{id=jbScrId();g.notes.unshift({id:id,t:t,body:b,by:jbWkMe(),at:Date.now()})}
+      editNote=null;openNote=id;saved();draw()}});
+  ov.addEventListener('click',function(e){
+    var el=e.target.closest('[data-w]');if(!el||el.disabled)return;var a=el.getAttribute('data-w').split(':'),k=a[0];
+    if(k==='close'){close();return}
+    if(k==='editgame'){setup=true;draw();return}
+    if(k==='formcancel'){setup=false;draw();return}
+    if(k==='unweek'){if(!canEdit||!confirm('Take the game off this file? The scripts and notes stay in the file.'))return;delete g.week;saved();close();showToast('This file is no longer a game week.');return}
+    if(k==='note'){
+      if(a[1]==='tog'){openNote=openNote===a[2]?null:a[2];draw();return}
+      if(!canEdit)return;
+      if(a[1]==='new'){editNote='new';draw();return}
+      if(a[1]==='cancel'){editNote=null;draw();return}
+      if(a[1]==='edit'){editNote=a[2];draw();return}
+      if(a[1]==='del'){if(!confirm('Delete this note?'))return;g.notes=(g.notes||[]).filter(function(x){return x.id!==a[2]});openNote=null;saved();draw();return}
+      return}
+    if(k==='cards'){close();return}
+    if(k==='install'){close();jbOpenInstallSheet();return}
+    if(k==='wb'){close();jbOpenWristband();return}
+    if(k==='cs'){close();csOpen(a[1]==='off'?'off':'def');return}
+    if(k==='scripts'){var first=(g.scripts||[])[0];close();jbScrOpen(first?{id:first.id,onClose:again}:{onClose:again});return}
+    if(k==='open'){close();jbScrOpen({id:a[1],onClose:again});return}
+    if(k==='print'){var sp=(g.scripts||[]).filter(function(x){return x.id===a[1]})[0];if(sp)jbScrPrint(sp);return}
+    if(k==='run'){var sr=(g.scripts||[]).filter(function(x){return x.id===a[1]})[0];if(!sr)return;var reps=[];sr.periods.forEach(function(p){p.reps.forEach(function(r){var f=jbScrFind(r);if(f)reps.push({c:f.c,flip:!!r.flip,per:p.name||'',note:r.note||'',dd:r.dd!=null?r.dd:null})})});
+      if(!reps.length){showToast('That script has no plays yet. Open it and add some.');return}close();jbPracOpen({reps:reps,onDone:function(){if(canEdit){sr.ran=Date.now();saved()}},onClose:again});return}
+    if(!canEdit)return;
+    var nm=function(dk){var dd=jbWkDays(g.week).filter(function(x){return x.k===dk})[0];return (dd?dd.day:'Practice')+(g.week.opp?' vs '+g.week.opp:'')};
+    if(k==='new'){close();jbScrOpen({newDay:a[1],name:nm(a[1]),day:a[1],onClose:again});return}
+    if(k==='copy'){close();jbScrOpen({copyOf:a[1],day:a[2],name:nm(a[2]),onClose:again});return}
+  });
+  try{jbTrack('game_week_opened',{set:!setup})}catch(_){}
+}
 // ===== Practice script =====
 // A script is practice written down: periods in order, each with minutes and a list of reps. A rep points at a
 // card (in any file) or a Juice Box Library play; it never copies or changes the card. Scripts are saved with the
@@ -7671,8 +7792,16 @@ var JB_SCR_PERIODS=['Indy','Inside run','7 on 7','Pass skel','Team','Blitz perio
 var _jbScrCur=null,_jbScrLib={};
 function jbScrAll(){if(!Array.isArray(jbPrefs.scripts))jbPrefs.scripts=[];return jbPrefs.scripts}
 function jbScrId(){return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function jbScrCur(){var a=jbScrAll();for(var i=0;i<a.length;i++)if(a[i].id===_jbScrCur)return a[i];return a[a.length-1]||null}
-function jbScrNew(name){var d=new Date(),s={id:jbScrId(),name:name||'Practice',date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),pic:true,periods:[{id:jbScrId(),name:'Team',min:15,reps:[]}]};jbScrAll().push(s);_jbScrCur=s.id;return s}
+// Scripts kept in the open file: a game week's scripts, shared with whoever shares the file (Team files).
+function jbScrFileArr(make){var g=games[activeGameIdx];if(!g)return [];if(!Array.isArray(g.scripts)){if(!make)return [];g.scripts=[]}return g.scripts}
+function jbScrEvery(){return jbScrAll().concat(jbScrFileArr())}
+function jbScrHome(s){var f=jbScrFileArr();return f.indexOf(s)>=0?f:jbScrAll()}
+function jbScrInWeek(){var g=games[activeGameIdx];return !!(g&&g.week&&g.week.date)}
+var _jbScrFileDirty=false;
+function jbScrPut(s,day){if(jbScrInWeek()&&!jbTeamView){if(day)s.day=day;jbScrFileArr(true).push(s);_jbScrFileDirty=true}else jbScrAll().push(s);_jbScrCur=s.id;return s}
+function jbScrFlush(){savePrefs();if(_jbScrFileDirty){_jbScrFileDirty=false;if(!jbTeamView&&games[activeGameIdx]){games[activeGameIdx].updatedAt=Date.now();autoSave()}}}
+function jbScrCur(){var a=jbScrEvery();for(var i=0;i<a.length;i++)if(a[i].id===_jbScrCur)return a[i];return a[a.length-1]||null}
+function jbScrNew(name,day){var d=new Date(),s={id:jbScrId(),name:name||'Practice',date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),pic:true,periods:[{id:jbScrId(),name:'Team',min:15,reps:[]}]};if(day)s.date=day;return jbScrPut(s,day)}
 function jbScrLists(gi){var g=games[gi]||{},pd=appMode==='playdesign',a=g.cards||[],b=g.playDesigns||[];if(gi===activeGameIdx){if(pd)b=cards;else a=cards}return pd?[b,a]:[a,b]}
 // rep -> {c:card, f:file name} or null when the play is gone
 function jbScrFind(r){
@@ -7734,7 +7863,7 @@ function jbScrTake(sc,title,list){
       if(r.k!=null&&c)o.id=c.id;else o.txt=String(r.txt||'Play not found').slice(0,80);
       if(r.dd!=null)o.dd=String(r.dd).slice(0,24);if(r.note)o.note=String(r.note).slice(0,120);if(r.flip)o.flip=1;return o})})});
   if(!s.periods.length)return null;
-  jbScrAll().push(s);_jbScrCur=s.id;savePrefs();return s;
+  jbScrPut(s);jbScrFlush();return s;
 }
 // A script typed up in Excel or Sheets -> a script here. Finds the header row, reads period / play / down / note,
 // and matches each play name to a card the coach already has (any file), or a Juice Box Library play.
@@ -7774,23 +7903,28 @@ function jbScrFromRows(rows,name){
   if(!reps)throw new Error('No plays found under the Play column.');
   return {script:s,reps:reps,hit:hit,miss:reps-hit};
 }
-function jbScrOpen(){
+function jbScrOpen(opt){
+  opt=opt||{};var back=opt.onClose||null;
   if(games[activeGameIdx]&&appMode!=='playdesign')games[activeGameIdx].cards=cards;
-  if(!jbScrAll().length)jbScrNew('Practice');
+  if(opt.newDay)jbScrNew(opt.name||'Practice',opt.newDay);
+  else if(opt.copyOf){var src0=jbScrEvery().filter(function(x){return x.id===opt.copyOf})[0];if(src0){var c0=JSON.parse(JSON.stringify(src0));c0.id=jbScrId();c0.name=opt.name||((src0.name||'Practice')+' copy');delete c0.ran;if(opt.day)c0.date=opt.day;c0.periods.forEach(function(p){p.id=jbScrId()});jbScrPut(c0,opt.day)}}
+  else if(opt.id)_jbScrCur=opt.id;
+  if(!jbScrEvery().length)jbScrNew('Practice');
+  if(opt.newDay||opt.copyOf)jbScrFlush();
   var old=document.getElementById('jbScrOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbScrOv';ov.className='jb-scr';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Practice script');document.body.appendChild(ov);
   var gen=0,saveT=null;
-  var save=function(){clearTimeout(saveT);saveT=setTimeout(savePrefs,400)};
-  var close=function(){gen++;clearTimeout(saveT);savePrefs();ov.remove();document.removeEventListener('keydown',key,true)};
+  var save=function(){if(jbScrFileArr().indexOf(jbScrCur())>=0)_jbScrFileDirty=true;clearTimeout(saveT);saveT=setTimeout(jbScrFlush,400)};
+  var close=function(quiet){gen++;clearTimeout(saveT);jbScrFlush();ov.remove();document.removeEventListener('keydown',key,true);if(quiet!==true&&back)back()};
   var key=function(e){if(e.key!=='Escape'||!document.body.contains(ov)||document.getElementById('jbScrPkOv')||document.getElementById('jbPracOv'))return;e.preventDefault();e.stopPropagation();close()};
   document.addEventListener('keydown',key,true);
   function totals(s){var t=jbScrTotals(s);return t.periods+' period'+(t.periods===1?'':'s')+' &middot; '+t.reps+' rep'+(t.reps===1?'':'s')+' &middot; '+t.min+' min'}
   function draw(){
-    var my=++gen,s=jbScrCur(),all=jbScrAll(),sc=ov.querySelector('.jb-scr-body'),top=sc?sc.scrollTop:0,n=0;_jbScrCur=s.id;
-    var h='<div class="jb-scr-top"><h2>Practice script</h2><select id="jbScrSel" aria-label="Script">'+all.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(x.name||'Practice')+(x.date?' · '+esc(x.date.slice(5)):'')+'</option>'}).join('')+'</select>'+
+    var my=++gen,s=jbScrCur(),all=jbScrEvery(),inFile=jbScrFileArr().indexOf(s)>=0,wkDays=jbScrInWeek()?jbWkDays(games[activeGameIdx].week):[],sc=ov.querySelector('.jb-scr-body'),top=sc?sc.scrollTop:0,n=0;_jbScrCur=s.id;
+    var h='<div class="jb-scr-top"><h2>Practice script</h2><select id="jbScrSel" aria-label="Script">'+all.map(function(x){return '<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+(jbScrFileArr().indexOf(x)>=0?'This week: ':'')+esc(x.name||'Practice')+(x.date?' · '+esc(x.date.slice(5)):'')+'</option>'}).join('')+'</select>'+
       '<button class="jb-scr-b" data-a="new">New</button><button class="jb-scr-b" data-a="copy" title="Start next practice from this one">Copy</button><button class="jb-scr-b" data-a="del">Delete</button><label class="jb-scr-b jb-scr-up" title="Start from a script you already have in Excel or Sheets (.xlsx or .csv)">Upload a script<input type="file" id="jbScrFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/></label><span class="jb-scr-sp"></span>'+(jbCanSend()?'<button class="jb-scr-b" data-a="send" title="Send this script, with its plays, to coaches on your staff">Send to staff</button>':'')+
       '<button class="jb-scr-b" data-a="print">Print</button><button class="jb-scr-b pri" data-a="run" title="Run this script rep by rep, full screen">Run it</button><button class="jb-scr-b" data-a="close">Close</button></div>'+
-      '<div class="jb-scr-body"><div class="jb-scr-meta"><label>Name<input type="text" id="jbScrName" maxlength="60" value="'+esc(s.name||'')+'"/></label><label>Date<input type="date" id="jbScrDate" value="'+esc(s.date||'')+'"/></label>'+
+      '<div class="jb-scr-body"><div class="jb-scr-meta"><label>Name<input type="text" id="jbScrName" maxlength="60" value="'+esc(s.name||'')+'"/></label><label>Date<input type="date" id="jbScrDate" value="'+esc(s.date||'')+'"/></label>'+(wkDays.length&&!jbTeamView?'<label>Game week<select id="jbScrDay"><option value="">My scripts (not on this week)</option>'+wkDays.map(function(d){return '<option value="'+d.k+'"'+(inFile&&s.day===d.k?' selected':'')+'>'+d.long+(d.game?' (game day)':'')+'</option>'}).join('')+(inFile&&!wkDays.some(function(d){return d.k===s.day})?'<option value="_" selected>In this week, no day</option>':'')+'</select></label>':'')+
         '<label class="chk"><input type="checkbox" id="jbScrPicOn"'+(s.pic!==false?' checked':'')+'/> Pictures on the printed script</label><span class="jb-scr-tot" id="jbScrTot">'+totals(s)+'</span></div>'+
       '<datalist id="jbScrPers">'+JB_SCR_PERIODS.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>';
     s.periods.forEach(function(p,pi){
@@ -7826,24 +7960,26 @@ function jbScrOpen(){
   // typing here edits the script, not the open file: keep it away from the editor's own listeners
   ['input','change','keydown','keyup'].forEach(function(ev){ov.addEventListener(ev,function(e){if(ev!=='keydown'||e.key!=='Escape')e.stopPropagation()})});
   ov.addEventListener('change',function(e){if(e.target.id==='jbScrSel'){_jbScrCur=e.target.value;draw()}
+    if(e.target.id==='jbScrDay'){var sd=jbScrCur(),v=e.target.value,hm=jbScrHome(sd);if(v==='_')return;hm.splice(hm.indexOf(sd),1);
+      if(v){sd.day=v;sd.date=v;jbScrFileArr(true).push(sd)}else{delete sd.day;jbScrAll().push(sd)}_jbScrFileDirty=true;save();draw()}
     if(e.target.id==='jbScrFile'){var file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
       jbImpRead(file).then(function(rows){var r=jbScrFromRows(rows,String(file.name||'').replace(/\.[a-z0-9]+$/i,''));
-        jbScrAll().push(r.script);_jbScrCur=r.script.id;save();draw();
+        jbScrPut(r.script,opt.day||null);save();draw();
         showToast(r.reps+' rep'+(r.reps===1?'':'s')+' in '+r.script.periods.length+' period'+(r.script.periods.length===1?'':'s')+': '+r.hit+' matched to your plays'+(r.miss?', '+r.miss+' still need a play':'')+'.');
         try{jbTrack('practice_script_uploaded',{reps:r.reps,hit:r.hit,miss:r.miss})}catch(_){}
       }).catch(function(err){showToast((err&&err.message)||'That file could not be read.')})}});
   ov.addEventListener('click',function(e){
     var ch=e.target.closest('[data-addp]');if(ch){jbScrCur().periods.push({id:jbScrId(),name:ch.getAttribute('data-addp'),min:10,reps:[]});save();draw();var b=ov.querySelector('.jb-scr-body');b.scrollTop=b.scrollHeight;return}
-    var a=e.target.closest('[data-a]');if(!a||a.disabled)return;var k=a.getAttribute('data-a'),w=at(a),s=w.s,all=jbScrAll();
+    var a=e.target.closest('[data-a]');if(!a||a.disabled)return;var k=a.getAttribute('data-a'),w=at(a),s=w.s,all=jbScrEvery();
     if(k==='close'){close();return}
     if(k==='new'){jbScrNew('Practice '+(all.length+1));save();draw();return}
-    if(k==='copy'){var c=JSON.parse(JSON.stringify(s));c.id=jbScrId();c.name=(s.name||'Practice')+' copy';c.periods.forEach(function(p){p.id=jbScrId()});all.push(c);_jbScrCur=c.id;save();draw();showToast('Copied. Change what is different for the next practice.');return}
-    if(k==='del'){if(!confirm('Delete the script "'+(s.name||'Practice')+'"? Your cards are not touched.'))return;all.splice(all.indexOf(s),1);if(!all.length)jbScrNew('Practice');_jbScrCur=all[all.length-1].id;save();draw();return}
+    if(k==='copy'){var c=JSON.parse(JSON.stringify(s));c.id=jbScrId();c.name=(s.name||'Practice')+' copy';delete c.ran;c.periods.forEach(function(p){p.id=jbScrId()});var hm0=jbScrHome(s);hm0.push(c);if(hm0!==jbScrAll())_jbScrFileDirty=true;_jbScrCur=c.id;save();draw();showToast('Copied. Change what is different for the next practice.');return}
+    if(k==='del'){if(!confirm('Delete the script "'+(s.name||'Practice')+'"? Your cards are not touched.'))return;var hm1=jbScrHome(s);hm1.splice(hm1.indexOf(s),1);if(hm1!==jbScrAll())_jbScrFileDirty=true;if(!jbScrEvery().length)jbScrNew('Practice');_jbScrCur=jbScrEvery()[jbScrEvery().length-1].id;save();draw();return}
     if(k==='print'){jbScrPrint(s);return}
-    if(k==='send'){clearTimeout(saveT);savePrefs();var pk=jbScrPack(s);if(pk)jbSendSheet('script',pk.title,pk.what,pk.payload,{z:10060,sub:'Each coach gets his own copy: the script lands in his Practice script, and its plays land in his Library as a new file. Yours stays as it is.'});return}
+    if(k==='send'){clearTimeout(saveT);jbScrFlush();var pk=jbScrPack(s);if(pk)jbSendSheet('script',pk.title,pk.what,pk.payload,{z:10060,sub:'Each coach gets his own copy: the script lands in his Practice script, and its plays land in his Library as a new file. Yours stays as it is.'});return}
     if(k==='pick'){jbScrPick(function(list){var x=list[0],r0=w.p.reps[w.ri];if(!x)return;delete r0.id;delete r0.lib;if(x.lib)r0.lib=x.lib;else r0.id=x.id;save();draw()});return}
     if(k==='run'){var reps=[];s.periods.forEach(function(p){p.reps.forEach(function(r){var f=jbScrFind(r);if(f)reps.push({c:f.c,flip:!!r.flip,per:p.name||'',note:r.note||'',dd:r.dd!=null?r.dd:null})})});
-      if(!reps.length){showToast('Add plays to a period first.');return}close();jbPracOpen({reps:reps,onClose:function(){jbScrOpen()}});return}
+      if(!reps.length){showToast('Add plays to a period first.');return}var sid=s.id;close(true);jbPracOpen({reps:reps,onDone:function(){var sx=jbScrEvery().filter(function(x){return x.id===sid})[0];if(sx&&!jbTeamView){sx.ran=Date.now();if(jbScrFileArr().indexOf(sx)>=0)_jbScrFileDirty=true;jbScrFlush()}},onClose:function(){jbScrOpen({id:sid,onClose:back})}});return}
     if(k==='add'){jbScrPick(function(list){list.forEach(function(x){w.p.reps.push(x)});save();draw()});return}
     if(k==='pup'||k==='pdn'){var d=k==='pup'?-1:1,x=s.periods.splice(w.pi,1)[0];s.periods.splice(w.pi+d,0,x)}
     else if(k==='pdel'){if(w.p.reps.length&&!confirm('Delete '+(w.p.name||'this period')+' and its '+w.p.reps.length+' rep'+(w.p.reps.length===1?'':'s')+'?'))return;s.periods.splice(w.pi,1)}
@@ -7854,7 +7990,7 @@ function jbScrOpen(){
     else if(k==='rdn'){var m2=w.p.reps.splice(w.ri,1)[0];if(w.ri<w.p.reps.length)w.p.reps.splice(w.ri+1,0,m2);else s.periods[w.pi+1].reps.unshift(m2)}
     else return;
     save();draw()});
-  try{jbTrack('practice_script_opened',{scripts:jbScrAll().length})}catch(_){}
+  try{jbTrack('practice_script_opened',{scripts:jbScrEvery().length})}catch(_){}
 }
 function jbScrPrintHtml(s){
   var t=jbScrTotals(s),n=0,pic=s.pic!==false,ttl=esc(s.name||'Practice script');
@@ -7973,7 +8109,7 @@ function jbPracOpen(o){
   function pick(c){playsClose();if(!c)return;var k=reps.indexOf(c);
     if(k<0||pkSrc!=='run'){reps.splice(at+1,0,c);meta.splice(at+1,0,null);k=at+1} // from another file or the Library: it becomes the next rep
     at=k;flip=!!(meta[at]&&meta[at].flip);paint();if(clock)startClock()}
-  function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();return}at=n;flip=!!(meta[at]&&meta[at].flip);paint();if(clock)startClock()}
+  function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();if(o&&o.onDone){try{o.onDone()}catch(_){}o.onDone=null}return}at=n;flip=!!(meta[at]&&meta[at].flip);paint();if(clock)startClock()}
   function act(a){
     if(a==='exit'){close();return}
     if(a==='back'){done=false;paint();return}
@@ -8566,7 +8702,7 @@ function render0(){
     tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
-    tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+tmI('btnPracScript','Practice script','Periods and reps in order, to print or run')+tmI('btnPractice','Practice mode','Run this file rep by rep, full screen')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
+    tmI('btnPacket','Scout packet','Filter and group scout cards')+(jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+tmI('btnGameWeek','Game week','The week at a glance: scripts by day, call sheets, staff notes')+tmI('btnPracScript','Practice script','Periods and reps in order, to print or run')+tmI('btnPractice','Practice mode','Run this file rep by rep, full screen')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
   if(jbInboxOk&&currentUser&&!demoMode){var shN=jbInboxUnread()+jbNetNew()+jbMsgUnread();
     h+='<button class="v2-iconbtn v2-share" id="btnShareMenu" aria-haspopup="dialog" title="Send plays to a coach, messages, what coaches sent you, and your friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8 0 5 1.8 5 4.6"/></svg>Coaches'+(shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'')+'</button>';}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
@@ -10960,6 +11096,7 @@ function bind(){
   var btnC2P=document.getElementById('btnCardToPlaybook');
   if(btnC2P)btnC2P.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';cardToPlaybook()});
   var btnPrac=document.getElementById('btnPractice');if(btnPrac)btnPrac.addEventListener('click',function(){jbPracOpen()});
+  var btnGW=document.getElementById('btnGameWeek');if(btnGW)btnGW.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';jbWeekOpen()});
   var btnPScr=document.getElementById('btnPracScript');if(btnPScr)btnPScr.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';jbScrOpen()});
   var btnTC=document.getElementById('btnTeachingCard');
   if(btnTC)btnTC.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openTeachingCard()});
