@@ -7699,6 +7699,8 @@ function jbWkDays(w){var gd=jbWkDate(w&&w.date);if(!gd)return [];var back=Math.m
 function jbWkLabel(g){var w=g&&g.week,gd=w&&jbWkDate(w.date);if(!gd)return 'Game week';
   var n=new Date(),left=Math.round((gd-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
   return (w.opp?(w.site==='away'?'at ':'vs ')+w.opp:'Game week')+' \u00b7 '+(left>1?left+' days':left===1?'1 day':left===0?'today':'played')}
+var JB_WK_MAX=10*1024*1024,JB_WK_MAXN=25,JB_WK_EXT=['pdf','png','jpg','jpeg','gif','webp','heic','xlsx','xls','csv','docx','doc','pptx','ppt','txt','mp4','mov','webm'];
+var JB_WK_ACCEPT=JB_WK_EXT.map(function(x){return '.'+x}).join(',');
 function jbWkTime(t){var m=/^(\d\d?):(\d\d)$/.exec(t||'');if(!m)return '';var h=+m[1];return ((h+11)%12+1)+':'+m[2]+(h<12?' AM':' PM')}
 function jbWkMe(){return String((jbMe&&jbMe.name)||(currentUser&&currentUser.email)||'Coach').slice(0,60)}
 function jbWkBody(t){var out='',ul=[];var flush=function(){if(ul.length){out+='<ul>'+ul.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';ul=[]}};
@@ -7709,7 +7711,7 @@ function jbWeekOpen(){
   var canEdit=!jbTeamView&&!(window.JBAccess&&!window.JBAccess.canEdit())&&!(jbTF&&jbTFMeta&&!jbTFMeta.canEdit);
   var old=document.getElementById('jbWkOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbWkOv';ov.className='jb-wk';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Game week');document.body.appendChild(ov);
-  var setup=!(g.week&&g.week.date),openNote=null,editNote=null,timer=null,lastSig;
+  var setup=!(g.week&&g.week.date),openNote=null,editNote=null,timer=null,lastSig,upBusy=false,upMsg='';
   var close=function(){clearInterval(timer);ov.remove();document.removeEventListener('keydown',key,true);try{render()}catch(_){}};
   var key=function(e){if(e.key!=='Escape'||!document.body.contains(ov)||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;e.preventDefault();e.stopPropagation();if(editNote!==null){editNote=null;draw()}else close()};
   document.addEventListener('keydown',key,true);
@@ -7726,7 +7728,43 @@ function jbWeekOpen(){
       '<p class="jb-wk-msg" id="jbWkMsg" role="status"></p><div class="jb-wk-fb">'+(w.date?btn('unweek','Not a game week','',' type="button" title="Take the game off this file. Scripts and notes stay."')+btn('formcancel','Cancel','',' type="button"'):'')+'<button class="jb-scr-b pri" type="submit"'+(canEdit?'':' disabled')+'>'+(w.date?'Save':'Make it a game week')+'</button></div>'+
       (canEdit?'':'<p class="jb-wk-msg">You can look at this file but not change it.</p>')+'</form></div>'}
   function noteForm(n){return '<form class="jb-wk-nf" id="jbWkNf" data-id="'+(n?n.id:'')+'"><label>Title<input type="text" id="jbWkNt" maxlength="100" placeholder="#7 is their guy. Bracket him on 3rd down." value="'+esc(n?n.t:'')+'"/></label><label>The note<textarea id="jbWkNbd" rows="7" maxlength="4000" placeholder="Write as much as you need. Start a line with - for a bullet.">'+esc(n?n.body:'')+'</textarea></label><div class="jb-wk-db">'+btn('note:cancel','Cancel','',' type="button"')+'<button class="jb-scr-b pri" type="submit">Save note</button></div></form>'}
-  function sig(){return jbCanon([g.week||null,g.notes||[],(g.scripts||[]).map(function(s){return [s.id,s.day||'',s.name||'',s.ran||0,jbScrTotals(s)]}),(g.cards||[]).length])}
+  // Sheets already in this file, one row each: install sheets, cards with a play sheet, both call sheets, wristbands.
+  function sheetsHtml(inst,fd,fo,tot){
+    var row=function(a,t,m){return '<button class="jb-wk-sh" data-w="'+a+'"><span><b>'+esc(t)+'</b><i>'+m+'</i></span><em aria-hidden="true">Open</em></button>'},h='';
+    inst.forEach(function(r){var n=(r.slots||[]).filter(function(x){return x!=null}).length;h+=row('inst:'+r.id,r.title||'Install','Install sheet &middot; '+n+' play'+(n===1?'':'s'))});
+    if(appMode!=='playdesign')(g.cards||[]).forEach(function(c){if(Array.isArray(c.sheetRows))h+=row('ps:'+c.id,psPlain(c.sheetTitle!=null?c.sheetTitle:c.play)||'Play sheet','Play sheet')});
+    h+=row('cs:def','Defensive call sheet',fd?fd+' of '+tot('def')+' situations filled':'Not started')+row('cs:off','Offensive call sheet',fo?fo+' of '+tot('off')+' situations filled':'Not started')+row('wb','Wristband cards','Numbered calls from this file&rsquo;s cards');
+    return '<section class="jb-wk-card" id="jbWkSheets"><div class="jb-wk-ch"><div><h2>Sheets</h2><span>Everything made from this file. Print the call sheet and wristbands the night before.</span></div></div>'+h+'</section>'}
+  // Files attached to the week: anything the staff should have in one place (a roster, a Hudl report, a saved Teaching Card).
+  function filesHtml(){
+    var L=Array.isArray(g.files)?g.files:[],signed=!!(supabase&&currentUser&&!demoMode),kb=function(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'};
+    return '<section class="jb-wk-card" id="jbWkFiles"><div class="jb-wk-ch"><div><h2>Files</h2><span>The opponent&rsquo;s roster, a Hudl report, a Teaching Card you saved. Up to 10 MB each.</span></div>'+
+      (canEdit&&signed?'<label class="jb-scr-b jb-scr-up'+(upBusy?' busy':'')+'">'+(upBusy?'Adding&hellip;':'Add a file')+'<input type="file" id="jbWkFile" multiple'+(upBusy?' disabled':'')+' accept="'+JB_WK_ACCEPT+'"/></label>':'')+'</div>'+
+      L.map(function(f){var me=currentUser&&String(f.path||'').indexOf(currentUser.id+'/')===0;
+        return '<div class="jb-wk-fl"><button class="jb-wk-sh" data-w="file:open:'+f.id+'" title="Open '+esc(f.name)+'"><span><b>'+esc(f.name)+'</b><i>'+kb(+f.size||0)+' &middot; '+esc(me?'You':f.by||'Coach')+' &middot; '+esc(new Date(f.at||Date.now()).toLocaleDateString('en-US',{weekday:'short'}))+'</i></span><em aria-hidden="true">Open</em></button>'+
+          (canEdit?'<button class="jb-scr-i" data-w="file:del:'+f.id+'" aria-label="Remove '+esc(f.name)+'">&times;</button>':'')+'</div>'}).join('')+
+      (L.length?'':'<p class="jb-wk-empty">'+(signed?'No files yet.':'Sign in to attach files to the week.')+'</p>')+
+      '<p class="jb-wk-fmsg" id="jbWkFmsg" role="status">'+esc(upMsg)+'</p></section>'}
+  async function addFiles(list){
+    if(!canEdit||!supabase||!currentUser||demoMode||upBusy)return;
+    if(!Array.isArray(g.files))g.files=[];var bad=[],added=0;upBusy=true;upMsg='';draw();
+    for(var i=0;i<list.length;i++){var f=list[i],nm=String(f.name||'file').replace(/[^\w.\- ()]+/g,'_').slice(-80),ext=(/\.([a-z0-9]+)$/i.exec(nm)||[])[1]||'';
+      if(g.files.length>=JB_WK_MAXN){bad.push(nm+': this week already has '+JB_WK_MAXN+' files');continue}
+      if(JB_WK_EXT.indexOf(ext.toLowerCase())<0){bad.push(nm+': that kind of file cannot be attached');continue}
+      if(f.size>JB_WK_MAX){bad.push(nm+': over 10 MB');continue}
+      var id=jbScrId(),path=currentUser.id+'/'+(jbTF?'tfweek':'week')+'/'+id+'/'+nm;
+      try{var up=await supabase.storage.from('playbook-cards').upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});
+        if(up&&up.error)throw new Error(up.error.message||'upload');
+        g.files.push({id:id,name:nm,path:path,size:f.size,type:f.type||'',by:jbWkMe(),at:Date.now()});added++}
+      catch(e){bad.push(nm+': did not upload. Check your connection and try again')}}
+    upBusy=false;upMsg=bad.length?bad.join('. ')+'.':'';if(added){saved();try{jbTrack('game_week_file_added',{n:added})}catch(_){}}
+    if(document.body.contains(ov))draw()}
+  function openFile(id){var f=(g.files||[]).filter(function(x){return x.id===id})[0];if(!f||!supabase)return;
+    var w=null;try{w=window.open('','_blank')}catch(_){}
+    supabase.storage.from('playbook-cards').createSignedUrls([f.path],3600).then(function(r){var u=r&&r.data&&r.data[0]&&r.data[0].signedUrl;
+      if(!u){if(w)w.close();upMsg='Could not open '+f.name+'. It may have been removed, or another coach added it and staff file sharing is not on yet.';draw();return}
+      if(w)w.location=u;else window.location.assign(u)},function(){if(w)w.close();upMsg='Could not open that file. Check your connection.';draw()})}
+  function sig(){return jbCanon([g.week||null,g.notes||[],(g.files||[]).map(function(f){return f.id}),(g.installs||[]).map(function(r){return [r.id,r.title]}),(g.cards||[]).filter(function(c){return Array.isArray(c.sheetRows)}).length,(g.scripts||[]).map(function(s){return [s.id,s.day||'',s.name||'',s.ran||0,jbScrTotals(s)]}),(g.cards||[]).length])}
   function draw(){
     var sc=ov.querySelector('.jb-wk-body'),top=sc?sc.scrollTop:0;lastSig=sig();
     if(setup){ov.innerHTML=form();return}
@@ -7761,15 +7799,16 @@ function jbWeekOpen(){
           if(editNote===n.id)return noteForm(n);
           return '<div class="jb-wk-note'+(op?' open':'')+'"><button class="jb-wk-nh" data-w="note:tog:'+n.id+'" aria-expanded="'+op+'"><span class="jb-wk-nt"><b>'+esc(n.t||'Note')+'</b>'+(op?'':'<span>'+esc(String(n.body||'').replace(/\s+/g,' ').slice(0,140))+'</span>')+'</span><em>'+esc(me?'You':n.by||'Coach')+' &middot; '+esc(new Date(n.at||Date.now()).toLocaleDateString('en-US',{weekday:'short'}))+'</em><i aria-hidden="true">'+(op?'&#9652;':'&#9662;')+'</i></button>'+
             (op?'<div class="jb-wk-nb">'+(jbWkBody(n.body)||'<p class="jb-wk-dim">Nothing written under this one.</p>')+(canEdit?'<div class="jb-wk-db">'+btn('note:edit:'+n.id,'Edit')+btn('note:del:'+n.id,'Delete')+'</div>':'')+'</div>':'')+'</div>'}).join(''):(editNote==='new'?'':'<p class="jb-wk-empty">No notes yet. Personnel, the plan for their best player, weather: put it here so the whole staff sees it.</p>'))+'</section>'+
-      '</div><div class="jb-wk-side"><section class="jb-wk-card pad"><span class="jb-wk-lbl">Game day</span><b>Print the call sheet and wristbands the night before.</b><p>Both pull from this file, so a card you fix on the last practice day is right on game day.</p><div class="jb-wk-db">'+btn('cs:def','Defense')+btn('cs:off','Offense')+btn('wb','Wristbands')+'</div></section>'+
+      '</div><div class="jb-wk-side">'+sheetsHtml(inst,fd,fo,tot)+filesHtml()+
       '<section class="jb-wk-card pad" id="jbWkWho"><span class="jb-wk-lbl">Who sees this</span><p>'+(jbTF?'This file is in Team files, so the whole staff sees the same scripts and notes.':jbTeamView?'These are the head coach&rsquo;s plays. You can look, not change.':'This file is in your own library, so the week is yours alone. Copy the file to Team files to work it with your staff.')+'</p></section></div></div></div>';
     ov.innerHTML=h;sc=ov.querySelector('.jb-wk-body');if(sc)sc.scrollTop=top;
     var f=ov.querySelector('#jbWkNt');if(f&&!f.value)f.focus();
   }
   draw();
   timer=setInterval(function(){ // staff changes arrive on their own in Team files: repaint unless he is typing
-    if(!document.body.contains(ov)){clearInterval(timer);return}if(setup||editNote!==null||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;
+    if(!document.body.contains(ov)){clearInterval(timer);return}if(setup||editNote!==null||upBusy||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;
     if(sig()!==lastSig)draw()},4000);
+  ov.addEventListener('change',function(e){if(e.target.id==='jbWkFile'){var fl=[].slice.call(e.target.files||[]);e.target.value='';if(fl.length)addFiles(fl)}});
   ov.addEventListener('submit',function(e){e.preventDefault();if(!canEdit)return;
     if(e.target.id==='jbWkForm'){var d=ov.querySelector('#jbWkDate').value;if(!jbWkDate(d)){ov.querySelector('#jbWkMsg').textContent='Pick the game date.';return}
       g.week={opp:ov.querySelector('#jbWkOpp').value.trim().slice(0,60),date:d,time:ov.querySelector('#jbWkTime').value||'',site:ov.querySelector('#jbWkSite').value==='away'?'away':'home'};setup=false;saved();draw();try{jbTrack('game_week_set',{})}catch(_){}return}
@@ -7793,6 +7832,15 @@ function jbWeekOpen(){
       if(a[1]==='edit'){editNote=a[2];draw();return}
       if(a[1]==='del'){if(!confirm('Delete this note?'))return;g.notes=(g.notes||[]).filter(function(x){return x.id!==a[2]});openNote=null;saved();draw();return}
       return}
+    if(k==='file'){
+      if(a[1]==='open'){openFile(a[2]);return}
+      if(a[1]==='del'&&canEdit){var fx=(g.files||[]).filter(function(x){return x.id===a[2]})[0];if(!fx||!confirm('Remove '+fx.name+' from this week?'))return;
+        g.files=g.files.filter(function(x){return x!==fx});
+        if(supabase&&currentUser&&String(fx.path||'').indexOf(currentUser.id+'/')===0)try{supabase.storage.from('playbook-cards').remove([fx.path]).then(function(){},function(){})}catch(_){}
+        upMsg='';saved();draw()}
+      return}
+    if(k==='inst'){g.lastInstall=a[1];jbSheet._g=null;close();jbOpenInstallSheet();return}
+    if(k==='ps'){var pi=-1;cards.forEach(function(c,i){if(String(c.id)===a[1])pi=i});if(pi<0)return;activeIdx=pi;selPlayer=null;close();openPlaySheet();return}
     if(k==='cards'){close();return}
     if(k==='install'){close();jbOpenInstallSheet();return}
     if(k==='wb'){close();jbOpenWristband();return}
