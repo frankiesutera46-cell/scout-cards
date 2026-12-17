@@ -3867,3 +3867,6 @@ html.jb-phone .tb-view{display:none}
 .jb-fdp-list .jb-btn{display:flex;justify-content:space-between;gap:10px;text-align:left}
 .jb-fdp-list .jb-btn b{font-weight:500;opacity:.6}
 .jb-fdp-new{display:flex;gap:8px;margin-top:10px}.jb-fdp-new .jb-in{flex:1;min-width:0}
+
+.hs-guides{display:block;margin:8px 0 4px;font:600 13px 'Inter Tight',sans-serif;color:var(--c-accent-ink,#7c4ae8);text-decoration:none}
+.hs-guides:hover{text-decoration:underline}

@@ -83,7 +83,7 @@ footer a{color:#a8a59f;margin:0 8px;text-decoration:none}
 """
 
 NAV = [('scout-cards', 'Scout Cards'), ('play-sheets', 'Play Sheets'), ('playbook', 'Playbook'),
-       ('defensive-playbook', 'Defense'), ('templates', 'Free Templates')]
+       ('defensive-playbook', 'Defense'), ('guides', 'Guides'), ('templates', 'Free Templates')]
 
 PAGES = []
 
@@ -313,7 +313,7 @@ def render(p):
     out.append('''<div class="final"><h2>Less drawing. More coaching.</h2><p class="lede">Every feature free for 7 days.</p>
 <div class="btns"><a class="btn pri" href="/?signup">Start 7-Day Free Trial<small>No card needed</small></a></div></div>
 </main>
-<footer><a href="/">Home</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
+<footer><a href="/">Home</a><a href="/guides/">Guides</a><a href="/scout-cards/">Scout Cards</a><a href="/play-sheets/">Play Sheets</a><a href="/playbook/">Playbook</a><a href="/templates/">Free Templates</a><a href="/resources/">Free Library</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><br/><br/>&copy; 2026 Juice Box Football</footer>
 <script>document.querySelectorAll('[data-tpl]').forEach(function(a){a.addEventListener('click',function(){window.jbTrack('template_download',{file:a.dataset.tpl})})});</script>
 <script>(function(){var f=document.getElementById('libForm');if(!f)return;
 var API='https://lstjgirrhyweokamvcid.supabase.co/rest/v1/jb_leads',KEY='sb_publishable_lsUuOyO87RSJB87zQuQP5w_0NJ0W99v';
@@ -344,7 +344,11 @@ def main():
     for p in PAGES:
         d = os.path.join(ROOT, 'public', p['slug']); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, 'index.html'), 'w').write(render(p))
-    urls = [('', '1.0', 'weekly')] + [(p['slug'] + '/', '0.8', 'monthly') for p in PAGES] + [('privacy.html', '0.2', 'yearly'), ('terms.html', '0.2', 'yearly')]
+    try:
+        import guides; gu = [('guides/', '0.8', 'monthly')] + [('guides/' + g['slug'] + '/', '0.7', 'monthly') for g in guides.GUIDES]
+    except Exception as ex:
+        print('guides not in sitemap:', ex); gu = []
+    urls = [('', '1.0', 'weekly')] + [(p['slug'] + '/', '0.8', 'monthly') for p in PAGES] + gu + [('privacy.html', '0.2', 'yearly'), ('terms.html', '0.2', 'yearly')]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f'  <url><loc>{SITE}/{u}</loc><lastmod>{TODAY}</lastmod><changefreq>{c}</changefreq><priority>{pr}</priority></url>' for u, pr, c in urls]
     sm.append('</urlset>')
