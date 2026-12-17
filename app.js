@@ -7695,6 +7695,10 @@ function jbWkDays(w){var gd=jbWkDate(w&&w.date);if(!gd)return [];var back=Math.m
   for(var i=back;i>=0;i--){var d=new Date(gd.getFullYear(),gd.getMonth(),gd.getDate()-i),k=jbWkKey(d);
     out.push({k:k,dow:d.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),day:d.toLocaleDateString('en-US',{weekday:'long'}),md:d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),long:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),game:i===0,today:k===t,past:k<t})}
   return out}
+// What the file's Game week button says: the game and how far off it is, once the file has one.
+function jbWkLabel(g){var w=g&&g.week,gd=w&&jbWkDate(w.date);if(!gd)return 'Game week';
+  var n=new Date(),left=Math.round((gd-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/86400000);
+  return (w.opp?(w.site==='away'?'at ':'vs ')+w.opp:'Game week')+' \u00b7 '+(left>1?left+' days':left===1?'1 day':left===0?'today':'played')}
 function jbWkTime(t){var m=/^(\d\d?):(\d\d)$/.exec(t||'');if(!m)return '';var h=+m[1];return ((h+11)%12+1)+':'+m[2]+(h<12?' AM':' PM')}
 function jbWkMe(){return String((jbMe&&jbMe.name)||(currentUser&&currentUser.email)||'Coach').slice(0,60)}
 function jbWkBody(t){var out='',ul=[];var flush=function(){if(ul.length){out+='<ul>'+ul.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';ul=[]}};
@@ -7706,7 +7710,7 @@ function jbWeekOpen(){
   var old=document.getElementById('jbWkOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbWkOv';ov.className='jb-wk';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Game week');document.body.appendChild(ov);
   var setup=!(g.week&&g.week.date),openNote=null,editNote=null,timer=null,lastSig;
-  var close=function(){clearInterval(timer);ov.remove();document.removeEventListener('keydown',key,true)};
+  var close=function(){clearInterval(timer);ov.remove();document.removeEventListener('keydown',key,true);try{render()}catch(_){}};
   var key=function(e){if(e.key!=='Escape'||!document.body.contains(ov)||document.getElementById('jbScrOv')||document.getElementById('jbPracOv'))return;e.preventDefault();e.stopPropagation();if(editNote!==null){editNote=null;draw()}else close()};
   document.addEventListener('keydown',key,true);
   var saved=function(){g.updatedAt=Date.now();autoSave()};
@@ -8520,6 +8524,7 @@ function buildLibPanelHtml(){
   h+='<div class="lib-prop"><span>Cards</span><b>'+cards.length+'</b></div>';
   if(games[activeGameIdx]&&games[activeGameIdx].updatedAt)h+='<div class="lib-prop"><span>Updated</span><b>'+new Date(games[activeGameIdx].updatedAt).toLocaleDateString()+'</b></div>';
   h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libRen" style="flex:1">Rename</button><button class="sp-btn" id="libDelFile" style="flex:1">Delete</button></div>';
+  h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libWeek" style="flex:1" title="The board for this file&rsquo;s game week: a script for each day, the call sheets, and staff notes">'+esc(jbWkLabel(games[activeGameIdx]))+'</button></div>';
   if(jbCanSend()&&!jbElsewhere())h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libSendFile" style="flex:1" title="Send this whole file to another coach">Send to a coach</button></div>';
   if(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode)h+='<div class="sp-row" style="margin-top:6px"><button class="sp-btn" id="libToTeam" style="flex:1" title="Put a copy of this whole file in Team files, where your staff can work on it. Your own file stays as it is. For one card, use Export, Copy to Team files.">Copy file to Team files</button></div>';
   h+=jbSyncHTML();
@@ -11127,6 +11132,7 @@ function bind(){
   var btnC2P=document.getElementById('btnCardToPlaybook');
   if(btnC2P)btnC2P.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';cardToPlaybook()});
   var btnPrac=document.getElementById('btnPractice');if(btnPrac)btnPrac.addEventListener('click',function(){jbPracOpen()});
+  var libWk=document.getElementById('libWeek');if(libWk)libWk.addEventListener('click',function(){jbWeekOpen()});
   var btnGW=document.getElementById('btnGameWeek');if(btnGW)btnGW.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';jbWeekOpen()});
   var btnPScr=document.getElementById('btnPracScript');if(btnPScr)btnPScr.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';jbScrOpen()});
   var btnTC=document.getElementById('btnTeachingCard');
