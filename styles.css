@@ -3877,3 +3877,7 @@ html.jb-phone .tb-view{display:none}
 .ed-pb:hover{background:rgba(255,255,255,.08)}.ed-pb.on{background:#8b5cf6;color:#fff}.ed-pb.danger{color:#ff8a8a}
 
 .re-keys{opacity:.65;font-size:11px}
+
+/* Preview: the route / blocks with no points, bend handles or labels */
+.ed-clean .re-pt,.ed-clean .re-bend,.ed-clean .re-tag,.ed-clean .re-ghost{display:none}
+.ed-clean svg{cursor:pointer}
