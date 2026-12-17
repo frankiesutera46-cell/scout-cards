@@ -3758,3 +3758,8 @@ html.jb-phone .tb-view{display:none}
 .jb-prac-pkm i{font:600 10px 'JetBrains Mono',monospace;font-style:normal;padding:2px 7px;border-radius:5px;background:rgba(242,241,237,.1);color:rgba(242,241,237,.75)}
 .jb-prac-pkm i.now{background:rgba(139,92,246,.25);color:#cdb8ff}.jb-prac-pkm i.fl{background:rgba(220,38,38,.25);color:#fecaca}
 @media (max-width:600px){.jb-prac-pkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.jb-prac-pk{padding:0}.jb-prac-pkbox{border-radius:0}}
+
+.jb-prac-pkh select{height:44px;max-width:300px;border-radius:10px !important;border:1px solid rgba(242,241,237,.18) !important;background:#262624 !important;color:#f2f1ed !important;padding:0 10px !important;font:600 13px 'Inter Tight',system-ui,sans-serif}
+.jb-prac-pkh select option,.jb-prac-pkh select optgroup{background:#262624;color:#f2f1ed}
+.jb-prac-pkh #jbPracPkN{flex-basis:100%;order:9}
+.jb-prac-pkempty{color:rgba(242,241,237,.6)}
