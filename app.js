@@ -4215,7 +4215,7 @@ function reRender(){
   h+='<div class="re-h">Drawing</div><div class="re-row">';
   h+='<button class="re-b'+(RE.ap<0?' on':'')+'" data-re-ap="-1">Main route</button>';
   for(var bi=0;bi<RE.br.length;bi++)h+='<button class="re-b re-optb'+(RE.ap===bi?' on':'')+'" data-re-ap="'+bi+'">Option '+(bi+1)+'</button>';
-  h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b>. Drag a point to move it. Everything snaps to whole yards.</p><p class="re-p"><b>Bend a leg:</b> drag the &#9670; in the middle of it.</p>';
+  h+='</div><p class="re-p">Tap the grid to add the next break to <b>'+(RE.ap<0?'the main route':'option '+(RE.ap+1))+'</b> (or press and drag to place it). Tap a point or leg for its options right there. Hold or right-click a point to delete it. Everything snaps to whole yards.</p><p class="re-p re-keys">Backspace deletes the last point &middot; Esc lets go &middot; &#8984;Z undoes</p><p class="re-p"><b>Bend a leg:</b> drag the &#9670; in the middle of it.</p>';
   h+='<div class="re-row">'+reIB('','id="reUndo"'+(RE.hist.length?'':' disabled'),'undo','Undo')+reIB('','id="reClear"','clear','Clear the route')+'</div>';
   // context: selected point or leg
   if(RE.sel){
@@ -4270,6 +4270,7 @@ function reRender(){
   }
   h+='<button class="re-b re-new" id="reNew">+ New route</button>';
   h+='</div><div class="re-canvas" id="reCanvas">'+reSvg(null)+'</div></div></div>';
+  setTimeout(rePopPlace,0);
   ov.innerHTML=h;reBind();
 }
 // Tiny picture of a saved route for the list.
@@ -4292,32 +4293,97 @@ function reBindSvg(){
   // Drag state lives on RE (not in this closure): the SVG is rebuilt on every move, so a local
   // variable would be lost after the first redraw and a RE.drag would stop after one step.
   svg.addEventListener('pointerdown',function(e){
+    if(e.button===2)return; // right-click: the context menu handler deletes
     var t=e.target.getAttribute&&e.target;
     var rp=t.getAttribute('data-rept');
+    jbEdPopHide('rePop');
     if(rp){var a=rp.split('_'),p=+a[0],k=+a[1];
       if(p<0&&k===0){RE.sel={p:-1,k:0};RE.leg=null;reRender();return}
-      RE.drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
+      RE.drag={p:p,k:k,moved:false};RE.sel={p:p,k:k};RE.leg=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();
+      // hold a point (no move) to delete it
+      clearTimeout(RE.lp);RE.lp=setTimeout(function(){if(RE.drag&&!RE.drag.moved&&RE.drag.k===k&&RE.drag.p===p){RE.hist.pop();RE.drag=null;reDelSel()}},550);return}
     var bd=t.getAttribute('data-rebend');
     if(bd!=null){RE.drag={bend:+bd,moved:false};RE.leg={p:-1,j:+bd};RE.sel=null;svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);rePush();e.preventDefault();return}
     var lg=t.getAttribute('data-releg');
     if(lg){var b=lg.split('_');RE.leg={p:+b[0],j:+b[1]};RE.sel=null;if(+b[0]>=0)RE.ap=+b[0];reRender();return}
-    if(RE.sel||RE.leg){RE.sel=null;RE.leg=null;reRender();return} // first tap off a selection just clears it
+    // A tap on the grid always adds the next point, even with something picked (the pick just clears).
+    RE.sel=null;RE.leg=null;
     var pt=reSvgPt(svg,e),AP=rePath(RE.ap),L=AP[AP.length-1];
-    if(pt[0]===L[0]&&pt[1]===L[1])return;
-    var inh=reWholeSt();rePush();if(RE.ap<0){RE.pts.push(pt);if(inh!=='solid'&&inh!=='mixed'&&RE.pts.length>2)RE.seg[RE.pts.length-2]=inh}else RE.br[RE.ap].pts.push(pt);reRender();
+    if(pt[0]===L[0]&&pt[1]===L[1]){reRender();return}
+    var inh=reWholeSt();rePush();if(RE.ap<0){RE.pts.push(pt);if(inh!=='solid'&&inh!=='mixed'&&RE.pts.length>2)RE.seg[RE.pts.length-2]=inh}else RE.br[RE.ap].pts.push(pt);
+    // keep the button down and drag: the new point follows until you let go (draw a leg in one motion)
+    RE.drag={p:RE.ap,k:RE.ap<0?RE.pts.length-1:RE.br[RE.ap].pts.length,moved:false,add:true};
+    svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);e.preventDefault();reRedraw(null);
   });
   svg.addEventListener('pointermove',function(e){
     if(RE.drag&&RE.drag.bend!=null){var sp=svg.createSVGPoint();sp.x=e.clientX;sp.y=e.clientY;var q=sp.matrixTransform(svg.getScreenCTM().inverse());
       var L=reLegPts(-1,RE.drag.bend),cv=routeSegDecompose(L[0],L[1],q.x,q.y);
       if(Math.abs(cv.b)<0.04&&Math.abs(cv.a)<0.06)delete RE.curve[RE.drag.bend];else RE.curve[RE.drag.bend]=RE.flip?{a:cv.a,b:-cv.b}:cv;
       RE.drag.moved=true;reRedraw(null);return}
-    if(RE.drag){var p=reSvgPt(svg,e),cur=reGetPt(RE.drag.p,RE.drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){reSetPt(RE.drag.p,RE.drag.k,p);RE.drag.moved=true;reRedraw(null)}return}
+    if(RE.drag){var p=reSvgPt(svg,e),cur=reGetPt(RE.drag.p,RE.drag.k);if(p[0]!==cur[0]||p[1]!==cur[1]){
+      if(RE.drag.add){var prev=rePath(RE.drag.p)[RE.drag.k-1];if(prev&&p[0]===prev[0]&&p[1]===prev[1])return} // never on top of the point before it
+      reSetPt(RE.drag.p,RE.drag.k,p);RE.drag.moved=true;clearTimeout(RE.lp);reRedraw(null)}return}
     if(e.pointerType==='mouse'&&!RE.sel&&!RE.leg)reRedraw(reSvgPt(svg,e));
   });
-  var up=function(){if(RE.drag){if(!RE.drag.moved)RE.hist.pop();RE.drag=null;reRender()}};
+  var up=function(){clearTimeout(RE.lp);if(RE.drag){if(!RE.drag.moved&&!RE.drag.add)RE.hist.pop();RE.drag=null;reRender()}};
   svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  // right-click a point to delete it
+  svg.addEventListener('contextmenu',function(e){var rp=e.target.getAttribute&&e.target.getAttribute('data-rept');e.preventDefault();
+    if(!rp)return;var a=rp.split('_');if(+a[0]<0&&+a[1]===0)return;RE.drag=null;RE.sel={p:+a[0],k:+a[1]};RE.leg=null;reDelSel()});
   svg.addEventListener('pointerleave',function(e){if(!RE.drag&&e.pointerType==='mouse')reRedraw(null)});
 }
+// A small bar of the actions for what you just picked, right next to it on the grid. Each button presses the
+// matching button in the side panel, so both always do the same thing.
+function jbEdPopHide(id){var o=document.getElementById(id);if(o)o.remove()}
+function jbEdPop(id,canvasId,target,items){
+  jbEdPopHide(id);var cv=document.getElementById(canvasId);if(!cv||!target||!items.length)return;
+  var r=target.getBoundingClientRect(),c=cv.getBoundingClientRect();if(!r.width&&!r.height)return;
+  var d=document.createElement('div');d.id=id;d.className='ed-pop';d.setAttribute('role','toolbar');
+  d.innerHTML=items.map(function(it,i){return '<button type="button" class="ed-pb'+(it.on?' on':'')+(it.danger?' danger':'')+'" data-i="'+i+'" title="'+it.t+'">'+it.l+'</button>'}).join('');
+  if(getComputedStyle(cv).position==='static')cv.style.position='relative';
+  cv.appendChild(d);
+  var x=r.left+r.width/2-c.left-d.offsetWidth/2,y=r.top-c.top-d.offsetHeight-12;
+  if(y<6)y=r.bottom-c.top+12;
+  d.style.left=Math.max(6,Math.min(c.width-d.offsetWidth-6,x))+'px';d.style.top=Math.max(6,Math.min(c.height-d.offsetHeight-6,y))+'px';
+  d.addEventListener('pointerdown',function(e){e.stopPropagation()});
+  d.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(e){e.stopPropagation();items[+b.getAttribute('data-i')].f()}});
+}
+function jbEdClick(sel){var b=document.querySelector(sel);if(b&&!b.disabled)b.click()}
+function rePopPlace(){
+  if(!RE.open||RE.drag)return jbEdPopHide('rePop');
+  var it=[],t=null;
+  if(RE.sel){var sp=RE.sel,pl=sp.p<0&&sp.k===0;t=document.querySelector('#reSvg [data-rept="'+sp.p+'_'+sp.k+'"]');
+    if(sp.p<0)it.push({l:'+ Option',t:'Start an option route from here',f:function(){jbEdClick('#reBranch')}});
+    if(!pl)it.push({l:'Delete',t:'Delete this point (Backspace)',danger:1,f:function(){jbEdClick('#reDelPt')}});
+  } else if(RE.leg){var lg=RE.leg,st=reLegSt(lg.p,lg.j);t=document.querySelector('#reSvg [data-releg="'+lg.p+'_'+lg.j+'"]');
+    [['solid','Solid'],['dashed','Dashed'],['zig','Squiggle']].forEach(function(o){it.push({l:o[1],t:o[1]+' leg',on:st===o[0],f:function(){jbEdClick('#reOv [data-re-leg="'+o[0]+'"]')}})});
+    it.push({l:'Split',t:'Split this leg in half',f:function(){jbEdClick('#reSplit')}});
+    if(lg.p<0&&RE.curve[lg.j])it.push({l:'Straighten',t:'Take the bend out',f:function(){jbEdClick('#reStraight')}});
+  }
+  jbEdPop('rePop','reCanvas',t,it);
+}
+// Keys while an editor is open: Esc lets go of the pick, Backspace/Delete removes the picked point (or the last one), Cmd/Ctrl+Z undoes.
+document.addEventListener('keydown',function(e){
+  var tg=e.target,typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable);
+  var reOn=RE&&RE.open&&document.getElementById('reOv')&&document.getElementById('reOv').style.display!=='none';
+  var sbOn=typeof SB!=='undefined'&&SB.open&&document.getElementById('sbOv')&&document.getElementById('sbOv').style.display!=='none';
+  if((!reOn&&!sbOn)||typing)return;
+  var k=e.key,z=(e.metaKey||e.ctrlKey)&&!e.shiftKey&&(k==='z'||k==='Z');
+  if(!z&&k!=='Escape'&&k!=='Backspace'&&k!=='Delete')return;
+  if(reOn){
+    if(z){if(RE.hist.length){rePop();reRender()}}
+    else if(k==='Escape'){if(!(RE.sel||RE.leg))return;RE.sel=null;RE.leg=null;reRender()}
+    else if(RE.sel){if(!(RE.sel.p<0&&RE.sel.k===0))reDelSel()}
+    else{var P=rePath(RE.ap);if(RE.ap<0?RE.pts.length>1:RE.br[RE.ap].pts.length){RE.sel={p:RE.ap,k:P.length-1};RE.leg=null;reDelSel()}}
+  } else {
+    if(z){if(SB.hist.length){sbPop();sbRender()}}
+    else if(k==='Escape'){if(!SB.pt)return;SB.pt=null;sbRender()}
+    else if(SB.pt)jbEdClick('#sbDelPt');
+    else{var any=false;sbPush();SB.sel.forEach(function(q){if(SB.paths[q]&&SB.paths[q].length){SB.paths[q].pop();if(!SB.paths[q].length)delete SB.paths[q];any=true}});if(!any)SB.hist.pop();sbRender()}
+  }
+  e.preventDefault();e.stopPropagation();
+},true);
+function reDelSel(){reRender();var b=document.getElementById('reDelPt');if(b)b.click()}
 function reBind(){
   var ov=document.getElementById('reOv'),$=function(id){return document.getElementById(id)},on=function(id,f){var el=$(id);if(el)el.onclick=f};
   reBindSvg();
@@ -4586,7 +4652,7 @@ function sbRender(){
   h+='<div class="re-h">Linemen</div><div class="re-row">';
   SB_OL.forEach(function(k){h+='<button class="re-b sb-k'+(SB.sel.indexOf(k)>=0?' on':'')+'" data-sbsel="'+k+'">'+k+'</button>'});
   h+='<button class="re-b'+(SB.sel.length===5?' on':'')+'" data-sbsel="all">All</button></div>';
-  h+='<p class="re-p">Tap linemen to pick who you&rsquo;re editing (tap more than one to edit them together). Tap the grid to add the next step for '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>':'<b>all '+SB.sel.length+' picked</b>, the same move for each')+'. Drag a point to move it. Points snap to half yards.</p>';
+  h+='<p class="re-p">Tap linemen to pick who you&rsquo;re editing (tap more than one to edit them together). Tap the grid to add the next step for '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>':'<b>all '+SB.sel.length+' picked</b>, the same move for each')+'. Press and drag to place the step as you draw. Drag a point to move it; tap it for its options, hold or right-click it to delete. With nobody picked, a tap starts the nearest lineman. Points snap to half yards.</p><p class="re-p re-keys">Backspace deletes the last step &middot; Esc lets go &middot; &#8984;Z undoes</p>';
   h+='<div class="re-row">'+reIB('','id="sbUndo"'+(SB.hist.length?'':' disabled'),'undo','Undo')+'<button class="re-b" id="sbClrSel"'+(SB.sel.length?'':' disabled')+'>Clear '+(SB.sel.length===5?'all':SB.sel.join(', '))+'</button></div>';
   if(SB.abr>=0){
     h+='<div class="re-h">Drawing a branch</div><p class="re-p">Taps add to the branch coming off point '+SB.abr+' of '+(SB.sel.length===1?'<b>'+SB.sel[0]+'</b>&rsquo;s block':'each picked lineman&rsquo;s block')+'.</p>';
@@ -4621,7 +4687,15 @@ function sbRender(){
   });
   h+='<button class="re-b re-new" id="sbNew">+ New scheme</button>';
   h+='</div><div class="re-canvas" id="sbCanvas">'+sbSvg()+'</div></div></div>';
+  setTimeout(sbPopPlace,0);
   ov.innerHTML=h;sbBind();
+}
+function sbPopPlace(){
+  if(!SB.open||!SB.pt)return jbEdPopHide('sbPop');
+  var t=SB.pt.b!=null?document.querySelector('#sbSvg [data-sbbp="'+SB.pt.k+'_'+SB.pt.b+'_'+SB.pt.j+'"]'):document.querySelector('#sbSvg [data-sbpt="'+SB.pt.k+'_'+SB.pt.i+'"]'),it=[];
+  if(SB.pt.b==null&&SB.abr<0)it.push({l:'+ Branch',t:'A second block off this point, like a double team that climbs',f:function(){jbEdClick('#sbBranch')}});
+  it.push({l:'Delete',t:'Delete this point (Backspace)',danger:1,f:function(){jbEdClick('#sbDelPt')}});
+  jbEdPop('sbPop','sbCanvas',t,it);
 }
 function sbRedraw(){var svg=document.getElementById('sbSvg');if(!svg)return;svg.innerHTML=sbSvg().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}
 function sbSvgPt(svg,e){var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(svg.getScreenCTM().inverse());
@@ -4684,13 +4758,17 @@ function sbBind(){
   // canvas: tap to add a step, drag points, tap a lineman to pick him
   var svg=$('sbSvg'),drag=null,moved=false;
   svg.addEventListener('pointerdown',function(e){
+    if(e.button===2)return; // right-click: the context menu handler deletes
     var t=e.target,pk=t.getAttribute&&t.getAttribute('data-sbpt'),bp=t.getAttribute&&t.getAttribute('data-sbbp'),ol=t.getAttribute&&t.getAttribute('data-sbol');
-    if(bp){var c=bp.split('_');SB.pt={k:c[0],b:+c[1],j:+c[2]};sbPush();drag={k:c[0],b:+c[1],j:+c[2]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();return}
-    if(pk){var a=pk.split('_');SB.pt={k:a[0],i:+a[1]};sbPush();drag={k:a[0],i:+a[1]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();return}
+    jbEdPopHide('sbPop');clearTimeout(SB.lp);
+    var hold=function(){SB.lp=setTimeout(function(){if(drag&&!moved){SB.hist.pop();drag=null;sbRender();jbEdClick('#sbDelPt')}},550)};
+    if(bp){var c=bp.split('_');SB.pt={k:c[0],b:+c[1],j:+c[2]};sbPush();drag={k:c[0],b:+c[1],j:+c[2]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();hold();return}
+    if(pk){var a=pk.split('_');SB.pt={k:a[0],i:+a[1]};sbPush();drag={k:a[0],i:+a[1]};moved=false;svg.setPointerCapture(e.pointerId);sbRedraw();e.preventDefault();hold();return}
     if(ol){if(e.shiftKey||e.metaKey||e.ctrlKey){var ix=SB.sel.indexOf(ol);if(ix>=0){if(SB.sel.length>1)SB.sel.splice(ix,1)}else SB.sel.push(ol)}else SB.sel=[ol];
       SB.sel=SB_OL.filter(function(x){return SB.sel.indexOf(x)>=0});SB.pt=null;sbRender();return}
-    if(!SB.sel.length)return;
     var p=sbSvgPt(svg,e);
+    // nobody picked: the tap starts the block of the lineman nearest to it, instead of doing nothing
+    if(!SB.sel.length){var best=null,bd=1e9;SB_OL.forEach(function(q){var P=sbPathPts(q),x=P[P.length-1][0],dd=Math.abs(x-p[0]);if(dd<bd){bd=dd;best=q}});if(!best)return;SB.sel=[best]}
     if(SB.abr>=0){
       // Drawing a branch: each picked lineman with a point there gets the same step on his branch.
       var lastOf=function(k){var P=sbPathPts(k);if(!P[SB.abr])return null;var B=sbActBr(k);if(!B)return P[SB.abr];var BP=sbBrPts(k,B);return BP[BP.length-1]};
@@ -4705,14 +4783,23 @@ function sbBind(){
     var k0=SB.sel[0],P0=sbPathPts(k0),last=P0[P0.length-1],dx=p[0]-last[0],dy=p[1]-last[1];
     if(!dx&&!dy)return;
     sbPush();
-    SB.sel.forEach(function(k){var P=sbPathPts(k),L=P[P.length-1],x0=SB.slots[k]||0;if(!SB.paths[k])SB.paths[k]=[];SB.paths[k].push([sbSnap(L[0]+dx-x0),sbSnap(L[1]+dy)])});
-    SB.pt=null;sbRender();
+    var adds=[];
+    SB.sel.forEach(function(k){var P=sbPathPts(k),L=P[P.length-1],x0=SB.slots[k]||0;if(!SB.paths[k])SB.paths[k]=[];var np=[sbSnap(L[0]+dx-x0),sbSnap(L[1]+dy)];SB.paths[k].push(np);adds.push({k:k,i:SB.paths[k].length-1,o:np.slice()})});
+    SB.pt=null;
+    // keep the button down and drag: the new step(s) follow until you let go
+    drag={add:adds,start:p};moved=false;svg.setPointerCapture(e.pointerId);e.preventDefault();sbRedraw();
   });
+  svg.addEventListener('contextmenu',function(e){e.preventDefault();var t=e.target,pk=t.getAttribute&&t.getAttribute('data-sbpt'),bp=t.getAttribute&&t.getAttribute('data-sbbp');
+    if(pk){var a=pk.split('_');SB.pt={k:a[0],i:+a[1]}}else if(bp){var c=bp.split('_');SB.pt={k:c[0],b:+c[1],j:+c[2]}}else return;
+    drag=null;sbRender();jbEdClick('#sbDelPt')});
   svg.addEventListener('pointermove',function(e){if(!drag)return;var p=sbSvgPt(svg,e),x0=SB.slots[drag.k]||0;
-    if(drag.b!=null){var B=SB.br[drag.k]&&SB.br[drag.k][drag.b];if(!B||!B.pts[drag.j])return;var bx=sbSnap(p[0]-x0);if(B.pts[drag.j][0]!==bx||B.pts[drag.j][1]!==p[1]){B.pts[drag.j]=[bx,p[1]];moved=true;sbRedraw()}return}
+    if(drag.add){var ddx=p[0]-drag.start[0],ddy=p[1]-drag.start[1],ch=false;
+      drag.add.forEach(function(a){var P=SB.paths[a.k];if(!P||!P[a.i])return;var nv=[sbSnap(a.o[0]+ddx),sbSnap(a.o[1]+ddy)];if(nv[0]!==P[a.i][0]||nv[1]!==P[a.i][1]){P[a.i]=nv;ch=true}});
+      if(ch){moved=true;clearTimeout(SB.lp);sbRedraw()}return}
+    if(drag.b!=null){var B=SB.br[drag.k]&&SB.br[drag.k][drag.b];if(!B||!B.pts[drag.j])return;var bx=sbSnap(p[0]-x0);if(B.pts[drag.j][0]!==bx||B.pts[drag.j][1]!==p[1]){B.pts[drag.j]=[bx,p[1]];moved=true;clearTimeout(SB.lp);sbRedraw()}return}
     var P=SB.paths[drag.k];if(!P||!P[drag.i])return;
-    var nx=sbSnap(p[0]-x0),ny=p[1];if(P[drag.i][0]!==nx||P[drag.i][1]!==ny){P[drag.i]=[nx,ny];moved=true;sbRedraw()}});
-  var end=function(){if(!drag)return;if(!moved)SB.hist.pop();drag=null;sbRender()};
+    var nx=sbSnap(p[0]-x0),ny=p[1];if(P[drag.i][0]!==nx||P[drag.i][1]!==ny){P[drag.i]=[nx,ny];moved=true;clearTimeout(SB.lp);sbRedraw()}});
+  var end=function(){clearTimeout(SB.lp);if(!drag)return;if(!moved&&!drag.add)SB.hist.pop();drag=null;sbRender()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 }
 // Put a saved route on a player as an editable hand-drawn route (mirrored to the player's side).

@@ -3870,3 +3870,10 @@ html.jb-phone .tb-view{display:none}
 
 .hs-guides{display:block;margin:8px 0 4px;font:600 13px 'Inter Tight',sans-serif;color:var(--c-accent-ink,#7c4ae8);text-decoration:none}
 .hs-guides:hover{text-decoration:underline}
+
+/* Route / blocking editor: actions for the picked point or leg, right next to it */
+.ed-pop{position:absolute;z-index:5;display:flex;gap:4px;padding:4px;background:#1c1c1a;border:1px solid rgba(255,255,255,.14);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap}
+.ed-pb{font:600 12px 'Inter Tight',sans-serif;color:#e9e7e2;background:transparent;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;min-height:32px}
+.ed-pb:hover{background:rgba(255,255,255,.08)}.ed-pb.on{background:#8b5cf6;color:#fff}.ed-pb.danger{color:#ff8a8a}
+
+.re-keys{opacity:.65;font-size:11px}
