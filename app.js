@@ -3877,7 +3877,7 @@ var JB_HELP_QA=[
   {q:'How do I add my team logo and colors?',k:'logo branding brand team color colour name school',a:'<b>Account &rarr; Team branding</b>: team name, logo (upload the file) and team color. Then pick <b>Team brand</b> in the Play sheet, Install sheet or Teaching Card. Or pick <b>Custom</b> there to upload a different logo and color just for that.'},
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
-  {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Practice &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, started with a tap. <b>All plays</b> shows every card in the file, and from there you can open another file or the Juice Box Library. Keys: &rarr;, Space or Enter for the next rep, &larr; to go back, R repeat, F flip, X flag.'},
+  {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Practice &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, and it runs when you tap <b>Start</b> (or press C); each new rep sets it back to full. Practice mode opens full screen with the play filling the screen: tap the card to show the buttons, and tap it again (or <b>Full screen</b>) to hide them. <b>All plays</b> shows every card in the file, and from there you can open another file or the Juice Box Library. Keys: &rarr;, Space or Enter for the next rep, &larr; to go back, R repeat, F flip, X flag.'},
   {q:'How do I build a practice script?',k:'practice script periods reps indy team 7 on 7 run print send upload spreadsheet',a:'<b>Practice &rarr; Practice script</b>. Name it and set the date, then tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it and pick the plays for each rep. <b>Print</b> it, <b>Run it</b> in Practice mode, <b>Send to staff</b>, or <b>Upload a script</b> you already have in Excel or Sheets. <b>Copy</b> starts the next practice from this one. Each play remembers the file it came from.'},
   {q:'What is the Game week board?',k:'game week board opponent kickoff days scripts by day notes attachments sheets roster',a:'<b>Practice &rarr; Game week</b> (or <b>Game week</b> on the file in the Library) makes the open file this week&rsquo;s game: add the opponent, date and kickoff. The board shows the days to kickoff, scripts by day, the install and call sheets in the file, attachments like the opponent&rsquo;s roster or a Hudl report, and coach&rsquo;s notes anyone who can edit the file can add to. In Team files, the whole staff works on the same board.'},
   {q:'How do several coaches work on the same file?',k:'team files staff edit together shared file lock',a:'Head coaches with a staff have <b>Team files</b> in the Library, separate from their own files. Use <b>Copy to Team files</b> on any file to put a copy there, and in <b>Account &rarr; Your staff</b> tick <b>Edits team files</b> for each coach who should be able to change them. When one coach has a card open, the others see his name on it and can change it once he moves on.'},
@@ -8230,15 +8230,23 @@ function jbPracOpen(o){
   var ov=document.createElement('div');ov.id='jbPracOv';ov.className='jb-prac';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Practice mode');
   document.body.appendChild(ov);
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w},function(){})}catch(_){}
+  // As big as the screen allows: the browser goes full screen (iPad Safari, Chrome, Edge), and a tap on the
+  // card hides the bars so the play fills the whole screen. Another tap brings them back.
+  try{var fsEl=document.documentElement,fsGo=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen;if(fsGo&&!(document.fullscreenElement||document.webkitFullscreenElement)){var fp=fsGo.call(fsEl);if(fp&&fp.catch)fp.catch(function(){})}}catch(_){}
+  var big=true,firstBig=false;try{var bs=localStorage.getItem('jbPracBig');big=bs!=='0';firstBig=bs===null}catch(_){}
+  function setBig(on){big=!!on;ov.classList.toggle('jb-prac-big',big);try{localStorage.setItem('jbPracBig',big?'1':'0')}catch(_){}}
+  setBig(big);if(firstBig)setTimeout(function(){try{showToast('Tap the card to show the buttons. Tap it again for the full-screen play.')}catch(_){}},400);
   var fmt=function(n){return String(Math.max(0,Math.ceil(n)))};
   function stopClock(){if(tick){clearInterval(tick);tick=null}run=false}
   function startClock(){stopClock();expired=false;if(!clock)return;left=clock;run=true;var t0=Date.now();
     tick=setInterval(function(){left=clock-(Date.now()-t0)/1000;if(left<=0){left=0;stopClock();expired=true}paintClock()},200);paintClock()}
-  function paintClock(){var el=ov.querySelector('#jbPracClock');if(!el)return;el.textContent=!clock?'':run?fmt(left):expired?'0':String(clock);
-    el.classList.toggle('low',run&&left<=5);el.classList.toggle('zero',expired&&!run)}
+  function resetClock(){stopClock();expired=false;left=clock;paintClock()}
+  function paintClock(){var txt=!clock?'':run?fmt(left):expired?'0':String(clock);
+    ov.querySelectorAll('.jb-prac-clock').forEach(function(el){el.textContent=txt;el.classList.toggle('low',run&&left<=5);el.classList.toggle('zero',expired&&!run);el.classList.toggle('run',run)});
+    ov.querySelectorAll('[data-p="clockrun"]').forEach(function(b){b.textContent=run?'Stop':expired?'Again':'Start';b.classList.toggle('on',run);b.setAttribute('aria-label',run?'Stop the play clock':'Start the play clock')})}
   function openCard(c){var w=where(c);if(!w)return;if(w.gi!==activeGameIdx)switchGame(w.gi);activeIdx=w.ci;selPlayer=null;render()}
   function close(goTo){stopClock();try{if(wake)wake.release()}catch(_){}document.removeEventListener('keydown',key,true);ov.remove();
-    try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}
+    try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen()}catch(_){}
     if(goTo){openCard(goTo);return}
     var c=reps[Math.min(at,reps.length-1)],i=cards.indexOf(c);if(i>=0&&!done&&!o){activeIdx=i;selPlayer=null}render();
     if(o&&o.onClose)o.onClose()}
@@ -8254,8 +8262,10 @@ function jbPracOpen(o){
     var m=meta[at]||{},dd=m.dd!=null?m.dd:c.dd,rpt=o?1:reps.filter(function(x,k){return x===c&&k<=at}).length,fl=isFl(c);
     ov.innerHTML='<div class="jb-prac-top"><div class="jb-prac-rep" aria-live="polite">Rep <b>'+(at+1)+'</b> of '+reps.length+'</div>'+
       '<div class="jb-prac-name">'+(m.per?'<em class="per">'+esc(m.per)+'</em>':'')+'<b>'+esc(c.play||'Unnamed')+'</b>'+(dd?'<span>'+esc(dd)+'</span>':'')+(m.note?'<span class="note">'+esc(m.note)+'</span>':'')+(rpt>1?'<em>Repeat '+(rpt-1)+'</em>':'')+(flip?'<em>Flipped</em>':'')+'</div>'+
-      '<button class="jb-prac-clock" id="jbPracClock" data-p="clockgo" title="Tap to start the play clock again" '+(clock?'':'hidden')+'></button>'+
+      (clock?'<span class="jb-prac-clk"><span class="jb-prac-clock" id="jbPracClock" role="timer" aria-live="off"></span><button class="jb-prac-b pri jb-prac-go" data-p="clockrun">Start</button></span>':'')+
       '<button class="jb-prac-b" data-p="exit" aria-label="Leave practice mode">Exit</button></div>'+
+      // shown only when the bars are hidden: the rep, and the clock with its own Start / Stop
+      '<div class="jb-prac-float"><span class="jb-prac-frep">'+(at+1)+' / '+reps.length+'</span>'+(clock?'<span class="jb-prac-clock jb-prac-fclk"></span><button class="jb-prac-fgo" data-p="clockrun">Start</button>':'')+'</div>'+
       '<div class="jb-prac-stage" id="jbPracStage">'+(svg?'<img alt="'+esc(c.play||'Play card')+'" draggable="false" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'"/>':'<p>This card could not be drawn.</p>')+
         '<button class="jb-prac-nav l" data-p="prev" aria-label="Previous rep"'+(at===0?' disabled':'')+'>&#8249;</button><button class="jb-prac-nav r" data-p="next" aria-label="'+(at===reps.length-1?'Finish':'Next rep')+'">'+(at===reps.length-1?'&#10003;':'&#8250;')+'</button></div>'+
       '<div class="jb-prac-bar"><button class="jb-prac-b" data-p="plays" title="See every play, in this file or another, and jump to one">All plays</button><button class="jb-prac-b" data-p="prev"'+(at===0?' disabled':'')+'>Back</button>'+
@@ -8263,6 +8273,7 @@ function jbPracOpen(o){
         '<button class="jb-prac-b'+(flip?' on':'')+'" data-p="flip" aria-pressed="'+flip+'" title="See it run to the other side. The card itself is not changed">Flip</button>'+
         '<button class="jb-prac-b flag'+(fl?' on':'')+'" data-p="flag" aria-pressed="'+fl+'" title="Mark this rep to fix later">'+(fl?'Flagged':'Flag')+'</button>'+
         '<span class="jb-prac-seg" role="group" aria-label="Play clock">'+[[0,'No clock'],[25,'25'],[40,'40']].map(function(o){return '<button data-pclock="'+o[0]+'" class="'+(clock===o[0]?'on':'')+'" aria-pressed="'+(clock===o[0])+'">'+o[1]+'</button>'}).join('')+'</span>'+
+        '<button class="jb-prac-b" data-p="big" title="Hide the bars so the play fills the screen (or tap the card). Tap the card to bring them back">Full screen</button>'+
         '<button class="jb-prac-b pri" data-p="next">'+(at===reps.length-1?'Finish':'Next')+'</button></div>';
     paintClock();
   }
@@ -8305,10 +8316,11 @@ function jbPracOpen(o){
     pk.addEventListener('change',function(e){if(e.target.id!=='jbPracSrc')return;pkSrc=e.target.value;playsGrid(pk)});
   }
   function playsClose(){pkGen++;var pk=ov.querySelector('#jbPracPk');if(pk)pk.remove()}
+  // A new rep sets the clock back to full; it runs when the coach taps Start (or presses C).
   function pick(c){playsClose();if(!c)return;var k=reps.indexOf(c);
     if(k<0||pkSrc!=='run'){reps.splice(at+1,0,c);meta.splice(at+1,0,null);k=at+1} // from another file or the Library: it becomes the next rep
-    at=k;flip=!!(meta[at]&&meta[at].flip);paint();if(clock)startClock()}
-  function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;paint();if(o&&o.onDone){try{o.onDone()}catch(_){}o.onDone=null}return}at=n;flip=!!(meta[at]&&meta[at].flip);paint();if(clock)startClock()}
+    at=k;flip=!!(meta[at]&&meta[at].flip);stopClock();expired=false;left=clock;paint()}
+  function go(d){var n=at+d;if(n<0)return;if(n>=reps.length){stopClock();done=true;setBig(big);paint();if(o&&o.onDone){try{o.onDone()}catch(_){}o.onDone=null}return}at=n;flip=!!(meta[at]&&meta[at].flip);stopClock();expired=false;left=clock;paint()}
   function act(a){
     if(a==='exit'){close();return}
     if(a==='back'){done=false;paint();return}
@@ -8319,13 +8331,14 @@ function jbPracOpen(o){
     else if(a==='repeat'){reps.splice(at+1,0,reps[at]);meta.splice(at+1,0,meta[at]);go(1)}
     else if(a==='flip'){flip=!flip;paint()}
     else if(a==='flag'){setFlag(reps[at],!isFl(reps[at]));paint()}
-    else if(a==='clockgo'){if(clock)startClock()}
+    else if(a==='clockrun'||a==='clockgo'){if(!clock)return;if(run)resetClock();else startClock()}
+    else if(a==='big'){setBig(!big)}
   }
   function key(e){if(!document.body.contains(ov))return;var k=e.key;
     if(ov.querySelector('#jbPracPk')){if(k==='Escape'){e.preventDefault();e.stopPropagation();playsClose()}return}
     if(k==='Escape'){e.preventDefault();e.stopPropagation();close();return}
     if(done)return;
-    var m={ArrowRight:'next',' ':'next',Enter:'next',ArrowLeft:'prev',r:'repeat',R:'repeat',f:'flip',F:'flip',x:'flag',X:'flag',c:'clockgo',C:'clockgo'}[k];
+    var m={ArrowRight:'next',' ':'next',Enter:'next',ArrowLeft:'prev',r:'repeat',R:'repeat',f:'flip',F:'flip',x:'flag',X:'flag',c:'clockrun',C:'clockrun',b:'big',B:'big'}[k];
     if(m){e.preventDefault();e.stopPropagation();act(m)}}
   document.addEventListener('keydown',key,true);
   ov.addEventListener('click',function(e){
@@ -8338,7 +8351,8 @@ function jbPracOpen(o){
   // swipe left / right on the card
   var sw=null;
   ov.addEventListener('pointerdown',function(e){if(done||!e.target.closest('#jbPracStage')||e.target.closest('button')||ov.querySelector('#jbPracPk'))return;sw={x:e.clientX,y:e.clientY}});
-  ov.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)act(dx<0?'next':'prev')});
+  ov.addEventListener('pointerup',function(e){if(!sw)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)act(dx<0?'next':'prev');
+    else if(Math.abs(dx)<12&&Math.abs(dy)<12)setBig(!big)}); // a tap on the card: hide or show the bars
   ov.addEventListener('pointercancel',function(){sw=null});
   paint();
   try{jbTrack('practice_mode_opened',{cards:list.length})}catch(_){}
@@ -9230,7 +9244,8 @@ function render0(){
   h+=hK('R','Repeat this rep');
   h+=hK('F','Flip the play');
   h+=hK('X','Flag this rep');
-  h+=hK('C','Restart the play clock (when the clock is on)');
+  h+=hK('C','Start or stop the play clock (when the clock is on)');
+  h+=hK('B','Show or hide the buttons (full-screen play)');
   h+=hK('Escape','Leave Practice mode');
   h+=kg('Messages');
   h+=hK('Enter','Send');
