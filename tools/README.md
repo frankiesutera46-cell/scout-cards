@@ -20,7 +20,8 @@ Each prints `PASS`/`FAIL` lines. Most take a port as the 2nd argument to avoid c
 | test_csreadable | call sheet text size |
 | test_playbook, test_pbmerge | playbook and Merge terms |
 | test_savelight | lighter cloud saves (rounding, save delay) |
-| test_sharecreate, test_helpsearch, test_whatsnew | sharing, help search, What's new |
+| test_helpsearch, test_whatsnew | help search, What's new |
+| test_offline | offline: opens with no signal, keeps changes, sends them back, conflict copies, service worker |
 
 ## Guide videos
 `python3 tools/guide_video.py <guide-slug> ...` records from the demo into `/home/claude/gv/<slug>.mp4`

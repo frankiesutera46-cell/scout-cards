@@ -114,6 +114,89 @@ function jbKeepBackup(force){try{var k=lsKey('scoutCards2'),old=localStorage.get
 var cloudLoaded=false;      // true once this session has applied the cloud copy (or confirmed there is none)
 var cloudStamp=0;           // updated_at (ms) of the cloud copy this device last loaded or wrote
 var skipNextAutoSave=false; // set around the render that follows a cloud load
+/* ---------- Offline ----------
+   On a practice field with no signal the app still opens (the service worker keeps its files) and the
+   library comes from this device's copy (every load and save writes one). Changes keep landing on this
+   device; when the account can be reached again they are sent. A file that was also changed on another
+   device in the meantime is never overwritten: this device's version is added next to it as a copy. */
+var jbOffline=null;   // {since, base: updated_at (ms) of the account copy this device's copy came from, empty}
+var jbOffTimer=null,jbReconnecting=false,jbOffKeepT=null;
+function jbSbUser(){try{var s=JSON.parse(localStorage.getItem('sb-'+new URL(SUPABASE_URL).hostname.split('.')[0]+'-auth-token')||'null');
+  var u=s&&(s.user||(s.currentSession&&s.currentSession.user));return u&&u.id&&!u.__isUserNotAvailableProxy?u:null}catch(e){return null}}
+// A failure that means "no connection" (as opposed to the server saying no).
+function jbNetErr(e){try{if(navigator.onLine===false)return true}catch(_){}
+  var m=String((e&&(e.message||e.name||e.details))||e||'');return /Failed to fetch|NetworkError|Load failed|network|AuthRetryableFetchError|timed? ?out|aborted/i.test(m)}
+function jbStampLocal(){try{localStorage.setItem(lsKey('jbCloudStamp'),String(cloudStamp||0))}catch(e){}}
+function jbGoOffline(empty){
+  if(demoMode||!currentUser)return;
+  if(!jbOffline){var b=0;try{b=+localStorage.getItem(lsKey('jbCloudStamp'))||0}catch(e){}
+    jbOffline={since:Date.now(),base:cloudLoaded?cloudStamp:b,empty:!!empty};
+    try{showToast(empty?'You are offline, and this device has no copy of your files yet. Connect once to load them.':'You are offline. Keep working: changes stay on this device and sync when you are back online.',5000)}catch(_){}}
+  if(!jbOffTimer)jbOffTimer=setInterval(jbTryReconnect,15000);
+  setTimeout(jbSyncPaint,0);
+}
+// Open this device's copy of the library (the account can not be reached). False when there is none.
+function jbOpenOffline(){var r=null;try{r=localStorage.getItem(lsKey('scoutCards2'))}catch(e){}
+  if(!r)return false;var d;try{d=JSON.parse(r)}catch(e){return false}
+  if(!d||!Array.isArray(d.games)||!d.games.length)return false;
+  loadGamesFromData(d);ensureRenderableData();skipNextAutoSave=true;render();skipNextAutoSave=false;
+  jbGoOffline(false);return true}
+// While offline before the account copy loaded: keep each change on this device.
+function jbOfflineKeep(now){if(!jbOffline||jbOffline.empty||jbTeamView||jbTF||jbOwnStash)return;
+  if(jbOffKeepT)clearTimeout(jbOffKeepT);jbOffKeepT=null;
+  function w(){jbOffKeepT=null;jbSyncActive();if(games[activeGameIdx])games[activeGameIdx].updatedAt=Date.now();
+    try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()));jbMarkUnsaved(true)}
+    catch(e){try{showToast('This device is out of room, so the last change was not kept. Connect to save.',5000)}catch(_){}}setTimeout(jbSyncPaint,0)}
+  if(now)w();else jbOffKeepT=setTimeout(w,500)}
+function jbTryReconnect(){
+  if(!jbOffline||jbReconnecting||!supabase||!currentUser||demoMode)return;
+  jbReconnecting=true;
+  supabase.auth.getSession().then(function(s){
+    var ses=s&&s.data&&s.data.session;if(!ses)throw new Error('offline');
+    currentUser=ses.user;
+    return supabase.from('cards').select('cards_data,updated_at').eq('user_id',currentUser.id).limit(1);
+  }).then(function(res){
+    if(!res||res.error)throw (res&&res.error)||new Error('offline');
+    jbReconnecting=false;jbBackOnline(res.data&&res.data[0]);
+  }).catch(function(){jbReconnecting=false});
+}
+// Files changed on this device since the copy it started from (base) go into the account copy. A file that
+// was changed on both sides keeps both: the account's, and this device's as "<name> (offline copy)".
+function jbMergeOffline(cloudGames,mine,base){
+  var out=(Array.isArray(cloudGames)?cloudGames:[]).slice(),at={},dup=[];
+  out.forEach(function(g,i){if(g&&g.name!=null)at[g.name]=i});
+  mine.forEach(function(g){if(!g||!((g.updatedAt||0)>base))return;
+    var i=at[g.name];if(i==null){at[g.name]=out.length;out.push(g);return}
+    if((out[i].updatedAt||0)>base){var c=JSON.parse(JSON.stringify(g)),nm=g.name+' (offline copy)',n=2;while(at[nm]!=null)nm=g.name+' (offline copy '+(n++)+')';
+      c.name=nm;at[nm]=out.length;out.push(c);dup.push(g.name)}
+    else out[i]=g});
+  return {games:out,dup:dup}}
+function jbBackOnline(row){
+  var off=jbOffline;if(!off)return;
+  jbOffline=null;if(jbOffTimer){clearInterval(jbOffTimer);jbOffTimer=null}
+  if(jbOffKeepT)jbOfflineKeep(true);
+  var unsaved=false;try{unsaved=!!+localStorage.getItem(lsKey('jbUnsaved'))}catch(e){}
+  var cloudT=row?(Date.parse(row.updated_at)||0):0,cd=row&&row.cards_data,cg=cd&&Array.isArray(cd.games)?cd.games:null;
+  if(!jbElsewhere())jbSyncActive();
+  var keepName=gameTitle,keepIdx=activeIdx,push=false,dup=[],settings=null;
+  if(jbElsewhere()){ // team plays or team files on screen: his own library loads when he switches back
+    cloudLoaded=false;jbMarkUnsaved(unsaved);setTimeout(jbSyncPaint,0);return}
+  if(!off.empty&&unsaved&&(!cg||cloudT<=off.base)){push=true} // nobody else saved meanwhile: this device's copy is the newest
+  else if(!off.empty&&unsaved){var m=jbMergeOffline(cg,games,off.base);loadGamesFromData({games:m.games,activeGame:0});dup=m.dup;push=true;settings=cd.settings}
+  else if(cg){loadGamesFromData(cd);settings=cd.settings}
+  if(keepName!=null){for(var i=0;i<games.length;i++){if(games[i]&&games[i].name===keepName){activeGameIdx=i;activeIdx=keepIdx;break}}}
+  if(settings&&!settingsDirty)applyCloudSettings(settings);
+  cloudStamp=cloudT;cloudLoaded=true;jbCloudCount=jbCountCards(cg);jbDropBlocked=false;jbSaveErr=false;
+  ensureRenderableData();skipNextAutoSave=true;render();skipNextAutoSave=false;
+  try{var sg=jbSaveSig(jbRoundPayload(buildSavePayload()));jbSigLen=sg?sg.length:0;jbSavedSig=push?null:sg}catch(_){}
+  if(push)saveToCloud();else{jbMarkUnsaved(false);jbStampLocal();try{if(cd)localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}}
+  try{loadAccess()}catch(_){}
+  try{showToast(!push?'Back online.':dup.length?'Back online. Saved your offline changes. '+dup.join(', ')+' also changed on another device, so this device\'s version was added as "(offline copy)".':'Back online. Your offline changes are saved.',dup.length?8000:3500)}catch(_){}
+  setTimeout(jbSyncPaint,0);
+}
+window.addEventListener('online',function(){setTimeout(jbTryReconnect,800)});
+window.addEventListener('offline',function(){if(currentUser&&!demoMode&&(cloudLoaded||jbOffline))jbGoOffline(jbOffline&&jbOffline.empty)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&jbOffline)jbTryReconnect()});
 var settingsSyncTimer=null;
 var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
@@ -299,6 +382,7 @@ function initAuth(){
       recoveryLink=false;
       setTimeout(function(){if(window.JBAuthMode)window.JBAuthMode('newpass')},50);
     }
+    if(session&&session.user&&jbOffline){currentUser=session.user;authScreen.classList.add('hidden');initialLoadDone=true;jbTryReconnect();return} // connection is back: send what was done offline
     if(session&&session.user){
       currentUser=session.user;
       try{if(window.posthog&&posthog.identify)posthog.identify(session.user.id,{email:session.user.email})}catch(_){}
@@ -309,6 +393,8 @@ function initAuth(){
       setTimeout(jbHomeTip,1500);
       jbPhoneHomeSync();
     }else{
+      // Offline with an expired sign-in: the sign-in is still on this device (it refreshes once online), so stay in.
+      if(event!=='SIGNED_OUT'&&(jbOffline||(event==='INITIAL_SESSION'&&jbSbUser())))return;
       currentUser=null;jbAccess=null;jbRw=null;jbPaywallSeen=false;
       jbSavedSig=null;jbSaved=null;jbMe=null;if(jbTeamBrand){jbTeamBrand=null;jbBrandApply()}if(jbTF){jbTfStop();jbTF=null;jbOwnStash=null}jbTFMeta=null;
       jbPhoneHomeSync();
@@ -320,15 +406,27 @@ function initAuth(){
   });
 
   // Check existing session
+  // Signed in on this device but no connection: open this device's copy instead of waiting. With no signal at all
+  // that is right away; on a weak one, after 4 seconds (the sign-in library keeps retrying for up to 30).
+  function bootOffline(){if(currentUser||demoMode||jbOffline)return;var u=jbSbUser();if(!u)return;
+    currentUser=u;migrateLocalStorage();reloadUserData();
+    authScreen.classList.add('hidden');hideLanding();initialLoadDone=true;
+    if(!jbOpenOffline()){ensureRenderableData();render();jbGoOffline(true)}}
+  var bootT=null;if(jbSbUser()){if(navigator.onLine===false)bootOffline();else bootT=setTimeout(bootOffline,4000)}
   supabase.auth.getSession().then(function(res){
+    if(bootT){clearTimeout(bootT);bootT=null}
+    if(res.data.session&&jbOffline){currentUser=res.data.session.user;jbTryReconnect();return} // opened offline, and the connection is back
     if(res.data.session){
       currentUser=res.data.session.user;
       migrateLocalStorage();reloadUserData();
       authScreen.classList.add('hidden');
       hideLanding();
       loadFromCloud();loadAccess();jbHandleReturn();
+    }else{
+      // Signed in on this device, but the sign-in could not be refreshed for lack of a connection: open offline.
+      if(res.error||navigator.onLine===false)bootOffline();
     }
-  });
+  }).catch(function(){});
 }
 
 
@@ -2481,6 +2579,7 @@ function loadFromCloud(keepPlace){
     loadingCloud=false;
     if(res.error){
       console.warn('Cloud load failed:',res.error);
+      if(jbNetErr(res.error)&&jbOpenOffline())return; // no connection: open this device's copy
       ensureRenderableData();
       render();
       try{showToast('Could not load your files. Refresh to try again. Nothing will be saved until they load.')}catch(_){}
@@ -2499,7 +2598,9 @@ function loadFromCloud(keepPlace){
       // Settings changed here and not uploaded yet stay as they are; the pending upload carries them.
       var uploadSettings=settingsDirty?true:applyCloudSettings(cd&&cd.settings);
       cloudStamp=Date.parse(row.updated_at)||0;
-      cloudLoaded=true;
+      cloudLoaded=true;jbStampLocal();
+      // This device's copy, so the library opens with no connection (offline): taken from what was just read.
+      if(!rec&&cd)try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(cd))}catch(_){}
       ensureRenderableData();
       // This render only shows what was just loaded, so it must not write the same data straight back.
       skipNextAutoSave=true;render();skipNextAutoSave=false;
@@ -2524,6 +2625,7 @@ function loadFromCloud(keepPlace){
   }).catch(function(err){
     loadingCloud=false;
     console.warn('Cloud load crashed:',err);
+    if(jbNetErr(err)&&jbOpenOffline())return;
     ensureRenderableData();
     render();
   });
@@ -2582,6 +2684,7 @@ function jbSaveStatus(){return (!supabase||!currentUser||demoMode)?'off':jbSaveP
 function jbSyncState(){
   if(demoMode||!supabase||!currentUser)return 'off';
   if(jbTeamView||jbElsewhere())return 'none';
+  if(jbOffline)return jbOffline.empty?'offempty':'offline';
   if(window.JBAccess&&!window.JBAccess.canEdit())return 'device';
   if(!cloudLoaded)return 'device';
   if(jbSavePending())return 'saving';
@@ -2589,7 +2692,8 @@ function jbSyncState(){
   return 'saved';
 }
 var JB_SYNC_TXT={off:['Not saved','Demo: nothing is saved'],saved:['Saved','Saved to your account'],saving:['Saving…','Saving to your account'],
-  device:['This device only','Saved on this device. It reaches your account once your plan is active.'],error:['Not saved','The last save did not reach your account. It tries again on your next change.'],none:['','']};
+  device:['This device only','Saved on this device. It reaches your account once your plan is active.'],error:['Not saved','The last save did not reach your account. It tries again on your next change.'],
+  offline:['Offline','No connection. Changes are kept on this device and sync when you are back online.'],offempty:['Offline','No connection, and this device has no copy of your files yet. Changes made now are not kept.'],none:['','']};
 function jbSyncHTML(){var st=jbSyncState();if(st==='none')return '';var t=JB_SYNC_TXT[st];return '<span class="lib-sync s-'+st+'" id="libSync" title="'+t[1]+'" role="status" aria-live="polite">'+t[0]+'</span>'}
 function jbSyncPaint(){try{var el=document.getElementById('libSync');if(!el)return;var st=jbSyncState(),t=JB_SYNC_TXT[st];if(el.className!=='lib-sync s-'+st)el.className='lib-sync s-'+st;if(el.textContent!==t[0])el.textContent=t[0];el.title=t[1]}catch(_){}}
 // Save right now instead of waiting out the 2 second pause after an edit.
@@ -2615,7 +2719,7 @@ function saveToCloud(){
   if(jbOwnStash)return; // his own library is parked: what is on screen is not his to save
   if(!supabase||!currentUser)return;
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
-  if(!cloudLoaded)return; // never save over the cloud copy before it has been read
+  if(!cloudLoaded){if(jbOffline)jbOfflineKeep(true);return} // never save over the cloud copy before it has been read (offline: kept on this device)
   if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}setTimeout(jbSyncPaint,0);return} // plan ended: kept on this device only (the database refuses it too)
   var payload=jbRoundPayload(buildSavePayload()),nowCount=jbCountCards(payload.games);
   // A save that would drop most of the library is never silent.
@@ -2636,9 +2740,9 @@ function saveToCloud(){
   var hadDirty=settingsDirty;settingsDirty=false;
   function again(){if(saveAgain){saveAgain=false;saveToCloud();return true}return false}
   function saved(r){savingToCloud=false;if(r&&r.error&&/JB_PLAN_ENDED/.test(r.error.message||'')){if(hadDirty)settingsDirty=true;saveAgain=false;loadAccess();return} // the plan ended while the app was open: switch to view only
-  jbSaveErr=!!(r&&r.error);setTimeout(jbSyncPaint,0);
-  if(r&&!r.error){jbSavedSig=sig;cloudStamp=Date.parse(iso);jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
-  function failed(){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false;jbSaveErr=true;setTimeout(jbSyncPaint,0)} // a dropped connection must not block every later save
+  jbSaveErr=!!(r&&r.error);if(jbSaveErr&&jbNetErr(r.error))jbGoOffline();setTimeout(jbSyncPaint,0);
+  if(r&&!r.error){jbSavedSig=sig;cloudStamp=Date.parse(iso);jbStampLocal();jbCloudCount=nowCount;jbTrackFirstCard(payload);jbFsQueue(payload);if(!again()&&!autoSaveTimer)jbMarkUnsaved(false)}else{if(hadDirty)settingsDirty=true;again()}}
+  function failed(e){savingToCloud=false;if(hadDirty)settingsDirty=true;saveAgain=false;jbSaveErr=true;if(jbNetErr(e))jbGoOffline();setTimeout(jbSyncPaint,0)} // a dropped connection must not block every later save
   supabase.from('cards').select('id').eq('user_id',currentUser.id).limit(1).then(function(res){
     if(res.data&&res.data.length>0){
       supabase.from('cards').update({cards_data:payload,updated_at:iso}).eq('user_id',currentUser.id).then(saved,failed);
@@ -2660,7 +2764,7 @@ function autoSave(){
   if(skipNextAutoSave)return;
   // Signed in but the library has not loaded yet: what is on screen is the blank starting file, and
   // saving it would replace the real library in the cloud.
-  if(supabase&&currentUser&&!demoMode&&!cloudLoaded)return;
+  if(supabase&&currentUser&&!demoMode&&!cloudLoaded){if(jbOffline)jbOfflineKeep();return}
   if(autoSaveTimer)clearTimeout(autoSaveTimer);
   if(supabase&&currentUser&&!demoMode&&!jbTF)jbMarkUnsaved(true); // the marker is about his own library only
   setTimeout(jbSyncPaint,0);
@@ -2692,7 +2796,7 @@ document.addEventListener('visibilitychange',function(){
 
 // Refresh or close while a change has not reached the cloud yet: the request may be cut off, so write
 // this device's backup now. The next load picks it up (see jbUnsavedLocal) and sends it to the cloud.
-window.addEventListener('pagehide',function(){if(!supabase||!currentUser||demoMode||!cloudLoaded||jbElsewhere())return;
+window.addEventListener('pagehide',function(){if(jbOffKeepT)jbOfflineKeep(true);if(!supabase||!currentUser||demoMode||!cloudLoaded||jbElsewhere())return;
   if(jbSavePending()){jbSyncActive();try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()));jbMarkUnsaved(true)}catch(e){}}});
 
 // Coming back to the app (tab shown again, iPad woken up, window focused): if another device has
@@ -3878,6 +3982,7 @@ var JB_HELP_QA=[
   {q:'How do I share my playbook with my staff?',k:'share staff coaches link view only playbook send',a:'Open <b>Playbook</b> and tap <b>Share</b>. It makes a view-only link: your staff need no account and can&rsquo;t change anything. You can turn the link off any time.'},
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
   {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Practice &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, and it runs when you tap <b>Start</b> (or press C); each new rep sets it back to full. Practice mode opens full screen with the play filling the screen: tap the card to show the buttons, and tap it again (or <b>Full screen</b>) to hide them. <b>All plays</b> shows every card in the file, and from there you can open another file or the Juice Box Library. Keys: &rarr;, Space or Enter for the next rep, &larr; to go back, R repeat, F flip, X flag.'},
+  {q:'Does it work with no signal on the field?',k:'offline no signal wifi internet connection field practice ipad airplane mode sync works without',a:'Yes. Open Juice Box once with a connection on the iPad or phone you take to practice (signed in), and it keeps a copy of your files on that device. With no signal it still opens, signed in, with your Library, cards, practice scripts and Practice mode. The Library says <b>Offline</b>. Changes you make stay on the device and go to your account by themselves when the signal is back. If the same file was also changed on another device in the meantime, nothing is overwritten: your offline version is added next to it as <b>(offline copy)</b>. Tip: add Juice Box to the home screen (Share &rarr; Add to Home Screen) so the iPad keeps it ready. Team files, sending plays and the Playbook&rsquo;s staff view need a connection.'},
   {q:'How do I build a practice script?',k:'practice script periods reps indy team 7 on 7 run print send upload spreadsheet',a:'<b>Practice &rarr; Practice script</b>. Name it and set the date, then tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it and pick the plays for each rep. <b>Print</b> it, <b>Run it</b> in Practice mode, <b>Send to staff</b>, or <b>Upload a script</b> you already have in Excel or Sheets. <b>Copy</b> starts the next practice from this one. Each play remembers the file it came from.'},
   {q:'What is the Game week board?',k:'game week board opponent kickoff days scripts by day notes attachments sheets roster',a:'<b>Practice &rarr; Game week</b> (or <b>Game week</b> on the file in the Library) makes the open file this week&rsquo;s game: add the opponent, date and kickoff. The board shows the days to kickoff, scripts by day, the install and call sheets in the file, attachments like the opponent&rsquo;s roster or a Hudl report, and coach&rsquo;s notes anyone who can edit the file can add to. In Team files, the whole staff works on the same board.'},
   {q:'How do several coaches work on the same file?',k:'team files staff edit together shared file lock',a:'Head coaches with a staff have <b>Team files</b> in the Library, separate from their own files. Use <b>Copy to Team files</b> on any file to put a copy there, and in <b>Account &rarr; Your staff</b> tick <b>Edits team files</b> for each coach who should be able to change them. When one coach has a card open, the others see his name on it and can change it once he moves on.'},
@@ -3966,6 +4071,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-17-offline',date:'December 17, 2026',items:[
+    ['Works with no signal','Open Juice Box once with a connection on the iPad you take to practice, and it opens on the field with no signal: your Library, cards, scripts and Practice mode. Changes stay on the device and sync when you are back online. The Library says <b>Offline</b> while it waits.']]},
   {id:'2026-12-17-practice',date:'December 17, 2026',items:[
     ['Practice menu','A new <b>Practice</b> menu in the top bar: <b>Game week</b> (the week at a glance: days to kickoff, scripts by day, sheets, attachments and staff notes), <b>Practice script</b> (periods and reps in order, to print, send to staff or run) and <b>Practice mode</b> (one card at a time, full screen, with a play clock). Scout packet is gone from Create.'],
     ['Each card keeps its own view','Switching between Offense and Defense view now changes only the card you are on. Open another card and it shows in its own view, and prints and sheets draw every card the way it was built.'],
@@ -7007,7 +7114,7 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 // silently threw — including the "select cards first" hint on Copy/Move. This renders the
 // .app-toast element (styles already exist) and auto-hides it.
 var _toastTimer=null;
-function showToast(msg){
+function showToast(msg,ms){
   try{
     var t=document.getElementById('appToast');
     if(!t){t=document.createElement('div');t.id='appToast';t.className='app-toast';document.body.appendChild(t);}
@@ -7015,7 +7122,7 @@ function showToast(msg){
     t.classList.remove('show');void t.offsetWidth; // restart the fade if a toast is already up
     t.classList.add('show');
     if(_toastTimer)clearTimeout(_toastTimer);
-    _toastTimer=setTimeout(function(){t.classList.remove('show');},2400);
+    _toastTimer=setTimeout(function(){t.classList.remove('show');},ms||2400);
   }catch(_){}
 }
 

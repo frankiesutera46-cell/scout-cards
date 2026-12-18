@@ -118,7 +118,7 @@ guide(slug='practice-mode', group='Practice', title='Run practice from your card
       steps=[('Start practice mode', 'Open the file, then Practice > Practice mode. It starts on the card you had open.', 'practice-1'),
              ('Run the reps', 'Swipe or use the arrows. Repeat runs a card again, Flip shows it to the other side, and Flag marks a rep to fix later (flagged cards get a red mark in the file).', None),
              ('Jump around', 'All plays shows every card in the file; you can also open another file or the Juice Box Library from there.', None)],
-      qs=['How do I run practice from the cards?', 'How do I show a card full screen?'])
+      qs=['How do I run practice from the cards?', 'How do I show a card full screen?', 'Does it work with no signal on the field?'])
 
 guide(slug='practice-scripts', group='Practice', title='Build a practice script', time='5 min',
       lede='Periods, reps and plays in order, printed for the staff or run straight in Practice mode.',
