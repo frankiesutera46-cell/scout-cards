@@ -53,7 +53,7 @@ guide(slug='routes-and-blocking', group='Draw', title='Routes, concepts and bloc
              ('Draw the line’s blocking', 'Blocking schemes: pick the play side, start from Inside zone, Outside zone, Power, Counter, Pass pro or Drive, and tap linemen to change their steps. All five draw at once.', 'routes-3'),
              ('Save a whole concept', 'Draw the routes and blocks on a card, then in the left panel under My concepts tap + Save this play. On any other card, one tap puts every route on by position.', None),
              ('Save a coverage', 'Draw the zones with the Zone tool and drop lines with the Pen, then under My coverages tap + Save this coverage.', None)],
-      qs=['How do I save a route to reuse it?', 'Where are the built-in routes?', 'How do I save a concept (a whole play) to reuse it?', 'How do I save a coverage to reuse it?',
+      qs=['How do I use the route editor?', 'How do I save a route to reuse it?', 'Where are the built-in routes?', 'How do I save a concept (a whole play) to reuse it?', 'How do I save a coverage to reuse it?',
           'How do I draw blocking for the offensive line?', 'How do I make block bars flat instead of tilted?', 'How do I add an option or choice route?',
           'How do I draw a curved line?', 'How do I make a line dashed?', 'How do I draw a motion line?', 'How do I add QB read numbers (progression)?',
           'How do I mark the option read man with a triangle or square?', 'How do I delete or rename a saved route?'])
@@ -71,7 +71,7 @@ guide(slug='playbook', group='Organize', title='Set up your Playbook', time='6 m
              ('Import your calls', 'Playbook > Import: upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.', None),
              ('Add cards from the editor', 'On any card, tap the small arrow next to Playbook, then Add this card to Playbook. The formation, concept and play type fill in from the card.', None),
              ('Share it with your staff', 'Tap Share in the Playbook for a view-only link. Your staff need no account and can’t change anything.', None)],
-      qs=['How do I import my playbook?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?',
+      qs=['How do I import my playbook?', 'How do I merge two names for the same formation (Trips Right and Trips Rt)?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?',
           'Can I open a Playbook call back in the card editor?', 'How do I edit the notes on a play sheet that is already in my Playbook?', 'How do I share my playbook with my staff?'])
 
 guide(slug='play-sheets', group='Create', title='Make a play sheet', time='5 min',
@@ -98,7 +98,7 @@ guide(slug='call-sheets', group='Create', title='Make a call sheet or wristband'
              ('Type your calls', 'One call per line in each box. Rename any box. Fill pulls calls from your cards and Playbook.', None),
              ('Download it', 'Download a PDF or PNG. Each side is saved with the file.', None),
              ('Make wristbands', 'Create > Wristband cards: pick Call list or Diagrams and the window size of your band.', None)],
-      qs=['How do I make a call sheet?', 'How do I make a color-coded call sheet?', 'Can I build a call sheet by personnel?',
+      qs=['How do I make a call sheet?', 'Why does my call sheet say Prints small or Too many calls?', 'How do I make a color-coded call sheet?', 'Can I build a call sheet by personnel?',
           'How do I make a two-page defensive game plan call sheet?', 'How do I make wristband cards?'])
 
 guide(slug='teaching-cards', group='Create', title='Make a teaching card video', time='4 min',
@@ -122,21 +122,21 @@ guide(slug='practice-scripts', group='Practice', title='Build a practice script'
       steps=[('Open the script builder', 'Practice > Practice script. Name it and set the date.', None),
              ('Add periods', 'Tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it, then pick the plays for each rep.', 'script-1'),
              ('Run or share it', 'Print it, Run it in Practice mode, send it to your staff, or upload a script from a spreadsheet.', None)],
-      qs=[])
+      qs=['How do I build a practice script?', 'How do I run practice from the cards?'])
 
 guide(slug='game-week', group='Practice', title='Plan the week on the Game week board', time='4 min',
       lede='The game, the days to kickoff, the scripts by day, the sheets and the staff notes for the week in one place.',
       steps=[('Make a file a game week', 'Open the file for the opponent, then Practice > Game week (or Game week on the file in the Library). Add the opponent, date and time.', '/lp-week'),
              ('Put the week together', 'Scripts by day, the install and call sheets in the file, attachments like the opponent’s roster, and coach’s notes your staff can add to.', None),
              ('Share it with the staff', 'In Team files, the whole staff sees the board and adds their notes.', None)],
-      qs=[])
+      qs=['What is the Game week board?', 'How do several coaches work on the same file?'])
 
 guide(slug='staff-and-sharing', group='Team', title='Your staff and sending plays', time='4 min',
       lede='Add your coaches, decide what each one can do, and send plays to any coach on or off your staff.',
       steps=[('Add your staff', 'Account > Your staff. Invite a coach by email and pick what he can do: own plays only, view your plays, or view and make sheets.', None),
              ('Work together in Team files', 'Team files are shared files the coaches you pick can edit. A card someone has open is locked until they’re done.', None),
              ('Send plays to a coach', 'Send to a coach is on a file in the Library, after Select, in the Export menu, in the Play sheet editor and in the Playbook. The Coaches button holds it all in one place.', None)],
-      qs=['How do I let my staff see my plays?', 'What is the difference between adding a coach and sharing a link?', 'How do I send plays to another coach?', 'How do I share my playbook with my staff?'])
+      qs=['How do I let my staff see my plays?', 'How do several coaches work on the same file?', 'What is the difference between adding a coach and sharing a link?', 'How do I send plays to another coach?', 'How do I share my playbook with my staff?'])
 
 guide(slug='library-and-files', group='Organize', title='Your library, files and folders', time='3 min',
       lede='Files hold your cards, folders hold your files, and one search finds any play.',
