@@ -3904,3 +3904,20 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .pbk-mrg-names{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13px}
 .pbk-mrg-keep[hidden]{display:none}
 .pbk-mrg-names{margin:4px 0 6px!important}
+
+/* Practice mode: clock with Start / Stop, and the bars-hidden view where the play fills the screen */
+.jb-prac-clk{display:inline-flex;align-items:center;gap:8px}
+.jb-prac-clock{display:inline-flex;align-items:center;justify-content:center}
+.jb-prac-clock.run{border-color:#8b5cf6}
+.jb-prac-go{min-width:84px}.jb-prac-go.on{background:#1c1c1a;border-color:rgba(242,241,237,.35)}
+.jb-prac-float{display:none}
+.jb-prac.jb-prac-big .jb-prac-top,.jb-prac.jb-prac-big .jb-prac-bar{display:none}
+.jb-prac.jb-prac-big .jb-prac-stage{padding:0}
+.jb-prac.jb-prac-big .jb-prac-stage img{border-radius:0}
+.jb-prac.jb-prac-big .jb-prac-float{display:flex;position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:12px;z-index:3;align-items:center;gap:8px;padding:6px;border-radius:12px;background:rgba(17,17,16,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.jb-prac-frep{font:700 15px 'JetBrains Mono',monospace;color:#f2f1ed;padding:0 8px}
+.jb-prac-fclk{min-width:60px;height:42px;border-radius:9px;border:1px solid rgba(242,241,237,.2);background:#1c1c1a;color:#f2f1ed;font:700 24px 'JetBrains Mono',monospace}
+.jb-prac-fgo{min-height:42px;padding:0 14px;border-radius:9px;border:0;background:#8b5cf6;color:#fff;font:700 13px 'Inter Tight',system-ui,sans-serif;cursor:pointer}
+.jb-prac-fgo.on{background:#1c1c1a;border:1px solid rgba(242,241,237,.35)}
+.jb-prac.jb-prac-big .jb-prac-nav{background:rgba(28,28,26,.45)}
+@media (max-width:900px) and (min-width:600px){.jb-prac.jb-prac-big .jb-prac-nav{display:block;width:44px;height:90px;font-size:32px}}
