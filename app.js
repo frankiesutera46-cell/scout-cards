@@ -2504,7 +2504,7 @@ function loadFromCloud(keepPlace){
       // This render only shows what was just loaded, so it must not write the same data straight back.
       skipNextAutoSave=true;render();skipNextAutoSave=false;
       // What is on screen is exactly what the cloud holds, so a save before any real change is skipped.
-      try{var sg=jbSaveSig(buildSavePayload());jbSigLen=sg?sg.length:0;if(!rec&&!uploadSettings&&!settingsDirty)jbSavedSig=sg}catch(_){}
+      try{var sg=jbSaveSig(jbRoundPayload(buildSavePayload()));jbSigLen=sg?sg.length:0;if(!rec&&!uploadSettings&&!settingsDirty)jbSavedSig=sg}catch(_){}
       if(rec)saveToCloud();
       if(uploadSettings)syncSettingsSoon();
       setTimeout(jbObCheck,400);
@@ -2603,6 +2603,11 @@ var jbDropBlocked=false;
 var jbSavedSig=null,jbLastWrite=0,jbSigLen=0;
 // The style a route's legs fall back to: the whole-route style set in the Line row.
 function jbRouteBase(card,key){var rs=card&&card.routeStyle&&card.routeStyle[key],st=rs&&rs.style;return st==='zig'?'zig':st==='dashed'?'dashed':'solid'}
+// What goes to the cloud is a copy with the long decimals trimmed: drawing positions like 376.44268798828125
+// become 376.4 (a tenth of a pixel; nobody can see it), small numbers keep 3 places (0.25, 1.333). Whole
+// numbers (ids, times, counts) and all text are untouched. About half the size, so every save writes half as much.
+function jbRoundNum(k,v){return (typeof v==='number'&&isFinite(v)&&v!==Math.floor(v))?(Math.abs(v)>=10?Math.round(v*10)/10:Math.round(v*1000)/1000):v}
+function jbRoundPayload(p){try{return JSON.parse(JSON.stringify(p,jbRoundNum))}catch(e){return p}}
 function jbSaveSig(payload){try{return JSON.stringify(payload,function(k,v){return k==='updatedAt'?undefined:v})}catch(e){return null}}
 function saveToCloud(){
   if(jbTeamView)return; // viewing the head coach's plays: nothing is saved anywhere
@@ -2612,7 +2617,7 @@ function saveToCloud(){
   if(savingToCloud){saveAgain=true;return} // a save is in flight: send the newer copy as soon as it lands
   if(!cloudLoaded)return; // never save over the cloud copy before it has been read
   if(window.JBAccess&&!window.JBAccess.canEdit()){try{localStorage.setItem(lsKey('scoutCards2'),JSON.stringify(buildSavePayload()))}catch(e){}setTimeout(jbSyncPaint,0);return} // plan ended: kept on this device only (the database refuses it too)
-  var payload=buildSavePayload(),nowCount=jbCountCards(payload.games);
+  var payload=jbRoundPayload(buildSavePayload()),nowCount=jbCountCards(payload.games);
   // A save that would drop most of the library is never silent.
   if(jbBigDrop(jbCloudCount,nowCount)){
     if(jbDropBlocked)return;
@@ -2668,11 +2673,12 @@ function autoSave(){
     saveToCloud();
   },jbSaveDelay());
 }
-// A change is saved two seconds later, as always. In a big library, while a coach keeps drawing, saves
-// are spaced ten seconds apart, because every save sends the whole library. Leaving the tab still saves
-// at once.
-function jbSaveDelay(){if(jbTF||jbSigLen<JB_BIG_LIBRARY)return 2000;var since=Date.now()-jbLastWrite;return since>=10000?2000:Math.max(2000,10000-since)}
-var JB_BIG_LIBRARY=300000; // characters: about 300 KB. Smaller libraries are cheap to write and save every time.
+// A change is saved two seconds later. Every save sends the whole library, so while a coach keeps drawing,
+// saves in a bigger library are spaced out: 10 seconds apart past about 100 KB, 30 seconds past about 300 KB.
+// Leaving or hiding the tab still saves at once, and closing it keeps this device's copy (sent on next load).
+function jbSaveDelay(){if(jbTF)return 2000;var gap=jbSigLen>=JB_BIG_LIBRARY?30000:jbSigLen>=JB_MID_LIBRARY?10000:0;if(!gap)return 2000;
+  var since=Date.now()-jbLastWrite;return since>=gap?2000:Math.max(2000,gap-since)}
+var JB_BIG_LIBRARY=300000,JB_MID_LIBRARY=100000; // characters of the saved copy
 
 // Flush any pending save immediately when leaving the tab
 document.addEventListener('visibilitychange',function(){
