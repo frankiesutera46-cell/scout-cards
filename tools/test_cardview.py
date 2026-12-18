@@ -1,0 +1,25 @@
+# Switching offense/defense view changes only the open card; each card opens and exports in its own view.
+src=open("/home/claude/tools/test_labels.py").read()
+src=src.replace("open('/home/claude/tools/test_routestyle.py').read()","open('/home/claude/tools/test_routestyle.py').read().replace('/home/claude/scout-cards/dist','/tmp/pdist')").split("\nwith sync_playwright() as p:")[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox']);pg=start(b,False);J=lambda e:pg.evaluate(e)
+    E=lambda s:J("JBF._ev(%s)"%json.dumps(s))
+    tab=lambda i:(pg.click('.pt-tab[data-ci="%d"]'%i),pg.wait_for_timeout(400))
+    tab(0);v0=E("viewPerspective")
+    views=E("cards.map(function(c){return jbCardView(c)})")
+    svgs=E("cards.map(function(c,i){return i===activeIdx?'':buildFullSVG(c)})")
+    other='off' if v0=='def' else 'def'
+    pg.click('#btnViewOff' if other=='off' else '#btnViewDef');pg.wait_for_timeout(400)
+    ck('the switch changes the open card',E("viewPerspective")==other and E("cards[0].view")==other)
+    ck('every other card keeps its view',E("cards.map(function(c){return jbCardView(c)})")[1:]==views[1:],[views,E("cards.map(function(c){return jbCardView(c)})")])
+    ck('every other card exports exactly as before',E("cards.map(function(c,i){return i===0?'':buildFullSVG(c)})")[1:]==svgs[1:])
+    tab(1)
+    ck('opening another card shows it in its own view, not the one just picked',E("viewPerspective")==views[1],[E("viewPerspective"),views[1]])
+    tab(0)
+    ck('back on the first card, it is in the view picked for it',E("viewPerspective")==other)
+    ck('the first card exports in its view while another card is open',(tab(1),E("jbCardView(cards[0])"))[1]==other)
+    ck('the view is kept on the card itself, so it saves with the file',E("JSON.parse(JSON.stringify(cards))[0].view")==other)
+    ck('no page errors',not pg.errs,pg.errs)
+    b.close()
+print('FAILS',fails);srv.shutdown()

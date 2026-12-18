@@ -1,0 +1,32 @@
+# Practice script plays come from the file they were picked in, even when two files share card ids.
+src=open("/home/claude/tools/test_labels.py").read()
+src=src.replace("open('/home/claude/tools/test_routestyle.py').read()","open('/home/claude/tools/test_routestyle.py').read().replace('/home/claude/scout-cards/dist','/tmp/pdist')").split("\nwith sync_playwright() as p:")[0]
+exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox']);pg=start(b,False);pg.set_viewport_size({'width':1440,'height':900});J=lambda e:pg.evaluate(e)
+    E=lambda s:J("JBF._ev(%s)"%json.dumps(s))
+    # West Ridge first in the list, Pine Basin second; same card ids 1..4 in both
+    E("""syncActiveFile();var mk=function(name,pre){var g=mkGame(name);g.cards=[0,1,2,3].map(function(i){var c=mkCard();c.id=900+i;c.play=pre+' '+['Dagger','Mesh','Glance','Verts'][i];return c});return g};
+      games.push(mk('West Ridge','WR'));games.push(mk('Pine Basin','PB'));switchGame(games.length-1);1""")
+    pg.wait_for_timeout(400)
+    E("document.getElementById('btnPracticeMenu').click();document.getElementById('btnPracScript').click();1");pg.wait_for_timeout(900)
+    if pg.locator('.jb-scr-per').count()==0:pg.click('[data-addp="Team"]');pg.wait_for_timeout(300)
+    pg.locator('.jb-scr-per').first.locator('[data-a="add"]').click();pg.wait_for_timeout(700)
+    ck('the picker opens on the open file (Pine Basin)',J("document.querySelector('.jbsp-file').selectedOptions[0].textContent").startswith('Pine Basin'))
+    pg.click('#jbScrPkOv [data-a="all"]');pg.click('#jbScrPkOv [data-a="add"]');pg.wait_for_timeout(600)
+    names=J("[].map.call(document.querySelectorAll('#jbScrOv .jb-scr-nm, #jbScrOv .jb-scr-play'),e=>e.textContent.trim())")
+    reps=E("JSON.stringify(jbScrCur().periods[0].reps)")
+    found=E("jbScrCur().periods[0].reps.map(function(r){var f=jbScrFind(r);return f?f.f+': '+f.c.play:null})")
+    ck('every rep comes from Pine Basin',found==['Pine Basin: PB Dagger','Pine Basin: PB Mesh','Pine Basin: PB Glance','Pine Basin: PB Verts'],found)
+    ck('each rep names its file',all('fid' in r for r in json.loads(reps)),reps)
+    E("switchGame(games.length-2);1")
+    found=E("jbScrCur().periods[0].reps.map(function(r){var f=jbScrFind(r);return f?f.f+': '+f.c.play:null})")
+    ck('still Pine Basin plays with West Ridge open',found==['Pine Basin: PB Dagger','Pine Basin: PB Mesh','Pine Basin: PB Glance','Pine Basin: PB Verts'],found)
+    E("switchGame(games.length-1);1");old=E("(function(){var f=jbScrFind({id:901});return f.f+': '+f.c.play})()")
+    ck('an older rep with no file looks in the open file first',old=='Pine Basin: PB Mesh',old)
+    gone=E("(function(){var g=games[games.length-1];var r={id:903,fid:g.fid};var c=g.cards.pop();var f=jbScrFind(r);g.cards.push(c);return f})()")
+    ck('if the play was deleted from its file, it is not swapped for another file play',gone==None,gone)
+    ck('the file id is saved with the file',bool(E("games[games.length-1].fid")) and 'fid' in E("JSON.stringify(games[games.length-1])"))
+    ck('no page errors',not pg.errs,pg.errs)
+    b.close()
+print('FAILS',fails);srv.shutdown()
