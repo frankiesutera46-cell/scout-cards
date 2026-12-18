@@ -4,7 +4,7 @@ Run: python3 scripts/guides.py   (writes public/guides/**/index.html; seo_pages.
 Each guide: a video slot (hidden until VIDEO has a YouTube id), numbered steps with a screenshot,
 then the matching questions from the in-app Help list (read from app.js, so the answers stay in step).
 Screenshots come from the demo: python3 ~/tools/guide_shots.py <dist> <port>  -> public/guides/img/.
-To add a video: put the YouTube id (the part after watch?v=) in VIDEO['slug'] and re-run this script.
+To change a video: put a YouTube id (the part after watch?v=) or a /guides/video/<slug>.mp4 path in VIDEO['slug'] and re-run this script.
 """
 import os, json, html, re, subprocess, sys
 
@@ -12,11 +12,14 @@ ROOT = os.path.join(os.path.dirname(__file__), '..')
 sys.path.insert(0, os.path.dirname(__file__))
 from seo_pages import CSS as BASE_CSS, analytics, SITE  # same look and analytics as the feature pages
 
-# YouTube ids, one per guide. Empty = no video yet (the slot is left out).
+# One video per guide: a YouTube id (the part after watch?v=), or a path to a video on this site such as
+# '/guides/video/scout-cards.mp4' (its poster is the same path ending in .jpg). Empty = no video (no slot).
+# The site's own videos are silent, captioned walk-throughs recorded from the demo;
+# swap in a YouTube id when Frankie records his own.
 VIDEO = {
-    'scout-cards': '', 'routes-and-blocking': '', 'hudl-import': '', 'playbook': '', 'play-sheets': '',
-    'install-sheets': '', 'call-sheets': '', 'teaching-cards': '', 'practice-mode': '', 'practice-scripts': '',
-    'game-week': '', 'staff-and-sharing': '', 'library-and-files': '',
+    'scout-cards': '/guides/video/scout-cards.mp4', 'routes-and-blocking': '/guides/video/routes-and-blocking.mp4', 'hudl-import': '/guides/video/hudl-import.mp4', 'playbook': '/guides/video/playbook.mp4', 'play-sheets': '/guides/video/play-sheets.mp4',
+    'install-sheets': '/guides/video/install-sheets.mp4', 'call-sheets': '/guides/video/call-sheets.mp4', 'teaching-cards': '/guides/video/teaching-cards.mp4', 'practice-mode': '/guides/video/practice-mode.mp4', 'practice-scripts': '/guides/video/practice-scripts.mp4',
+    'game-week': '/guides/video/game-week.mp4', 'staff-and-sharing': '', 'library-and-files': '/guides/video/library-and-files.mp4',
 }
 
 
@@ -158,7 +161,8 @@ CSS = BASE_CSS + """
 .ghead .lede{text-align:left;margin:0 0 10px}
 .meta{font:12px 'JetBrains Mono',monospace;color:#8d8a84}
 .video{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1);margin:6px 0 34px;background:#000}
-.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.video:has(video){aspect-ratio:1280/900}
 ol.gsteps{list-style:none;counter-reset:s;margin:0;padding:0}
 ol.gsteps>li{counter-increment:s;position:relative;padding:0 0 34px 52px}
 ol.gsteps>li:before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:#8b5cf6;color:#fff;display:flex;align-items:center;justify-content:center;font:700 14px 'JetBrains Mono',monospace}
@@ -249,7 +253,11 @@ def render_guide(g, qa, i):
                 'totalTime': 'PT' + g['time'].split()[0] + 'M',
                 'step': [{'@type': 'HowToStep', 'position': n + 1, 'name': t, 'text': d} for n, (t, d, _) in enumerate(g['steps'])]}
     vid = VIDEO.get(g['slug'], '')
-    if vid:
+    local = vid.startswith('/')
+    if vid and local:
+        steps_ld['video'] = {'@type': 'VideoObject', 'name': g['title'], 'description': desc, 'contentUrl': SITE + vid,
+                             'thumbnailUrl': SITE + vid.rsplit('.', 1)[0] + '.jpg', 'uploadDate': '2026-12-17'}
+    elif vid:
         steps_ld['video'] = {'@type': 'VideoObject', 'name': g['title'], 'description': desc, 'embedUrl': f'https://www.youtube.com/embed/{vid}',
                              'thumbnailUrl': f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg', 'uploadDate': '2026-12-17'}
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -260,7 +268,9 @@ def render_guide(g, qa, i):
                 f'<script type="application/ld+json">{json.dumps(steps_ld)}</script>\n<script type="application/ld+json">{json.dumps(crumbs)}</script>\n')]
     out.append(f'<div class="gwrap"><div class="crumb"><a href="/guides/">Guides</a> &middot; <a href="/guides/#{g["group"].lower()}">{e(g["group"])}</a></div>')
     out.append(f'<header class="ghead"><h1>{e(g["title"])}</h1><p class="lede">{e(g["lede"])}</p><div class="meta">{len(g["steps"])} steps &middot; about {e(g["time"])}</div></header>')
-    if vid:
+    if vid and local:
+        out.append(f'<div class="video"><video controls playsinline preload="metadata" poster="{e(vid.rsplit(".", 1)[0])}.jpg" aria-label="{e(g["title"])} video"><source src="{e(vid)}" type="video/mp4"/></video></div>')
+    elif vid:
         out.append(f'<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{e(vid)}?rel=0" title="{e(g["title"])} video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>')
     lis = ''.join(f'<li><h2>{e(t)}</h2><p>{e(d)}</p>{pic(im, t)}</li>' for t, d, im in g['steps'])
     out.append(f'<ol class="gsteps">{lis}</ol>')
