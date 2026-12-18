@@ -1,13 +1,18 @@
 /* Juice Box Football — offline service worker.
    Strategy:
    - Same-origin app shell (index.html / styles.css / app.js / icons): network-first, so a fresh
-     deploy is always picked up when online, falling back to the cached copy when offline.
+     deploy is always picked up when online, falling back to the cached copy when offline. On a weak
+     signal (a practice field) the network gets 4 seconds; past that the cached copy is used and the
+     network answer, when it comes, still refreshes the cache for next time.
    - Cross-origin fonts / CDN libs (supabase, pdf.js, Google Fonts): cache-first.
    - Supabase API (auth + data): never touched — always straight to the network.
    Bump CACHE when this file's logic changes to drop old caches. */
-var CACHE = 'jbf-v6';
+var CACHE = 'jbf-v7';
 var CORE = ['./', './index.html', './styles.css', './app.js', './playbook.js', './playbook.css',
-            './jb-icon.svg', './jb-icon-white-256.png'];
+            './jb-icon.svg', './jb-icon-white-256.png', './manifest.json', './icon-192.png', './vendor/bebas-neue-latin-400.woff2'];
+var WAIT = 4000; // ms the network gets before a cached copy is used
+// Asset URLs carry ?v=<deploy> (see the build script): a copy cached under another ?v= is still the right file offline.
+function cached(req){ return caches.match(req).then(function(m){ return m || caches.match(req, { ignoreSearch: true }); }); }
 
 self.addEventListener('install', function(e){
   self.skipWaiting();
@@ -34,18 +39,25 @@ self.addEventListener('fetch', function(e){
   if(/supabase\.co$/.test(url.hostname)) return;
 
   if(url.origin === location.origin){
-    // App shell: network-first → fresh when online, cached when offline.
-    e.respondWith(
-      fetch(req).then(function(res){
-        if(res && res.status === 200){
-          var copy = res.clone();
-          caches.open(CACHE).then(function(c){ c.put(req, copy); });
-        }
-        return res;
-      }).catch(function(){
-        return caches.match(req).then(function(m){ return m || caches.match('./index.html'); });
-      })
-    );
+    // App shell: network-first → fresh when online, cached when offline or when the network is too slow.
+    if(req.headers.get('range')) return; // video byte ranges: straight to the network
+    var net = fetch(req).then(function(res){
+      if(res && res.status === 200 && res.type === 'basic'){
+        var copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then(function(c){ return c.put(req, copy); }));
+      }
+      return res;
+    });
+    var fallback = function(){
+      return cached(req).then(function(m){ return m || (req.mode === 'navigate' ? cached(new Request('./index.html')) : undefined); });
+    };
+    e.respondWith(new Promise(function(resolve){
+      var done = false;
+      function give(r){ if(!done && r){ done = true; resolve(r); } }
+      var t = setTimeout(function(){ fallback().then(give); }, WAIT);
+      net.then(function(res){ clearTimeout(t); give(res); })
+        .catch(function(){ clearTimeout(t); fallback().then(function(m){ if(m) give(m); else if(!done){ done = true; resolve(Response.error()); } }); });
+    }));
   } else {
     // Fonts / CDN libs: cache-first → instant offline once seen.
     e.respondWith(

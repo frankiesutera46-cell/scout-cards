@@ -1548,6 +1548,7 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .lib-sync.s-saving{color:#fbbf24}.lib-sync.s-saving::before{background:#fbbf24}
 .lib-sync.s-device{color:#fb923c}.lib-sync.s-device::before{background:#fb923c}
 .lib-sync.s-error{color:#f87171}.lib-sync.s-error::before{background:#f87171}
+.lib-sync.s-offline,.lib-sync.s-offempty{color:#60a5fa}.lib-sync.s-offline::before,.lib-sync.s-offempty::before{background:#60a5fa}
 .lib-sync.s-off{color:var(--c-ink-faint,#8a8984)}.lib-sync.s-off::before{background:var(--c-ink-faint,#8a8984)}
 
 /* ---- Object context card (player/text editing at the object) ---- */
