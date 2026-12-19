@@ -23,6 +23,8 @@ Each prints `PASS`/`FAIL` lines. Most take a port as the 2nd argument to avoid c
 | test_helpsearch, test_whatsnew | help search, What's new |
 | test_formations | built-in formations: 11 players, 7 on the line, Rt/Lt twins, personnel groups, Library dialog |
 | test_typecall | Type a call: names matched to saved and built-in pieces, Lt/Rt flips, the preview, Enter adds one card, already-drawn calls copied |
+| test_routestart | route lines start on the edge of the marker (oval, circle, square) at every angle |
+| test_align | defense auto-alignment to the new formations (corners, safeties, overhangs, nickel, no stacking); original 9 sets unchanged vs a build of main |
 | test_offline | offline: opens with no signal, keeps changes, sends them back, conflict copies, service worker |
 
 ## Guide videos

@@ -2908,9 +2908,9 @@ var JB_FORM_GROUPS=[['10','10 personnel','1 back, no TE, 4 WR'],['11','11 person
   ['20','20 personnel','2 backs, no TE, 3 WR'],['21','21 personnel','2 backs, 1 TE, 2 WR'],['22','22 personnel','2 backs, 2 TE, 1 WR'],
   ['empty','Empty','no back'],['wing','Wing-T and option','Wing-T, Flexbone, Wishbone, Double Wing']];
 function jbForm(key,name,g,pf,one){
-  if(one){FORMATIONS[key]={g:g,name:name,p:pf};return}
-  FORMATIONS[key+'R']={g:g,name:name+' Rt',p:pf};
-  FORMATIONS[key+'L']={g:g,name:name+' Lt',p:function(){var o=pf();Object.keys(o).forEach(function(k){if(o[k].side!=='ol'&&o[k].side!=='c')o[k].x=2*CX-o[k].x});return o}};
+  if(one){FORMATIONS[key]={g:g,al:1,name:name,p:pf};return} // al: the defense lines up by jbAlignNewSets
+  FORMATIONS[key+'R']={g:g,al:1,name:name+' Rt',p:pf};
+  FORMATIONS[key+'L']={g:g,al:1,name:name+' Lt',p:function(){var o=pf();Object.keys(o).forEach(function(k){if(o[k].side!=='ol'&&o[k].side!=='c')o[k].x=2*CX-o[k].x});return o}};
 }
 (function(){
   var UC=63,FBD=71.5,TBD=81.5; // quarterback under center; fullback about 4 yards deep, tailback about 7
@@ -4128,6 +4128,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-19-formations',date:'December 19, 2026',items:[
+    ['The defense lines up on the new formations','Pick a front and it adjusts to the new sets: corners go to the widest receiver (or outside a tight end or wing when nobody is split out), Sam and Will apex the slot or sit on the tight end, the nickel finds the slot, a backer walks out to trips, and nobody lines up on top of a teammate. Drag anyone to change it.'],
     ['36 more formations, sorted by personnel','The formation <b>Library</b> now has 45 built-in sets under 10, 11, 12, 20, 21 and 22 personnel, plus Empty and Wing-T and option sets: Bunch, Trips Nub, Y-Off, Ace, Trey Wing, I Pro, Strong and Weak I, Split Pro, Wing-T, Flexbone, Wishbone, Double Wing and more. Search the Library for <b>12</b> to see only that group, and pin the ones you use to the left bar.']]},
   {id:'2026-12-17-offline',date:'December 17, 2026',items:[
     ['Works with no signal','Open Juice Box once with a connection on the iPad you take to practice, and it opens on the field with no signal: your Library, cards, scripts and Practice mode. Changes stay on the device and sync when you are back online. The Library says <b>Offline</b> while it waits.']]},
@@ -5158,9 +5159,63 @@ function getOffPlayers(card){
 // Align defense to offensive formation (match-quarters rules)
 // Receiver numbering: #1=outermost, #2=slot (middle in trips), #3=innermost in trips
 // Receivers sorted innermost-first: idx 0=#3(trips)/#2(2-man), idx 1=#2(trips), idx 2=#1
+// The sets added in December 2026 (tight ends, wings, bunches, two backs) line the defense up by these rules. The nine
+// original sets keep the rules below untouched, so no card already drawn moves.
+//   Corner: on the widest split receiver; with none on his side (a tight end or wing is the end man), 4.5 yards outside him.
+//   Safety: inside shade of the #2 split receiver; else inside shade of the tight end or slot back; else a yard outside the tackle.
+//   Overhang (Sam / Will / 3-4 outside backer): apex between #2 and the tackle; else head up on the end man of a tight surface.
+//   Nickel / dime back: on the #2 split receiver, to the side with more of them; with none, on a tight end side.
+//   Box backer nearest a split-out #3 walks out to him (a tight end and wing do not pull anyone from the box), unless it empties the box.
+//   Then no two second-level defenders stand on top of each other.
+function jbAlignNewSets(defP,card,off){
+  var T={'-1':off.LT,'1':off.RT};if(!T[-1]||!T[1])return false;
+  function surf(s){var att=[],det=[];Object.keys(off).forEach(function(k){var pl=off[k];
+      if((pl.side!=='wr'&&pl.side!=='te')||pl.y>OL_Y+40)return;var d=s*(pl.x-T[s].x);
+      if(d<12)return; // a sniffer behind the line, or anyone inside the tackle: not part of the surface
+      (d<=62?att:det).push(pl)});
+    var by=function(a,b){return s*(a.x-b.x)};att.sort(by);det.sort(by);return{att:att,det:det,s:s,t:T[s]}}
+  var S={'-1':surf(-1),'1':surf(1)};
+  function slot(u){return u.det.length>=2?u.det[u.det.length-2]:null} // #2, counted from the sideline
+  function endMan(u){return u.att.length?u.att[u.att.length-1]:u.t}
+  // corners
+  [['CB1',-1],['CB2',1]].forEach(function(c){var d=defP[c[0]],u=S[c[1]];if(!d)return;
+    d.x=u.det.length?u.det[u.det.length-1].x:Math.round(endMan(u).x+c[1]*4.5*YPX)});
+  // safeties
+  [['BS',-1],['FS',1]].forEach(function(c){var d=defP[c[0]],u=S[c[1]],s=c[1];if(!d)return;var k=slot(u);
+    if(k)d.x=k.x-s*10;else if(u.att.length)d.x=u.att[0].x-s*10;else{d.x=u.t.x+s*Math.round(YPX);d.y=Math.round(LOS_Y-10*YPX-6)}});
+  // overhangs: who has the edge on each side in this front
+  var hasNB=!!defP.NB;
+  var over={'-1':defP.OLB1||(hasNB?null:defP.W&&defP.W.l==='W'?defP.W:null),'1':defP.OLB2||(defP.S&&defP.S.l==='$'?defP.S:null)};
+  [-1,1].forEach(function(s){var d=over[s],u=S[s];if(!d)return;var k=slot(u);
+    if(k)d.x=Math.round((k.x+u.t.x)/2);else if(u.att.length)d.x=endMan(u).x;
+    else if(d===defP.OLB1||d===defP.OLB2)d.x=Math.round(u.t.x+s*2*YPX)}); // 3-4 outside backer with nobody to his side: on the edge
+  // nickel and dime backs
+  function onSlot(d,pref){if(!d)return;var a=S[pref],b=S[-pref],u=a.det.length>=2?(b.det.length>a.det.length?b:a):b.det.length>=2?b:null;
+    if(u){var k=slot(u);d.x=k.x;return}
+    u=S[1].att.length?S[1]:S[-1].att.length?S[-1]:null;if(u&&!defP.DB)d.x=endMan(u).x}
+  if(defP.DB){[['NB',-1],['DB',1]].forEach(function(c){var d=defP[c[0]],k=slot(S[c[1]]);if(d&&k)d.x=k.x})}else onSlot(defP.NB,-1);
+  // A box backer walks out to a split-out #3: the one nearest that side, and only if somebody is still home behind him.
+  var edge=[over[-1],over[1],defP.NB,defP.DB],lvl2=Object.keys(defP).map(function(k){return defP[k]}).filter(function(d){return d.side==='lb'||d===defP.NB||d===defP.DB});
+  var box=lvl2.filter(function(d){return edge.indexOf(d)<0});
+  [1,-1].some(function(s){var u=S[s];if(u.det.length<3||!box.length)return false;
+    var mk=box[0];box.forEach(function(d){if(s*(d.x-mk.x)>0)mk=d});
+    var home=lvl2.filter(function(d){return d!==mk&&d.x>=T[-1].x-60&&d.x<=T[1].x+60}).length;if(!home)return false;
+    mk.x=Math.round((u.det[0].x+u.t.x)/2);return true});
+  // nobody stacked: second-level defenders at least 44px (about 3 yards) apart, the one farther from the ball gives ground outward
+  var bx=off.C?off.C.x:CX,lv=Object.keys(defP).filter(function(k){var d=defP[k];return d.side!=='dl'&&k!=='CB1'&&k!=='CB2'&&k!=='FS'&&k!=='BS'}).map(function(k){return defP[k]});
+  for(var pass=0;pass<4;pass++){var moved=false;
+    for(var i=0;i<lv.length;i++)for(var j=i+1;j<lv.length;j++){var a=lv[i],b=lv[j];
+      if(Math.abs(a.x-b.x)>=44||Math.abs(a.y-b.y)>=24)continue;
+      var out=Math.abs(a.x-bx)>=Math.abs(b.x-bx)?a:b,inn=out===a?b:a,dir=out.x===inn.x?(out.x>=bx?1:-1):(out.x>inn.x?1:-1);
+      out.x=inn.x+dir*44;moved=true}
+    if(!moved)break}
+  Object.keys(defP).forEach(function(k){defP[k].x=Math.max(SL+15,Math.min(SR-15,Math.round(defP[k].x)))});
+  return true;
+}
 function alignDefenseToOffense(defP, card){
   var off=getOffPlayers(card);
   if(!off||Object.keys(off).length===0)return;
+  if((FORMATIONS[card.fk]||{}).al&&jbAlignNewSets(defP,card,off))return;
   // Helper: get WR/TE on a side sorted innermost first (closest to center first)
   function getRecv(onRight){
     var recv=[];var oks=Object.keys(off);
@@ -6652,6 +6707,38 @@ function playerColor(side){
 // to the block bar; everyone else defaults to an arrow. The per-route end picker can still override.
 function defaultRouteEnd(side){return (side==='ol'||side==='c')?'block':'arrow';}
 
+// The outline an offensive player's marker is drawn with (outer edge of its 2px stroke), or null when he is drawn
+// as a bare letter. {cx,cy,a,b,sq}: an ellipse with half-axes a and b, or a square with half-side a.
+function jbMarkerShape(pl,key,card){
+  if(!pl||!card)return null;
+  if(card.oShape==='letters')return null;
+  if((pl.side==='qb'||pl.side==='wr'||pl.side==='rb'||pl.side==='te')&&card.pShape&&card.pShape[key]==='letter')return null;
+  if(pl.side==='c')return{cx:pl.x,cy:pl.y,a:10,b:10,sq:true};
+  var circ=card.oShape==='circle';
+  return{cx:pl.x,cy:pl.y,a:(circ?10:11)+1,b:(circ?10:8)+1,sq:false};
+}
+// Where a route's line should begin so it touches the marker's edge. pts[0] is the player's spot. maxSkip: how many
+// whole legs may be dropped when they end inside the marker (0 when the legs carry their own curves or styles, since
+// those are stored by leg number; the dropped points are then kept as copies of the start so the numbering holds).
+// Returns the points to draw, or null to leave the start as it was (the route does not begin on this marker).
+function jbClipToMarker(pts,m,ang0,maxSkip,firstCurved,useAng){
+  function inside(x,y){var dx=x-m.cx,dy=y-m.cy;return m.sq?(Math.abs(dx)<m.a&&Math.abs(dy)<m.b):((dx*dx)/(m.a*m.a)+(dy*dy)/(m.b*m.b)<1)}
+  function edgeAlong(ang){var c=Math.cos(ang),s=Math.sin(ang),r=m.sq?Math.min(m.a/Math.max(1e-6,Math.abs(c)),m.b/Math.max(1e-6,Math.abs(s))):1/Math.sqrt((c*c)/(m.a*m.a)+(s*s)/(m.b*m.b));
+    return{x:m.cx+(r-0.5)*c,y:m.cy+(r-0.5)*s}}
+  if(!inside(pts[0].x,pts[0].y))return null;
+  var out;
+  // a curved first leg, or a flat-bar block leaving from the shoulder: keep its direction, fix only the distance
+  if(firstCurved||useAng){var e0=edgeAlong(ang0);out=[e0];for(var i=1;i<pts.length;i++)out.push(pts[i]);return out}
+  var k=0;while(k<pts.length-1&&inside(pts[k+1].x,pts[k+1].y))k++; // leg k is the first to end outside the marker
+  if(k>=pts.length-1||k>maxSkip){ // the whole route sits inside the marker, or legs that may not be dropped: old direction, right distance
+    var e1=edgeAlong(ang0);out=[e1];for(var j=1;j<pts.length;j++)out.push(pts[j]);return out}
+  var A=pts[k],B=pts[k+1],lo=0,hi=1;
+  for(var it=0;it<24;it++){var mid=(lo+hi)/2;if(inside(A.x+(B.x-A.x)*mid,A.y+(B.y-A.y)*mid))lo=mid;else hi=mid}
+  var L=Math.sqrt((B.x-A.x)*(B.x-A.x)+(B.y-A.y)*(B.y-A.y))||1,tt=Math.max(0,lo-0.5/L); // half a pixel under the outline, so the round cap closes the join
+  var S={x:A.x+(B.x-A.x)*tt,y:A.y+(B.y-A.y)*tt};
+  out=[];for(var q=0;q<=k;q++)out.push({x:S.x,y:S.y});for(var q2=k+1;q2<pts.length;q2++)out.push(pts[q2]);
+  return out;
+}
 function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,renderRoutes,dirDown,playerNotes){
   var s='';var routeSvg='';var keys=Object.keys(players);
   var cl=customLabels||{};
@@ -6684,6 +6771,18 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         }
         drawPts=[{x:pts[0].x+r0*Math.cos(ang0),y:pts[0].y+r0*Math.sin(ang0)}];
         for(var dp0=1;dp0<pts.length;dp0++)drawPts.push(pts[dp0]);
+        // Offense drawn as a marker: start the line exactly where it leaves the marker's outline (oval, circle or
+        // the center's square), so it touches the edge with no gap at any angle. A short first leg that ends inside
+        // the marker is skipped, so the line comes off the side it actually heads to.
+        var _mk=isDef?null:jbMarkerShape(rp,rk2,bpCard());
+        if(_mk){
+          var _cc=bpCard(),_rcv=_cc&&_cc.routeCurves&&_cc.routeCurves[rk2],_hasCv=!!(_rcv&&Object.keys(_rcv).length),
+            _sst=_cc&&_cc.routeSegStyle&&_cc.routeSegStyle[rk2],_hasSt=!!(_sst&&Object.keys(_sst).length)||!!(_rsBar&&_rsBar.style==='zig'),
+            _selNow=(sel===rk2&&selSide==='off'),
+            _smooth=!isBlk&&!isMot&&!(ra==='post'||ra==='corner'||ra==='dig'||ra==='out'||ra==='hitch'||ra==='comeback'||ra==='slant'||ra==='custom'||_selNow||_hasCv)&&pts.length>=3;
+          var _cl=jbClipToMarker(pts,_mk,ang0,(_hasCv||_hasSt||_smooth)?0:pts.length-2,!!(_rcv&&_rcv[0]),_barEnd&&barFlat&&pts.length===2);
+          if(_cl)drawPts=_cl;
+        }
       }
       var d;
       // Hand-drawn (custom) routes draw STRAIGHT segments between waypoints — each midpoint drag
