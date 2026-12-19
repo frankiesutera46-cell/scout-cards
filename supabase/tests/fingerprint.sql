@@ -1,0 +1,9 @@
+-- Read-only. Run on live and on test: the results should match (same tables, rules and functions).
+select json_build_object(
+'fns',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select p.proname||pg_get_function_identity_arguments(p.oid)||md5(p.prosrc)||p.prosecdef x from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'jb%') q),
+'cols',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select c.relname||'.'||a.attname||format_type(a.atttypid,a.atttypmod)||a.attnotnull||coalesce(pg_get_expr(d.adbin,d.adrelid),'') x from pg_attribute a join pg_class c on c.oid=a.attrelid left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped) q),
+'pol',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select schemaname||tablename||policyname||cmd||roles::text||coalesce(qual,'')||coalesce(with_check,'') x from pg_policies where schemaname in ('public','storage')) q),
+'trg',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select pg_get_triggerdef(t.oid) x from pg_trigger t join pg_class c on c.oid=t.tgrelid where not tgisinternal and c.relnamespace='public'::regnamespace) q),
+'con',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select conrelid::regclass||pg_get_constraintdef(oid) x from pg_constraint where connamespace='public'::regnamespace and contype<>'n') q),
+'exec',(select json_build_array(count(*),md5(string_agg(x,',' order by x collate "C"))) from (select p.proname||pg_get_function_identity_arguments(p.oid)||has_function_privilege('anon',p.oid,'execute')||has_function_privilege('authenticated',p.oid,'execute') x from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'jb%') q)
+)::text as out
