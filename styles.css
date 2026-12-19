@@ -3556,6 +3556,7 @@ html.jb-phone .tb-view{display:none}
 .jb-lib-bar .jb-sub{margin:0}
 .jb-lib-bar input{flex:0 1 220px;min-width:140px;height:34px;border-radius:8px;border:1px solid rgba(242,241,237,.16);background:#262624;color:#f2f1ed;padding:0 10px;font:12px 'JetBrains Mono',monospace}
 .jb-lib h3{margin:18px 0 8px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,241,237,.6)}
+.jb-lib-body h3 small{font-weight:500;opacity:.6;margin-left:6px;font-size:.82em;letter-spacing:0;text-transform:none}
 .jb-lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px}
 .jb-lib-t{background:#262624;border:1px solid rgba(242,241,237,.1);border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px}
 .jb-lib-t.on{border-color:#8b5cf6}
