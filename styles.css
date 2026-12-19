@@ -3570,6 +3570,26 @@ html.jb-phone .tb-view{display:none}
 .jb-lib-pin.on{border-style:solid;border-color:rgba(242,241,237,.3);background:rgba(242,241,237,.1);color:#f2f1ed}
 .jb-lib-del{width:28px;height:28px;border-radius:7px;border:1px solid rgba(242,241,237,.14);background:none;color:rgba(242,241,237,.55);cursor:pointer}
 .jb-lib-empty{margin-top:16px}
+.jb-lib-btn{height:34px;padding:0 11px;border-radius:8px;border:1px solid rgba(242,241,237,.16);background:#262624;color:#f2f1ed;font:600 11px 'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap}
+.jb-lib-btn:hover{border-color:#8b5cf6}
+.jb-lib-sec{margin-top:14px}
+.jb-lib-sech{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.jb-lib-sec.shut .jb-lib-sech{margin-bottom:0}
+.jb-lib-tog{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid rgba(242,241,237,.1);background:rgba(242,241,237,.04);color:#f2f1ed;cursor:pointer;text-align:left}
+.jb-lib-tog:hover{border-color:rgba(139,92,246,.7)}
+.jb-lib-tog b{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-lib-tog small{font:500 10px 'JetBrains Mono',monospace;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-lib-n{margin-left:auto;font:600 10px 'JetBrains Mono',monospace;opacity:.6}
+.jb-lib-chev{display:inline-block;font-size:11px;opacity:.8;transition:transform .12s}
+.jb-lib-sec.shut .jb-lib-chev{transform:rotate(-90deg)}
+.jb-lib-sec.mine .jb-lib-tog{border-color:rgba(139,92,246,.45);background:rgba(139,92,246,.1)}
+.jb-lib-ftools{display:flex;gap:4px;flex:none}
+.jb-lib-ftools button{height:36px;min-width:36px;padding:0 9px;border-radius:8px;border:1px solid rgba(242,241,237,.14);background:none;color:rgba(242,241,237,.75);font:600 10px 'JetBrains Mono',monospace;cursor:pointer}
+.jb-lib-ftools button:hover:not(:disabled){border-color:#8b5cf6;color:#f2f1ed}
+.jb-lib-ftools button:disabled{opacity:.3;cursor:default}
+.jb-lib-none{margin:0 0 4px 2px}
+.jb-lib-mv{color-scheme:dark;flex:0 1 84px;min-width:0;height:28px;border-radius:7px;border:1px solid rgba(242,241,237,.14);background:#262624;color:rgba(242,241,237,.75);font:600 10px 'JetBrains Mono',monospace;padding:0 4px;cursor:pointer}
+@media (max-width:600px){.jb-lib-ftools button[data-a="fname"]{padding:0 6px}.jb-lib-tog small{display:none}}
 @media (max-width:600px){.jb-lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.jb-acct.jb-lib{padding:14px}}
 
 /* Special teams sheet: label color */
