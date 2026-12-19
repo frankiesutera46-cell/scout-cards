@@ -7,7 +7,7 @@ ORDER = '''playbook billing welcome comped_invites plan_price trial_emails comps
 rewards plan_lock team_roles comp_staff team_playbook coach_shares coach_network coach_messages coach_invites
 coach_request_email coach_thread_shares cards_one_row coach_push coach_sheets saved_sheets team_files
 team_branding staff_view coach_scripts week_files'''.split()
-missing = {p.stem for p in S.glob('*.sql')} - set(ORDER) - {'test_base'}
+missing = {p.stem for p in S.glob('*.sql')} - set(ORDER) - {'test_base', 'test_schema'}
 if missing: sys.exit('New setup files not in ORDER yet: ' + ', '.join(sorted(missing)))
 out = ["do $$ begin if exists (select 1 from pg_class where relname='cards' and relnamespace='public'::regnamespace) "
        "then raise exception 'This database already has Juice Box in it. Stopping.'; end if; end $$;",
