@@ -42,7 +42,7 @@ with sync_playwright() as p:
     E("(function(){var c=cards[activeIdx];jbSetOffForm(c,'doubR');render()})()")
     # Library dialog
     import time;t0=time.time();E("jbShelfOpen('off');1");dt=time.time()-t0
-    hs=pg.evaluate("Array.prototype.map.call(document.querySelectorAll('#jbShelfOv .jb-lib-body h3'),function(h){return h.textContent})")
+    hs=pg.evaluate("Array.prototype.map.call(document.querySelectorAll('#jbShelfOv .jb-lib-sech .jb-lib-tog b'),function(h){return h.textContent})")
     ck('library has a heading per group',len([h for h in hs if 'personnel' in h or h.startswith('Empty') or h.startswith('Wing')])==8,hs)
     ck('library shows 45 built-in tiles with pictures',pg.evaluate("document.querySelectorAll('#jbShelfOv .jb-lib-t img').length")>=45)
     ck('library opens in under 3 s',dt<3,round(dt,2))
