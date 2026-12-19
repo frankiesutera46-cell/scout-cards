@@ -9112,7 +9112,7 @@ function render0(){
   h+='<div class="v2-menu-wrap v2-split"><button class="v2-iconbtn" id="btnPlaybookTab" title="Open your call playbook">Playbook</button><button class="v2-iconbtn v2-caret" id="btnPlaybookMenu" data-menu="Playbook" aria-haspopup="menu" aria-expanded="false" aria-label="More Playbook actions">&#9662;</button>'+
     '<div class="v2-menu tm-menu" id="menuPlaybook" role="menu" aria-label="Playbook" style="display:none">'+tmI('btnPlaybookOpen','Open Playbook','Find any call in three taps')+tmI('btnCardToPlaybook','Add this card to Playbook','Save this play with its picture')+'</div></div>';
   h+=tmMenu('Build','Build','<svg viewBox="0 0 24 24"><path d="M4 20 L10 8 L14 14 L20 4"/><path d="M15 4h5v5"/></svg>',
-    tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
+    tmI('btnTypeCall','Type a call','Type it, the card draws itself')+tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     (jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
@@ -11631,6 +11631,7 @@ function bind(){
     jbApplyDark(jbDarkOn);
     if(typeof jbTrack==='function')jbTrack('dark_field_toggled',{on:jbDarkOn});
   })}
+  var btnTypeCall=document.getElementById('btnTypeCall');if(btnTypeCall)btnTypeCall.addEventListener('click',function(){jbCallOpen()});
   var btnImportSheet=document.getElementById('btnImportSheet');if(btnImportSheet)btnImportSheet.addEventListener('click',function(){jbImpOpen()});
   var btnRouteEditor=document.getElementById('btnRouteEditor');
   if(btnRouteEditor)btnRouteEditor.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';reOpen({})});
@@ -17826,6 +17827,8 @@ document.addEventListener('keydown',function(e){
   var tag=e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
 
+  // Cmd/Ctrl+K: type a call
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&document.getElementById('libPanel')&&!document.querySelector('.jb-acct-ov')){e.preventDefault();jbCallOpen();return}
   // "/" jumps to the Library search box
   if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&document.getElementById('libPanel')){
     e.preventDefault();focusLibSearch();return;
@@ -17978,6 +17981,149 @@ function jbApplyConcept(card,c,quiet){
   if(!card.play)card.play=c.name;
   try{jbTrack('concept_applied',{custom:true,roles:put})}catch(_){}
   render();showToast(c.name+' on '+put+' player'+(put===1?'':'s')+(miss.length?'. This formation has no '+miss.map(function(r){return r.replace(/^s(\d)$/,'#$1 strong').replace(/^w(\d)$/,'#$1 weak').replace(/^ol_/,'').toUpperCase()}).join(', '):'')+'.');
+}
+/* ===== Type a call, get the card =====
+   The coach types a call in his own words ("Trips Rt Mesh", "Load Mug C1"). Each chunk is matched, by name, to
+   something he saved or a built-in: a formation, a concept, a blocking scheme, a front, a coverage. A call he has
+   already drawn (same play name on a card in the library, or a saved play) is copied whole. No server, no AI:
+   it only knows the names he taught it, so it draws his football and is right every time it draws at all. */
+var JB_CALL_KINDS={form:'Formation',concept:'Concept',scheme:'Blocking',front:'Front',cov:'Coverage',card:'Already drawn',none:'Not drawn yet'};
+function jbCallCands(){
+  var out=[];
+  offPresets.forEach(function(p,i){out.push({kind:'form',label:p.name,n:[jbImpNorm(p.name)],mine:1,idx:i})});
+  Object.keys(FORMATIONS).forEach(function(k){var f=FORMATIONS[k];if(f.old||f.st||k==='none')return;out.push({kind:'form',label:f.name,n:[jbImpNorm(f.name)].concat(JB_IMP_ALIAS[k]||[]),key:k})});
+  customConcepts.forEach(function(c){out.push({kind:'concept',label:c.name,n:[jbImpNorm(c.name)],mine:1,ref:c})});
+  customSchemes.forEach(function(e){out.push({kind:'scheme',label:e.name,n:[jbImpNorm(e.name)],mine:1,ref:e})});
+  defPresets.forEach(function(p,i){out.push({kind:'front',label:p.name,n:[jbImpNorm(p.name)],mine:1,idx:i})});
+  Object.keys(DEF_FRONTS).forEach(function(k){var F=DEF_FRONTS[k];if(k==='none'||F.st||F.old)return;var fn=jbImpNorm(F.name);out.push({kind:'front',label:F.name,n:[fn,fn.replace(/^(\d+ )+/,'')],key:k})});
+  customCoverages.forEach(function(c){out.push({kind:'cov',label:c.name,n:[jbImpNorm(c.name)],mine:1,ref:c})});
+  return out.filter(function(c){c.n=c.n.filter(Boolean);return c.n.length});
+}
+// The coach's Dictionary (kept on this device by the Playbook): a word nothing draws yet still shows what it means.
+function jbCallDict(){
+  var by={};
+  try{var d=JSON.parse(localStorage.getItem((currentUser?currentUser.id+'_':'')+'jbCallPlaybook_dict')||'null');
+    ['off','def'].forEach(function(sd){((d&&d[sd]&&d[sd].words)||[]).forEach(function(w){
+      [w.t].concat(String(w.a||'').split(/[,;\/]/)).forEach(function(v){var k=jbImpKey(v);if(k&&!by[k])by[k]={t:w.t,s:w.s||'',d:String(w.d||'').slice(0,140)}})})});
+  }catch(e){}
+  return by;
+}
+// A whole call that is already a card (or a saved play): the same name, or the other side of it.
+function jbCallDrawn(text){
+  var n=jbImpNorm(text),key=n.replace(/ /g,''),mk=jbImpMirror(n).replace(/ /g,''),hit=null;if(key.length<2)return null;
+  var look=function(k,flip){
+    games.forEach(function(g,gi){if(hit)return;var list=gi===activeGameIdx?cards:(appMode==='playdesign'?g.playDesigns:g.cards)||[];
+      list.forEach(function(c){if(!hit&&c&&c.play&&jbImpKey(c.play)===k)hit={kind:'card',label:c.play,src:c,from:gi===activeGameIdx?gameTitle:g.name,flip:flip}})});
+    if(!hit)savedPlays.forEach(function(sp){if(!hit&&sp&&sp.data&&jbImpKey(sp.name)===k)hit={kind:'card',label:sp.name,src:sp.data,from:'Saved plays',flip:flip}});
+  };
+  look(key,false);if(!hit&&mk!==key)look(mk,true);
+  return hit;
+}
+function jbCallParse(text){
+  var toks=jbImpNorm(text).split(' ').filter(Boolean),cands=jbCallCands(),map={},mir={},parts=[],used={},i=0;
+  cands.forEach(function(c){c.n.forEach(function(x){var k=x.replace(/ /g,'');(map[k]=map[k]||[]).push(c);
+    if(c.mine&&(c.kind==='form'||c.kind==='scheme')){var m=jbImpMirror(x).replace(/ /g,'');if(m!==k)(mir[m]=mir[m]||[]).push(c)}})});
+  var pick=function(list){if(!list)return null;for(var q=0;q<list.length;q++)if(!used[list[q].kind])return list[q];return null};
+  while(i<toks.length){
+    var got=null,len=Math.min(6,toks.length-i);
+    for(;len>=1&&!got;len--){var span=toks.slice(i,i+len).join(''),c=pick(map[span]),fl=false;
+      if(!c){c=pick(mir[span]);fl=!!c}
+      if(c)got={kind:c.kind,label:c.label,c:c,flip:fl,txt:toks.slice(i,i+len).join(' '),len:len}}
+    if(got){
+      // a side said after a saved name that has none: "Zone" + "Lt" runs it the other way
+      var nx=toks[i+got.len],hasDir=/(^| )(RT|LT)( |$)/.test(got.c.n[0]);
+      if((nx==='RT'||nx==='LT')&&!hasDir&&got.c.mine&&(got.kind==='form'||got.kind==='scheme')){
+        var base=got.kind==='scheme'?(got.c.ref.side==='L'?'LT':'RT'):'RT';if(nx!==base)got.flip=!got.flip;got.txt+=' '+nx;got.len++}
+      used[got.kind]=1;parts.push(got);i+=got.len;
+    }else{var last=parts[parts.length-1];if(last&&last.kind==='none')last.txt+=' '+toks[i];else parts.push({kind:'none',txt:toks[i]});i++}
+  }
+  var dict=null;parts.forEach(function(p){if(p.kind!=='none')return;if(!dict)dict=jbCallDict();
+    var w=dict[p.txt.replace(/ /g,'')];if(w)p.word=w;else{var ws=p.txt.split(' ').map(function(t){return dict[t]}).filter(Boolean);if(ws.length)p.word=ws[0]}});
+  var has=function(k){return parts.some(function(p){return p.kind===k})};
+  return {parts:parts,off:has('form')||has('concept')||has('scheme'),def:has('front')||has('cov'),drawn:parts.filter(function(p){return p.kind!=='none'}).length,drawnCard:jbCallDrawn(text)};
+}
+// The card for a parsed call. Nothing on screen changes here: the window previews it, Enter adds it.
+function jbCallBuild(text,P,whole){
+  var src=cards[activeIdx],c;
+  if(whole&&P.drawnCard){
+    c=JSON.parse(JSON.stringify(P.drawnCard.src));c.id=nid++;delete c.imp;delete c.shareId;
+    if(P.drawnCard.flip){try{jbFlipCard(c)}catch(e){}}
+    c.play=String(text).trim();return c;
+  }
+  c=appMode==='playdesign'?mkPlayCard():mkCard();
+  try{jbCarrySettings(c,src,false)}catch(_){}
+  if(c.fieldType==='full'){c.fieldType=blankHashOf(c);delete c.tall;delete c.fullAt;delete c.fullYds}
+  var get=function(k){for(var q=0;q<P.parts.length;q++)if(P.parts[q].kind===k)return P.parts[q];return null};
+  var f=get('form'),con=get('concept'),sch=get('scheme'),fr=get('front'),cv=get('cov');
+  try{
+    // no formation in the call: it goes on the lineup of the card that is open
+    if(!f&&(con||sch)&&src){jbCarryLineup(c,src);delete c.lastView}
+    if(f){if(f.c.idx!=null){jbLoadOffPreset(c,f.c.idx);if(c.opos&&c.opos.C&&c.opos.C.x!==CX)jbHashShift(c,CX-c.opos.C.x)}else jbSetOffForm(c,f.c.key);
+      if(f.flip){jbFlipCard(c);c._offPreset=null;c._offName=f.txt}}
+    if(fr){if(fr.c.idx!=null)jbLoadDefPreset(c,fr.c.idx);else jbSetDefFront(c,fr.c.key)}
+    else if(!f&&cv&&src){['dfk','dpos','dposOff','pdDpos','pdDposOff','_defPreset','_defName'].forEach(function(k){if(src[k]!==undefined)c[k]=src[k]===null?null:JSON.parse(JSON.stringify(src[k]))})}
+    if(con)jbApplyConcept(c,con.c.ref,true);
+    if(sch)jbApplyScheme(c,sch.c.ref,!!sch.flip);
+    if(cv)jbApplyCoverage(c,cv.c.ref,true);
+  }catch(e){console.warn('Type a call: card not finished',e)}
+  c.play=String(text).trim();
+  if(P.def&&!P.off){c.view='def';c.lastView='def';if(c.tags.indexOf('Defense')<0)c.tags.push('Defense')}
+  return c;
+}
+function jbCallOpen(seed){
+  if(jbTeamView){showToast('You are viewing your head coach\u2019s plays. Switch to My plays to add a card.');return}
+  var ov=jbRwOverlay('jbCall','Type a call'),text=String(seed||''),P=null,whole=true,all=jbCallCands();
+  ov.classList.add('jb-call-ov');
+  function chip(p){var k=p.kind,t=JB_CALL_KINDS[k];
+    return '<span class="jb-call-chip k-'+k+'"><em>'+t+'</em><b>'+esc(k==='none'?p.txt:p.label)+(p.flip?' <i>flipped</i>':'')+'</b>'+
+      (k==='none'&&p.word?'<small>In your Dictionary'+(p.word.s?' ('+esc(p.word.s)+')':'')+(p.word.d?': '+esc(p.word.d):'')+'</small>':'')+'</span>'}
+  function suggest(){
+    var n=jbImpNorm(text),toks=n.split(' ').filter(Boolean),endsSpace=/\s$/.test(text)||!toks.length,frag=endsSpace?'':toks[toks.length-1],have={};
+    (P?P.parts:[]).forEach(function(p){if(p.kind!=='none')have[p.kind]=1});
+    var list=all.filter(function(c){if(have[c.kind]&&!frag)return false;return c.n.some(function(x){return !frag||x.indexOf(frag)===0||x.split(' ').some(function(w){return w.indexOf(frag)===0})})});
+    list.sort(function(a,b){return (b.mine||0)-(a.mine||0)});
+    var seen={};list=list.filter(function(c){var k=c.kind+c.label;if(seen[k])return false;seen[k]=1;return true}).slice(0,10);
+    return list.map(function(c){return '<button type="button" class="jb-call-sug" data-sug="'+esc(c.label)+'" data-frag="'+esc(frag)+'"><em>'+JB_CALL_KINDS[c.kind]+'</em>'+esc(c.label)+'</button>'}).join('');
+  }
+  function paintOut(){
+    P=text.trim()?jbCallParse(text):null;
+    var out=ov.querySelector('#jbCallOut'),go=ov.querySelector('#jbCallGo'),h='';
+    if(!P){h='<p class="jb-sub">Type it the way you call it. It draws from what you have saved: formations, concepts, blocking schemes, fronts and coverages, and any play you have already drawn.</p>';go.disabled=true;go.textContent='Add card'}
+    else{
+      var useWhole=whole&&P.drawnCard,card=null;try{card=jbCallBuild(text,P,whole)}catch(e){console.warn(e)}
+      var miss=P.parts.filter(function(p){return p.kind==='none'});
+      h+='<div class="jb-call-prev">'+(card?'<img alt="Preview of the card" src="'+jbCardThumb(card)+'"/>':'')+'</div>';
+      if(P.drawnCard)h+='<div class="jb-call-have"><span class="jb-call-chip k-card"><em>Already drawn</em><b>'+esc(P.drawnCard.label)+(P.drawnCard.flip?' <i>flipped</i>':'')+'</b><small>in '+esc(P.drawnCard.from)+'</small></span>'+
+        '<button type="button" class="jb-linkbtn" data-c="whole">'+(useWhole?'Build it from the pieces instead':'Copy that card instead')+'</button></div>';
+      if(!useWhole){h+='<div class="jb-call-chips">'+P.parts.map(chip).join('')+'</div>';
+        if(miss.length)h+='<p class="jb-sub jb-call-tip">'+(P.drawn?'':'Nothing in that call is saved yet, so the card comes up blank with the name on it. ')+'To make <b>'+esc(miss[0].txt)+'</b> draw next time, draw it once and save it under that name (a concept from the Play menu, a blocking scheme, a formation, a front or a coverage).</p>'}
+      go.disabled=false;go.textContent=useWhole?'Add a copy':(P.drawn?'Add card':'Add blank card');
+    }
+    out.innerHTML=h;ov.querySelector('#jbCallSug').innerHTML=suggest();
+  }
+  ov.innerHTML='<div class="jb-acct jb-call" role="document"><div class="jb-acct-h"><h2>Type a call</h2><button class="jb-x" data-c="close" aria-label="Close">&times;</button></div>'+
+    '<input id="jbCallIn" class="jb-call-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="120" placeholder="Trips Rt Mesh" aria-label="The call"/>'+
+    '<div class="jb-call-sugs" id="jbCallSug" aria-label="Names you can use"></div><div id="jbCallOut" aria-live="polite"></div>'+
+    '<div class="jb-acct-f"><span class="jb-sub">Enter adds it to this file</span><button class="jb-btn jb-pri" id="jbCallGo" data-c="go" disabled>Add card</button></div></div>';
+  var inp=ov.querySelector('#jbCallIn');inp.value=text;
+  function add(){
+    if(!P||!text.trim())return;var c=jbCallBuild(text,P,whole);
+    pushUndo();cards.push(c);activeIdx=cards.length-1;selPlayer=null;syncActiveFile();
+    if(c.view==='def'||c.view==='off')viewPerspective=c.view;
+    ov.jbClose();render();
+    var miss=P.parts.filter(function(p){return p.kind==='none'}).map(function(p){return p.txt});
+    showToast((whole&&P.drawnCard)?'Copied '+P.drawnCard.label:(P.drawn?'Drew '+P.parts.filter(function(p){return p.kind!=='none'}).map(function(p){return p.label}).join(' + ')+(miss.length?'. Not drawn yet: '+miss.join(', '):''):'Blank card named '+c.play),4000);
+    try{jbTrack('call_typed',{drawn:P.drawn,missing:miss.length,copied:!!(whole&&P.drawnCard)})}catch(_){}
+  }
+  inp.addEventListener('input',function(){text=inp.value;whole=true;paintOut()});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+  ov.addEventListener('click',function(e){
+    var s=e.target.closest('[data-sug]');
+    if(s){var fr=s.getAttribute('data-frag'),t=inp.value;if(fr){t=t.replace(/\s*\S*$/,'')}
+      inp.value=(t.replace(/\s+$/,'')+' '+s.getAttribute('data-sug')).trim()+' ';text=inp.value;whole=true;paintOut();inp.focus();return}
+    var b=e.target.closest('[data-c]');if(!b){if(e.target===ov)ov.jbClose();return}
+    var a=b.getAttribute('data-c');if(a==='close')ov.jbClose();else if(a==='whole'){whole=!whole;paintOut()}else if(a==='go')add()});
+  paintOut();setTimeout(function(){inp.focus()},30);
 }
 // Coverage
 function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov})}
