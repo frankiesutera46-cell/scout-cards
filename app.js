@@ -2908,9 +2908,9 @@ var JB_FORM_GROUPS=[['10','10 personnel','1 back, no TE, 4 WR'],['11','11 person
   ['20','20 personnel','2 backs, no TE, 3 WR'],['21','21 personnel','2 backs, 1 TE, 2 WR'],['22','22 personnel','2 backs, 2 TE, 1 WR'],
   ['empty','Empty','no back'],['wing','Wing-T and option','Wing-T, Flexbone, Wishbone, Double Wing']];
 function jbForm(key,name,g,pf,one){
-  if(one){FORMATIONS[key]={g:g,name:name,p:pf};return}
-  FORMATIONS[key+'R']={g:g,name:name+' Rt',p:pf};
-  FORMATIONS[key+'L']={g:g,name:name+' Lt',p:function(){var o=pf();Object.keys(o).forEach(function(k){if(o[k].side!=='ol'&&o[k].side!=='c')o[k].x=2*CX-o[k].x});return o}};
+  if(one){FORMATIONS[key]={g:g,al:1,name:name,p:pf};return} // al: the defense lines up by jbAlignNewSets
+  FORMATIONS[key+'R']={g:g,al:1,name:name+' Rt',p:pf};
+  FORMATIONS[key+'L']={g:g,al:1,name:name+' Lt',p:function(){var o=pf();Object.keys(o).forEach(function(k){if(o[k].side!=='ol'&&o[k].side!=='c')o[k].x=2*CX-o[k].x});return o}};
 }
 (function(){
   var UC=63,FBD=71.5,TBD=81.5; // quarterback under center; fullback about 4 yards deep, tailback about 7
@@ -4128,6 +4128,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-19-formations',date:'December 19, 2026',items:[
+    ['The defense lines up on the new formations','Pick a front and it adjusts to the new sets: corners go to the widest receiver (or outside a tight end or wing when nobody is split out), Sam and Will apex the slot or sit on the tight end, the nickel finds the slot, a backer walks out to trips, and nobody lines up on top of a teammate. Drag anyone to change it.'],
     ['36 more formations, sorted by personnel','The formation <b>Library</b> now has 45 built-in sets under 10, 11, 12, 20, 21 and 22 personnel, plus Empty and Wing-T and option sets: Bunch, Trips Nub, Y-Off, Ace, Trey Wing, I Pro, Strong and Weak I, Split Pro, Wing-T, Flexbone, Wishbone, Double Wing and more. Search the Library for <b>12</b> to see only that group, and pin the ones you use to the left bar.']]},
   {id:'2026-12-17-offline',date:'December 17, 2026',items:[
     ['Works with no signal','Open Juice Box once with a connection on the iPad you take to practice, and it opens on the field with no signal: your Library, cards, scripts and Practice mode. Changes stay on the device and sync when you are back online. The Library says <b>Offline</b> while it waits.']]},
@@ -5158,9 +5159,63 @@ function getOffPlayers(card){
 // Align defense to offensive formation (match-quarters rules)
 // Receiver numbering: #1=outermost, #2=slot (middle in trips), #3=innermost in trips
 // Receivers sorted innermost-first: idx 0=#3(trips)/#2(2-man), idx 1=#2(trips), idx 2=#1
+// The sets added in December 2026 (tight ends, wings, bunches, two backs) line the defense up by these rules. The nine
+// original sets keep the rules below untouched, so no card already drawn moves.
+//   Corner: on the widest split receiver; with none on his side (a tight end or wing is the end man), 4.5 yards outside him.
+//   Safety: inside shade of the #2 split receiver; else inside shade of the tight end or slot back; else a yard outside the tackle.
+//   Overhang (Sam / Will / 3-4 outside backer): apex between #2 and the tackle; else head up on the end man of a tight surface.
+//   Nickel / dime back: on the #2 split receiver, to the side with more of them; with none, on a tight end side.
+//   Box backer nearest a split-out #3 walks out to him (a tight end and wing do not pull anyone from the box), unless it empties the box.
+//   Then no two second-level defenders stand on top of each other.
+function jbAlignNewSets(defP,card,off){
+  var T={'-1':off.LT,'1':off.RT};if(!T[-1]||!T[1])return false;
+  function surf(s){var att=[],det=[];Object.keys(off).forEach(function(k){var pl=off[k];
+      if((pl.side!=='wr'&&pl.side!=='te')||pl.y>OL_Y+40)return;var d=s*(pl.x-T[s].x);
+      if(d<12)return; // a sniffer behind the line, or anyone inside the tackle: not part of the surface
+      (d<=62?att:det).push(pl)});
+    var by=function(a,b){return s*(a.x-b.x)};att.sort(by);det.sort(by);return{att:att,det:det,s:s,t:T[s]}}
+  var S={'-1':surf(-1),'1':surf(1)};
+  function slot(u){return u.det.length>=2?u.det[u.det.length-2]:null} // #2, counted from the sideline
+  function endMan(u){return u.att.length?u.att[u.att.length-1]:u.t}
+  // corners
+  [['CB1',-1],['CB2',1]].forEach(function(c){var d=defP[c[0]],u=S[c[1]];if(!d)return;
+    d.x=u.det.length?u.det[u.det.length-1].x:Math.round(endMan(u).x+c[1]*4.5*YPX)});
+  // safeties
+  [['BS',-1],['FS',1]].forEach(function(c){var d=defP[c[0]],u=S[c[1]],s=c[1];if(!d)return;var k=slot(u);
+    if(k)d.x=k.x-s*10;else if(u.att.length)d.x=u.att[0].x-s*10;else{d.x=u.t.x+s*Math.round(YPX);d.y=Math.round(LOS_Y-10*YPX-6)}});
+  // overhangs: who has the edge on each side in this front
+  var hasNB=!!defP.NB;
+  var over={'-1':defP.OLB1||(hasNB?null:defP.W&&defP.W.l==='W'?defP.W:null),'1':defP.OLB2||(defP.S&&defP.S.l==='$'?defP.S:null)};
+  [-1,1].forEach(function(s){var d=over[s],u=S[s];if(!d)return;var k=slot(u);
+    if(k)d.x=Math.round((k.x+u.t.x)/2);else if(u.att.length)d.x=endMan(u).x;
+    else if(d===defP.OLB1||d===defP.OLB2)d.x=Math.round(u.t.x+s*2*YPX)}); // 3-4 outside backer with nobody to his side: on the edge
+  // nickel and dime backs
+  function onSlot(d,pref){if(!d)return;var a=S[pref],b=S[-pref],u=a.det.length>=2?(b.det.length>a.det.length?b:a):b.det.length>=2?b:null;
+    if(u){var k=slot(u);d.x=k.x;return}
+    u=S[1].att.length?S[1]:S[-1].att.length?S[-1]:null;if(u&&!defP.DB)d.x=endMan(u).x}
+  if(defP.DB){[['NB',-1],['DB',1]].forEach(function(c){var d=defP[c[0]],k=slot(S[c[1]]);if(d&&k)d.x=k.x})}else onSlot(defP.NB,-1);
+  // A box backer walks out to a split-out #3: the one nearest that side, and only if somebody is still home behind him.
+  var edge=[over[-1],over[1],defP.NB,defP.DB],lvl2=Object.keys(defP).map(function(k){return defP[k]}).filter(function(d){return d.side==='lb'||d===defP.NB||d===defP.DB});
+  var box=lvl2.filter(function(d){return edge.indexOf(d)<0});
+  [1,-1].some(function(s){var u=S[s];if(u.det.length<3||!box.length)return false;
+    var mk=box[0];box.forEach(function(d){if(s*(d.x-mk.x)>0)mk=d});
+    var home=lvl2.filter(function(d){return d!==mk&&d.x>=T[-1].x-60&&d.x<=T[1].x+60}).length;if(!home)return false;
+    mk.x=Math.round((u.det[0].x+u.t.x)/2);return true});
+  // nobody stacked: second-level defenders at least 44px (about 3 yards) apart, the one farther from the ball gives ground outward
+  var bx=off.C?off.C.x:CX,lv=Object.keys(defP).filter(function(k){var d=defP[k];return d.side!=='dl'&&k!=='CB1'&&k!=='CB2'&&k!=='FS'&&k!=='BS'}).map(function(k){return defP[k]});
+  for(var pass=0;pass<4;pass++){var moved=false;
+    for(var i=0;i<lv.length;i++)for(var j=i+1;j<lv.length;j++){var a=lv[i],b=lv[j];
+      if(Math.abs(a.x-b.x)>=44||Math.abs(a.y-b.y)>=24)continue;
+      var out=Math.abs(a.x-bx)>=Math.abs(b.x-bx)?a:b,inn=out===a?b:a,dir=out.x===inn.x?(out.x>=bx?1:-1):(out.x>inn.x?1:-1);
+      out.x=inn.x+dir*44;moved=true}
+    if(!moved)break}
+  Object.keys(defP).forEach(function(k){defP[k].x=Math.max(SL+15,Math.min(SR-15,Math.round(defP[k].x)))});
+  return true;
+}
 function alignDefenseToOffense(defP, card){
   var off=getOffPlayers(card);
   if(!off||Object.keys(off).length===0)return;
+  if((FORMATIONS[card.fk]||{}).al&&jbAlignNewSets(defP,card,off))return;
   // Helper: get WR/TE on a side sorted innermost first (closest to center first)
   function getRecv(onRight){
     var recv=[];var oks=Object.keys(off);
