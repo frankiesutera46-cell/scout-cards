@@ -2879,8 +2879,8 @@ var FORMATIONS={
 'stPunt':{st:'punt',name:'Punt',p:function(){var o=olBase();o.C.l='LS';o.LW=_so(-6.4,1.2,'W','te','punt');o.RW=_so(6.4,1.2,'W','te','punt');o.GL=_so(-21,0,'G','wr','punt');o.GR=_so(21,0,'G','wr','punt');o.PP=_so(-1.5,5,'PP','rb','punt');o.P=_so(0,14,'P','qb','punt');return o}},
 'stFG':{st:'fg',name:'Field goal',p:function(){var o=olBase();o.C.l='LS';o.LE={x:CX-OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.RE={x:CX+OL_SP*3,y:OL_Y,l:'TE',side:'te'};o.LW={x:CX-OL_SP*3-22,y:OL_Y+16,l:'W',side:'rb'};o.RW={x:CX+OL_SP*3+22,y:OL_Y+16,l:'W',side:'rb'};o.H={x:CX+10,y:Math.round(OL_Y+7*YPX),l:'H',side:'qb'};o.K={x:CX-16,y:Math.round(OL_Y+9*YPX),l:'K',side:'wr'};return o}},
 // — SHOTGUN —
-'doubR':{name:'Doubles Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Y=_p(75,61,'Y','wr');o.Z=_p(90,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'doubL':{name:'Doubles Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Y=_p(25,61,'Y','wr');o.Z=_p(10,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'doubR':{g:'10',name:'Doubles Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Y=_p(75,61,'Y','wr');o.Z=_p(90,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'doubL':{g:'10',name:'Doubles Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Y=_p(25,61,'Y','wr');o.Z=_p(10,58,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
 '3x1R':{old:1,now:'3x1R2',name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(90,61,'Z','wr');o.H=_p(75,61,'H','wr');o.Y=_p(65,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
 '3x1L':{old:1,now:'3x1L2',name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10,61,'Z','wr');o.H=_p(25,61,'H','wr');o.Y=_p(35,61,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
 'treyR':{old:1,now:'treyR2',name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(65,58,'Y','te');o.H=_p(72,61,'H','te');o.X=_p(10,58,'X','wr');o.Z=_p(88,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
@@ -2892,14 +2892,69 @@ var FORMATIONS={
 // Seven of the sets above were redrawn. The old versions stay (marked old) so every card already drawn
 // in them keeps its players exactly where they were; the pickers offer these instead. Same names, so
 // packets, tendency reports and flips treat old and new as the same formation.
-'3x1R2':{name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(89.5,58,'Z','wr');o.H=_p(77.8,63,'H','wr');o.Y=_p(69.2,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'3x1L2':{name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10.5,58,'Z','wr');o.H=_p(22.2,63,'H','wr');o.Y=_p(30.8,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'treyR2':{name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.H=_p(74.8,63,'H','wr');o.X=_p(10,58,'X','wr');o.Z=_p(88,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'treyL2':{name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.H=_p(25.2,63,'H','wr');o.X=_p(90,58,'X','wr');o.Z=_p(12,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'deuceR2':{name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
-'deuceL2':{name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
-'empty2':{name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(76.4,61,'Y','wr');o.F=_p(66.9,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
+'3x1R2':{g:'10',name:'Trips Rt',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.Z=_p(89.5,58,'Z','wr');o.H=_p(77.8,63,'H','wr');o.Y=_p(69.2,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'3x1L2':{g:'10',name:'Trips Lt',p:function(){var o=olBase();o.X=_p(90,58,'X','wr');o.Z=_p(10.5,58,'Z','wr');o.H=_p(22.2,63,'H','wr');o.Y=_p(30.8,63,'Y','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'treyR2':{g:'11',name:'Trey Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.H=_p(74.8,63,'H','wr');o.X=_p(10,58,'X','wr');o.Z=_p(88,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'treyL2':{g:'11',name:'Trey Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.H=_p(25.2,63,'H','wr');o.X=_p(90,58,'X','wr');o.Z=_p(12,62.5,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceR2':{g:'11',name:'Deuce Rt',p:function(){var o=olBase();o.Y=_p(61.7,58,'Y','te');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(56,75,'RB','rb');return o}},
+'deuceL2':{g:'11',name:'Deuce Lt',p:function(){var o=olBase();o.Y=_p(38.3,58,'Y','te');o.X=_p(90,58,'X','wr');o.H=_p(75,61,'H','wr');o.Z=_p(10,61,'Z','wr');o.QB=_p(50,75,'QB','qb');o.RB=_p(44,75,'RB','rb');return o}},
+'empty2':{g:'empty',name:'Empty 3x2',p:function(){var o=olBase();o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.W=_p(76.4,61,'Y','wr');o.F=_p(66.9,61,'F','wr');o.QB=_p(50,75,'QB','qb');return o}},
 };
+// — More sets, by personnel (December 2026) —
+// g groups a set in the pickers: the two digits are backs then tight ends (11 = 1 back, 1 TE), like a coach says it.
+// Each set is written once, strength right; jbForm adds the Lt twin by mirroring everyone but the five linemen
+// (who keep their own sides), so a flipped card can switch to it by name. One (no Rt/Lt) for a balanced set.
+var JB_FORM_GROUPS=[['10','10 personnel','1 back, no TE, 4 WR'],['11','11 personnel','1 back, 1 TE, 3 WR'],['12','12 personnel','1 back, 2 TE, 2 WR'],
+  ['20','20 personnel','2 backs, no TE, 3 WR'],['21','21 personnel','2 backs, 1 TE, 2 WR'],['22','22 personnel','2 backs, 2 TE, 1 WR'],
+  ['empty','Empty','no back'],['wing','Wing-T and option','Wing-T, Flexbone, Wishbone, Double Wing']];
+function jbForm(key,name,g,pf,one){
+  if(one){FORMATIONS[key]={g:g,name:name,p:pf};return}
+  FORMATIONS[key+'R']={g:g,name:name+' Rt',p:pf};
+  FORMATIONS[key+'L']={g:g,name:name+' Lt',p:function(){var o=pf();Object.keys(o).forEach(function(k){if(o[k].side!=='ol'&&o[k].side!=='c')o[k].x=2*CX-o[k].x});return o}};
+}
+(function(){
+  var UC=63,FBD=71.5,TBD=81.5; // quarterback under center; fullback about 4 yards deep, tailback about 7
+  function gun(o,rbx){o.QB=_p(50,75,'QB','qb');if(rbx)o.RB=_p(rbx,75,'RB','rb');return o}
+  function under(o){o.QB=_p(50,UC,'QB','qb');return o}
+  function te(o,k,left){o[k]=_p(left?38.3:61.7,58,k,'te');return o}
+  function wing(o,k,left,side){o[k]=_p(left?34.8:65.2,62.5,k,side||'te');return o}
+  // 10
+  jbForm('bunch','Bunch','10',function(){var o=gun(olBase(),44);o.X=_p(10,58,'X','wr');o.Y=_p(75,58,'Y','wr');o.H=_p(71.5,62.5,'H','wr');o.Z=_p(78.5,62.5,'Z','wr');return o});
+  // 11
+  jbForm('nub','Trips Nub','11',function(){var o=gun(olBase(),44);te(o,'Y',true);o.Z=_p(89.5,58,'Z','wr');o.X=_p(77.8,63,'X','wr');o.H=_p(69.2,63,'H','wr');return o});
+  jbForm('yoff','Y-Off','11',function(){var o=gun(olBase(),44);o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.Z=_p(90,58,'Z','wr');o.Y=_p(56,63.5,'Y','te');return o});
+  jbForm('sback','Singleback','11',function(){var o=under(olBase());te(o,'Y');o.Z=_p(90,62,'Z','wr');o.X=_p(10,58,'X','wr');o.H=_p(25,61,'H','wr');o.RB=_p(50,80,'RB','rb');return o});
+  // 12
+  jbForm('ace','Ace','12',function(){var o=under(olBase());te(o,'Y');te(o,'U',true);o.X=_p(10,62,'X','wr');o.Z=_p(90,62,'Z','wr');o.RB=_p(50,80,'RB','rb');return o},true);
+  jbForm('aceTw','Ace Twins','12',function(){var o=under(olBase());te(o,'Y');te(o,'U',true);o.Z=_p(90,62,'Z','wr');o.X=_p(78,62,'X','wr');o.RB=_p(50,80,'RB','rb');return o});
+  jbForm('treyW','Trey Wing','12',function(){var o=gun(olBase(),44);te(o,'Y');wing(o,'U');o.Z=_p(88,62.5,'Z','wr');o.X=_p(10,58,'X','wr');return o});
+  jbForm('deuceW','Deuce Wing','12',function(){var o=gun(olBase(),44);te(o,'Y');wing(o,'U');o.X=_p(10,58,'X','wr');o.Z=_p(25,61,'Z','wr');return o});
+  // 20
+  jbForm('splitG','Split Gun','20',function(){var o=gun(olBase(),56.5);o.F=_p(43.5,75,'F','rb');o.Z=_p(90,58,'Z','wr');o.H=_p(75,61,'H','wr');o.X=_p(10,58,'X','wr');return o});
+  // 21
+  function pro(o){te(o,'Y');o.Z=_p(90,62,'Z','wr');o.X=_p(10,58,'X','wr');return under(o)}
+  jbForm('iPro','I Pro','21',function(){var o=pro(olBase());o.F=_p(50,FBD,'F','rb');o.RB=_p(50,TBD,'RB','rb');return o});
+  jbForm('iTw','I Twins','21',function(){var o=under(olBase());te(o,'Y',true);o.X=_p(90,58,'X','wr');o.Z=_p(77,62,'Z','wr');o.F=_p(50,FBD,'F','rb');o.RB=_p(50,TBD,'RB','rb');return o});
+  jbForm('strI','Strong I','21',function(){var o=pro(olBase());o.F=_p(55.5,FBD,'F','rb');o.RB=_p(50,TBD,'RB','rb');return o});
+  jbForm('weakI','Weak I','21',function(){var o=pro(olBase());o.F=_p(44.5,FBD,'F','rb');o.RB=_p(50,TBD,'RB','rb');return o});
+  jbForm('splitP','Split Pro','21',function(){var o=pro(olBase());o.F=_p(44,73.5,'F','rb');o.RB=_p(56,73.5,'RB','rb');return o});
+  // 22
+  jbForm('iTight','I Tight','22',function(){var o=under(olBase());te(o,'Y');te(o,'U',true);o.Z=_p(90,62,'Z','wr');o.F=_p(50,FBD,'F','rb');o.RB=_p(50,TBD,'RB','rb');return o});
+  // Empty
+  jbForm('quads','Empty Quads','empty',function(){var o=gun(olBase());o.X=_p(10,58,'X','wr');o.Z=_p(90,58,'Z','wr');o.H=_p(81.5,61.5,'H','wr');o.W=_p(73,61.5,'Y','wr');o.F=_p(64.5,61.5,'F','wr');return o});
+  // Wing-T and option
+  jbForm('wingT','Wing-T','wing',function(){var o=under(olBase());te(o,'Y');wing(o,'Z',false,'wr');o.X=_p(16,58,'X','wr');o.F=_p(50,FBD,'F','rb');o.RB=_p(41.5,72.5,'RB','rb');return o});
+  jbForm('flex','Flexbone','wing',function(){var o=under(olBase());o.X=_p(10,58,'X','wr');o.Z=_p(90,58,'Z','wr');o.H=_p(38.4,62.5,'A','wr');o.Y=_p(61.6,62.5,'A','wr');o.F=_p(50,70.5,'B','rb');return o},true);
+  jbForm('wbone','Wishbone','wing',function(){var o=under(olBase());te(o,'Y');o.X=_p(10,58,'X','wr');o.F=_p(50,70.5,'F','rb');o.RB=_p(56.5,77.5,'RB','rb');o.H=_p(43.5,77.5,'H','rb');return o},true);
+  jbForm('dwing','Double Wing','wing',function(){var o=under(olBase());te(o,'Y');te(o,'U',true);wing(o,'Z',false,'wr');wing(o,'X',true,'wr');o.F=_p(50,70.5,'F','rb');return o},true);
+})();
+// The sets a picker offers (not the older versions, not special teams), in personnel groups: [{g,title,sub,keys}].
+// also: one more key to list even though it is old (the card on screen still uses it).
+function jbFormGroups(also){
+  var by={},out=[];
+  Object.keys(FORMATIONS).forEach(function(k){var f=FORMATIONS[k];if(f.st||(f.old&&k!==also))return;var g=f.g||(f.now&&FORMATIONS[f.now]&&FORMATIONS[f.now].g)||'10';(by[g]=by[g]||[]).push(k)});
+  JB_FORM_GROUPS.forEach(function(G){if(by[G[0]])out.push({g:G[0],title:G[1],sub:G[2],keys:by[G[0]]})});
+  return out}
 
 // ===== DEFENSIVE FRONTS =====
 // _dp: defensive position using actual yards from LOS (not the ref coordinate system)
@@ -3983,6 +4038,7 @@ var JB_HELP_QA=[
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
   {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Practice &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, and it runs when you tap <b>Start</b> (or press C); each new rep sets it back to full. Practice mode opens full screen with the play filling the screen: tap the card to show the buttons, and tap it again (or <b>Full screen</b>) to hide them. <b>All plays</b> shows every card in the file, and from there you can open another file or the Juice Box Library. Keys: &rarr;, Space or Enter for the next rep, &larr; to go back, R repeat, F flip, X flag.'},
   {q:'Does it work with no signal on the field?',k:'offline no signal wifi internet connection field practice ipad airplane mode sync works without',a:'Yes. Open Juice Box once with a connection on the iPad or phone you take to practice (signed in), and it keeps a copy of your files on that device. With no signal it still opens, signed in, with your Library, cards, practice scripts and Practice mode. The Library says <b>Offline</b>. Changes you make stay on the device and go to your account by themselves when the signal is back. If the same file was also changed on another device in the meantime, nothing is overwritten: your offline version is added next to it as <b>(offline copy)</b>. Tip: add Juice Box to the home screen (Share &rarr; Add to Home Screen) so the iPad keeps it ready. Team files, sending plays and the Playbook&rsquo;s staff view need a connection.'},
+  {q:'Which formations are built in?',k:'formations formation list personnel 10 11 12 20 21 22 i pro wing t flexbone wishbone bunch ace trey deuce empty singleback under center library built in',a:'45, sorted by personnel in the formation <b>Library</b> (left bar &rarr; Offense &rarr; <b>Library</b>). <b>10</b>: Doubles, Trips, Bunch. <b>11</b>: Trey, Deuce, Trips Nub, Y-Off, Singleback. <b>12</b>: Ace, Ace Twins, Trey Wing, Deuce Wing. <b>20</b>: Split Gun. <b>21</b>: I Pro, I Twins, Strong I, Weak I, Split Pro. <b>22</b>: I Tight. <b>Empty</b>: 3x2 and Quads. <b>Wing-T and option</b>: Wing-T, Flexbone, Wishbone, Double Wing. Most come Rt and Lt, and Flip switches between them. Type a group in the Library search (<b>21</b>) to see just that group. Tap one to put it on the card, <b>Pin</b> to keep it on the left bar, and drag any player to adjust, then <b>+ Save formation</b> to keep your own version.'},
   {q:'How do I build a practice script?',k:'practice script periods reps indy team 7 on 7 run print send upload spreadsheet',a:'<b>Practice &rarr; Practice script</b>. Name it and set the date, then tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it and pick the plays for each rep. <b>Print</b> it, <b>Run it</b> in Practice mode, <b>Send to staff</b>, or <b>Upload a script</b> you already have in Excel or Sheets. <b>Copy</b> starts the next practice from this one. Each play remembers the file it came from.'},
   {q:'What is the Game week board?',k:'game week board opponent kickoff days scripts by day notes attachments sheets roster',a:'<b>Practice &rarr; Game week</b> (or <b>Game week</b> on the file in the Library) makes the open file this week&rsquo;s game: add the opponent, date and kickoff. The board shows the days to kickoff, scripts by day, the install and call sheets in the file, attachments like the opponent&rsquo;s roster or a Hudl report, and coach&rsquo;s notes anyone who can edit the file can add to. In Team files, the whole staff works on the same board.'},
   {q:'How do several coaches work on the same file?',k:'team files staff edit together shared file lock',a:'Head coaches with a staff have <b>Team files</b> in the Library, separate from their own files. Use <b>Copy to Team files</b> on any file to put a copy there, and in <b>Account &rarr; Your staff</b> tick <b>Edits team files</b> for each coach who should be able to change them. When one coach has a card open, the others see his name on it and can change it once he moves on.'},
@@ -4071,6 +4127,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-19-formations',date:'December 19, 2026',items:[
+    ['36 more formations, sorted by personnel','The formation <b>Library</b> now has 45 built-in sets under 10, 11, 12, 20, 21 and 22 personnel, plus Empty and Wing-T and option sets: Bunch, Trips Nub, Y-Off, Ace, Trey Wing, I Pro, Strong and Weak I, Split Pro, Wing-T, Flexbone, Wishbone, Double Wing and more. Search the Library for <b>12</b> to see only that group, and pin the ones you use to the left bar.']]},
   {id:'2026-12-17-offline',date:'December 17, 2026',items:[
     ['Works with no signal','Open Juice Box once with a connection on the iPad you take to practice, and it opens on the field with no signal: your Library, cards, scripts and Practice mode. Changes stay on the device and sync when you are back online. The Library says <b>Offline</b> while it waits.']]},
   {id:'2026-12-17-practice',date:'December 17, 2026',items:[
@@ -7315,7 +7373,6 @@ function selectedPlayerInspectorHtml(card,side,key){
 function cardSetupHtml(card){
   var curFtSel=fieldTypeOf(card);
   var hdrOnNow=(card.showHeader!==false);
-  var fks=Object.keys(FORMATIONS).filter(function(k){return (!FORMATIONS[k].old&&!FORMATIONS[k].st)||card.fk===k}); // older versions only show on cards that already use them
   var dks=Object.keys(DEF_FRONTS).filter(function(k){return (k!=='tite'&&!DEF_FRONTS[k].st)||card.dfk===k}); // Tite is retired: only shown on cards that already use it
   var h='<div class="card-setup">';
   h+='<div class="card-setup-head"><div><div class="card-setup-kicker">Card Setup</div><div class="card-setup-title">Card #'+(activeIdx+1)+'</div></div>';
@@ -7327,7 +7384,8 @@ function cardSetupHtml(card){
   h+='<div class="card-control"><label>Hash</label><select id="hSel"><option value="M"'+(card.hash==='M'?' selected':'')+'>Middle</option><option value="L"'+(card.hash==='L'?' selected':'')+'>Left Hash</option><option value="R"'+(card.hash==='R'?' selected':'')+'>Right Hash</option><option value="LM"'+(card.hash==='LM'?' selected':'')+'>Left Middle</option><option value="RM"'+(card.hash==='RM'?' selected':'')+'>Right Middle</option></select></div>';
   h+='<div class="card-control"><label>Header</label><button class="flip-btn'+(hdrOnNow?' on':'')+'" id="bToggleHdr" title="Show / hide the card header band">'+(hdrOnNow?'On':'Off')+'</button></div>';
   h+='<div class="card-control card-control-wide"><label>Formation</label><select id="fSel">';
-  for(var fi=0;fi<fks.length;fi++){h+='<option value="'+fks[fi]+'"'+(card.fk===fks[fi]&&!card._offPreset?' selected':'')+'>'+FORMATIONS[fks[fi]].name+'</option>'}
+  jbFormGroups(card.fk).forEach(function(G){h+='<optgroup label="'+esc(G.title+' \u00b7 '+G.sub)+'">';
+    G.keys.forEach(function(k){h+='<option value="'+k+'"'+(card.fk===k&&!card._offPreset?' selected':'')+'>'+FORMATIONS[k].name+'</option>'});h+='</optgroup>'});
   if(offPresets.length){h+='<option disabled>──────────</option>';for(var opi2=0;opi2<offPresets.length;opi2++){h+='<option value="offp_'+opi2+'"'+(card._offPreset===opi2?' selected':'')+'>'+esc(offPresets[opi2].name)+'</option>'}}
   h+='</select></div>';
   h+='<div class="card-control card-control-wide"><label>Defense</label><select id="dfSel2">';
@@ -7603,7 +7661,12 @@ var JB_IMP_COLS={form:['OFF FORM','OFF FORMATION','FORMATION','FORM','OFFENSIVE 
   front:['DEF FRONT','FRONT','DEFENSIVE FRONT','DEF FORM','DEF FORMATION'],cov:['COVERAGE','COV','DEF COVERAGE','COVERAGE CALL'],hash:['HASH'],dn:['DN','DOWN'],dist:['DIST','DISTANCE','TO GO'],dd:['D D','DD','DOWN DISTANCE','DOWN AND DISTANCE','DN DIST'],type:['PLAY TYPE','TYPE','RUN PASS'],odk:['ODK'],opp:['OPP TEAM','OPPONENT']};
 var JB_IMP_LBL={form:'Formation',play:'Play',hash:'Hash',dn:'Down',dist:'Distance',dd:'Down & distance (one column)',type:'Run / pass'};
 var JB_IMP_ALIAS={doubR:['DOUBLES RT','DBLS RT','2X2 RT','DOUBLES','DBLS','2X2'],doubL:['DOUBLES LT','DBLS LT','2X2 LT'],'3x1R2':['TRIPS RT','3X1 RT'],'3x1L2':['TRIPS LT','3X1 LT'],
-  treyR2:['TREY RT'],treyL2:['TREY LT'],deuceR2:['DEUCE RT'],deuceL2:['DEUCE LT'],empty2:['EMPTY','EMPTY 3X2','3X2']};
+  treyR2:['TREY RT'],treyL2:['TREY LT'],deuceR2:['DEUCE RT'],deuceL2:['DEUCE LT'],empty2:['EMPTY','EMPTY 3X2','3X2'],
+  bunchR:['TRIPS BUNCH RT'],bunchL:['TRIPS BUNCH LT'],nubR:['TRIPS CLOSED RT','NUB TRIPS RT'],nubL:['TRIPS CLOSED LT','NUB TRIPS LT'],yoffR:['Y OFF RT','SNIFFER RT'],yoffL:['Y OFF LT','SNIFFER LT'],
+  sbackR:['SINGLE BACK RT','ACE SLOT RT'],sbackL:['SINGLE BACK LT','ACE SLOT LT'],iProR:['I RT','PRO I RT','I FORM RT','PRO RT'],iProL:['I LT','PRO I LT','I FORM LT','PRO LT'],
+  iTwR:['TWINS I RT','TWINS RT'],iTwL:['TWINS I LT','TWINS LT'],strIR:['I STRONG RT','STRONG RT'],strIL:['I STRONG LT','STRONG LT'],weakIR:['I WEAK RT','WEAK RT'],weakIL:['I WEAK LT','WEAK LT'],
+  splitPR:['PRO SPLIT RT','SPLIT BACKS RT','SPLIT RT'],splitPL:['PRO SPLIT LT','SPLIT BACKS LT','SPLIT LT'],splitGR:['GUN SPLIT RT'],splitGL:['GUN SPLIT LT'],iTightR:['HEAVY I RT','I HEAVY RT'],iTightL:['HEAVY I LT','I HEAVY LT'],
+  quadsR:['QUADS RT','EMPTY QUADS RT','4X1 RT'],quadsL:['QUADS LT','EMPTY QUADS LT','4X1 LT'],wingTR:['WING T RT','WING RT'],wingTL:['WING T LT','WING LT'],flex:['FLEX BONE','FLEX'],wbone:['WISH BONE','BONE'],dwing:['DOUBLE WING','DBL WING'],ace:['ACE','SINGLEBACK ACE']};
 function jbImpNorm(s){return String(s==null?'':s).toUpperCase().replace(/&/g,' ').replace(/[^A-Z0-9]+/g,' ').trim().split(' ').map(function(w){return w==='RIGHT'||w==='R'?'RT':w==='LEFT'||w==='L'?'LT':w}).join(' ')}
 function jbImpKey(s){return jbImpNorm(s).replace(/ /g,'')}
 function jbImpMirror(n){return n.split(' ').map(function(w){return w==='RT'?'LT':w==='LT'?'RT':w}).join(' ')}
@@ -8474,6 +8537,7 @@ var JB_SHELF_SHORT={off:{doubR:'Doubles R',doubL:'Doubles L','3x1R2':'Trips R','
   def:{'43over':'4-3 Over','43under':'4-3 Under',odd:'3-4',bear:'Bear',nickel:'Nickel',dime:'Dime',none:'None',tite:'Tite'}};
 function jbShelfShort(kind,k){var n=(JB_SHELF_SHORT[kind]||{})[k],nPins=jbShelfPins(kind).length;
   if(n&&jbShelfGrid(nPins)==='sp-g3')n=n.replace('Doubles','Doub').replace('4-3 Over','4-3 Ov').replace('4-3 Under','4-3 Un'); // three across: the short names
+  if(!n&&kind==='off'&&FORMATIONS[k])n=FORMATIONS[k].name.replace(/ Rt$/,' R').replace(/ Lt$/,' L').replace('Singleback','Single').replace('Double Wing','Dbl Wing');
   return n||((kind==='off'?FORMATIONS:DEF_FRONTS)[k]||{}).name||k}
 function jbShelfGrid(n){return n===2||n===4?'sp-g2':'sp-g3'}
 function jbShelfPins(kind){var l=jbPrefs.lib,p=l&&l.pin&&l.pin[kind];if(Array.isArray(p))return p;
@@ -8482,7 +8546,7 @@ function jbShelfHidden(kind,id){var l=jbPrefs.lib,h=l&&l.hide&&l.hide[kind];retu
 function jbShelfItems(kind){
   var out=[];
   if(kind==='off'){offPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
-    Object.keys(FORMATIONS).forEach(function(k){var f=FORMATIONS[k];if(f.old||f.st)return;out.push({id:'b:'+k,key:k,name:f.name})})}
+    jbFormGroups().forEach(function(G){G.keys.forEach(function(k){out.push({id:'b:'+k,key:k,name:FORMATIONS[k].name,grp:G})})})}
   else if(kind==='def'){defPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
     Object.keys(DEF_FRONTS).forEach(function(k){var f=DEF_FRONTS[k];if(f.old||f.st||k==='none')return;out.push({id:'b:'+k,key:k,name:f.name})});
     out.push({id:'b:none',key:'none',name:DEF_FRONTS.none.name})}
@@ -8606,8 +8670,8 @@ function jbShelfOpen(kind){
   }
   function draw(){
     var all=jbShelfItems(_jbShelfTab),q=_jbShelfQ.trim().toLowerCase();
-    items=q?all.filter(function(it){return it.name.toLowerCase().indexOf(q)>=0}):all;
-    var mine=[],built=[];items.forEach(function(it,i){(it.mine?mine:built).push(tile(it,i))});
+    items=q?all.filter(function(it){return it.name.toLowerCase().indexOf(q)>=0||(it.grp&&(it.grp.title+' '+it.grp.sub).toLowerCase().indexOf(q)>=0)}):all;
+    var mine=[],built=[],grps=[];items.forEach(function(it,i){if(it.mine)mine.push(tile(it,i));else if(it.grp){var G=grps[grps.length-1];if(!G||G.g!==it.grp.g)grps.push(G={g:it.grp.g,grp:it.grp,t:[]});G.t.push(tile(it,i))}else built.push(tile(it,i))});
     var h='<div class="jb-acct jb-lib"><div class="jb-acct-h"><h2>Library</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
       '<div class="jb-lib-tabs" role="tablist">'+JB_SHELF_KINDS.map(function(k){return '<button type="button" role="tab" aria-selected="'+(k[0]===_jbShelfTab)+'" class="'+(k[0]===_jbShelfTab?'on':'')+'" data-lt="'+k[0]+'">'+k[1]+'<span>'+jbShelfItems(k[0]).length+'</span></button>'}).join('')+'</div>'+
       '<div class="jb-lib-bar"><input type="search" id="jbShelfQ" placeholder="Search" aria-label="Search the library" value="'+esc(_jbShelfQ)+'"/><span class="jb-sub">Tap one to put it on this card. Pin keeps it on the left bar.</span></div>'+
@@ -8615,6 +8679,7 @@ function jbShelfOpen(kind){
     if(!all.length)h+='<p class="jb-sub jb-lib-empty">'+EMPTY[_jbShelfTab]+'</p>';
     else if(!items.length)h+='<p class="jb-sub jb-lib-empty">Nothing matches &ldquo;'+esc(_jbShelfQ)+'&rdquo;.</p>';
     if(mine.length)h+='<h3>Yours</h3><div class="jb-lib-grid">'+mine.join('')+'</div>';
+    grps.forEach(function(G){h+='<h3>'+esc(G.grp.title)+' <small>'+esc(G.grp.sub)+'</small></h3><div class="jb-lib-grid">'+G.t.join('')+'</div>'});
     if(built.length)h+=(mine.length||_jbShelfTab==='off'||_jbShelfTab==='def'?'<h3>Built in</h3>':'')+'<div class="jb-lib-grid">'+built.join('')+'</div>';
     if((_jbShelfTab==='off'||_jbShelfTab==='def')&&!mine.length&&!q)h+='<p class="jb-sub jb-lib-empty">Your own show up here too: move players on a card, then use <b>+ Save '+(_jbShelfTab==='off'?'formation':'front')+'</b> on the left bar.</p>';
     h+='</div></div>';
