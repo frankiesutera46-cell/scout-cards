@@ -18329,67 +18329,113 @@ function jbTendCard(g,form,play){
     if(cp!==pk||!pk)continue;if(cf===fk||form==null)return c;if(!any)any=c}
   return form==null?any:(any&&!fk?any:null);
 }
-function jbTendPct(n,d){return d?Math.round(n/d*100):0}
-function jbTendSvg(c){
-  if(!c)return '<div class="tn-nocard">No card for this play in the file</div>';
-  try{return buildFullSVG(c).replace(/^<svg([^>]*)>/,function(m,a){return '<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+' preserveAspectRatio="xMidYMid meet">'})}catch(e){return '<div class="tn-nocard">This card could not be drawn</div>'}
+function jbTendPct(n,d){return d?(Math.round(n/d*1000)/10).toFixed(1):'0.0'}
+function jbTendDrawn(c){return !!c&&((c.asgn&&Object.keys(c.asgn).length>0)||(c.routePts&&Object.keys(c.routePts).some(function(k){return c.routePts[k]&&c.routePts[k].length}))||['lines','linesOff'].some(function(k){return c[k]&&c[k].length>0}))}
+// A card of that formation, any play: where the formation picture comes from.
+function jbTendFormCard(g,form){var L=(g&&g.cards)||[],fk=jbImpKey(form);for(var i=0;i<L.length;i++){var c=L[i];if(c&&c.imp&&!c.imp.def&&jbImpKey(c.imp.f)===fk)return c}return null}
+// The picture: cropped to the players like a play sheet. alone: the formation by itself (no routes, no defense).
+function jbTendPic(card,alone){
+  if(!card)return '';
+  var c=card;if(alone){c=JSON.parse(JSON.stringify(card));['asgn','routePts','routeCurves','routeStyle','routeSegStyle','pn'].forEach(function(k){c[k]={}});
+    ['lines','linesOff','textBoxes','textBoxesOff','labels','labelsOff'].forEach(function(k){if(c[k])c[k]=[]});c.dfk='none';c.dpos=null;c._defPreset=null;c.covName=''}
+  var keep=viewPerspective;viewPerspective=jbCardView(card); // drawn the way the coach has that card facing
+  try{var cr=psCrop(c);return psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,1,1).replace(/^<svg([^>]*)>/,function(m,at){return '<svg'+at.replace(/\s(width|height)="[^"]*"/g,'')+'>'})}
+  catch(e){console.warn('Tendencies: picture not drawn',e);return ''}finally{viewPerspective=keep;_bpCardOverride=null}
 }
-var JB_TEND_CSS='.tn-page{width:7.5in;min-height:9.6in;margin:0 auto 18px;padding:.3in .35in;background:#fff;color:#161614;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;page-break-after:always;break-after:page}'+
-  '.tn-page:last-child{page-break-after:auto;break-after:auto}.tn-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #161614;padding-bottom:4px;margin-bottom:10px}'+
-  '.tn-h b{font-size:17px;letter-spacing:.02em;text-transform:uppercase}.tn-h span{font-size:10px;color:#555}'+
-  '.tn-f{margin-bottom:14px;break-inside:avoid;page-break-inside:avoid}.tn-ft{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.tn-ft b{font-size:20px}.tn-ft span{font-size:12px;color:#444}'+
-  '.tn-bar{display:flex;height:22px;border:1.5px solid #161614;border-radius:3px;overflow:hidden;font-size:11px;font-weight:700;margin-bottom:8px}.tn-bar i{font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}'+
-  '.tn-run{background:#161614;color:#fff}.tn-pass{background:#fff;color:#161614}.tn-rpo{background:#bbb;color:#161614}.tn-nobar{font-size:11px;color:#666;margin-bottom:8px}'+
-  '.tn-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}'+
-  '.tn-c{border:1.5px solid #161614;border-radius:3px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.tn-c svg{display:block;width:100%;height:auto}'+
-  '.tn-cl{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 6px;border-bottom:1.5px solid #161614;font-size:12px}.tn-cl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-cl em{font-style:normal;font-weight:700;white-space:nowrap}'+
-  '.tn-cs{padding:3px 6px;font-size:10px;color:#444;border-top:1px solid #ccc}.tn-nocard{padding:26px 8px;text-align:center;font-size:10px;color:#777}'+
-  '.tn-rank{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:8px;background:#161614;color:#fff;font-size:10px;margin-right:5px}';
-function jbTendHtml(g,o){
-  o=o||{};var D=jbTendData(g),e=esc,title=(g.name||'Opponent'),pages='';
-  var head=function(sub){return '<div class="tn-h"><b>'+e(title)+'</b><span>'+e(sub)+' &middot; '+D.total+' plays from the Hudl sheet</span></div>'};
-  var split=function(x){var t=x.run+x.pass+x.rpo;if(!t)return '<div class="tn-nobar">No run / pass column for these plays</div>';
-    var seg=function(n,cls,l){return n?'<i class="'+cls+'" style="flex:'+n+' 0 0">'+l+' '+jbTendPct(n,t)+'% ('+n+')</i>':''};
-    return '<div class="tn-bar">'+seg(x.run,'tn-run','Run')+seg(x.rpo,'tn-rpo','RPO')+seg(x.pass,'tn-pass','Pass')+'</div>'};
-  if(o.forms!==false&&D.forms.length){
-    var per=2,F=D.forms;
-    for(var i=0;i<F.length;i+=per){
-      pages+='<div class="tn-page">'+head('By formation')+F.slice(i,i+per).map(function(f){
-        return '<div class="tn-f"><div class="tn-ft"><b>'+e(f.name)+'</b><span>'+f.n+' play'+(f.n===1?'':'s')+' &middot; '+jbTendPct(f.n,D.total)+'% of their snaps</span></div>'+split(f)+
-          '<div class="tn-top">'+f.plays.slice(0,3).map(function(p,ix){
-            return '<div class="tn-c"><div class="tn-cl"><b><span class="tn-rank">'+(ix+1)+'</span>'+e(p.name)+'</b><em>'+p.n+'x &middot; '+jbTendPct(p.n,f.n)+'%</em></div>'+jbTendSvg(jbTendCard(g,p.form,p.name))+'</div>'}).join('')+'</div></div>'}).join('')+'</div>';
+var JB_TEND_CSS='.tn-page{position:relative;width:11in;height:8.5in;margin:0 auto 18px;background:#fff;color:#1B2430;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column}'+
+  '.tn-page:last-child{page-break-after:auto;break-after:auto}'+
+  '.tn-cover{align-items:center;justify-content:center;text-align:center;border-top:.11in solid rgba(255,255,255,.75);border-bottom:.11in solid rgba(255,255,255,.75)}'+
+  '.tn-cover img{max-height:3in;max-width:3.4in;margin-bottom:.35in}.tn-cover h1{font-size:46px;margin:0;letter-spacing:.01em}.tn-cover .vs{font-size:22px;font-weight:700;opacity:.6;margin:.12in 0}'+
+  '.tn-cover hr{width:5.8in;border:0;border-top:2px solid currentColor;opacity:.8;margin:.3in 0 .22in}.tn-cover .sub{font-size:24px;font-weight:700;letter-spacing:.3em;opacity:.85}.tn-cover .foot{position:absolute;bottom:.75in;left:0;right:0;font-size:13px;opacity:.6;letter-spacing:.02em}'+
+  '.tn-bar0{display:flex;align-items:center;justify-content:space-between;padding:0 .33in;height:.56in;flex:none}.tn-bar0 b{font-size:28px;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn-bar0 span{font-size:13px;opacity:.85;white-space:nowrap;margin-left:.3in}'+
+  '.tn-stats{display:flex;gap:.3in;padding:.17in .33in .14in;flex:none}.tn-left{flex:0 0 4.4in}.tn-right{flex:1;min-width:0}'+
+  '.tn-lab{font-size:9.5px;font-weight:700;color:#5A6B80;letter-spacing:.02em;margin-bottom:5px;text-transform:uppercase}'+
+  '.tn-split{display:flex;height:.29in;font-size:12.5px;font-weight:700;color:#fff;margin-bottom:8px}.tn-split i{font-style:normal;display:flex;align-items:center;padding-left:10px;white-space:nowrap;overflow:hidden;box-sizing:border-box}'+
+  '.tn-leg{display:flex;gap:.3in;font-size:10.5px;font-weight:700;margin-bottom:.14in}.tn-leg u{display:inline-block;width:10px;height:10px;margin-right:7px;text-decoration:none}'+
+  '.tn-tbl{width:100%;border-collapse:collapse;font-size:13px}.tn-tbl th{font-size:9.5px;color:#5A6B80;text-align:left;padding:0 8px 6px;border-bottom:1.5px solid #C9D2DD;letter-spacing:.02em}.tn-tbl td{padding:6px 8px}.tn-tbl tr:nth-child(odd) td{background:#F5F8FB}.tn-tbl td:first-child{font-weight:700;border-left:5px solid transparent}.tn-tbl .num{text-align:right}'+
+  '.tn-topbox{background:#EEF1F5;border:1px solid #C9D2DD;height:100%;box-sizing:border-box}.tn-topbox h4{margin:0;padding:7px 12px;font-size:12px;letter-spacing:.03em}.tn-topbox ol{margin:0;padding:8px 12px;list-style:none}.tn-topbox li{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;padding:5px 0}.tn-topbox li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-topbox li em{font-style:normal;white-space:nowrap}.tn-topbox li small{font-weight:400;color:#5A6B80;margin-left:6px}'+
+  '.tn-rule{height:2px;flex:none}.tn-draw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:.12in .25in}.tn-draw svg{width:100%;height:100%}'+
+  '.tn-none{border:2px dashed #C9D2DD;color:#8A97A6;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;text-align:center;padding:10px}'+
+  '.tn-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:.14in;padding:.16in .33in .2in}'+
+  '.tn-c{border:1.5px solid #1B2430;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}.tn-cl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-bottom:1.5px solid #1B2430;font-size:13px;flex:none}.tn-cl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-cl em{font-style:normal;font-weight:700;white-space:nowrap}.tn-cl u{display:inline-block;width:9px;height:9px;margin-right:6px;text-decoration:none}'+
+  '.tn-cp{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}.tn-cp svg{width:100%;height:100%}.tn-cp.nd svg{opacity:.35}'+
+  '.tn-nd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 12px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1B2430;background:#fff;border:1.5px solid #1B2430;border-radius:4px;padding:7px 12px;cursor:pointer;white-space:nowrap}';
+function jbTendHtml(g,o,brand){
+  o=o||{};var D=jbTendData(g),e=esc,opp=String(g.name||'Opponent'),pages='',todo=0;
+  var navy=(brand&&brand.on&&brand.color)||'#12233F',on=jbOnColor(navy),team=String((brand&&brand.on&&brand.name)||(teamBranding&&teamBranding.teamName)||''),logo=(brand&&brand.on&&(brand.src||(brand.img&&brand.img.src)))||'';
+  var P_=TR_PASS,R_=TR_RUN,O_='#7A8799',bg='background:'+navy+';color:'+on;
+  var plural=function(n,w){return n+' '+w+(n===1?'':'S')};
+  if(o.cover!==false&&D.forms.length)pages+='<div class="tn-page tn-cover" style="'+bg+'">'+(logo?'<img alt="" src="'+e(logo)+'"/>':'')+(team?'<h1>'+e(team.toUpperCase())+'</h1><div class="vs">VS.</div>':'')+'<h1>'+e(opp.toUpperCase())+'</h1><hr/><div class="sub">'+e(opp.toUpperCase())+' OFFENSIVE TENDENCIES</div>'+
+    '<div class="foot">FORMATION BREAKDOWN &nbsp; | &nbsp; '+plural(D.total,'PLAY')+' CHARTED &nbsp; | &nbsp; '+plural(D.forms.length,'FORMATION')+'</div></div>';
+  var head=function(name,right){return '<div class="tn-bar0" style="'+bg+'"><b>'+e(name)+'</b><span>'+right+'</span></div>'};
+  var kinds=function(x){return [['PASS',x.pass,P_],['RUN',x.run,R_],['RPO',x.rpo,O_]].filter(function(k){return k[1]>0}).sort(function(a,b){return b[1]-a[1]})};
+  // 1) every formation by itself
+  if(o.forms!==false)D.forms.forEach(function(f){
+    var t=f.run+f.pass+f.rpo,K=kinds(f),src=jbTendFormCard(g,f.name),pic=jbTendPic(src,true);
+    var order=[['PASS',f.pass,P_],['RPO',f.rpo,O_],['RUN',f.run,R_]].filter(function(k){return k[1]>0});
+    pages+='<div class="tn-page">'+head(f.name,plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+jbTendPct(f.n,D.total)+'% OF SNAPS')+
+      '<div class="tn-stats"><div class="tn-left"><div class="tn-lab">Pass / run split</div>'+
+      (t?'<div class="tn-split">'+order.map(function(k){return '<i style="flex:'+k[1]+' 0 0;background:'+k[2]+'">'+(k[1]/t>.22?k[0]+'&nbsp; '+jbTendPct(k[1],t)+'%':'')+'</i>'}).join('')+'</div>'+
+        '<div class="tn-leg">'+order.map(function(k){return '<span><u style="background:'+k[2]+'"></u>'+k[0]+'&nbsp; '+jbTendPct(k[1],t)+'%&nbsp; ('+k[1]+')</span>'}).join('')+'</div>'+
+        '<table class="tn-tbl"><tr><th>CALL</th><th class="num">N</th><th class="num">FREQ</th></tr>'+K.map(function(k){return '<tr><td style="border-left-color:'+k[2]+'">'+k[0]+'</td><td class="num">'+k[1]+'</td><td class="num">'+jbTendPct(k[1],t)+'%</td></tr>'}).join('')+'</table>'
+       :'<div class="tn-lab" style="text-transform:none;font-weight:400">The sheet has no run / pass column for these plays.</div>')+'</div>'+
+      '<div class="tn-right"><div class="tn-topbox"><h4 style="'+bg+'">TOP PLAYS</h4><ol>'+f.plays.slice(0,3).map(function(p,i){return '<li><span>'+(i+1)+'. &nbsp;'+e(p.name)+'</span><em>&times;'+p.n+'<small>'+jbTendPct(p.n,f.n)+'%</small></em></li>'}).join('')+'</ol></div></div></div>'+
+      '<div class="tn-rule" style="background:'+navy+'"></div><div class="tn-draw">'+(pic||'<div class="tn-none">No card in '+e(f.name)+' in this file yet</div>')+'</div></div>'});
+  // 2) then the plays inside each formation
+  if(o.plays!==false)D.forms.forEach(function(f,fi){
+    var P=f.plays.filter(function(p){return !o.min||p.n>=o.min}),per=6,fsrc=null;
+    for(var j=0;j<P.length;j+=per){
+      pages+='<div class="tn-page">'+head(f.name+' plays',plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+(P.length>per?'PAGE '+(j/per+1)+' OF '+Math.ceil(P.length/per):plural(P.length,'PLAY')+' BY NAME'))+'<div class="tn-grid">'+
+        P.slice(j,j+per).map(function(p){
+          var c=jbTendCard(g,p.form,p.name),ok=jbTendDrawn(c),pic='',t=p.run+p.pass+p.rpo,k=t?kinds(p)[0]:null;
+          if(ok)pic=jbTendPic(c,false);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,f.name)||0;pic=jbTendPic(c||fsrc||null,true)}
+          return '<div class="tn-c"><div class="tn-cl"><b>'+(k?'<u style="background:'+k[2]+'"></u>':'')+e(p.name)+'</b><em>&times;'+p.n+' &nbsp;'+jbTendPct(p.n,f.n)+'%</em></div>'+
+            '<div class="tn-cp'+(ok?'':' nd')+'">'+pic+(ok?'':'<button type="button" class="tn-nd" data-nd="'+fi+'|'+e(p.name)+'">No drawing</button>')+'</div></div>'}).join('')+'</div></div>';
     }
-  }
-  if(o.plays!==false&&D.plays.length){
-    var P=D.plays.filter(function(p){return !o.min||p.n>=o.min}),pp=6;
-    for(var j=0;j<P.length;j+=pp){
-      pages+='<div class="tn-page">'+head('By play')+'<div class="tn-grid">'+P.slice(j,j+pp).map(function(p){
-        var t=p.run+p.pass+p.rpo,kind=!t?'':(p.run>=p.pass&&p.run>=p.rpo?'Run':p.rpo>p.pass?'RPO':'Pass');
-        return '<div class="tn-c"><div class="tn-cl"><b>'+e(p.name)+'</b><em>'+p.n+'x'+(kind?' &middot; '+kind:'')+'</em></div>'+jbTendSvg(jbTendCard(g,p.forms[0].name,p.name)||jbTendCard(g,null,p.name))+
-          '<div class="tn-cs">'+p.forms.slice(0,3).map(function(f){return e(f.name||'No formation')+' ('+f.n+')'}).join(', ')+(p.forms.length>3?', +'+(p.forms.length-3)+' more':'')+'</div></div>'}).join('')+'</div></div>';
-    }
-  }
-  return {html:pages,data:D};
+  });
+  return {html:pages,data:D,todo:todo};
+}
+// Open (or make) the card for a play that has no drawing yet, so the coach can draw it.
+function jbTendDraw(g,form,play){
+  var c=jbTendCard(g,form,play),ix=c?cards.indexOf(c):-1;
+  if(ix<0){var src=jbTendFormCard(g,form);c=mkCard();try{jbCarrySettings(c,src||cards[activeIdx],false);if(src)jbCarryLineup(c,src)}catch(_){}
+    c.play=play;c.imp={f:form,p:play,nc:1};pushUndo();cards.push(c);ix=cards.length-1;syncActiveFile()}
+  activeIdx=ix;selPlayer=null;viewPerspective='off';render();
+  showToast('Draw '+play+' here. Create \u203a Tendencies picks it up when you open it again.',5000);
 }
 function jbTendOpen(){
-  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={forms:true,plays:true,min:0};ov.classList.add('jb-tend-ov');
+  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null;ov.classList.add('jb-tend-ov');
+  function fit(){var box=ov.querySelector('#jbTendPages');if(!box)return;var w=box.clientWidth-28,z=Math.min(1,w/1056);box.querySelectorAll('.tn-page').forEach(function(p){p.style.zoom=z})}
   function paint(){
-    var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),R=has?jbTendHtml(g,o):null;
+    var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),keepTop=(ov.querySelector('#jbTendPages')||{}).scrollTop||0;R=has?jbTendHtml(g,o,brand):null;
     ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2><button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
-      (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> By formation</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> By play</label>'+
-        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations, '+R.data.plays.length+' plays by name</span>'+
+      (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="cover"'+(o.cover?' checked':'')+'/> Cover</label><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> Formations</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> Plays in each formation</label>'+
+        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(o.plays&&R.todo?' &middot; <b>'+R.todo+' with no drawing</b>':'')+'</span>'+
         '<button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div><style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
        :'<p class="jb-sub">This file has no counts yet. Open <b>Build</b>, choose <b>Cards from a spreadsheet</b> and bring in a Hudl breakdown. The counts are kept with the file it makes, and this report builds itself from them.</p>'+
         '<div class="jb-acct-f"><span></span><button class="jb-btn jb-pri" data-t="import">Bring in a sheet</button></div>')+'</div>';
+    fit();var bx=ov.querySelector('#jbTendPages');if(bx)bx.scrollTop=keepTop;
   }
-  ov.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
-  ov.addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b){if(e.target===ov)ov.jbClose();return}var a=b.getAttribute('data-t');
+  function askDraw(form,play){
+    var m=document.createElement('div');m.className='jb-tend-ask';m.setAttribute('role','alertdialog');m.setAttribute('aria-label','Create the drawing?');
+    m.innerHTML='<div><h3>No drawing for '+esc(play)+'</h3><p>Do you want to create the drawing now? It opens the card in <b>'+esc(form||'this formation')+'</b> so you can draw it, and this report picks it up next time.</p>'+
+      '<div class="jb-tend-askb"><button type="button" class="jb-btn" data-k="no">Not now</button><button type="button" class="jb-btn jb-pri" data-k="yes">Create the drawing</button></div></div>';
+    m.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k==='yes'){m.remove();ov.jbClose();jbTendDraw(g,form,play)}else if(k==='no'||e.target===m)m.remove()});
+    ov.appendChild(m);var y=m.querySelector('[data-k="yes"]');if(y)y.focus();
+  }
+  ov.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
+  ov.addEventListener('click',function(e){
+    var nd=e.target.closest('[data-nd]');if(nd){var v=nd.getAttribute('data-nd'),cut=v.indexOf('|'),f=R&&R.data.forms[+v.slice(0,cut)];if(f)askDraw(f.name,v.slice(cut+1));return}
+    var b=e.target.closest('button[data-t]');if(!b){if(e.target===ov)ov.jbClose();return}var a=b.getAttribute('data-t');
     if(a==='close')ov.jbClose();
     else if(a==='import'){ov.jbClose();jbImpOpen()}
-    else if(a==='print'){var w=window.open('','_blank','width=900,height=700');if(!w){alert('Please allow popups to print');return}
-      var R=jbTendHtml(g,o);w.document.write('<!DOCTYPE html><html><head><title>'+esc(g.name||'Opponent')+' tendencies</title><style>@page{size:letter portrait;margin:.4in}body{margin:0;background:#fff}'+JB_TEND_CSS+'.tn-page{margin:0;padding:0;width:auto;min-height:0}</style></head><body>'+R.html+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');w.document.close();
-      try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays.length})}catch(_){}}});
+    else if(a==='print'){var w=window.open('','_blank','width=1100,height=800');if(!w){showToast('Allow pop-ups for this site to print');return}
+      var html=jbTendHtml(g,o,brand).html.replace(/<button type="button" class="tn-nd"[^>]*>No drawing<\/button>/g,'<span class="tn-nd" style="cursor:default">No drawing</span>');
+      w.document.write('<!DOCTYPE html><html><head><title>'+esc(g.name||'Opponent')+' tendencies</title><style>@page{size:letter landscape;margin:0}html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+JB_TEND_CSS+'.tn-page{margin:0}</style></head><body>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');w.document.close();
+      try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays.length,todo:R.todo})}catch(_){}}});
+  window.addEventListener('resize',fit);var close0=ov.jbClose;ov.jbClose=function(){window.removeEventListener('resize',fit);close0()};
   paint();try{jbTrack('tendencies_opened',{has:!!(g&&g.snapStats)})}catch(_){}
+  try{jbBrandFor('sheet').then(function(b){brand=b;if(document.body.contains(ov))paint()},function(){})}catch(_){}
 }
 // ===== TENDENCY REPORT =====
 // Hidden for now. Opening the site once with ?tendency turns the menu entry on for that browser;
