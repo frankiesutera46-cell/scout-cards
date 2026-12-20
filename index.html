@@ -45,7 +45,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 <body>
 
 <!-- Landing Page -->
-<div id="landing-page">
+<div id="landing-page" class="lp-plain">
 
 <!-- Nav -->
 <nav class="lp-nav"><div class="lp-nav-inner">
@@ -66,14 +66,13 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Hero -->
 <section class="lp-hero">
-  <div class="lp-hero-pill">Built by Corner Canyon&rsquo;s DC &middot; 2026 Utah 6A state champions</div>
-  <h1>Less Drawing. More&nbsp;Coaching.</h1>
-  <p>Scout cards, game-day play sheets, practice scripts and your call playbook in one app built for high school coordinators. Get your Sunday nights back.</p>
+  <h1>Less drawing, more&nbsp;coaching.</h1>
+  <p>Scout cards, game-day play sheets, practice scripts and your call playbook in one app. It was built by the defensive coordinator at Corner Canyon High School, the 2026 Utah 6A state champions.</p>
   <div class="lp-hero-buttons">
     <a class="lp-btn lp-btn-pri lp-btn-lg" id="lpHeroSignup" href="#">Start 7-Day Free Trial<small class="lp-btn-sub">No card needed</small></a>
     <a class="lp-btn lp-btn-sec lp-btn-lg" id="lpHeroSignin" href="#">Sign In<small class="lp-btn-sub">Already have an account</small></a>
   </div>
-  <p class="lp-hero-byline">7 days free &middot; Every feature &middot; iPad, Chromebook, Mac or PC</p>
+  <p class="lp-hero-byline">Free for 7 days with every feature, on an iPad, Chromebook, Mac or PC.</p>
   <div class="lp-hero-img">
     <video id="lpHeroVideo" autoplay muted loop playsinline preload="auto" width="1920" height="1026" poster="hero-build-poster.jpg?v=3" aria-label="Sped-up recording of Juice Box Football: building a 7UP Smoke Dog Exchange pressure card, labeling each defender's job, making a play sheet from it with rules by position, and adding it to the defensive playbook">
       <source src="hero-build.mp4?v=3" type="video/mp4"/>
@@ -86,12 +85,11 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Three products -->
 <section class="lp-prod" id="lp-products"><div class="lp-prod-inner">
-  <h2>From Scout Card to Game Day.</h2>
+  <h2>From scout card to game day</h2>
   <p class="lp-prod-sub">Everything you build in one feeds the others. Draw a card once and it goes on the play sheet, into the playbook, onto the practice script and into the scout team&rsquo;s binder.</p>
 
   <div class="lp-prod-row">
     <div class="lp-prod-txt">
-      <div class="lp-prod-num">01 &middot; Scout Cards</div>
       <h3>Build the whole week&rsquo;s scout cards in one sitting.</h3>
       <ul>
         <li>Pick a formation, drop a front, and put on routes and concepts you built once. Offense, defense and all six special teams units.</li>
@@ -99,49 +97,42 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
         <li>Blocking schemes for all five linemen at once, QB reads, option keys.</li>
         <li>Print the deck for the scout team, or make a Teaching Card that puts the play next to the film.</li>
       </ul>
-      <a class="lp-prod-link lp-trial" href="#">Start your free trial &rarr;</a>
     </div>
     <div class="lp-prod-img"><picture><source srcset="lp-scout.webp" type="image/webp"/><img src="lp-scout.jpg" width="1600" height="950" loading="lazy" alt="Scout card editor: Trips Right Dagger drawn against a Nickel front"/></picture></div>
   </div>
 
   <div class="lp-prod-row lp-prod-flip">
     <div class="lp-prod-txt">
-      <div class="lp-prod-num">02 &middot; Game-Day Play Sheets</div>
       <h3>Your call sheet and install sheets, ready for Friday.</h3>
       <ul>
         <li>Play sheets with 1, 2, 4 or 6 plays a page and rules by position, plus install sheets, call sheets and wristband cards.</li>
         <li>Zoom and move each play, tag it, caption it, edit every word.</li>
         <li>Your logo and colors. Print, PDF or PowerPoint.</li>
       </ul>
-      <a class="lp-prod-link lp-trial" href="#">Start your free trial &rarr;</a>
     </div>
     <div class="lp-prod-img lp-prod-paper"><picture><source srcset="lp-sheet.webp" type="image/webp"/><img src="lp-sheet.jpg" width="600" height="700" loading="lazy" alt="Play sheet with three plays and pass-protection rules by position"/></picture></div>
   </div>
 
   <div class="lp-prod-row">
     <div class="lp-prod-txt">
-      <div class="lp-prod-num">03 &middot; Digital Playbook</div>
       <h3>Your whole system, and any call in three taps.</h3>
       <ul>
         <li>Defense: pressure, front, coverage. Offense: play type, formation, concept.</li>
         <li>Import your call list from a spreadsheet and the pictures from your playbook PDF. Browse as cards, a compact list or an editable table.</li>
         <li>Give your staff their own logins to see your plays, or send a view-only link.</li>
       </ul>
-      <a class="lp-prod-link lp-trial" href="#">Start your free trial &rarr;</a>
     </div>
     <div class="lp-prod-img"><picture><source srcset="lp-playbook.webp" type="image/webp"/><img src="lp-playbook.jpg" width="1600" height="847" loading="lazy" alt="Playbook call finder filtered to Trips Right, showing Dagger, Flood and Smash cards"/></picture></div>
   </div>
 
   <div class="lp-prod-row lp-prod-flip">
     <div class="lp-prod-txt">
-      <div class="lp-prod-num">04 &middot; Practice &amp; Game Week</div>
-      <h3>Script the week. Run it on the field.</h3>
+      <h3>Script the week and run it on the field.</h3>
       <ul>
         <li>Practice scripts by period, from your cards or a library of pre-drawn plays. Print them, or upload the script you already type in Excel.</li>
         <li>Practice mode puts each rep full screen on an iPad: swipe to the next play, flip it, run a play clock, flag what to fix.</li>
         <li>A board for game week: a script for each day, the call sheets and install sheets, staff notes and files like the opponent&rsquo;s roster, all in one place for your whole staff.</li>
       </ul>
-      <a class="lp-prod-link lp-trial" href="#">Start your free trial &rarr;</a>
     </div>
     <div class="lp-prod-img"><picture><source srcset="lp-week.webp" type="image/webp"/><img src="lp-week.jpg" width="1440" height="855" loading="lazy" alt="Game week board vs Central: a practice script for each day, call sheets, install sheets, staff notes and files"/></picture></div>
   </div>
@@ -149,90 +140,73 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- iPad emphasis -->
 <section class="lp-ipad" id="lp-ipad"><div class="lp-ipad-inner">
-  <div class="lp-ipad-badge">Great on every device</div>
-  <h2>Draw Like You're at the Whiteboard</h2>
-  <p class="lp-ipad-sub">iPad, Chromebook, Mac or PC. Tap a player. Drag a route. Done. No installs, no learning curve. Same hand-drawn feel you're used to, on whatever you already bring to practice.</p>
+  <h2>Draw like you&rsquo;re at the whiteboard</h2>
+  <p class="lp-ipad-sub">It works on an iPad, Chromebook, Mac or PC with nothing to install. Tap a player, drag a route, and it feels like the whiteboard you already use.</p>
   <div class="lp-ipad-points">
     <div class="lp-ipad-point">
-      <div class="lp-ipad-check">&#10003;</div>
-      <div><b>Pencil, finger or mouse.</b> Sketch routes with an Apple Pencil, drag players with a fingertip, or click through it on a laptop. Same tools on every device.</div>
+      <div><b>Pencil, finger or mouse</b>Sketch routes with an Apple Pencil, drag players with a fingertip, or click through it on a laptop. The tools are the same on every device.</div>
     </div>
     <div class="lp-ipad-point">
-      <div class="lp-ipad-check">&#10003;</div>
-      <div><b>Finger-friendly.</b> Big touch targets, drag-to-move players, no pinch-and-zoom guesswork. Just tap and go.</div>
+      <div><b>Made for a fingertip</b>The touch targets are big and players drag where you put them, so there is no pinching and zooming to hit the right spot.</div>
     </div>
     <div class="lp-ipad-point">
-      <div class="lp-ipad-check">&#10003;</div>
-      <div><b>Nothing to install.</b> Open a browser and you&rsquo;re drawing. On an iPad, add it to your Home Screen and it opens full-screen like an app.</div>
+      <div><b>Nothing to install</b>Open a browser and you&rsquo;re drawing. On an iPad, add it to your Home Screen and it opens full-screen like an app.</div>
     </div>
     <div class="lp-ipad-point">
-      <div class="lp-ipad-check">&#10003;</div>
-      <div><b>Same cards everywhere.</b> Draw on your iPad Sunday night, pull the same cards up on the office Chromebook or a laptop in the press box. Same login, same cards.</div>
+      <div><b>The same cards everywhere</b>Draw on your iPad Sunday night, then pull the same cards up on the office Chromebook or a laptop in the press box with the same login.</div>
     </div>
   </div>
 </div></section>
 
 <!-- Features -->
 <section class="lp-features" id="lp-features"><div class="lp-features-inner">
-  <h2>The Details Coordinators Care About</h2>
+  <h2>The details coordinators care about</h2>
   <div class="lp-fgrid">
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
       <h3>Formations, Fronts &amp; a Play Library</h3>
       <p>45 built-in formations sorted by personnel (10, 11, 12, 20, 21, 22, empty, Wing-T and option sets) and fronts (4-3 Over and Under, 3-4, Tite, Bear, Nickel, Dime), plus every one you save. Browse them all with a picture of each, pin your favorites to the sidebar, or start from a library of pre-drawn plays.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M13 5l7 7-7 7"/><path d="M4 12h16"/></svg></div>
       <h3>Your Routes, One Click</h3>
       <p>Build a route once on a yard grid, exactly how you teach it. Then it&rsquo;s one click on any player, flipped to his side. Save whole concepts and coverages the same way.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 17h14"/><circle cx="12" cy="12" r="2"/></svg></div>
       <h3>Special Teams, Full Field</h3>
       <p>Kickoff, kick return, punt, punt return, field goal and FG block, each lined up in one tap on a full-field card. The play sheet gives every player his assignment row.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/></svg></div>
       <h3>Install Sheets &amp; Wristbands</h3>
       <p>Pick plays by picture and lay out 2 to 12 a page for install. Call sheets and wristband cards come from the same plays, with your logo and colors.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
       <h3>Teaching Cards with Film</h3>
       <p>Put the drawn play next to the clip and save it as a picture or video your players can watch on their phones.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 20c0-2.5 1.5-4.5 4-4.5"/></svg></div>
       <h3>Your Whole Staff</h3>
       <p>Every coach gets his own login. You choose who can see your plays, who can make sheets from them, and which team files the staff edits together, with game week notes and files everyone can add to.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></div>
       <h3>Send Plays to Any Coach</h3>
       <p>Send a play, a file, playbook calls, a practice script or a finished sheet to a coach on your staff or across the state. It lands in his inbox, ready to add to his own library. Message coaches you know right in the app.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h5"/></svg></div>
       <h3>Playbook Call Finder</h3>
       <p>Load your whole call menu once, offense or defense. Find any call in three taps, keep a dictionary of your terms, and add a video to any play.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg></div>
       <h3>Cards from Your Hudl Breakdown</h3>
       <p>Export your breakdown from Hudl as a spreadsheet and get a card for every play, offense and defense. Formations, concepts, fronts and coverages you saved are drawn for you, and it remembers how you matched them for next week.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg></div>
       <h3>Practice Mode</h3>
       <p>Each rep full screen on an iPad for the scout team. Swipe through the script, flip a play to the other side, run a 25 or 40 second clock, and flag the reps to fix after practice.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg></div>
       <h3>Practice Scripts</h3>
       <p>Periods, minutes and reps in order, with down and distance and a note on each. Print it with pictures, copy Tuesday into Wednesday, or upload the script you already have in Excel.</p>
     </div>
     <div class="lp-fcard">
-      <div class="lp-fcard-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
       <h3>Print, PDF &amp; PowerPoint</h3>
       <p>Print-ready cards and sheets in one click. Export a whole file as PDF or editable PowerPoint and hand it to your scout team before practice.</p>
     </div>
@@ -241,20 +215,17 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- How It Works -->
 <section class="lp-how" id="lp-how"><div class="lp-how-inner">
-  <h2>Up and Running Before Your Next Practice</h2>
+  <h2>Up and running before your next practice</h2>
   <div class="lp-steps">
     <div class="lp-step">
-      <div class="lp-step-num">1</div>
       <h3>Pick a Formation</h3>
       <p>Start from a built-in formation, one you saved or a pre-drawn play. Drag players anywhere to customize.</p>
     </div>
     <div class="lp-step">
-      <div class="lp-step-num">2</div>
       <h3>Assign Routes & Fronts</h3>
       <p>Click players to assign routes. Overlay your defensive front. Add notes, tags, and down &amp; distance.</p>
     </div>
     <div class="lp-step">
-      <div class="lp-step-num">3</div>
       <h3>Script &amp; Run the Week</h3>
       <p>Build the play sheet and install sheet from your cards, script each day of practice, and run it on the iPad. Your staff sees it all.</p>
     </div>
@@ -263,7 +234,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Comparison -->
 <section class="lp-compare" id="lp-compare"><div class="lp-compare-inner">
-  <h2>Juice Box vs. the Old Way</h2>
+  <h2>Juice Box vs. the old way</h2>
   <table class="lp-table">
     <thead><tr><th></th><th>Hand-Drawn</th><th>Visio / PowerPoint</th><th>Juice Box Football</th></tr></thead>
     <tbody>
@@ -281,12 +252,12 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Pricing -->
 <section class="lp-pricing" id="lp-pricing"><div class="lp-pricing-inner">
-  <h2>Simple Pricing for Your Whole Staff</h2>
+  <h2>Simple pricing for your whole staff</h2>
   <p class="lp-pricing-sub">Pay per coach. Every plan gets every feature. Go yearly and the more coaches you add, the less each one costs.</p>
   <div class="lp-tiers">
     <div class="lp-tier"><div class="lp-tier-n">1 coach</div><div class="lp-tier-p">$150</div><div class="lp-tier-u">per year</div><span class="lp-tier-save lp-none">&nbsp;</span></div>
     <div class="lp-tier"><div class="lp-tier-n">2&ndash;4 coaches</div><div class="lp-tier-p">$135</div><div class="lp-tier-u">per coach / year</div><span class="lp-tier-save">Save 10%</span></div>
-    <div class="lp-tier lp-tier-pop"><span class="lp-tier-tag">Most staffs</span><div class="lp-tier-n">5&ndash;9 coaches</div><div class="lp-tier-p">$120</div><div class="lp-tier-u">per coach / year</div><span class="lp-tier-save">Save 20%</span></div>
+    <div class="lp-tier lp-tier-pop"><div class="lp-tier-n">5&ndash;9 coaches</div><div class="lp-tier-p">$120</div><div class="lp-tier-u">per coach / year</div><span class="lp-tier-save">Save 20%</span></div>
     <div class="lp-tier"><div class="lp-tier-n">10+ coaches</div><div class="lp-tier-p">$105</div><div class="lp-tier-u">per coach / year</div><span class="lp-tier-save">Save 30%</span></div>
   </div>
   <p class="lp-monthly">Or pay monthly: <b>$15</b>, <b>$13.50</b>, <b>$12</b> or <b>$10.50</b> per coach per month with the same staff discounts. Cancel anytime.</p>
@@ -307,23 +278,17 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Credibility -->
 <section class="lp-cred" id="lp-about"><div class="lp-founder">
-  <figure class="lp-founder-fig"><div class="lp-founder-photo"><picture><source srcset="founder.webp" type="image/webp"/><img src="founder.jpg" width="480" height="560" alt="Frankie Sutera coaching on the Corner Canyon sideline"/></picture></div><figcaption>Corner Canyon DC &middot; Utah State #46</figcaption></figure>
+  <figure class="lp-founder-fig"><div class="lp-founder-photo"><picture><source srcset="founder.webp" type="image/webp"/><img src="founder.jpg" width="480" height="560" alt="Frankie Sutera coaching on the Corner Canyon sideline"/></picture></div><figcaption>Corner Canyon DC, Utah State #46</figcaption></figure>
   <div class="lp-founder-txt">
-    <div class="lp-prod-num">Built by Coaches. For Coaches.</div>
     <h2>Made by a coordinator who still draws the cards.</h2>
     <p>I&rsquo;m Frankie Sutera, defensive coordinator at Corner Canyon High School, the 2026 Utah 6A state champions. I played safety at Utah State and have coached defense for more than eight years.</p>
-    <p>Every week I build the game plan, install the defense and make the scout cards. For years that meant 40+ cards drawn by hand every Sunday night. I built Juice Box to get those nights back, and every feature in it is something our staff needed during a real season.</p>
-    <ul class="lp-founder-facts">
-      <li><b>8+</b> years as a DC</li>
-      <li><b>2026</b> Utah 6A state champs</li>
-      <li><b>Utah State</b> safety</li>
-    </ul>
+    <p>Every week I build the game plan, install the defense and make the scout cards. For years that meant 40+ cards drawn by hand every Sunday night. I built Juice Box to get those nights back, and every feature in it is something our staff needed during a season.</p>
   </div>
 </div></section>
 
 <!-- FAQ -->
 <section class="lp-faq" id="lp-faq"><div class="lp-faq-inner">
-  <h2>Questions Coaches Ask</h2>
+  <h2>Questions coaches ask</h2>
   <div class="lp-faq-list">
     <details class="lp-faq-item"><summary>How do I try it?</summary><p>Sign up with Google or email and you get the full app free for 7 days. No card needed. Your work saves from day one, and you pick a plan only if you want to keep going.</p></details>
     <details class="lp-faq-item"><summary>What devices does it work on?</summary><p>Anything with a modern web browser: iPad, Chromebook, Mac, Windows laptops and Android tablets. There is nothing to install. On an iPad you can add it to your Home Screen and it opens full-screen like an app.</p></details>
@@ -343,7 +308,7 @@ window.jbTrack=function(n,p){try{posthog.capture(n,p||{})}catch(e){}};})();</scr
 
 <!-- Final CTA -->
 <section class="lp-cta"><div>
-  <h2>Less Drawing. More Coaching.</h2>
+  <h2>Less drawing, more coaching.</h2>
   <p>Every feature free for 7 days.</p>
   <div class="lp-hero-buttons" style="margin-bottom:0">
     <a class="lp-btn lp-btn-pri lp-btn-lg" id="lpCtaSignup" href="#">Start 7-Day Free Trial<small class="lp-btn-sub">No card needed</small></a>
