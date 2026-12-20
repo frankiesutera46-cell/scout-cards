@@ -18310,17 +18310,36 @@ function jbTendFromEntries(E){
 }
 function jbTendMerge(a,b){var m={},out=[];(a||[]).concat(b||[]).forEach(function(r){var k=jbImpKey(r[0])+'|'+jbImpKey(r[1]);
   if(!m[k]){m[k]=r.slice();out.push(m[k])}else for(var i=2;i<6;i++)m[k][i]+=(r[i]||0)});return out}
-function jbTendData(g){
-  var rows=(g&&g.snapStats&&g.snapStats.rows)||[],total=0,F={},fo=[],P={},po=[];
+// Rt / Right and Lt / Left already count as the same name. Anything else that is one formation written two ways
+// ("DUCE", "DEUCE") can be told to count as one. merge = {key of the name: the name it counts as}.
+function jbTendTypo(a,b){ // one word one letter apart (added, dropped or swapped), never the side word or a number
+  var A=jbImpNorm(a).split(' '),B=jbImpNorm(b).split(' ');if(A.length!==B.length)return false;var diff=-1;
+  for(var i=0;i<A.length;i++)if(A[i]!==B[i]){if(diff>=0)return false;diff=i}
+  if(diff<0)return false;var x=A[diff],y=B[diff];if(/^(RT|LT)$/.test(x)||/^(RT|LT)$/.test(y)||/\d/.test(x+y)||Math.max(x.length,y.length)<4)return false;
+  if(x.length<y.length){var t=x;x=y;y=t}if(x.length-y.length>1)return false;
+  if(x.length===y.length){var d=0;for(var j=0;j<x.length;j++)if(x[j]!==y[j])d++;return d===1}
+  for(var k=0;k<x.length;k++)if(x.slice(0,k)+x.slice(k+1)===y)return true;return false}
+function jbTendTarget(g,name){var M=(g&&g.snapStats&&g.snapStats.merge)||{},n=name,seen={};
+  for(var i=0;i<8;i++){var k=jbImpKey(n);if(seen[k]||!M[k]||jbImpKey(M[k])===k)break;seen[k]=1;n=M[k]}return n}
+function jbTendData(g,raw){
+  var rows=(g&&g.snapStats&&g.snapStats.rows)||[],total=0,F={},fo=[];
   rows.forEach(function(r){var n=r[2]||0;if(!n)return;total+=n;
-    var fk=jbImpKey(r[0])||'-',pk=jbImpKey(r[1])||'-';
-    if(!F[fk]){F[fk]={name:r[0]||'No formation listed',n:0,run:0,pass:0,rpo:0,plays:[]};fo.push(fk)}
-    var f=F[fk];f.n+=n;f.run+=r[3]||0;f.pass+=r[4]||0;f.rpo+=r[5]||0;f.plays.push({form:r[0],name:r[1]||'No play listed',n:n,run:r[3]||0,pass:r[4]||0,rpo:r[5]||0});
-    if(!P[pk]){P[pk]={name:r[1]||'No play listed',n:0,run:0,pass:0,rpo:0,forms:[]};po.push(pk)}
-    var q=P[pk];q.n+=n;q.run+=r[3]||0;q.pass+=r[4]||0;q.rpo+=r[5]||0;q.forms.push({name:r[0]||'',n:n})});
+    var fname=raw?r[0]:jbTendTarget(g,r[0]),fk=jbImpKey(fname)||'-',pk=jbImpKey(r[1])||'-';
+    if(!F[fk]){F[fk]={name:fname||'No formation listed',n:0,run:0,pass:0,rpo:0,plays:[],names:[],_p:{}};fo.push(fk)}
+    var f=F[fk];f.n+=n;f.run+=r[3]||0;f.pass+=r[4]||0;f.rpo+=r[5]||0;if(f.names.indexOf(r[0])<0)f.names.push(r[0]);
+    var p=f._p[pk];if(!p){p=f._p[pk]={form:r[0],name:r[1]||'No play listed',n:0,run:0,pass:0,rpo:0};f.plays.push(p)}
+    p.n+=n;p.run+=r[3]||0;p.pass+=r[4]||0;p.rpo+=r[5]||0});
   var by=function(a,b){return b.n-a.n};
-  var forms=fo.map(function(k){F[k].plays.sort(by);return F[k]}).sort(by),plays=po.map(function(k){P[k].forms.sort(by);return P[k]}).sort(by);
-  return {total:total,forms:forms,plays:plays,src:(g&&g.snapStats&&g.snapStats.src)||''};
+  var forms=fo.map(function(k){var f=F[k];delete f._p;f.plays.sort(by);return f}).sort(by),nPlays=0;forms.forEach(function(f){nPlays+=f.plays.length});
+  return {total:total,forms:forms,plays:nPlays,src:(g&&g.snapStats&&g.snapStats.src)||''};
+}
+// Names that look like the same formation written two ways: the less-used one is offered into the more-used one.
+function jbTendSuggest(g){
+  var F=jbTendData(g,true).forms,out=[],took={};
+  for(var i=0;i<F.length;i++)for(var j=i+1;j<F.length;j++){var big=F[i],small=F[j];if(took[small.name]||!jbTendTypo(big.name,small.name))continue;
+    if(jbImpKey(jbTendTarget(g,small.name))!==jbImpKey(small.name)||jbImpKey(jbTendTarget(g,big.name))!==jbImpKey(big.name))continue;
+    took[small.name]=1;out.push({from:small.name,fromN:small.n,to:big.name,toN:big.n})}
+  return out;
 }
 // The card that shows a play: the one the sheet made for that formation and play, else any card with that play name.
 function jbTendCard(g,form,play){
@@ -18331,8 +18350,11 @@ function jbTendCard(g,form,play){
 }
 function jbTendPct(n,d){return d?(Math.round(n/d*1000)/10).toFixed(1):'0.0'}
 function jbTendDrawn(c){return !!c&&((c.asgn&&Object.keys(c.asgn).length>0)||(c.routePts&&Object.keys(c.routePts).some(function(k){return c.routePts[k]&&c.routePts[k].length}))||['lines','linesOff'].some(function(k){return c[k]&&c[k].length>0}))}
-// A card of that formation, any play: where the formation picture comes from.
-function jbTendFormCard(g,form){var L=(g&&g.cards)||[],fk=jbImpKey(form);for(var i=0;i<L.length;i++){var c=L[i];if(c&&c.imp&&!c.imp.def&&jbImpKey(c.imp.f)===fk)return c}return null}
+// The sheet named a formation Juice Box could not match: the card is sitting in a stand-in set until the coach
+// lines it up (or picks a saved one). Until then the report shows no drawing for it, never the stand-in.
+function jbTendFormSet(c){var m=c&&c.imp;return !!c&&!(m&&m.nf&&c.fk===m.fk&&!c.opos&&c._offPreset==null)}
+// A card of that formation, any play: where the formation picture comes from. One that is lined up wins.
+function jbTendFormCard(g,form){var L=(g&&g.cards)||[],names=[].concat(form||[]),first=null;for(var n=0;n<names.length;n++){var fk=jbImpKey(names[n]);for(var i=0;i<L.length;i++){var c=L[i];if(c&&c.imp&&!c.imp.def&&jbImpKey(c.imp.f)===fk){if(jbTendFormSet(c))return c;if(!first)first=c}}}return first}
 // The picture: the whole width of the field, to scale (never the condensed view), as tall as its box allows.
 // alone: the formation by itself (no routes, no defense), ball on the hash asked for (middle unless moved).
 function jbTendPic(card,alone,aspect,hash){
@@ -18364,9 +18386,9 @@ var JB_TEND_CSS='.tn-page{position:relative;width:11in;height:8.5in;margin:0 aut
   '.tn-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:.14in;padding:.16in .33in .2in}'+
   '.tn-c{border:1.5px solid #1B2430;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}.tn-cl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-bottom:1.5px solid #1B2430;font-size:13px;flex:none}.tn-cl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-cl em{font-style:normal;font-weight:700;white-space:nowrap}.tn-cl u{display:inline-block;width:9px;height:9px;margin-right:6px;text-decoration:none}'+
   '.tn-cp{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}.tn-cp svg{width:100%;height:100%}.tn-cp.nd svg{opacity:.35}'+
-  '.tn-nd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 12px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1B2430;background:#fff;border:1.5px solid #1B2430;border-radius:4px;padding:7px 12px;cursor:pointer;white-space:nowrap}';
+  '.tn-none b{color:#1B2430}.tn-none .tn-ndf{position:static;transform:none;margin-top:12px}.tn-nd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 12px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1B2430;background:#fff;border:1.5px solid #1B2430;border-radius:4px;padding:7px 12px;cursor:pointer;white-space:nowrap}';
 function jbTendHtml(g,o,brand){
-  o=o||{};var D=jbTendData(g),e=esc,opp=String(g.name||'Opponent'),pages='',todo=0,H=(g.snapStats&&g.snapStats.hash)||{};
+  o=o||{};var D=jbTendData(g),e=esc,opp=String(g.name||'Opponent'),pages='',todo=0,noForm=0,H=(g.snapStats&&g.snapStats.hash)||{};
   // Juice Box look: charcoal with a thin purple line (purple is an accent, never the fill). Team or custom: their color, logo and name.
   var own=!!(brand&&brand.on),navy=own?(brand.color||'#12233F'):'#161614',on=jbOnColor(navy),team=own?String(brand.name||''):'',
     logo=brand?(brand.src||(brand.img&&brand.img.src)||''):'',accent=own?'':'box-shadow:inset 0 -3px 0 #8b5cf6;';
@@ -18380,7 +18402,7 @@ function jbTendHtml(g,o,brand){
   var kinds=function(x){return [['PASS',x.pass,P_],['RUN',x.run,R_],['RPO',x.rpo,O_]].filter(function(k){return k[1]>0}).sort(function(a,b){return b[1]-a[1]})};
   // 1) every formation by itself
   if(o.forms!==false)D.forms.forEach(function(f){
-    var t=f.run+f.pass+f.rpo,K=kinds(f),src=jbTendFormCard(g,f.name),fk=jbImpKey(f.name),hs=H[fk]||'M',pic=jbTendPic(src,true,2.3,hs);
+    var t=f.run+f.pass+f.rpo,K=kinds(f),src=jbTendFormCard(g,[f.name].concat(f.names)),known=jbTendFormSet(src),fk=jbImpKey(f.name),hs=H[fk]||'M',pic=known?jbTendPic(src,true,2.3,hs):'';if(!known)noForm++;
     var order=[['PASS',f.pass,P_],['RPO',f.rpo,O_],['RUN',f.run,R_]].filter(function(k){return k[1]>0});
     pages+='<div class="tn-page">'+head(f.name,plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+jbTendPct(f.n,D.total)+'% OF SNAPS')+
       '<div class="tn-stats"><div class="tn-left"><div class="tn-lab">Pass / run split</div>'+
@@ -18389,7 +18411,7 @@ function jbTendHtml(g,o,brand){
         '<table class="tn-tbl"><tr><th>CALL</th><th class="num">N</th><th class="num">FREQ</th></tr>'+K.map(function(k){return '<tr><td style="border-left-color:'+k[2]+'">'+k[0]+'</td><td class="num">'+k[1]+'</td><td class="num">'+jbTendPct(k[1],t)+'%</td></tr>'}).join('')+'</table>'
        :'<div class="tn-lab" style="text-transform:none;font-weight:400">The sheet has no run / pass column for these plays.</div>')+'</div>'+
       '<div class="tn-right"><div class="tn-topbox"><h4 style="'+bg+'">TOP PLAYS</h4><ol>'+f.plays.slice(0,3).map(function(p,i){return '<li><span>'+(i+1)+'. &nbsp;'+e(p.name)+'</span><em>&times;'+p.n+'<small>'+jbTendPct(p.n,f.n)+'%</small></em></li>'}).join('')+'</ol></div></div></div>'+
-      '<div class="tn-rule" style="background:'+navy+'"></div><div class="tn-draw">'+(pic?'<div class="tn-hash" role="group" aria-label="Hash for '+e(f.name)+'"><span>Hash</span>'+['L','M','R'].map(function(k){return '<button type="button" data-hash="'+e(fk)+'|'+k+'" class="'+(hs===k?'on':'')+'" aria-pressed="'+(hs===k)+'">'+k+'</button>'}).join('')+'</div>'+pic:'<div class="tn-none">No card in '+e(f.name)+' in this file yet</div>')+'</div></div>'});
+      '<div class="tn-rule" style="background:'+navy+'"></div><div class="tn-draw">'+(pic?'<div class="tn-hash" role="group" aria-label="Hash for '+e(f.name)+'"><span>Hash</span>'+['L','M','R'].map(function(k){return '<button type="button" data-hash="'+e(fk)+'|'+k+'" class="'+(hs===k?'on':'')+'" aria-pressed="'+(hs===k)+'">'+k+'</button>'}).join('')+'</div>'+pic:'<div class="tn-none"><div>You don&rsquo;t have <b>'+e(f.name)+'</b> set up as a formation yet.<br/><button type="button" class="tn-nd tn-ndf" data-nf="'+e(f.name)+'">No drawing</button></div></div>')+'</div></div>'});
   // 2) then the plays inside each formation
   if(o.plays!==false)D.forms.forEach(function(f,fi){
     var P=f.plays.filter(function(p){return !o.min||p.n>=o.min}),per=6,fsrc=null;
@@ -18397,12 +18419,13 @@ function jbTendHtml(g,o,brand){
       pages+='<div class="tn-page">'+head(f.name+' plays',plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+(P.length>per?'PAGE '+(j/per+1)+' OF '+Math.ceil(P.length/per):plural(P.length,'PLAY')+' BY NAME'))+'<div class="tn-grid">'+
         P.slice(j,j+per).map(function(p){
           var c=jbTendCard(g,p.form,p.name),ok=jbTendDrawn(c),pic='',t=p.run+p.pass+p.rpo,k=t?kinds(p)[0]:null;
-          if(ok)pic=jbTendPic(c,false,1.12);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,f.name)||0;pic=jbTendPic(c||fsrc||null,true,1.12,(c&&c.hash)||H[jbImpKey(f.name)])}
+          if(ok)pic=jbTendPic(c,false,1.12);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,[f.name].concat(f.names))||0;var base=(c&&jbTendFormSet(c))?c:(fsrc&&jbTendFormSet(fsrc)?fsrc:null);pic=base?jbTendPic(base,true,1.12,(c&&c.hash)||H[jbImpKey(f.name)]):''}
           return '<div class="tn-c"><div class="tn-cl"><b>'+(k?'<u style="background:'+k[2]+'"></u>':'')+e(p.name)+'</b><em>&times;'+p.n+' &nbsp;'+jbTendPct(p.n,f.n)+'%</em></div>'+
             '<div class="tn-cp'+(ok?'':' nd')+'">'+pic+(ok?'':'<button type="button" class="tn-nd" data-nd="'+fi+'|'+e(p.name)+'">No drawing</button>')+'</div></div>'}).join('')+'</div></div>';
     }
   });
-  return {html:pages,data:D,todo:todo};
+  if(o.forms===false)D.forms.forEach(function(f){if(!jbTendFormSet(jbTendFormCard(g,[f.name].concat(f.names))))noForm++});
+  return {html:pages,data:D,todo:todo,noForm:noForm};
 }
 // Open (or make) the card for a play that has no drawing yet, so the coach can draw it.
 function jbTendDraw(g,form,play){
@@ -18412,23 +18435,53 @@ function jbTendDraw(g,form,play){
   activeIdx=ix;selPlayer=null;viewPerspective='off';render();
   showToast('Draw '+play+' here. Create \u203a Tendencies picks it up when you open it again.',5000);
 }
+// Open a card from a formation that is not set up yet, so the coach can line it up.
+function jbTendDrawForm(g,name){
+  var D=jbTendData(g),f=D.forms.filter(function(x){return x.name===name})[0],c=jbTendFormCard(g,f?[name].concat(f.names):name),ix=c?cards.indexOf(c):-1;
+  if(ix<0){c=mkCard();try{jbCarrySettings(c,cards[activeIdx],false)}catch(_){}c.play='';c._offName=name;c.imp={f:name,p:'',nf:1,fk:c.fk};pushUndo();cards.push(c);ix=cards.length-1;syncActiveFile()}
+  activeIdx=ix;selPlayer=null;viewPerspective='off';render();
+  showToast('Line up '+name+' on this card, then save it as a formation with that name. Create \u203a Tendencies picks it up when you open it again.',6500);
+}
 function jbTendOpen(){
   // this report starts in the Juice Box look; Team brand or Custom is one tap, and the choice is remembered
   try{if(!localStorage.getItem('jbBrandMode_tend'))localStorage.setItem('jbBrandMode_tend','juice')}catch(_){}
-  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null;ov.classList.add('jb-tend-ov');
+  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null,mergeOpen=false;ov.classList.add('jb-tend-ov');
   function fit(){var box=ov.querySelector('#jbTendPages');if(!box)return;var w=box.clientWidth-28,z=Math.min(1,w/1056);box.querySelectorAll('.tn-page').forEach(function(p){p.style.zoom=z})}
   function paint(){
     var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),keepTop=(ov.querySelector('#jbTendPages')||{}).scrollTop||0;R=has?jbTendHtml(g,o,brand):null;
+    var sug=has?jbTendSuggest(g):[],nMerged=has?Object.keys(g.snapStats.merge||{}).length:0;
     ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2><button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
       (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="cover"'+(o.cover?' checked':'')+'/> Cover</label><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> Formations</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> Plays in each formation</label>'+
-        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-tend-brand">'+jbBrandPickerHTML('tend')+'</span><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(o.plays&&R.todo?' &middot; <b>'+R.todo+' with no drawing</b>':'')+'</span>'+
-        '<button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div><style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
+        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-tend-brand">'+jbBrandPickerHTML('tend')+'</span><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(nMerged?' ('+nMerged+' merged)':'')+(R.noForm?' &middot; <b>'+R.noForm+' formation'+(R.noForm===1?'':'s')+' not set up</b>':'')+(o.plays&&R.todo?' &middot; <b>'+R.todo+' play'+(R.todo===1?'':'s')+' with no drawing</b>':'')+'</span>'+
+        '<button class="jb-btn'+(mergeOpen?' on':'')+'" data-t="merge" aria-expanded="'+mergeOpen+'">Merge formations'+(sug.length?' <i class="jb-tend-dot">'+sug.length+'</i>':'')+'</button><button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div>'+(mergeOpen?mergePanel(sug):'')+'<style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
        :'<p class="jb-sub">This file has no counts yet. Open <b>Build</b>, choose <b>Cards from a spreadsheet</b> and bring in a Hudl breakdown. The counts are kept with the file it makes, and this report builds itself from them.</p>'+
         '<div class="jb-acct-f"><span></span><button class="jb-btn jb-pri" data-t="import">Bring in a sheet</button></div>')+'</div>';
     fit();var bx=ov.querySelector('#jbTendPages');if(bx)bx.scrollTop=keepTop;
     var bp=ov.querySelector('.jb-tend-brand');if(bp)try{jbBindBrandPicker(bp,'tend',loadBrand)}catch(e){console.warn(e)}
   }
   function loadBrand(){try{jbBrandFor('tend').then(function(b){brand=b;if(document.body.contains(ov))paint()},function(){})}catch(_){}}
+  function mergePanel(sug){
+    var raw=jbTendData(g,true).forms,M=g.snapStats.merge||{},e=esc;
+    var h='<div class="jb-tend-merge"><p class="jb-sub">When the sheet spells one formation two ways, make one count as the other. Their plays and counts are added together. Nothing in the sheet or on your cards is renamed. Rt / Right and Lt / Left are already treated as the same.</p>';
+    if(sug.length)h+='<div class="jb-tend-sug">'+sug.map(function(x,i){return '<button type="button" class="jb-btn" data-msug="'+i+'">Merge <b>'+e(x.from)+'</b> ('+x.fromN+') into <b>'+e(x.to)+'</b> ('+x.toN+')</button>'}).join('')+
+      (sug.length>1?'<button type="button" class="jb-btn jb-pri" data-msug="all">Merge all '+sug.length+'</button>':'')+'</div>';
+    h+='<div class="jb-tend-mlist">'+raw.map(function(f){var k=jbImpKey(f.name),to=M[k]&&jbImpKey(M[k])!==k?M[k]:'';
+      return '<label><span><b>'+e(f.name)+'</b> <i>'+f.n+'</i></span><select data-mfrom="'+e(f.name)+'" aria-label="'+e(f.name)+' counts as"><option value="">counts as itself</option>'+
+        raw.filter(function(x){return x!==f}).map(function(x){return '<option value="'+e(x.name)+'"'+(to&&jbImpKey(to)===jbImpKey(x.name)?' selected':'')+'>counts as '+e(x.name)+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>';
+    return h;
+  }
+  function setMerge(from,to){if(!g.snapStats.merge)g.snapStats.merge={};var k=jbImpKey(from);
+    if(!to||jbImpKey(to)===k)delete g.snapStats.merge[k];
+    else{ // no loops: if the target already counts as this one, that link is dropped
+      if(jbImpKey(jbTendTarget(g,to))===k)delete g.snapStats.merge[jbImpKey(to)];g.snapStats.merge[k]=to}
+    try{g.updatedAt=Date.now();autoSave()}catch(_){}}
+  function askForm(name){
+    var m=document.createElement('div');m.className='jb-tend-ask';m.setAttribute('role','alertdialog');m.setAttribute('aria-label','Create the formation?');
+    m.innerHTML='<div><h3>'+esc(name)+' is not set up yet</h3><p>Do you want to create the formation now? It opens a card from this formation so you can line it up. Save it as a formation named <b>'+esc(name)+'</b> and the next sheet matches it by itself.</p>'+
+      '<div class="jb-tend-askb"><button type="button" class="jb-btn" data-k="no">Not now</button><button type="button" class="jb-btn jb-pri" data-k="yes">Create the formation</button></div></div>';
+    m.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k==='yes'){m.remove();ov.jbClose();jbTendDrawForm(g,name)}else if(k==='no'||e.target===m)m.remove()});
+    ov.appendChild(m);var y=m.querySelector('[data-k="yes"]');if(y)y.focus();
+  }
   function askDraw(form,play){
     var m=document.createElement('div');m.className='jb-tend-ask';m.setAttribute('role','alertdialog');m.setAttribute('aria-label','Create the drawing?');
     m.innerHTML='<div><h3>No drawing for '+esc(play)+'</h3><p>Do you want to create the drawing now? It opens the card in <b>'+esc(form||'this formation')+'</b> so you can draw it, and this report picks it up next time.</p>'+
@@ -18436,18 +18489,22 @@ function jbTendOpen(){
     m.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k==='yes'){m.remove();ov.jbClose();jbTendDraw(g,form,play)}else if(k==='no'||e.target===m)m.remove()});
     ov.appendChild(m);var y=m.querySelector('[data-k="yes"]');if(y)y.focus();
   }
-  ov.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
+  ov.addEventListener('change',function(e){var mf=e.target.getAttribute&&e.target.getAttribute('data-mfrom');if(mf){setMerge(mf,e.target.value);paint();return}var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
   ov.addEventListener('click',function(e){
+    var nf=e.target.closest('[data-nf]');if(nf){askForm(nf.getAttribute('data-nf'));return}
+    var ms=e.target.closest('[data-msug]');if(ms){var S=jbTendSuggest(g),w=ms.getAttribute('data-msug');(w==='all'?S:[S[+w]]).forEach(function(x){if(x)setMerge(x.from,x.to)});paint();return}
     var hb=e.target.closest('[data-hash]');if(hb){var hv=hb.getAttribute('data-hash'),hc=hv.lastIndexOf('|');if(!g.snapStats.hash)g.snapStats.hash={};g.snapStats.hash[hv.slice(0,hc)]=hv.slice(hc+1);
       try{g.updatedAt=Date.now();autoSave()}catch(_){}paint();return}
-    var nd=e.target.closest('[data-nd]');if(nd){var v=nd.getAttribute('data-nd'),cut=v.indexOf('|'),f=R&&R.data.forms[+v.slice(0,cut)];if(f)askDraw(f.name,v.slice(cut+1));return}
+    var nd=e.target.closest('[data-nd]');if(nd){var v=nd.getAttribute('data-nd'),cut=v.indexOf('|'),f=R&&R.data.forms[+v.slice(0,cut)],pn=v.slice(cut+1);
+      if(f){var pp=f.plays.filter(function(x){return x.name===pn})[0];askDraw((pp&&pp.form)||f.name,pn)}return}
     var b=e.target.closest('button[data-t]');if(!b){if(e.target===ov)ov.jbClose();return}var a=b.getAttribute('data-t');
     if(a==='close')ov.jbClose();
+    else if(a==='merge'){mergeOpen=!mergeOpen;paint()}
     else if(a==='import'){ov.jbClose();jbImpOpen()}
     else if(a==='print'){var w=window.open('','_blank','width=1100,height=800');if(!w){showToast('Allow pop-ups for this site to print');return}
-      var html=jbTendHtml(g,o,brand).html.replace(/<button type="button" class="tn-nd"[^>]*>No drawing<\/button>/g,'<span class="tn-nd" style="cursor:default">No drawing</span>').replace(/<div class="tn-hash"[\s\S]*?<\/div>/g,'');
+      var html=jbTendHtml(g,o,brand).html.replace(/<button type="button" class="tn-nd( tn-ndf)?"[^>]*>No drawing<\/button>/g,'<span class="tn-nd$1" style="cursor:default">No drawing</span>').replace(/<div class="tn-hash"[\s\S]*?<\/div>/g,'');
       w.document.write('<!DOCTYPE html><html><head><title>'+esc(g.name||'Opponent')+' tendencies</title><style>@page{size:letter landscape;margin:0}html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+JB_TEND_CSS+'.tn-page{margin:0}</style></head><body>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');w.document.close();
-      try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays.length,todo:R.todo})}catch(_){}}});
+      try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays,todo:R.todo})}catch(_){}}});
   window.addEventListener('resize',fit);var close0=ov.jbClose;ov.jbClose=function(){window.removeEventListener('resize',fit);close0()};
   paint();try{jbTrack('tendencies_opened',{has:!!(g&&g.snapStats)})}catch(_){}
   loadBrand();
