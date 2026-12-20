@@ -6878,10 +6878,10 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
           if(sgi2===drawPts.length-2&&endTrim>0)sgSample=trimPolyEnd(sgSample,endTrim);
           var sgD=(sgSt==='zig')?zigzagD(sgSample):polyD(sgSample);
           var sgDash=(sgSt==='dashed')?' stroke-dasharray="8,5"':'';
-          routeSvg+='<path d="'+sgD+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+sgDash+' data-route="'+rk2+'"/>';
+          routeSvg+='<path d="'+sgD+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+sgDash+' data-route="'+rk2+'"'+(jbPmWrap?' data-pmr="'+prefix+rk2+'" data-pmz="1"':'')+'/>';
         }
       } else {
-        routeSvg+='<path d="'+dDraw+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+dashStr+' data-route="'+rk2+'"/>';
+        routeSvg+='<path d="'+dDraw+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+dashStr+' data-route="'+rk2+'"'+(jbPmWrap?' data-pmr="'+prefix+rk2+'"':'')+'/>';
       }
       // Invisible hit-area uses the full-length path so clicking near the tip still selects the route.
       routeSvg+='<path d="'+d+'" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" data-routehit="'+prefix+rk2+'" style="cursor:pointer"/>';
@@ -6946,8 +6946,10 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
   }
 
   // Player shapes
+  var _pmOpen=false;
   for(var pi=0;pi<keys.length;pi++){
     var pk=keys[pi],pp=players[pk];
+    if(jbPmWrap){if(_pmOpen)s+='</g>';s+='<g data-pm="'+prefix+pk+'">';_pmOpen=true}
     var isSel=(sel===pk&&((isDef&&selSide==='def')||(!isDef&&selSide==='off')));
     var inMultiSel=multiSel.indexOf((isDef?'d_':'o_')+pk)>=0;
     var showSelBox=isSel||inMultiSel; // dashed box appears for single OR multi selection
@@ -7061,6 +7063,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       s+='<text x="'+pp.x+'" y="'+(pp.y+4)+'" text-anchor="middle" fill="#fff" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
     }
   }
+  if(_pmOpen)s+='</g>';
   // Append routes on top of all player shapes
   s+=routeSvg;
   // Label font: the card can use the Serif face (the second font in the text tools) for every player's letter.
@@ -9295,7 +9298,7 @@ function render0(){
   h+='<div class="v2-menu-wrap v2-split"><button class="v2-iconbtn" id="btnPlaybookTab" title="Open your call playbook">Playbook</button><button class="v2-iconbtn v2-caret" id="btnPlaybookMenu" data-menu="Playbook" aria-haspopup="menu" aria-expanded="false" aria-label="More Playbook actions">&#9662;</button>'+
     '<div class="v2-menu tm-menu" id="menuPlaybook" role="menu" aria-label="Playbook" style="display:none">'+tmI('btnPlaybookOpen','Open Playbook','Find any call in three taps')+tmI('btnCardToPlaybook','Add this card to Playbook','Save this play with its picture')+'</div></div>';
   h+=tmMenu('Build','Build','<svg viewBox="0 0 24 24"><path d="M4 20 L10 8 L14 14 L20 4"/><path d="M15 4h5v5"/></svg>',
-    tmI('btnTypeCall','Type a call','Type it, the card draws itself')+tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
+    tmI('btnTypeCall','Type a call','Type it, the card draws itself')+tmI('btnRunPlay','Run the play','Watch this card move')+tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
     (jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
@@ -11815,6 +11818,7 @@ function bind(){
     if(typeof jbTrack==='function')jbTrack('dark_field_toggled',{on:jbDarkOn});
   })}
   var btnTypeCall=document.getElementById('btnTypeCall');if(btnTypeCall)btnTypeCall.addEventListener('click',function(){jbCallOpen()});
+  var btnRunPlay=document.getElementById('btnRunPlay');if(btnRunPlay)btnRunPlay.addEventListener('click',function(){jbRunOpen()});
   var btnImportSheet=document.getElementById('btnImportSheet');if(btnImportSheet)btnImportSheet.addEventListener('click',function(){jbImpOpen()});
   var btnRouteEditor=document.getElementById('btnRouteEditor');
   if(btnRouteEditor)btnRouteEditor.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';reOpen({})});
@@ -18307,6 +18311,76 @@ function jbCallOpen(seed){
     var b=e.target.closest('[data-c]');if(!b){if(e.target===ov)ov.jbClose();return}
     var a=b.getAttribute('data-c');if(a==='close')ov.jbClose();else if(a==='whole'){whole=!whole;paintOut()}else if(a==='go')add()});
   paintOut();setTimeout(function(){inp.focus()},30);
+}
+/* ===== Run the play: the drawn card, moving =====
+   Every player with a line drawn for him (route, block, motion, blitz, drop) runs it at the same speed, so a
+   deep route takes longer than a hitch. Motion goes first, then the snap, then everyone else. It reads the card
+   as drawn: nothing is saved, nothing on the card changes. The drawing is its own copy (jbPmWrap tags each
+   marker and route in that copy only), so the editor's field is never touched. */
+var jbPmWrap=false;
+var JB_RUN_PX=62;   // field pixels a second at 1x (about 6.5 yards)
+function jbRunPoly(pts){ // a path made of straight legs: where you are after s pixels
+  var cum=[0];for(var i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  return {len:cum[cum.length-1],at:function(d){
+    if(d<=0)return pts[0];if(d>=this.len)return pts[pts.length-1];
+    var i=1;while(i<cum.length-1&&cum[i]<d)i++;var f=(d-cum[i-1])/((cum[i]-cum[i-1])||1);
+    return {x:pts[i-1].x+(pts[i].x-pts[i-1].x)*f,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*f}}};
+}
+function jbRunOpen(card){
+  card=card||cards[activeIdx];if(!card)return;
+  var old=document.getElementById('jbRun');if(old&&old.jbClose)old.jbClose();
+  var ov=document.createElement('div');ov.id='jbRun';ov.className='jb-run-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Run the play');
+  // the editor keeps its own route points: this drawing collects a fresh set and hands the old one back
+  var svgStr='',keepGeom=routeGeom,geom={};routeGeom={};jbPmWrap=true;
+  try{svgStr=buildFullSVG(card);geom=JSON.parse(JSON.stringify(routeGeom))}catch(e){console.warn(e)}finally{jbPmWrap=false;routeGeom=keepGeom}
+  ov.innerHTML='<div class="jb-run-top"><b>'+esc(card.play||'Unnamed play')+'</b><button class="jb-x" data-r="close" aria-label="Close">&times;</button></div>'+
+    '<div class="jb-run-stage" id="jbRunStage">'+svgStr+'</div>'+
+    '<div class="jb-run-bar"><button class="jb-btn jb-pri" data-r="play" id="jbRunPlay">Play</button><button class="jb-btn" data-r="again">Restart</button>'+
+    '<input type="range" id="jbRunScrub" min="0" max="1000" value="0" aria-label="Scrub through the play"/>'+
+    '<span class="jb-run-speeds" role="group" aria-label="Speed">'+[0.5,1,2].map(function(v){return '<button class="jb-btn'+(v===1?' on':'')+'" data-r="speed" data-v="'+v+'">'+v+'x</button>'}).join('')+'</span>'+
+    '<span class="jb-run-note" id="jbRunNote"></span></div>';
+  document.body.appendChild(ov);
+  var svg=ov.querySelector('#jbRunStage svg');
+  if(svg){svg.removeAttribute('width');svg.removeAttribute('height');svg.setAttribute('preserveAspectRatio','xMidYMid meet')}
+  // who moves, and along what
+  var movers=[],lines=[];try{lines=(getCurLines(card)||[]).filter(function(l){return l&&l.crFor&&l.pts&&l.pts.length>=2})}catch(e){}
+  (svg?svg.querySelectorAll('g[data-pm]'):[]).forEach(function(g){
+    var id=g.getAttribute('data-pm'),key=id.slice(2),path=null,paths=svg.querySelectorAll('path[data-pmr="'+id.replace(/"/g,'')+'"]');
+    if(paths.length===1&&!paths[0].hasAttribute('data-pmz')&&paths[0].getTotalLength){var el=paths[0],L=0;try{L=el.getTotalLength()}catch(e){}
+      if(L>1)path={len:L,at:function(d){return el.getPointAtLength(Math.max(0,Math.min(L,d)))}}}
+    if(!path&&geom[id]&&geom[id].length>=2)path=jbRunPoly(geom[id]);
+    if(!path){var own=lines.filter(function(l){return l.crFor===id}),ln=own.filter(function(l){return !l.branchOf})[0]||own[0];if(ln)path=jbRunPoly(ln.pts)}
+    if(!path||path.len<2)return;
+    var a=card.asgn&&card.asgn[key],rt=a&&ROUTES[a];
+    movers.push({g:g,path:path,p0:path.at(0),mot:!!(rt&&rt.t==='motion'&&id.charAt(0)==='o')});
+  });
+  var motT=0;movers.forEach(function(m){m.dur=m.path.len/JB_RUN_PX;if(m.mot)motT=Math.max(motT,m.dur)});
+  var snap=motT?motT+0.35:0,total=0;
+  movers.forEach(function(m){m.t0=m.mot?0:snap;total=Math.max(total,m.t0+m.dur)});
+  total=Math.max(total,0.01);
+  var t=0,speed=1,playing=false,raf=0,last=0,scrub=ov.querySelector('#jbRunScrub'),btn=ov.querySelector('#jbRunPlay'),note=ov.querySelector('#jbRunNote');
+  function place(){
+    movers.forEach(function(m){var d=Math.max(0,Math.min(m.dur,t-m.t0))*JB_RUN_PX,q=m.path.at(d);
+      m.g.setAttribute('transform','translate('+(q.x-m.p0.x).toFixed(1)+' '+(q.y-m.p0.y).toFixed(1)+')')});
+    scrub.value=Math.round(t/total*1000);
+    note.textContent=!movers.length?'Nothing is drawn on this card yet, so nobody moves.':(motT&&t<snap?'Motion':t>=total?'Whistle':'Snap');
+  }
+  function tick(now){if(!playing)return;var dt=Math.min(0.1,(now-last)/1000);last=now;t+=dt*speed;
+    if(t>=total){t=total;playing=false;btn.textContent='Play again'}
+    place();if(playing)raf=requestAnimationFrame(tick)}
+  function play(){if(!movers.length)return;if(t>=total)t=0;playing=true;btn.textContent='Pause';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+  function pause(){playing=false;cancelAnimationFrame(raf);btn.textContent=t>=total?'Play again':'Play'}
+  function close(){pause();ov.remove();document.removeEventListener('keydown',onKey,true)}
+  function onKey(e){if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close()}
+    else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.stopPropagation();e.preventDefault();playing?pause():play()}}
+  ov.jbClose=close;document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(!b)return;var a=b.getAttribute('data-r');
+    if(a==='close')close();else if(a==='play'){playing?pause():play()}else if(a==='again'){t=0;place();play()}
+    else if(a==='speed'){speed=parseFloat(b.getAttribute('data-v'))||1;ov.querySelectorAll('[data-r="speed"]').forEach(function(x){x.classList.toggle('on',x===b)})}});
+  scrub.addEventListener('input',function(){pause();t=scrub.value/1000*total;place();btn.textContent='Play'});
+  ov.jbRun={movers:movers,total:total,snap:snap,set:function(v){t=v;place()},get:function(){return t}};
+  place();if(movers.length)setTimeout(play,350);
+  try{jbTrack('play_run',{movers:movers.length,motion:!!motT})}catch(_){}
 }
 // Coverage
 function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov})}
