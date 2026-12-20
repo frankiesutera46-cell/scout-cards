@@ -3977,9 +3977,14 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-run-speeds .jb-btn.on{border-color:#8b5cf6;color:#cdb8ff}
 .jb-run-note{min-width:64px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(242,241,237,.6)}
 /* Tendencies from the Hudl sheet */
-.jb-tend{max-width:900px;width:94vw;max-height:92vh;display:flex;flex-direction:column}
+.jb-tend{max-width:1140px;width:96vw;max-height:94vh;display:flex;flex-direction:column}
 .jb-tend-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px;font-size:12px}
 .jb-tend-bar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .jb-tend-bar .jb-sub{flex:1;min-width:160px;margin:0}
 .jb-tend-pages{flex:1;min-height:0;overflow:auto;background:#3a3a37;border-radius:8px;padding:14px}
-.jb-tend-pages .tn-page{box-shadow:0 2px 10px rgba(0,0,0,.4);max-width:100%}
+.jb-tend-pages .tn-page{box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.jb-tend-pages .tn-nd:hover{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.jb-tend-ask{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+.jb-tend-ask>div{background:#1f1f1d;color:#f2f1ed;border:1px solid rgba(242,241,237,.16);border-radius:12px;padding:20px 22px;max-width:420px;width:90vw;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5}
+.jb-tend-ask h3{margin:0 0 8px;font:700 17px 'Inter Tight',system-ui,sans-serif}
+.jb-tend-askb{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
