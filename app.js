@@ -8028,6 +8028,8 @@ function jbImpOpen(){
     if(S.add){pushUndo();at=cards.length;made.forEach(function(c){cards.push(c)});syncActiveFile();t.file=gameTitle;t.added=true;activeIdx=at}
     else{syncActiveFile();exitSelectMode();var g=mkGame((S.name||'').trim()||'Imported plays');g.cards=made;games.push(g);switchGame(games.length-1);t.file=g.name}
     made.forEach(function(c,i){var w=jbImpNeeds(c);if(w)t.todo.push({i:at+i,name:c.play,form:c.imp.f||'',what:w.replace(/^needs /,'Needs ')})});
+    // every snap counted (not just one card per play), kept with the file for the Tendencies report
+    try{var _st=jbTendFromEntries(jbImpEntries(S)),_g=games[activeGameIdx];if(_st.length)_g.snapStats={v:1,src:S.fname||'',rows:(S.add&&_g.snapStats&&_g.snapStats.rows)?jbTendMerge(_g.snapStats.rows,_st):_st}}catch(e){console.warn('Import: counts not kept',e)}
     games[activeGameIdx].updatedAt=Date.now();autoSave();render();
     try{jbTrack('sheet_import_done',{cards:t.cards,ready:t.ready,nc:t.nc,nf:t.nf,mode:S.mode})}catch(_){}
     done=t;paint();
@@ -9301,7 +9303,7 @@ function render0(){
     tmI('btnTypeCall','Type a call','Type it, the card draws itself')+tmI('btnRunPlay','Run the play','Watch this card move')+tmI('btnRouteEditor','Route editor','Build routes on the yard grid')+tmI('btnSchemeBuilder','Blocking schemes','Draw all five linemen at once')+tmI('btnImportSheet','Cards from a spreadsheet','Turn a Hudl breakdown into scout cards'));
   h+=tmMenu('Create','Create','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>',
     tmI('btnCallSheet','Call sheet','Situational calls on one page')+tmI('btnPlaySheet','Play sheet','Diagrams with position assignments')+tmI('btnInstallSheet','Install sheet','2 to 12 plays a page')+tmI('btnWristband','Wristband cards','Numbered calls cut to fit a wristband')+
-    (jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
+    (jbTendencyOn()?tmI('btnTendency','Tendency report','Formation stats on each formation&rsquo;s drawing'):'')+tmI('btnTend2','Tendencies','Formation and play counts from your Hudl sheet')+tmI('btnTeachingCard','Teaching card','Diagram with optional film')+(jbSavedCan()?tmI('btnSavedSheets','Saved','Sheets you saved or sent, as they were'+(jbSaved.length?' ('+jbSaved.length+')':'')):''),'v2-create');
   // Practice has its own menu: the week, the scripts and running reps on the field
   h+=tmMenu('Practice','Practice','<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 3.5 2 3.5H5"/><circle cx="17" cy="19" r="2"/></svg>',
     tmI('btnGameWeek','Game week','The week at a glance: scripts by day, call sheets, staff notes')+tmI('btnPracScript','Practice script','Periods and reps in order, to print or run')+tmI('btnPractice','Practice mode','Run this file rep by rep, full screen'));
@@ -12553,6 +12555,7 @@ function bind(){
   if(btnPrintScript)btnPrintScript.addEventListener('click',function(){exportScript()});
 
   // === INSTALL SHEET BUILDER ===
+  var btnTend2=document.getElementById('btnTend2');if(btnTend2)btnTend2.addEventListener('click',function(){var tm2=document.getElementById('toolsMenu');if(tm2)tm2.style.display='none';jbTendOpen()});
   var btnTendency=document.getElementById('btnTendency');
   if(btnTendency)btnTendency.addEventListener('click',function(){var tm=document.getElementById('toolsMenu');if(tm)tm.style.display='none';trOpen()});
   var btnCallSheet=document.getElementById('btnCallSheet');
@@ -18513,6 +18516,101 @@ function csRtFields(root){
 }
 function csRtSync(root){root.querySelectorAll('.ps-rt-src').forEach(function(inp){var ed=inp._rt;if(!ed||document.activeElement===ed)return;
   if(inp._rtv!==inp.value&&psRtText(ed)!==inp.value)ed.innerHTML=inp.value?psRtHtml(inp.value,true):'';inp._rtv=inp.value})}
+/* ===== Tendencies from the Hudl sheet =====
+   The spreadsheet import already reads every snap. This keeps the counts with the file (formation + play, how many
+   times, how many were runs and passes) and turns them into a report to print for the players: each formation with
+   its run / pass split and its top three plays, then every play by how often it was run. The pictures are the
+   file's own cards. Nothing is sent anywhere; it is counting. */
+function jbTendFromEntries(E){
+  var m={},order=[];
+  (E||[]).forEach(function(e){if(e.def||e.odk==='D'||e.odk==='K'||(!e.form&&!e.play))return;
+    var k=jbImpKey(e.form)+'|'+jbImpKey(e.play);if(!m[k]){m[k]=[e.form||'',e.play||'',0,0,0,0];order.push(k)}
+    var r=m[k];r[2]++;if(e.tag==='Run')r[3]++;else if(e.tag==='RPO')r[5]++;else if(e.tag)r[4]++});
+  return order.map(function(k){return m[k]});
+}
+function jbTendMerge(a,b){var m={},out=[];(a||[]).concat(b||[]).forEach(function(r){var k=jbImpKey(r[0])+'|'+jbImpKey(r[1]);
+  if(!m[k]){m[k]=r.slice();out.push(m[k])}else for(var i=2;i<6;i++)m[k][i]+=(r[i]||0)});return out}
+function jbTendData(g){
+  var rows=(g&&g.snapStats&&g.snapStats.rows)||[],total=0,F={},fo=[],P={},po=[];
+  rows.forEach(function(r){var n=r[2]||0;if(!n)return;total+=n;
+    var fk=jbImpKey(r[0])||'-',pk=jbImpKey(r[1])||'-';
+    if(!F[fk]){F[fk]={name:r[0]||'No formation listed',n:0,run:0,pass:0,rpo:0,plays:[]};fo.push(fk)}
+    var f=F[fk];f.n+=n;f.run+=r[3]||0;f.pass+=r[4]||0;f.rpo+=r[5]||0;f.plays.push({form:r[0],name:r[1]||'No play listed',n:n,run:r[3]||0,pass:r[4]||0,rpo:r[5]||0});
+    if(!P[pk]){P[pk]={name:r[1]||'No play listed',n:0,run:0,pass:0,rpo:0,forms:[]};po.push(pk)}
+    var q=P[pk];q.n+=n;q.run+=r[3]||0;q.pass+=r[4]||0;q.rpo+=r[5]||0;q.forms.push({name:r[0]||'',n:n})});
+  var by=function(a,b){return b.n-a.n};
+  var forms=fo.map(function(k){F[k].plays.sort(by);return F[k]}).sort(by),plays=po.map(function(k){P[k].forms.sort(by);return P[k]}).sort(by);
+  return {total:total,forms:forms,plays:plays,src:(g&&g.snapStats&&g.snapStats.src)||''};
+}
+// The card that shows a play: the one the sheet made for that formation and play, else any card with that play name.
+function jbTendCard(g,form,play){
+  var L=(g&&g.cards)||[],fk=jbImpKey(form),pk=jbImpKey(play),any=null;
+  for(var i=0;i<L.length;i++){var c=L[i];if(!c)continue;var cf=c.imp&&!c.imp.def?jbImpKey(c.imp.f):null,cp=c.imp&&!c.imp.def?jbImpKey(c.imp.p):jbImpKey(c.play);
+    if(cp!==pk||!pk)continue;if(cf===fk||form==null)return c;if(!any)any=c}
+  return form==null?any:(any&&!fk?any:null);
+}
+function jbTendPct(n,d){return d?Math.round(n/d*100):0}
+function jbTendSvg(c){
+  if(!c)return '<div class="tn-nocard">No card for this play in the file</div>';
+  try{return buildFullSVG(c).replace(/^<svg([^>]*)>/,function(m,a){return '<svg'+a.replace(/\s(width|height)="[^"]*"/g,'')+' preserveAspectRatio="xMidYMid meet">'})}catch(e){return '<div class="tn-nocard">This card could not be drawn</div>'}
+}
+var JB_TEND_CSS='.tn-page{width:7.5in;min-height:9.6in;margin:0 auto 18px;padding:.3in .35in;background:#fff;color:#161614;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;page-break-after:always;break-after:page}'+
+  '.tn-page:last-child{page-break-after:auto;break-after:auto}.tn-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #161614;padding-bottom:4px;margin-bottom:10px}'+
+  '.tn-h b{font-size:17px;letter-spacing:.02em;text-transform:uppercase}.tn-h span{font-size:10px;color:#555}'+
+  '.tn-f{margin-bottom:14px;break-inside:avoid;page-break-inside:avoid}.tn-ft{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.tn-ft b{font-size:20px}.tn-ft span{font-size:12px;color:#444}'+
+  '.tn-bar{display:flex;height:22px;border:1.5px solid #161614;border-radius:3px;overflow:hidden;font-size:11px;font-weight:700;margin-bottom:8px}.tn-bar i{font-style:normal;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}'+
+  '.tn-run{background:#161614;color:#fff}.tn-pass{background:#fff;color:#161614}.tn-rpo{background:#bbb;color:#161614}.tn-nobar{font-size:11px;color:#666;margin-bottom:8px}'+
+  '.tn-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}'+
+  '.tn-c{border:1.5px solid #161614;border-radius:3px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.tn-c svg{display:block;width:100%;height:auto}'+
+  '.tn-cl{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 6px;border-bottom:1.5px solid #161614;font-size:12px}.tn-cl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-cl em{font-style:normal;font-weight:700;white-space:nowrap}'+
+  '.tn-cs{padding:3px 6px;font-size:10px;color:#444;border-top:1px solid #ccc}.tn-nocard{padding:26px 8px;text-align:center;font-size:10px;color:#777}'+
+  '.tn-rank{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:8px;background:#161614;color:#fff;font-size:10px;margin-right:5px}';
+function jbTendHtml(g,o){
+  o=o||{};var D=jbTendData(g),e=esc,title=(g.name||'Opponent'),pages='';
+  var head=function(sub){return '<div class="tn-h"><b>'+e(title)+'</b><span>'+e(sub)+' &middot; '+D.total+' plays from the Hudl sheet</span></div>'};
+  var split=function(x){var t=x.run+x.pass+x.rpo;if(!t)return '<div class="tn-nobar">No run / pass column for these plays</div>';
+    var seg=function(n,cls,l){return n?'<i class="'+cls+'" style="flex:'+n+' 0 0">'+l+' '+jbTendPct(n,t)+'% ('+n+')</i>':''};
+    return '<div class="tn-bar">'+seg(x.run,'tn-run','Run')+seg(x.rpo,'tn-rpo','RPO')+seg(x.pass,'tn-pass','Pass')+'</div>'};
+  if(o.forms!==false&&D.forms.length){
+    var per=2,F=D.forms;
+    for(var i=0;i<F.length;i+=per){
+      pages+='<div class="tn-page">'+head('By formation')+F.slice(i,i+per).map(function(f){
+        return '<div class="tn-f"><div class="tn-ft"><b>'+e(f.name)+'</b><span>'+f.n+' play'+(f.n===1?'':'s')+' &middot; '+jbTendPct(f.n,D.total)+'% of their snaps</span></div>'+split(f)+
+          '<div class="tn-top">'+f.plays.slice(0,3).map(function(p,ix){
+            return '<div class="tn-c"><div class="tn-cl"><b><span class="tn-rank">'+(ix+1)+'</span>'+e(p.name)+'</b><em>'+p.n+'x &middot; '+jbTendPct(p.n,f.n)+'%</em></div>'+jbTendSvg(jbTendCard(g,p.form,p.name))+'</div>'}).join('')+'</div></div>'}).join('')+'</div>';
+    }
+  }
+  if(o.plays!==false&&D.plays.length){
+    var P=D.plays.filter(function(p){return !o.min||p.n>=o.min}),pp=6;
+    for(var j=0;j<P.length;j+=pp){
+      pages+='<div class="tn-page">'+head('By play')+'<div class="tn-grid">'+P.slice(j,j+pp).map(function(p){
+        var t=p.run+p.pass+p.rpo,kind=!t?'':(p.run>=p.pass&&p.run>=p.rpo?'Run':p.rpo>p.pass?'RPO':'Pass');
+        return '<div class="tn-c"><div class="tn-cl"><b>'+e(p.name)+'</b><em>'+p.n+'x'+(kind?' &middot; '+kind:'')+'</em></div>'+jbTendSvg(jbTendCard(g,p.forms[0].name,p.name)||jbTendCard(g,null,p.name))+
+          '<div class="tn-cs">'+p.forms.slice(0,3).map(function(f){return e(f.name||'No formation')+' ('+f.n+')'}).join(', ')+(p.forms.length>3?', +'+(p.forms.length-3)+' more':'')+'</div></div>'}).join('')+'</div></div>';
+    }
+  }
+  return {html:pages,data:D};
+}
+function jbTendOpen(){
+  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={forms:true,plays:true,min:0};ov.classList.add('jb-tend-ov');
+  function paint(){
+    var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),R=has?jbTendHtml(g,o):null;
+    ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2><button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
+      (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> By formation</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> By play</label>'+
+        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations, '+R.data.plays.length+' plays by name</span>'+
+        '<button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div><style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
+       :'<p class="jb-sub">This file has no counts yet. Open <b>Build</b>, choose <b>Cards from a spreadsheet</b> and bring in a Hudl breakdown. The counts are kept with the file it makes, and this report builds itself from them.</p>'+
+        '<div class="jb-acct-f"><span></span><button class="jb-btn jb-pri" data-t="import">Bring in a sheet</button></div>')+'</div>';
+  }
+  ov.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
+  ov.addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b){if(e.target===ov)ov.jbClose();return}var a=b.getAttribute('data-t');
+    if(a==='close')ov.jbClose();
+    else if(a==='import'){ov.jbClose();jbImpOpen()}
+    else if(a==='print'){var w=window.open('','_blank','width=900,height=700');if(!w){alert('Please allow popups to print');return}
+      var R=jbTendHtml(g,o);w.document.write('<!DOCTYPE html><html><head><title>'+esc(g.name||'Opponent')+' tendencies</title><style>@page{size:letter portrait;margin:.4in}body{margin:0;background:#fff}'+JB_TEND_CSS+'.tn-page{margin:0;padding:0;width:auto;min-height:0}</style></head><body>'+R.html+'<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');w.document.close();
+      try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays.length})}catch(_){}}});
+  paint();try{jbTrack('tendencies_opened',{has:!!(g&&g.snapStats)})}catch(_){}
+}
 // ===== TENDENCY REPORT =====
 // Hidden for now. Opening the site once with ?tendency turns the menu entry on for that browser;
 // ?tendency=off hides it again.
