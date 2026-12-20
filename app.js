@@ -18403,20 +18403,24 @@ function jbTendPct(n,d){return d?(Math.round(n/d*1000)/10).toFixed(1):'0.0'}
 function jbTendDrawn(c){return !!c&&((c.asgn&&Object.keys(c.asgn).length>0)||(c.routePts&&Object.keys(c.routePts).some(function(k){return c.routePts[k]&&c.routePts[k].length}))||['lines','linesOff'].some(function(k){return c[k]&&c[k].length>0}))}
 // A card of that formation, any play: where the formation picture comes from.
 function jbTendFormCard(g,form){var L=(g&&g.cards)||[],fk=jbImpKey(form);for(var i=0;i<L.length;i++){var c=L[i];if(c&&c.imp&&!c.imp.def&&jbImpKey(c.imp.f)===fk)return c}return null}
-// The picture: cropped to the players like a play sheet. alone: the formation by itself (no routes, no defense).
-function jbTendPic(card,alone){
+// The picture: the whole width of the field, to scale (never the condensed view), as tall as its box allows.
+// alone: the formation by itself (no routes, no defense), ball on the hash asked for (middle unless moved).
+function jbTendPic(card,alone,aspect,hash){
   if(!card)return '';
-  var c=card;if(alone){c=JSON.parse(JSON.stringify(card));['asgn','routePts','routeCurves','routeStyle','routeSegStyle','pn'].forEach(function(k){c[k]={}});
-    ['lines','linesOff','textBoxes','textBoxesOff','labels','labelsOff'].forEach(function(k){if(c[k])c[k]=[]});c.dfk='none';c.dpos=null;c._defPreset=null;c.covName=''}
+  var c=JSON.parse(JSON.stringify(card));c.cond=false;
+  if(alone){['asgn','routePts','routeCurves','routeStyle','routeSegStyle','pn'].forEach(function(k){c[k]={}});
+    ['lines','linesOff','textBoxes','textBoxesOff','labels','labelsOff'].forEach(function(k){if(c[k])c[k]=[]});c.dfk='none';c.dpos=null;c._defPreset=null;c.covName='';
+    try{c.hash=(hash==='L'||hash==='R')?hash:'M';var want=CX+getHashOffset(c),cur=(getOffPlayers(c).C||{}).x;if(cur!=null&&Math.abs(cur-want)>0.5)jbHashShift(c,want-cur)}catch(e){}}
   var keep=viewPerspective;viewPerspective=jbCardView(card); // drawn the way the coach has that card facing
-  try{var cr=psCrop(c);return psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,1,1).replace(/^<svg([^>]*)>/,function(m,at){return '<svg'+at.replace(/\s(width|height)="[^"]*"/g,'')+'>'})}
+  try{var bx=psContentBox(c),h=Math.min(FH,FW/(aspect||1.6)),y=Math.min(Math.max(0,bx.y+bx.h/2-h/2),FH-h);
+    return psCardSVG(c,'0 '+y.toFixed(1)+' '+FW+' '+h.toFixed(1),1,1).replace(/^<svg([^>]*)>/,function(m,at){return '<svg'+at.replace(/\s(width|height)="[^"]*"/g,'')+'>'})}
   catch(e){console.warn('Tendencies: picture not drawn',e);return ''}finally{viewPerspective=keep;_bpCardOverride=null}
 }
 var JB_TEND_CSS='.tn-page{position:relative;width:11in;height:8.5in;margin:0 auto 18px;background:#fff;color:#1B2430;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column}'+
   '.tn-page:last-child{page-break-after:auto;break-after:auto}'+
   '.tn-cover{align-items:center;justify-content:center;text-align:center;border-top:.11in solid rgba(255,255,255,.75);border-bottom:.11in solid rgba(255,255,255,.75)}'+
   '.tn-cover img{max-height:3in;max-width:3.4in;margin-bottom:.35in}.tn-cover h1{font-size:46px;margin:0;letter-spacing:.01em}.tn-cover .vs{font-size:22px;font-weight:700;opacity:.6;margin:.12in 0}'+
-  '.tn-cover hr{width:5.8in;border:0;border-top:2px solid currentColor;opacity:.8;margin:.3in 0 .22in}.tn-cover .sub{font-size:24px;font-weight:700;letter-spacing:.3em;opacity:.85}.tn-cover .foot{position:absolute;bottom:.75in;left:0;right:0;font-size:13px;opacity:.6;letter-spacing:.02em}'+
+  '.tn-cover hr{width:5.8in;border:0;border-top:2px solid currentColor;opacity:.8;margin:.3in 0 .22in}.tn-cover .sub{font-size:22px;font-weight:700;letter-spacing:.3em;opacity:.85}.tn-cover .foot{position:absolute;bottom:.75in;left:0;right:0;font-size:13px;opacity:.6;letter-spacing:.02em}'+
   '.tn-bar0{display:flex;align-items:center;justify-content:space-between;padding:0 .33in;height:.56in;flex:none}.tn-bar0 b{font-size:28px;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn-bar0 span{font-size:13px;opacity:.85;white-space:nowrap;margin-left:.3in}'+
   '.tn-stats{display:flex;gap:.3in;padding:.17in .33in .14in;flex:none}.tn-left{flex:0 0 4.4in}.tn-right{flex:1;min-width:0}'+
   '.tn-lab{font-size:9.5px;font-weight:700;color:#5A6B80;letter-spacing:.02em;margin-bottom:5px;text-transform:uppercase}'+
@@ -18425,23 +18429,28 @@ var JB_TEND_CSS='.tn-page{position:relative;width:11in;height:8.5in;margin:0 aut
   '.tn-tbl{width:100%;border-collapse:collapse;font-size:13px}.tn-tbl th{font-size:9.5px;color:#5A6B80;text-align:left;padding:0 8px 6px;border-bottom:1.5px solid #C9D2DD;letter-spacing:.02em}.tn-tbl td{padding:6px 8px}.tn-tbl tr:nth-child(odd) td{background:#F5F8FB}.tn-tbl td:first-child{font-weight:700;border-left:5px solid transparent}.tn-tbl .num{text-align:right}'+
   '.tn-topbox{background:#EEF1F5;border:1px solid #C9D2DD;height:100%;box-sizing:border-box}.tn-topbox h4{margin:0;padding:7px 12px;font-size:12px;letter-spacing:.03em}.tn-topbox ol{margin:0;padding:8px 12px;list-style:none}.tn-topbox li{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;padding:5px 0}.tn-topbox li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-topbox li em{font-style:normal;white-space:nowrap}.tn-topbox li small{font-weight:400;color:#5A6B80;margin-left:6px}'+
   '.tn-rule{height:2px;flex:none}.tn-draw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:.12in .25in}.tn-draw svg{width:100%;height:100%}'+
+  '.tn-draw{position:relative}.tn-hash{position:absolute;right:.33in;top:.12in;display:flex;align-items:center;gap:4px;font:700 11px Arial,Helvetica,sans-serif;color:#5A6B80;z-index:2}.tn-hash span{margin-right:4px;letter-spacing:.04em;text-transform:uppercase}.tn-hash button{font:700 12px Arial,Helvetica,sans-serif;width:28px;height:26px;border:1.5px solid #C9D2DD;background:#fff;color:#1B2430;border-radius:4px;cursor:pointer}.tn-hash button.on{background:#1B2430;border-color:#1B2430;color:#fff}'+
   '.tn-none{border:2px dashed #C9D2DD;color:#8A97A6;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;text-align:center;padding:10px}'+
   '.tn-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:.14in;padding:.16in .33in .2in}'+
   '.tn-c{border:1.5px solid #1B2430;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}.tn-cl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-bottom:1.5px solid #1B2430;font-size:13px;flex:none}.tn-cl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-cl em{font-style:normal;font-weight:700;white-space:nowrap}.tn-cl u{display:inline-block;width:9px;height:9px;margin-right:6px;text-decoration:none}'+
   '.tn-cp{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}.tn-cp svg{width:100%;height:100%}.tn-cp.nd svg{opacity:.35}'+
   '.tn-nd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 12px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1B2430;background:#fff;border:1.5px solid #1B2430;border-radius:4px;padding:7px 12px;cursor:pointer;white-space:nowrap}';
 function jbTendHtml(g,o,brand){
-  o=o||{};var D=jbTendData(g),e=esc,opp=String(g.name||'Opponent'),pages='',todo=0;
-  var navy=(brand&&brand.on&&brand.color)||'#12233F',on=jbOnColor(navy),team=String((brand&&brand.on&&brand.name)||(teamBranding&&teamBranding.teamName)||''),logo=(brand&&brand.on&&(brand.src||(brand.img&&brand.img.src)))||'';
+  o=o||{};var D=jbTendData(g),e=esc,opp=String(g.name||'Opponent'),pages='',todo=0,H=(g.snapStats&&g.snapStats.hash)||{};
+  // Juice Box look: charcoal with a thin purple line (purple is an accent, never the fill). Team or custom: their color, logo and name.
+  var own=!!(brand&&brand.on),navy=own?(brand.color||'#12233F'):'#161614',on=jbOnColor(navy),team=own?String(brand.name||''):'',
+    logo=brand?(brand.src||(brand.img&&brand.img.src)||''):'',accent=own?'':'box-shadow:inset 0 -3px 0 #8b5cf6;';
+  if(logo&&!/^(data:|https?:|blob:)/.test(logo)){try{logo=new URL(logo,location.href).href}catch(_){}}
   var P_=TR_PASS,R_=TR_RUN,O_='#7A8799',bg='background:'+navy+';color:'+on;
   var plural=function(n,w){return n+' '+w+(n===1?'':'S')};
-  if(o.cover!==false&&D.forms.length)pages+='<div class="tn-page tn-cover" style="'+bg+'">'+(logo?'<img alt="" src="'+e(logo)+'"/>':'')+(team?'<h1>'+e(team.toUpperCase())+'</h1><div class="vs">VS.</div>':'')+'<h1>'+e(opp.toUpperCase())+'</h1><hr/><div class="sub">'+e(opp.toUpperCase())+' OFFENSIVE TENDENCIES</div>'+
+  var h1='<h1 style="color:'+on+'">';
+  if(o.cover!==false&&D.forms.length)pages+='<div class="tn-page tn-cover" style="'+bg+'">'+(logo?'<img alt="" src="'+e(logo)+'"/>':'')+(team?h1+e(team.toUpperCase())+'</h1><div class="vs">VS.</div>':'')+h1+e(opp.toUpperCase())+'</h1><hr'+(own?'':' style="border-top-color:#8b5cf6;opacity:1"')+'/><div class="sub">OFFENSIVE TENDENCIES</div>'+
     '<div class="foot">FORMATION BREAKDOWN &nbsp; | &nbsp; '+plural(D.total,'PLAY')+' CHARTED &nbsp; | &nbsp; '+plural(D.forms.length,'FORMATION')+'</div></div>';
-  var head=function(name,right){return '<div class="tn-bar0" style="'+bg+'"><b>'+e(name)+'</b><span>'+right+'</span></div>'};
+  var head=function(name,right){return '<div class="tn-bar0" style="'+bg+';'+accent+'"><b>'+e(name)+'</b><span>'+right+'</span></div>'};
   var kinds=function(x){return [['PASS',x.pass,P_],['RUN',x.run,R_],['RPO',x.rpo,O_]].filter(function(k){return k[1]>0}).sort(function(a,b){return b[1]-a[1]})};
   // 1) every formation by itself
   if(o.forms!==false)D.forms.forEach(function(f){
-    var t=f.run+f.pass+f.rpo,K=kinds(f),src=jbTendFormCard(g,f.name),pic=jbTendPic(src,true);
+    var t=f.run+f.pass+f.rpo,K=kinds(f),src=jbTendFormCard(g,f.name),fk=jbImpKey(f.name),hs=H[fk]||'M',pic=jbTendPic(src,true,2.3,hs);
     var order=[['PASS',f.pass,P_],['RPO',f.rpo,O_],['RUN',f.run,R_]].filter(function(k){return k[1]>0});
     pages+='<div class="tn-page">'+head(f.name,plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+jbTendPct(f.n,D.total)+'% OF SNAPS')+
       '<div class="tn-stats"><div class="tn-left"><div class="tn-lab">Pass / run split</div>'+
@@ -18450,7 +18459,7 @@ function jbTendHtml(g,o,brand){
         '<table class="tn-tbl"><tr><th>CALL</th><th class="num">N</th><th class="num">FREQ</th></tr>'+K.map(function(k){return '<tr><td style="border-left-color:'+k[2]+'">'+k[0]+'</td><td class="num">'+k[1]+'</td><td class="num">'+jbTendPct(k[1],t)+'%</td></tr>'}).join('')+'</table>'
        :'<div class="tn-lab" style="text-transform:none;font-weight:400">The sheet has no run / pass column for these plays.</div>')+'</div>'+
       '<div class="tn-right"><div class="tn-topbox"><h4 style="'+bg+'">TOP PLAYS</h4><ol>'+f.plays.slice(0,3).map(function(p,i){return '<li><span>'+(i+1)+'. &nbsp;'+e(p.name)+'</span><em>&times;'+p.n+'<small>'+jbTendPct(p.n,f.n)+'%</small></em></li>'}).join('')+'</ol></div></div></div>'+
-      '<div class="tn-rule" style="background:'+navy+'"></div><div class="tn-draw">'+(pic||'<div class="tn-none">No card in '+e(f.name)+' in this file yet</div>')+'</div></div>'});
+      '<div class="tn-rule" style="background:'+navy+'"></div><div class="tn-draw">'+(pic?'<div class="tn-hash" role="group" aria-label="Hash for '+e(f.name)+'"><span>Hash</span>'+['L','M','R'].map(function(k){return '<button type="button" data-hash="'+e(fk)+'|'+k+'" class="'+(hs===k?'on':'')+'" aria-pressed="'+(hs===k)+'">'+k+'</button>'}).join('')+'</div>'+pic:'<div class="tn-none">No card in '+e(f.name)+' in this file yet</div>')+'</div></div>'});
   // 2) then the plays inside each formation
   if(o.plays!==false)D.forms.forEach(function(f,fi){
     var P=f.plays.filter(function(p){return !o.min||p.n>=o.min}),per=6,fsrc=null;
@@ -18458,7 +18467,7 @@ function jbTendHtml(g,o,brand){
       pages+='<div class="tn-page">'+head(f.name+' plays',plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+(P.length>per?'PAGE '+(j/per+1)+' OF '+Math.ceil(P.length/per):plural(P.length,'PLAY')+' BY NAME'))+'<div class="tn-grid">'+
         P.slice(j,j+per).map(function(p){
           var c=jbTendCard(g,p.form,p.name),ok=jbTendDrawn(c),pic='',t=p.run+p.pass+p.rpo,k=t?kinds(p)[0]:null;
-          if(ok)pic=jbTendPic(c,false);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,f.name)||0;pic=jbTendPic(c||fsrc||null,true)}
+          if(ok)pic=jbTendPic(c,false,1.12);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,f.name)||0;pic=jbTendPic(c||fsrc||null,true,1.12,(c&&c.hash)||H[jbImpKey(f.name)])}
           return '<div class="tn-c"><div class="tn-cl"><b>'+(k?'<u style="background:'+k[2]+'"></u>':'')+e(p.name)+'</b><em>&times;'+p.n+' &nbsp;'+jbTendPct(p.n,f.n)+'%</em></div>'+
             '<div class="tn-cp'+(ok?'':' nd')+'">'+pic+(ok?'':'<button type="button" class="tn-nd" data-nd="'+fi+'|'+e(p.name)+'">No drawing</button>')+'</div></div>'}).join('')+'</div></div>';
     }
@@ -18474,18 +18483,22 @@ function jbTendDraw(g,form,play){
   showToast('Draw '+play+' here. Create \u203a Tendencies picks it up when you open it again.',5000);
 }
 function jbTendOpen(){
+  // this report starts in the Juice Box look; Team brand or Custom is one tap, and the choice is remembered
+  try{if(!localStorage.getItem('jbBrandMode_tend'))localStorage.setItem('jbBrandMode_tend','juice')}catch(_){}
   var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null;ov.classList.add('jb-tend-ov');
   function fit(){var box=ov.querySelector('#jbTendPages');if(!box)return;var w=box.clientWidth-28,z=Math.min(1,w/1056);box.querySelectorAll('.tn-page').forEach(function(p){p.style.zoom=z})}
   function paint(){
     var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),keepTop=(ov.querySelector('#jbTendPages')||{}).scrollTop||0;R=has?jbTendHtml(g,o,brand):null;
     ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2><button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
       (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="cover"'+(o.cover?' checked':'')+'/> Cover</label><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> Formations</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> Plays in each formation</label>'+
-        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(o.plays&&R.todo?' &middot; <b>'+R.todo+' with no drawing</b>':'')+'</span>'+
+        '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-tend-brand">'+jbBrandPickerHTML('tend')+'</span><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(o.plays&&R.todo?' &middot; <b>'+R.todo+' with no drawing</b>':'')+'</span>'+
         '<button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div><style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
        :'<p class="jb-sub">This file has no counts yet. Open <b>Build</b>, choose <b>Cards from a spreadsheet</b> and bring in a Hudl breakdown. The counts are kept with the file it makes, and this report builds itself from them.</p>'+
         '<div class="jb-acct-f"><span></span><button class="jb-btn jb-pri" data-t="import">Bring in a sheet</button></div>')+'</div>';
     fit();var bx=ov.querySelector('#jbTendPages');if(bx)bx.scrollTop=keepTop;
+    var bp=ov.querySelector('.jb-tend-brand');if(bp)try{jbBindBrandPicker(bp,'tend',loadBrand)}catch(e){console.warn(e)}
   }
+  function loadBrand(){try{jbBrandFor('tend').then(function(b){brand=b;if(document.body.contains(ov))paint()},function(){})}catch(_){}}
   function askDraw(form,play){
     var m=document.createElement('div');m.className='jb-tend-ask';m.setAttribute('role','alertdialog');m.setAttribute('aria-label','Create the drawing?');
     m.innerHTML='<div><h3>No drawing for '+esc(play)+'</h3><p>Do you want to create the drawing now? It opens the card in <b>'+esc(form||'this formation')+'</b> so you can draw it, and this report picks it up next time.</p>'+
@@ -18495,17 +18508,19 @@ function jbTendOpen(){
   }
   ov.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
   ov.addEventListener('click',function(e){
+    var hb=e.target.closest('[data-hash]');if(hb){var hv=hb.getAttribute('data-hash'),hc=hv.lastIndexOf('|');if(!g.snapStats.hash)g.snapStats.hash={};g.snapStats.hash[hv.slice(0,hc)]=hv.slice(hc+1);
+      try{g.updatedAt=Date.now();autoSave()}catch(_){}paint();return}
     var nd=e.target.closest('[data-nd]');if(nd){var v=nd.getAttribute('data-nd'),cut=v.indexOf('|'),f=R&&R.data.forms[+v.slice(0,cut)];if(f)askDraw(f.name,v.slice(cut+1));return}
     var b=e.target.closest('button[data-t]');if(!b){if(e.target===ov)ov.jbClose();return}var a=b.getAttribute('data-t');
     if(a==='close')ov.jbClose();
     else if(a==='import'){ov.jbClose();jbImpOpen()}
     else if(a==='print'){var w=window.open('','_blank','width=1100,height=800');if(!w){showToast('Allow pop-ups for this site to print');return}
-      var html=jbTendHtml(g,o,brand).html.replace(/<button type="button" class="tn-nd"[^>]*>No drawing<\/button>/g,'<span class="tn-nd" style="cursor:default">No drawing</span>');
+      var html=jbTendHtml(g,o,brand).html.replace(/<button type="button" class="tn-nd"[^>]*>No drawing<\/button>/g,'<span class="tn-nd" style="cursor:default">No drawing</span>').replace(/<div class="tn-hash"[\s\S]*?<\/div>/g,'');
       w.document.write('<!DOCTYPE html><html><head><title>'+esc(g.name||'Opponent')+' tendencies</title><style>@page{size:letter landscape;margin:0}html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+JB_TEND_CSS+'.tn-page{margin:0}</style></head><body>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');w.document.close();
       try{jbTrack('tendencies_printed',{forms:R.data.forms.length,plays:R.data.plays.length,todo:R.todo})}catch(_){}}});
   window.addEventListener('resize',fit);var close0=ov.jbClose;ov.jbClose=function(){window.removeEventListener('resize',fit);close0()};
   paint();try{jbTrack('tendencies_opened',{has:!!(g&&g.snapStats)})}catch(_){}
-  try{jbBrandFor('sheet').then(function(b){brand=b;if(document.body.contains(ov))paint()},function(){})}catch(_){}
+  loadBrand();
 }
 // ===== TENDENCY REPORT =====
 // Hidden for now. Opening the site once with ?tendency turns the menu entry on for that browser;
