@@ -4129,6 +4129,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-21-library',date:'December 21, 2026',items:[
+    ['Every tendencies report in one place','Files with counts from a Hudl sheet have a small chart button in the Library that opens their report. In the report, the <b>Opponent</b> menu switches to any other one.'],
     ['Add to a play you have','<b>Add to Playbook</b> now asks first: start a new call, or search the calls you have and add it to one as another sheet.'],
     ['Make the Library your own','Rename anything in the <b>Library</b> with the pencil under its picture, built-in formations and fronts included. Every folder, built-in ones too, can be renamed, moved up or down, or removed. Remove a preset you never use and it waits in <b>Removed presets</b> at the bottom until you bring it back.'],
     ['One play, landscape','The <b>Play sheet</b> has a new <b>1 play</b> layout: one play under its own bar on a landscape page.']]},
@@ -8031,7 +8032,7 @@ function jbImpOpen(){
     else{syncActiveFile();exitSelectMode();var g=mkGame((S.name||'').trim()||'Imported plays');g.cards=made;games.push(g);switchGame(games.length-1);t.file=g.name}
     made.forEach(function(c,i){var w=jbImpNeeds(c);if(w)t.todo.push({i:at+i,name:c.play,form:c.imp.f||'',what:w.replace(/^needs /,'Needs ')})});
     // every snap counted (not just one card per play), kept with the file for the Tendencies report
-    try{var _st=jbTendFromEntries(jbImpEntries(S)),_g=games[activeGameIdx];if(_st.length)_g.snapStats={v:1,src:S.fname||'',rows:(S.add&&_g.snapStats&&_g.snapStats.rows)?jbTendMerge(_g.snapStats.rows,_st):_st}}catch(e){console.warn('Import: counts not kept',e)}
+    try{var _st=jbTendFromEntries(jbImpEntries(S)),_g=games[activeGameIdx];if(_st.length)_g.snapStats={v:1,src:S.fname||'',at:Date.now(),rows:(S.add&&_g.snapStats&&_g.snapStats.rows)?jbTendMerge(_g.snapStats.rows,_st):_st}}catch(e){console.warn('Import: counts not kept',e)}
     games[activeGameIdx].updatedAt=Date.now();autoSave();render();
     try{jbTrack('sheet_import_done',{cards:t.cards,ready:t.ready,nc:t.nc,nf:t.nf,mode:S.mode})}catch(_){}
     done=t;paint();
@@ -9052,7 +9053,8 @@ function libFileRow(fidx,fg,inFolder){
   var row='<button class="lib-file'+(fidx===activeGameIdx?' on':'')+(inFolder?' in-folder':'')+'" '+(fileSelMode?'data-fsel="'+fidx+'" aria-pressed="'+picked+'"':'data-fopen2="'+fidx+'" title="Click to open. Double-click to see every play."')+'>'+lead+'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(fg.name)+'</span><span class="lib-count">'+(fg.cards||[]).length+'</span></button>';
   // One click opens the file. The grid button (or a double-click) opens the pop-up with every play drawn.
   if(fileSelMode)return row;
-  return '<div class="lib-file-row">'+row+'<button class="lib-file-prev" data-fbrowse="'+fidx+'" title="See every play in this file" aria-label="See every play in '+esc(fg.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>';
+  var tb=jbTendHas(fg)?'<button class="lib-file-prev lib-file-tend" data-ftend="'+fidx+'" title="Tendencies report for '+esc(fg.name)+'" aria-label="Tendencies report for '+esc(fg.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>':'';
+  return '<div class="lib-file-row">'+row+tb+'<button class="lib-file-prev" data-fbrowse="'+fidx+'" title="See every play in this file" aria-label="See every play in '+esc(fg.name)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>';
 }
 function buildLibPanelHtml(){
   var h='<aside class="lib-panel'+(libCollapsed?' collapsed':'')+'" id="libPanel">';
@@ -10419,6 +10421,7 @@ function bind(){
       switchGame(idx);
     });
   });
+  document.querySelectorAll('[data-ftend]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();jbTendOpenFile(parseInt(this.getAttribute('data-ftend')))})});
   document.querySelectorAll('[data-fbrowse]').forEach(function(b){b.addEventListener('click',function(){jbFileBrowse(parseInt(this.getAttribute('data-fbrowse')))})});
   document.querySelectorAll('[data-jblib]').forEach(function(b){b.addEventListener('click',function(){jbLibBrowse(this.getAttribute('data-jblib'))})});
   document.querySelectorAll('[data-jbltog]').forEach(function(b){b.addEventListener('click',function(){try{localStorage.setItem('jbLibOpen',jbLibOpen()?'0':'1')}catch(_){}render()})});
@@ -18514,6 +18517,11 @@ function jbTendDrawForm(g,name){
   activeIdx=ix;selPlayer=null;viewPerspective='off';render();
   showToast('Line up '+name+' on this card, then save it as a formation with that name. Create \u203a Tendencies picks it up when you open it again.',6500);
 }
+// Files that have counts from a Hudl sheet: their tendencies report can be opened.
+function jbTendHas(g){return !!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length)}
+function jbTendFiles(){var o=[];games.forEach(function(g,i){if(jbTendHas(g))o.push(i)});return o}
+// Open a file's report: that file becomes the open one, so drawing a missing play lands in it.
+function jbTendOpenFile(i){if(i!==activeGameIdx){exitSelectMode();switchGame(i);render()}jbTendOpen()}
 function jbTendOpen(){
   // this report starts in the Juice Box look; Team brand or Custom is one tap, and the choice is remembered
   try{if(!localStorage.getItem('jbBrandMode_tend'))localStorage.setItem('jbBrandMode_tend','juice')}catch(_){}
@@ -18522,7 +18530,11 @@ function jbTendOpen(){
   function paint(){
     var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),keepTop=(ov.querySelector('#jbTendPages')||{}).scrollTop||0;R=has?jbTendHtml(g,o,brand):null;
     var sug=has?jbTendSuggest(g):[],nMerged=has?Object.keys(g.snapStats.merge||{}).length:0;
-    ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2><button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
+    var tf=jbTendFiles(),fmt=function(t){try{return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}catch(_){return ''}};
+    var pick=tf.length>1||(tf.length===1&&tf[0]!==activeGameIdx)?'<label class="jb-tend-pick"><span>Opponent</span><select data-t="file" aria-label="Show the tendencies for another file">'+
+      (has?'':'<option value="" selected>'+esc(g&&g.name||'This file')+' (no counts)</option>')+
+      tf.map(function(i){var x=games[i],n=0;(x.snapStats.rows||[]).forEach(function(r){n+=r[2]||0});return '<option value="'+i+'"'+(i===activeGameIdx?' selected':'')+'>'+esc(x.name||'Untitled')+' &middot; '+n+' plays'+(x.snapStats.at?' &middot; '+fmt(x.snapStats.at):'')+'</option>'}).join('')+'</select></label>':'';
+    ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2>'+pick+'<button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
       (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="cover"'+(o.cover?' checked':'')+'/> Cover</label><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> Formations</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> Plays in each formation</label>'+
         '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-tend-brand">'+jbBrandPickerHTML('tend')+'</span><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(nMerged?' ('+nMerged+' merged)':'')+(R.noForm?' &middot; <b>'+R.noForm+' formation'+(R.noForm===1?'':'s')+' not set up</b>':'')+(o.plays&&R.todo?' &middot; <b>'+R.todo+' play'+(R.todo===1?'':'s')+' with no drawing</b>':'')+'</span>'+
         '<button class="jb-btn'+(mergeOpen?' on':'')+'" data-t="merge" aria-expanded="'+mergeOpen+'">Merge formations'+(sug.length?' <i class="jb-tend-dot">'+sug.length+'</i>':'')+'</button><button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div>'+(mergeOpen?mergePanel(sug):'')+'<style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
@@ -18561,7 +18573,8 @@ function jbTendOpen(){
     m.addEventListener('click',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k==='yes'){m.remove();ov.jbClose();jbTendDraw(g,form,play)}else if(k==='no'||e.target===m)m.remove()});
     ov.appendChild(m);var y=m.querySelector('[data-k="yes"]');if(y)y.focus();
   }
-  ov.addEventListener('change',function(e){var mf=e.target.getAttribute&&e.target.getAttribute('data-mfrom');if(mf){setMerge(mf,e.target.value);paint();return}var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
+  ov.addEventListener('change',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-t')==='file'){var fi=parseInt(e.target.value,10);if(isFinite(fi)&&games[fi]){ov.jbClose();jbTendOpenFile(fi)}return}
+    var mf=e.target.getAttribute&&e.target.getAttribute('data-mfrom');if(mf){setMerge(mf,e.target.value);paint();return}var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
   ov.addEventListener('click',function(e){
     var nf=e.target.closest('[data-nf]');if(nf){askForm(nf.getAttribute('data-nf'));return}
     var ms=e.target.closest('[data-msug]');if(ms){var S=jbTendSuggest(g),w=ms.getAttribute('data-msug');(w==='all'?S:[S[+w]]).forEach(function(x){if(x)setMerge(x.from,x.to)});paint();return}
