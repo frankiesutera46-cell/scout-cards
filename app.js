@@ -11717,20 +11717,10 @@ function bind(){
 
   var btnD=document.getElementById('btnD');
   if(btnD)btnD.addEventListener('click',function(){
-    var src=cards[activeIdx];var d=mkCard();
-    d.fk=src.fk;d.dfk=src.dfk;d.play=jbCopyName(src.play,cards);d.hash=src.hash;d.dd=src.dd;d.notes=src.notes;d.mir=src.mir;
-    d.asgn=JSON.parse(JSON.stringify(src.asgn));d.pn=JSON.parse(JSON.stringify(src.pn));
-    if(src.opos)d.opos=JSON.parse(JSON.stringify(src.opos));
-    if(src.dpos)d.dpos=JSON.parse(JSON.stringify(src.dpos));
-    var dupLK=getCurLinesKey();
-    if(src[dupLK]&&src[dupLK].length)d[dupLK]=JSON.parse(JSON.stringify(src[dupLK]));
-    if(src.lpos)d.lpos=JSON.parse(JSON.stringify(src.lpos));
-    if(src.cl&&Object.keys(src.cl).length)d.cl=JSON.parse(JSON.stringify(src.cl));
-    if(src.routePts&&Object.keys(src.routePts).length)d.routePts=JSON.parse(JSON.stringify(src.routePts));
-    if(src.routeCurves&&Object.keys(src.routeCurves).length)d.routeCurves=JSON.parse(JSON.stringify(src.routeCurves));
-    var srcTBKey=getCurTBKey();
-    if(src[srcTBKey]&&src[srcTBKey].length)d[srcTBKey]=JSON.parse(JSON.stringify(src[srcTBKey]));
-    if(src.tags&&src.tags.length)d.tags=src.tags.slice();
+    // A copy is the whole card: its view (offense or defense), both views' drawings, text, labels and look.
+    // Only its id and name are new.
+    var src=cards[activeIdx];if(!src)return;var d=JSON.parse(JSON.stringify(src));
+    d.id=nid++;d.play=jbCopyName(src.play,cards);
     cards.splice(activeIdx+1,0,d);activeIdx++;render();
   });
   var btnDF=document.getElementById('btnDF');
@@ -11765,6 +11755,8 @@ function bind(){
     // Mirror label positions
     if(src.lpos){d.lpos=JSON.parse(JSON.stringify(src.lpos));var lks=Object.keys(d.lpos);for(var lki=0;lki<lks.length;lki++){d.lpos[lks[lki]].x=CX+(CX-d.lpos[lks[lki]].x)}}
     jbFlipFormation(d);
+    // Same view and look as the original: the copy opens the way the original was drawn.
+    jbCarrySettings(d,src,true);var dfView=jbCardView(src);d.view=dfView;d.lastView=dfView;
     cards.splice(activeIdx+1,0,d);activeIdx++;render();
   });
 
