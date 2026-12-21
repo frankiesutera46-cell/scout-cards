@@ -10,6 +10,7 @@ with sync_playwright() as p:
     def ask(text):
         pg.wait_for_selector('#jbAskI');pg.fill('#jbAskI',text);pg.keyboard.press('Enter');pg.wait_for_timeout(300)
     def move(name,value):
+        if value.startswith('f:'):value='s:'+value
         pg.select_option('#jbShelfOv .jb-lib-t:has(.jb-lib-pick b:text-is("%s")) select.jb-lib-mv'%name,value);pg.wait_for_timeout(300)
     E("jbShelfOpen('off');1");pg.wait_for_timeout(300)
     s0=secs();ck('eight sections, all open, 45 tiles',len(s0)==8 and not any(x[1] for x in s0) and sum(x[2] for x in s0)==45,s0)

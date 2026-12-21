@@ -4038,7 +4038,7 @@ var JB_HELP_QA=[
   {q:'How do I send cards to my players?',k:'send share players text group chat images',a:'In the library, tap <b>Select</b>, pick the cards, then <b>Export</b>. They go out as images through your share sheet.'},
   {q:'How do I run practice from the cards?',k:'practice mode rep reps scout team field ipad full screen next previous swipe play clock flag correction repeat flip',a:'Open the file, then <b>Practice &rarr; Practice mode</b>. It shows one card at a time, full screen, starting on the card you had open: <b>Rep 7 of 24</b>. Swipe or use the arrows to move, <b>Repeat</b> to run a card again, <b>Flip</b> to see it to the other side, and <b>Flag</b> a rep you want to fix later (flagged cards get a red mark in the file). The play clock is optional: 25 or 40 seconds, and it runs when you tap <b>Start</b> (or press C); each new rep sets it back to full. Practice mode opens full screen with the play filling the screen: tap the card to show the buttons, and tap it again (or <b>Full screen</b>) to hide them. <b>All plays</b> shows every card in the file, and from there you can open another file or the Juice Box Library. Keys: &rarr;, Space or Enter for the next rep, &larr; to go back, R repeat, F flip, X flag.'},
   {q:'Does it work with no signal on the field?',k:'offline no signal wifi internet connection field practice ipad airplane mode sync works without',a:'Yes. Open Juice Box once with a connection on the iPad or phone you take to practice (signed in), and it keeps a copy of your files on that device. With no signal it still opens, signed in, with your Library, cards, practice scripts and Practice mode. The Library says <b>Offline</b>. Changes you make stay on the device and go to your account by themselves when the signal is back. If the same file was also changed on another device in the meantime, nothing is overwritten: your offline version is added next to it as <b>(offline copy)</b>. Tip: add Juice Box to the home screen (Share &rarr; Add to Home Screen) so the iPad keeps it ready. Team files, sending plays and the Playbook&rsquo;s staff view need a connection.'},
-  {q:'How do I organize the Library into my own folders?',k:'library folder folders organize group collapse expand sort formations concepts coverages fronts move rename custom category',a:'Open the <b>Library</b> from the left bar (under Offense, Defense, My concepts or My coverages). Tap any heading to close or open that group; <b>Collapse all</b> shrinks the list to just the headings. To make your own, tap <b>+ New folder</b> and name it (Red zone, 3rd down, Option week). Then use <b>Folder&hellip;</b> under any picture to move it in, or pick <b>+ New folder&hellip;</b> there to make one on the spot. Your folders sit at the top: the arrows move one up or down, <b>Rename</b> renames it, and the &times; removes it. Removing a folder deletes nothing; what was in it goes back where it started. Each tab (Offense, Defense, Special teams, Concepts, Coverages) has its own folders, and they are saved with your account. Folders only arrange the Library; they do not change what is pinned to the left bar.'},
+  {q:'How do I organize the Library into my own folders?',k:'library folder folders organize group collapse expand sort formations concepts coverages fronts move rename custom category delete remove restore bring back preset name',a:'Open the <b>Library</b> from the left bar (under Offense, Defense, My concepts or My coverages). Tap any heading to close or open that group; <b>Collapse all</b> shrinks the list to just the headings. To make your own, tap <b>+ New folder</b> and name it (Red zone, 3rd down, Option week). Then use <b>Folder&hellip;</b> under any picture to move it in, or pick <b>+ New folder&hellip;</b> there to make one on the spot. Every folder, built-in ones too (10 Personnel, Yours, Built in), has arrows to move it up or down, <b>Rename</b>, and an &times; to remove it. Removing one of your folders deletes nothing; what was in it goes back where it started. Removing a built-in folder moves its presets to <b>Removed presets</b> at the bottom. Under any picture, the pencil renames it and the &times; removes it. A removed preset is never gone for good: open <b>Removed presets</b> and tap <b>Bring back</b>, or <b>Bring all back</b>. Leave a preset&rsquo;s name blank to go back to its own name. Deleting something you saved yourself is for good. Each tab (Offense, Defense, Special teams, Concepts, Coverages) has its own folders, and they are saved with your account. Folders only arrange the Library; they do not change what is pinned to the left bar.'},
   {q:'Which formations are built in?',k:'formations formation list personnel 10 11 12 20 21 22 i pro wing t flexbone wishbone bunch ace trey deuce empty singleback under center library built in',a:'45, sorted by personnel in the formation <b>Library</b> (left bar &rarr; Offense &rarr; <b>Library</b>). <b>10</b>: Doubles, Trips, Bunch. <b>11</b>: Trey, Deuce, Trips Nub, Y-Off, Singleback. <b>12</b>: Ace, Ace Twins, Trey Wing, Deuce Wing. <b>20</b>: Split Gun. <b>21</b>: I Pro, I Twins, Strong I, Weak I, Split Pro. <b>22</b>: I Tight. <b>Empty</b>: 3x2 and Quads. <b>Wing-T and option</b>: Wing-T, Flexbone, Wishbone, Double Wing. Most come Rt and Lt, and Flip switches between them. Type a group in the Library search (<b>21</b>) to see just that group. Tap one to put it on the card, <b>Pin</b> to keep it on the left bar, and drag any player to adjust, then <b>+ Save formation</b> to keep your own version.'},
   {q:'How do I build a practice script?',k:'practice script periods reps indy team 7 on 7 run print send upload spreadsheet',a:'<b>Practice &rarr; Practice script</b>. Name it and set the date, then tap a period (Indy, Inside run, 7 on 7, Team, Red zone and more) to add it and pick the plays for each rep. <b>Print</b> it, <b>Run it</b> in Practice mode, <b>Send to staff</b>, or <b>Upload a script</b> you already have in Excel or Sheets. <b>Copy</b> starts the next practice from this one. Each play remembers the file it came from.'},
   {q:'What is the Game week board?',k:'game week board opponent kickoff days scripts by day notes attachments sheets roster',a:'<b>Practice &rarr; Game week</b> (or <b>Game week</b> on the file in the Library) makes the open file this week&rsquo;s game: add the opponent, date and kickoff. The board shows the days to kickoff, scripts by day, the install and call sheets in the file, attachments like the opponent&rsquo;s roster or a Hudl report, and coach&rsquo;s notes anyone who can edit the file can add to. In Team files, the whole staff works on the same board.'},
@@ -4128,6 +4128,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-21-library',date:'December 21, 2026',items:[
+    ['Make the Library your own','Rename anything in the <b>Library</b> with the pencil under its picture, built-in formations and fronts included. Every folder, built-in ones too, can be renamed, moved up or down, or removed. Remove a preset you never use and it waits in <b>Removed presets</b> at the bottom until you bring it back.'],
+    ['One play, landscape','The <b>Play sheet</b> has a new <b>1 play</b> layout: one play under its own bar on a landscape page.']]},
   {id:'2026-12-19-formations',date:'December 19, 2026',items:[
     ['Library folders','Every group in the <b>Library</b> now opens and closes with a tap, and <b>Collapse all</b> shrinks the list to its headings. Make your own folders with <b>+ New folder</b> (Red zone, 3rd down, Option week) and use <b>Folder&hellip;</b> under any picture to move it in. Works for formations, fronts, concepts and coverages.'],
     ['The defense lines up on the new formations','Pick a front and it adjusts to the new sets: corners go to the widest receiver (or outside a tight end or wing when nobody is split out), Sam and Will apex the slot or sit on the tight end, the nickel finds the slot, a backer walks out to trips, and nobody lines up on top of a teammate. Drag anyone to change it.'],
@@ -7486,11 +7489,11 @@ function cardSetupHtml(card){
   h+='<div class="card-control"><label>Header</label><button class="flip-btn'+(hdrOnNow?' on':'')+'" id="bToggleHdr" title="Show / hide the card header band">'+(hdrOnNow?'On':'Off')+'</button></div>';
   h+='<div class="card-control card-control-wide"><label>Formation</label><select id="fSel">';
   jbFormGroups(card.fk).forEach(function(G){h+='<optgroup label="'+esc(G.title+' \u00b7 '+G.sub)+'">';
-    G.keys.forEach(function(k){h+='<option value="'+k+'"'+(card.fk===k&&!card._offPreset?' selected':'')+'>'+FORMATIONS[k].name+'</option>'});h+='</optgroup>'});
+    G.keys.forEach(function(k){if(k!==card.fk&&jbLibGone('off','b:'+k))return;h+='<option value="'+k+'"'+(card.fk===k&&!card._offPreset?' selected':'')+'>'+esc(jbBuiltName('off',k))+'</option>'});h+='</optgroup>'});
   if(offPresets.length){h+='<option disabled>──────────</option>';for(var opi2=0;opi2<offPresets.length;opi2++){h+='<option value="offp_'+opi2+'"'+(card._offPreset===opi2?' selected':'')+'>'+esc(offPresets[opi2].name)+'</option>'}}
   h+='</select></div>';
   h+='<div class="card-control card-control-wide"><label>Defense</label><select id="dfSel2">';
-  for(var di=0;di<dks.length;di++){h+='<option value="'+dks[di]+'"'+(card.dfk===dks[di]&&!card._defPreset?' selected':'')+'>'+DEF_FRONTS[dks[di]].name+'</option>'}
+  for(var di=0;di<dks.length;di++){if(dks[di]!==card.dfk&&jbLibGone('def','b:'+dks[di]))continue;h+='<option value="'+dks[di]+'"'+(card.dfk===dks[di]&&!card._defPreset?' selected':'')+'>'+esc(jbBuiltName('def',dks[di]))+'</option>'}
   if(defPresets.length){h+='<option disabled>──────────</option>';for(var dpi2=0;dpi2<defPresets.length;dpi2++){h+='<option value="defp_'+dpi2+'"'+(card._defPreset===dpi2?' selected':'')+'>'+esc(defPresets[dpi2].name)+'</option>'}}
   h+='</select></div>';
   h+='</div>';
@@ -8636,7 +8639,18 @@ var JB_SHELF_KINDS=[['off','Offense','formation'],['def','Defense','front'],['st
 var JB_SHELF_DEF={off:['doubR','doubL','3x1R2','3x1L2'],def:['43over','odd','none']};
 var JB_SHELF_SHORT={off:{doubR:'Doubles R',doubL:'Doubles L','3x1R2':'Trips R','3x1L2':'Trips L',treyR2:'Trey R',treyL2:'Trey L',deuceR2:'Deuce R',deuceL2:'Deuce L',empty2:'Empty'},
   def:{'43over':'4-3 Over','43under':'4-3 Under',odd:'3-4',bear:'Bear',nickel:'Nickel',dime:'Dime',none:'None',tite:'Tite'}};
-function jbShelfShort(kind,k){var n=(JB_SHELF_SHORT[kind]||{})[k],nPins=jbShelfPins(kind).length;
+// What a coach changed about the built-in Library, kept with his settings (jbPrefs.lib):
+// nm[kind][key]=his name for a built-in, gone[kind]=[ids he removed, restorable], to[kind][id]=built-in section he moved it into,
+// ord[kind]=[section ids in his order], gt[kind][section id]=his title for a built-in section.
+function jbLibMap(f,kind){var l=jbPrefs.lib,m=l&&l[f]&&typeof l[f]==='object'&&l[f][kind];return m&&typeof m==='object'?m:null}
+function jbLibSet(f,kind){var l=jbFoldLib();if(!l[f]||typeof l[f]!=='object'||Array.isArray(l[f]))l[f]={};var m=l[f][kind],arr=f==='gone'||f==='ord';
+  if(!m||typeof m!=='object'||Array.isArray(m)!==arr)m=l[f][kind]=arr?[]:{};return m}
+function jbBuiltName(kind,k){var m=jbLibMap('nm',kind),n=m&&m[k];return n||jbBuiltBase(kind,k)}
+function jbBuiltBase(kind,k){
+  if(kind==='off'&&FORMATIONS[k])return FORMATIONS[k].name;if(kind==='def'&&DEF_FRONTS[k])return DEF_FRONTS[k].name;
+  if(kind==='st'){var u=JB_ST_UNITS.filter(function(x){return x[0]===k})[0];if(u)return u[1]}return k}
+function jbLibGone(kind,id){var g=jbLibMap('gone',kind);return Array.isArray(g)&&g.indexOf(id)>=0}
+function jbShelfShort(kind,k){var nm0=jbLibMap('nm',kind);if(nm0&&nm0[k])return nm0[k];var n=(JB_SHELF_SHORT[kind]||{})[k],nPins=jbShelfPins(kind).length;
   if(n&&jbShelfGrid(nPins)==='sp-g3')n=n.replace('Doubles','Doub').replace('4-3 Over','4-3 Ov').replace('4-3 Under','4-3 Un'); // three across: the short names
   if(!n&&kind==='off'&&FORMATIONS[k])n=FORMATIONS[k].name.replace(/ Rt$/,' R').replace(/ Lt$/,' L').replace('Singleback','Single').replace('Double Wing','Dbl Wing');
   return n||((kind==='off'?FORMATIONS:DEF_FRONTS)[k]||{}).name||k}
@@ -8644,18 +8658,19 @@ function jbShelfGrid(n){return n===2||n===4?'sp-g2':'sp-g3'}
 function jbShelfPins(kind){var l=jbPrefs.lib,p=l&&l.pin&&l.pin[kind];if(Array.isArray(p))return p;
   return kind==='st'?JB_ST_UNITS.map(function(x){return x[0]}):(JB_SHELF_DEF[kind]||[])}
 function jbShelfHidden(kind,id){var l=jbPrefs.lib,h=l&&l.hide&&l.hide[kind];return Array.isArray(h)&&h.indexOf(id)>=0}
-function jbShelfItems(kind){
+// Everything on a Library tab. Built-ins he removed are left out unless withGone (then only those come back).
+function jbShelfItems(kind,withGone){
   var out=[];
   if(kind==='off'){offPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
-    jbFormGroups().forEach(function(G){G.keys.forEach(function(k){out.push({id:'b:'+k,key:k,name:FORMATIONS[k].name,grp:G})})})}
+    jbFormGroups().forEach(function(G){G.keys.forEach(function(k){out.push({id:'b:'+k,key:k,name:jbBuiltName('off',k),grp:G})})})}
   else if(kind==='def'){defPresets.forEach(function(p,i){out.push({id:'u:'+p.name,name:p.name,mine:1,idx:i})});
-    Object.keys(DEF_FRONTS).forEach(function(k){var f=DEF_FRONTS[k];if(f.old||f.st||k==='none')return;out.push({id:'b:'+k,key:k,name:f.name})});
-    out.push({id:'b:none',key:'none',name:DEF_FRONTS.none.name})}
-  else if(kind==='st')JB_ST_UNITS.forEach(function(x){out.push({id:'b:'+x[0],key:x[0],name:x[1]})});
+    Object.keys(DEF_FRONTS).forEach(function(k){var f=DEF_FRONTS[k];if(f.old||f.st||k==='none')return;out.push({id:'b:'+k,key:k,name:jbBuiltName('def',k)})});
+    out.push({id:'b:none',key:'none',name:jbBuiltName('def','none')})}
+  else if(kind==='st')JB_ST_UNITS.forEach(function(x){out.push({id:'b:'+x[0],key:x[0],name:jbBuiltName('st',x[0])})});
   else if(kind==='con'){customConcepts.forEach(function(c,i){out.push({id:'u:'+c.name,name:c.name,mine:1,idx:i})});
     routePresets.forEach(function(c,i){out.push({id:'r:'+c.name,name:c.name,mine:1,idx:i,combo:1})})}
   else if(kind==='cov')customCoverages.forEach(function(c,i){out.push({id:'u:'+c.name,name:c.name,mine:1,idx:i})});
-  return out;
+  return out.filter(function(it){return it.mine?!withGone:!!withGone===jbLibGone(kind,it.id)});
 }
 function jbShelfPinned(kind,it){return it.mine?!jbShelfHidden(kind,it.id):jbShelfPins(kind).indexOf(it.key)>=0}
 function jbShelfToggle(kind,it){
@@ -8758,27 +8773,58 @@ function jbFoldSetShut(kind,sid,on){var l=jbFoldLib();if(!l.shut[kind]||typeof l
 function jbFoldClean(name){return String(name==null?'':name).replace(/\s+/g,' ').trim().slice(0,40)}
 // Returns the folder's name as kept, or null when the name is empty or already used (any letter case).
 function jbFoldAdd(kind,name){name=jbFoldClean(name);if(!name)return null;var f=jbFold(kind);
-  if(f.names.some(function(n){return n.toLowerCase()===name.toLowerCase()}))return null;f.names.push(name);savePrefs();return name}
+  if(f.names.some(function(n){return n.toLowerCase()===name.toLowerCase()}))return null;f.names.push(name);
+  var o=jbLibMap('ord',kind);if(Array.isArray(o)&&o.length)o.unshift('f:'+name);savePrefs();return name}
 function jbFoldRename(kind,from,to){to=jbFoldClean(to);var f=jbFold(kind),i=f.names.indexOf(from);if(i<0||!to)return null;if(to===from)return to;
   if(f.names.some(function(n,j){return j!==i&&n.toLowerCase()===to.toLowerCase()}))return null;
   f.names[i]=to;Object.keys(f.at).forEach(function(k){if(f.at[k]===from)f.at[k]=to});
-  var l=jbFoldLib(),s=l.shut[kind];if(s&&s['f:'+from]){delete s['f:'+from];s['f:'+to]=1}savePrefs();return to}
+  var l=jbFoldLib(),s=l.shut[kind];if(s&&s['f:'+from]){delete s['f:'+from];s['f:'+to]=1}
+  var o=jbLibMap('ord',kind),oi=Array.isArray(o)?o.indexOf('f:'+from):-1;if(oi>=0)o[oi]='f:'+to;savePrefs();return to}
 function jbFoldRemove(kind,name){var f=jbFold(kind),i=f.names.indexOf(name);if(i<0)return;f.names.splice(i,1);
-  Object.keys(f.at).forEach(function(k){if(f.at[k]===name)delete f.at[k]});var l=jbFoldLib(),s=l.shut[kind];if(s)delete s['f:'+name];savePrefs()}
+  Object.keys(f.at).forEach(function(k){if(f.at[k]===name)delete f.at[k]});var l=jbFoldLib(),s=l.shut[kind];if(s)delete s['f:'+name];
+  var o=jbLibMap('ord',kind),oi=Array.isArray(o)?o.indexOf('f:'+name):-1;if(oi>=0)o.splice(oi,1);savePrefs()}
 function jbFoldNudge(kind,name,d){var f=jbFold(kind),i=f.names.indexOf(name),j=i+d;if(i<0||j<0||j>=f.names.length)return;f.names.splice(j,0,f.names.splice(i,1)[0]);savePrefs()}
-function jbFoldPut(kind,it,name){var f=jbFold(kind);if(name&&f.names.indexOf(name)>=0)f.at[it.id]=name;else delete f.at[it.id];savePrefs()}
+function jbFoldPut(kind,it,name){var f=jbFold(kind),to=jbLibMap('to',kind);if(to)delete to[it.id];if(name&&f.names.indexOf(name)>=0)f.at[it.id]=name;else delete f.at[it.id];savePrefs()}
+// Where an item starts: Yours, its personnel group, or Built in.
+function jbLibHome(it){return it.mine?'mine':it.grp?'g:'+it.grp.g:'built'}
+// Move an item to any section: one of his folders (f:name) or a built-in one (mine, g:10, built). Its own start clears the move.
+function jbLibPut(kind,it,sid){var f=jbFold(kind);delete f.at[it.id];var to=jbLibSet('to',kind);delete to[it.id];
+  if(sid&&sid.indexOf('f:')===0&&f.names.indexOf(sid.slice(2))>=0)f.at[it.id]=sid.slice(2);else if(sid&&sid!==jbLibHome(it))to[it.id]=sid;savePrefs()}
+// Rename an item. A built-in keeps his name (blank goes back to its own); one of his is renamed for real. Returns the name, or null.
+function jbLibRename(kind,it,to){to=jbFoldClean(to);
+  if(!it.mine){var m=jbLibSet('nm',kind),base=jbBuiltBase(kind,it.key);delete m[it.key];if(to&&to!==base)m[it.key]=to;savePrefs();return to||base}
+  if(!to)return null;var list=kind==='off'?offPresets:kind==='def'?defPresets:kind==='cov'?customCoverages:it.combo?routePresets:customConcepts,o=list[it.idx];if(!o)return null;
+  if(to===o.name)return to;if(list.some(function(x,i){return i!==it.idx&&String(x.name).toLowerCase()===to.toLowerCase()}))return null;
+  var pre=it.combo?'r:':'u:',oldId=it.id,nid=pre+to;o.name=to;
+  var f=jbFold(kind),tm=jbLibMap('to',kind),l=jbFoldLib(),h=l.hide&&Array.isArray(l.hide[kind])?l.hide[kind]:null;
+  if(f.at[oldId]!=null){f.at[nid]=f.at[oldId];delete f.at[oldId]}if(tm&&tm[oldId]!=null){tm[nid]=tm[oldId];delete tm[oldId]}
+  if(h){var hi=h.indexOf(oldId);if(hi>=0)h[hi]=nid}
+  savePresets();savePrefs();return to}
+// Remove a built-in (it can come back) or bring one back.
+function jbLibRemove(kind,it){if(jbShelfPinned(kind,it))jbShelfToggle(kind,it);var g=jbLibSet('gone',kind);if(g.indexOf(it.id)<0)g.push(it.id);
+  var f=jbFold(kind);delete f.at[it.id];var to=jbLibMap('to',kind);if(to)delete to[it.id];savePrefs()}
+function jbLibRestore(kind,ids){var g=jbLibSet('gone',kind);ids.forEach(function(id){var i=g.indexOf(id);if(i>=0)g.splice(i,1)});savePrefs()}
 // The Library tab as sections, top to bottom: his folders, then Yours, then the built-in groups. [{id,title,sub,folder,items}]
 function jbShelfSections(kind,items){
-  var f=jbFoldRead(kind),out=[],by={};
-  f.names.forEach(function(n){var s={id:'f:'+n,title:n,folder:n,items:[]};by[n]=s;out.push(s)});
-  var mine={id:'mine',title:'Yours',items:[]},built={id:'built',title:'Built in',items:[]},grps=[];
-  items.forEach(function(it){var n=f.at[it.id];
-    if(n&&by[n]){by[n].items.push(it);return}
-    if(it.mine){mine.items.push(it);return}
-    if(it.grp){var G=grps[grps.length-1];if(!G||G.g!==it.grp.g)grps.push(G={id:'g:'+it.grp.g,g:it.grp.g,title:it.grp.title,sub:it.grp.sub,items:[]});G.items.push(it);return}
-    built.items.push(it)});
-  if(mine.items.length)out.push(mine);grps.forEach(function(G){out.push(G)});if(built.items.length)out.push(built);
+  var f=jbFoldRead(kind),to=jbLibMap('to',kind)||{},gt=jbLibMap('gt',kind)||{},ord=jbLibMap('ord',kind),all=[],by={};
+  function add(s){s.items=[];s.base=s.title;if(!s.folder&&gt[s.id])s.title=gt[s.id];by[s.id]=s;all.push(s)}
+  f.names.forEach(function(n){add({id:'f:'+n,title:n,folder:n})});
+  add({id:'mine',title:'Yours'});
+  if(kind==='off')jbFormGroups().forEach(function(G){add({id:'g:'+G.g,g:G.g,title:G.title,sub:G.sub})});
+  add({id:'built',title:'Built in'});
+  items.forEach(function(it){var n=f.at[it.id],t=to[it.id];
+    if(n&&by['f:'+n]){by['f:'+n].items.push(it);return}
+    if(t&&by[t]){by[t].items.push(it);return}
+    var hs=by[jbLibHome(it)];if(hs)hs.items.push(it)});
+  var out=all.filter(function(s){return s.folder||s.items.length});
+  if(Array.isArray(ord)&&ord.length){var pos=function(s,i){var j=ord.indexOf(s.id);return j>=0?j:ord.length+i};
+    out=out.map(function(s,i){return [pos(s,i),i,s]}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[2]})}
   return out}
+// Move a section up or down among the ones showing.
+function jbLibNudgeSec(kind,sid,d){var ids=jbShelfSections(kind,jbShelfItems(kind)).map(function(s){return s.id}),i=ids.indexOf(sid),j=i+d;
+  if(i<0||j<0||j>=ids.length)return;ids.splice(j,0,ids.splice(i,1)[0]);var o=jbLibSet('ord',kind),rest=o.filter(function(x){return ids.indexOf(x)<0});
+  o.length=0;ids.concat(rest).forEach(function(x){o.push(x)});
+  var f=jbFold(kind);f.names.sort(function(a,b){return ids.indexOf('f:'+a)-ids.indexOf('f:'+b)});savePrefs()}
 function jbShelfOpen(kind){
   if(kind)_jbShelfTab=kind;_jbShelfQ='';_jbShelfPics={};
   var old=document.getElementById('jbShelfOv');if(old)old.remove();
@@ -8788,34 +8834,40 @@ function jbShelfOpen(kind){
   document.addEventListener('keydown',key);
   var EMPTY={off:'',def:'',st:'',con:'No concepts saved yet. Draw a play&rsquo;s routes on a card, then use <b>Save this play</b> under My concepts on the left bar.',
     cov:'No coverages saved yet. Draw zones and drops on a card, then use <b>Save this coverage</b> under My coverages on the left bar.'};
-  var items=[];
-  function tile(it,i){
-    var pin=jbShelfPinned(_jbShelfTab,it),card=cards[activeIdx]||{},on=false;
+  var items=[],gone=[];
+  function tile(it,i,gone){
+    var pin=!gone&&jbShelfPinned(_jbShelfTab,it),card=cards[activeIdx]||{},on=false;
     if(_jbShelfTab==='off')on=it.mine?card._offPreset===it.idx:(card._offPreset==null&&card.fk===it.key);
     else if(_jbShelfTab==='def')on=it.mine?card._defPreset===it.idx:(card._defPreset==null&&card.dfk===it.key);
     else if(_jbShelfTab==='st')on=jbStUnitOf(card)===it.key;
     else if(_jbShelfTab==='cov')on=card.covName===it.name;
     var ck=_jbShelfTab+'|'+it.id,pic=_jbShelfPics[ck];if(pic===undefined)pic=_jbShelfPics[ck]=jbShelfPreview(_jbShelfTab,it);
+    if(gone)return '<div class="jb-lib-t jb-lib-gone" data-gi="'+i+'"><span class="jb-lib-pick"><span class="jb-lib-pic">'+(pic?'<img alt="" width="'+pic.w+'" height="'+pic.h+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pic.svg)+'"/>':'')+'</span><b>'+esc(it.name)+'</b></span>'+
+      '<div class="jb-lib-row"><button type="button" class="jb-lib-pin" data-a="restore" title="Put '+esc(it.name)+' back in the Library">Bring back</button></div></div>';
     return '<div class="jb-lib-t'+(on?' on':'')+'" data-li="'+i+'">'+
       '<button type="button" class="jb-lib-pick" data-a="pick" title="Put '+esc(it.name)+' on this card">'+
         '<span class="jb-lib-pic">'+(pic?'<img alt="" width="'+pic.w+'" height="'+pic.h+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pic.svg)+'"/>':'')+'</span>'+
         '<b>'+esc(it.name)+'</b></button>'+
       '<div class="jb-lib-row"><button type="button" class="jb-lib-pin'+(pin?' on':'')+'" data-a="pin" aria-pressed="'+(pin?'true':'false')+'" title="'+(pin?'Take it off the left bar':'Keep it on the left bar')+'">'+(pin?'Pinned':'Pin')+'</button>'+
       folderMenu(it)+
-      (it.mine?'<button type="button" class="jb-lib-del" data-a="del" aria-label="Delete '+esc(it.name)+'" title="Delete">&#x2715;</button>':'')+'</div></div>';
+      '<button type="button" class="jb-lib-del jb-lib-ren" data-a="ren" aria-label="Rename '+esc(it.name)+'" title="Rename">&#x270E;</button>'+
+      '<button type="button" class="jb-lib-del" data-a="del" aria-label="'+(it.mine?'Delete ':'Remove ')+esc(it.name)+'" title="'+(it.mine?'Delete':'Remove (you can bring it back)')+'">&#x2715;</button></div></div>';
   }
   function folderMenu(it){
-    var f=jbFoldRead(_jbShelfTab),cur=jbFoldOf(_jbShelfTab,it),home=it.mine?'Yours':it.grp?it.grp.title:'Built in';
-    var h='<select class="jb-lib-mv" data-mv="1" aria-label="Move '+esc(it.name)+' to a folder" title="Move to a folder"><option value="">'+(cur?'Move':'Folder')+'&hellip;</option>';
-    f.names.forEach(function(n){if(n!==cur)h+='<option value="f:'+esc(n)+'">'+esc(n)+'</option>'});
+    var kind=_jbShelfTab,secs=jbShelfSections(kind,jbShelfItems(kind)),cur=null,homeId=jbLibHome(it),home=null;
+    secs.forEach(function(s){if(s.items.indexOf(it)>=0||s.items.some(function(x){return x.id===it.id}))cur=s.id;if(s.id===homeId)home=s.title});
+    if(!home)home=homeId==='mine'?'Yours':homeId==='built'?'Built in':(it.grp?it.grp.title:'where it started');
+    var moved=cur!==homeId;
+    var h='<select class="jb-lib-mv" data-mv="1" aria-label="Move '+esc(it.name)+' to a folder" title="Move to a folder"><option value="">'+(moved?'Move':'Folder')+'&hellip;</option>';
+    secs.forEach(function(s){if(s.id!==cur&&s.id!==homeId)h+='<option value="s:'+esc(s.id)+'">'+esc(s.title)+'</option>'});
     h+='<option value="__new">+ New folder&hellip;</option>';
-    if(cur)h+='<option value="__home">Back to '+esc(home)+'</option>';
+    if(moved)h+='<option value="__home">Back to '+esc(home)+'</option>';
     return h+'</select>'}
   function draw(){
     var all=jbShelfItems(_jbShelfTab),q=_jbShelfQ.trim().toLowerCase();
     items=q?all.filter(function(it){return it.name.toLowerCase().indexOf(q)>=0||(it.grp&&(it.grp.title+' '+it.grp.sub).toLowerCase().indexOf(q)>=0)}):all;
     var kind=_jbShelfTab,idx={};items.forEach(function(it,i){idx[it.id]=i});
-    var secs=jbShelfSections(kind,items),nFold=jbFoldRead(kind).names.length,anyOpen=secs.some(function(s){return !jbFoldShut(kind,s.id)});
+    var secs=jbShelfSections(kind,items),anyOpen=secs.some(function(s){return !jbFoldShut(kind,s.id)});
     var h='<div class="jb-acct jb-lib"><div class="jb-acct-h"><h2>Library</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
       '<div class="jb-lib-tabs" role="tablist">'+JB_SHELF_KINDS.map(function(k){return '<button type="button" role="tab" aria-selected="'+(k[0]===_jbShelfTab)+'" class="'+(k[0]===_jbShelfTab?'on':'')+'" data-lt="'+k[0]+'">'+k[1]+'<span>'+jbShelfItems(k[0]).length+'</span></button>'}).join('')+'</div>'+
       '<div class="jb-lib-bar"><input type="search" id="jbShelfQ" placeholder="Search" aria-label="Search the library" value="'+esc(_jbShelfQ)+'"/>'+
@@ -8828,19 +8880,26 @@ function jbShelfOpen(kind){
     // One section per folder or group. A closed one draws no tiles (so no pictures are made for it); a search opens everything it finds.
     secs.forEach(function(s,si){
       if(q&&!s.items.length)return;
-      var shut=!q&&jbFoldShut(kind,s.id),fi=s.folder?jbFoldRead(kind).names.indexOf(s.folder):-1;
+      var shut=!q&&jbFoldShut(kind,s.id),fi=si,nSec=secs.length;
       h+='<div class="jb-lib-sec'+(shut?' shut':'')+(s.folder?' mine':'')+'" data-sec="'+esc(s.id)+'"><div class="jb-lib-sech">'+
         '<button type="button" class="jb-lib-tog" data-a="tog" aria-expanded="'+(!shut)+'" title="'+(shut?'Open':'Close')+' '+esc(s.title)+'"><span class="jb-lib-chev" aria-hidden="true">&#9662;</span>'+
           '<b>'+esc(s.title)+'</b>'+(s.sub?'<small>'+esc(s.sub)+'</small>':'')+'<span class="jb-lib-n">'+s.items.length+'</span></button>'+
-        (s.folder?'<span class="jb-lib-ftools">'+
+        (!q?'<span class="jb-lib-ftools">'+
           '<button type="button" data-a="fup" aria-label="Move '+esc(s.title)+' up" title="Move up"'+(fi<=0?' disabled':'')+'>&#9650;</button>'+
-          '<button type="button" data-a="fdown" aria-label="Move '+esc(s.title)+' down" title="Move down"'+(fi>=nFold-1?' disabled':'')+'>&#9660;</button>'+
+          '<button type="button" data-a="fdown" aria-label="Move '+esc(s.title)+' down" title="Move down"'+(fi>=nSec-1?' disabled':'')+'>&#9660;</button>'+
           '<button type="button" data-a="fname" title="Rename this folder">Rename</button>'+
-          '<button type="button" data-a="fdel" aria-label="Remove the folder '+esc(s.title)+'" title="Remove this folder. What is in it goes back where it started">&#x2715;</button></span>':'')+
+          (s.id==='mine'?'':'<button type="button" data-a="fdel" aria-label="Remove the folder '+esc(s.title)+'" title="'+(s.folder?'Remove this folder. What is in it goes back where it started':'Remove this folder and its presets. You can bring them back from Removed presets')+'">&#x2715;</button>')+'</span>':'')+
         '</div>';
       if(!shut)h+=s.items.length?'<div class="jb-lib-grid">'+s.items.map(function(it){return tile(it,idx[it.id])}).join('')+'</div>'
         :'<p class="jb-sub jb-lib-none">Empty. Use <b>Folder&hellip;</b> under any picture to move it here.</p>';
       h+='</div>'});
+    gone=q?[]:jbShelfItems(kind,true);
+    if(gone.length){var gOpen=jbFoldShut(kind,'gone-open');
+      h+='<div class="jb-lib-sec jb-lib-gsec'+(gOpen?'':' shut')+'" data-sec="gone"><div class="jb-lib-sech">'+
+        '<button type="button" class="jb-lib-tog" data-a="gtog" aria-expanded="'+gOpen+'"><span class="jb-lib-chev" aria-hidden="true">&#9662;</span><b>Removed presets</b><small>Bring any of these back</small><span class="jb-lib-n">'+gone.length+'</span></button>'+
+        '<span class="jb-lib-ftools"><button type="button" data-a="restoreall" title="Put every removed preset back">Bring all back</button></span></div>';
+      if(gOpen)h+='<div class="jb-lib-grid">'+gone.map(function(it,gi){return tile(it,gi,true)}).join('')+'</div>';
+      h+='</div>'}
     var mine=items.filter(function(it){return it.mine});
     if((_jbShelfTab==='off'||_jbShelfTab==='def')&&!mine.length&&!q)h+='<p class="jb-sub jb-lib-empty">Your own show up here too: move players on a card, then use <b>+ Save '+(_jbShelfTab==='off'?'formation':'front')+'</b> on the left bar.</p>';
     h+='</div></div>';
@@ -8855,8 +8914,8 @@ function jbShelfOpen(kind){
     if(then)then(n);keepScroll(draw)})}
   ov.addEventListener('change',function(e){var sel=e.target;if(!sel.getAttribute||!sel.getAttribute('data-mv'))return;
     var te=sel.closest('[data-li]'),it=te&&items[+te.getAttribute('data-li')],v=sel.value,kind=_jbShelfTab;if(!it||!v)return;
-    if(v==='__new'){sel.value='';newFolder(function(n){jbFoldPut(kind,it,n);jbFoldSetShut(kind,'f:'+n,false)});return}
-    jbFoldPut(kind,it,v==='__home'?null:v.slice(2));keepScroll(draw)});
+    if(v==='__new'){sel.value='';newFolder(function(n){jbLibPut(kind,it,'f:'+n);jbFoldSetShut(kind,'f:'+n,false)});return}
+    jbLibPut(kind,it,v==='__home'?null:v.slice(2));keepScroll(draw)});
   ov.addEventListener('click',function(e){
     var t=e.target;if(t===ov){close();return}
     var a=t.closest('[data-a]'),lt=t.closest('[data-lt]');
@@ -8866,19 +8925,34 @@ function jbShelfOpen(kind){
     if(act==='newfold'){newFolder();return}
     if(act==='allshut'){var k0=_jbShelfTab,ss=jbShelfSections(k0,jbShelfItems(k0)),open=ss.some(function(s){return !jbFoldShut(k0,s.id)});
       ss.forEach(function(s){jbFoldSetShut(k0,s.id,open)});draw();return}
+    if(act==='gtog'){jbFoldSetShut(_jbShelfTab,'gone-open',!jbFoldShut(_jbShelfTab,'gone-open'));keepScroll(draw);return}
+    if(act==='restoreall'){var gk=_jbShelfTab;jbLibRestore(gk,jbShelfItems(gk,true).map(function(x){return x.id}));_jbShelfPics={};keepScroll(draw);render();return}
+    if(act==='restore'){var ge=a.closest('[data-gi]'),git=ge&&gone[+ge.getAttribute('data-gi')];if(git){jbLibRestore(_jbShelfTab,[git.id]);keepScroll(draw);render()}return}
     var se=a.closest('[data-sec]');
     if(se&&/^(tog|fup|fdown|fname|fdel)$/.test(act)){var sid=se.getAttribute('data-sec'),k1=_jbShelfTab,fn=sid.indexOf('f:')===0?sid.slice(2):null;
       if(act==='tog'){jbFoldSetShut(k1,sid,!jbFoldShut(k1,sid));keepScroll(draw);return}
-      if(!fn)return;
-      if(act==='fup'||act==='fdown'){jbFoldNudge(k1,fn,act==='fup'?-1:1);keepScroll(draw);return}
-      if(act==='fname'){askFolder('Rename folder',fn).then(function(v){if(v==null)return;if(!jbFoldRename(k1,fn,v)){showToast(jbFoldClean(v)?'You already have a folder with that name.':'Give the folder a name.');return}keepScroll(draw)});return}
-      if(act==='fdel'){var cnt=jbShelfSections(k1,jbShelfItems(k1)).filter(function(s){return s.id===sid})[0];cnt=cnt?cnt.items.length:0;
-        if(cnt&&!confirm('Remove the folder "'+fn+'"? The '+cnt+' in it '+(cnt===1?'goes':'go')+' back where '+(cnt===1?'it':'they')+' started. Nothing is deleted.'))return;
-        jbFoldRemove(k1,fn);keepScroll(draw);return}
+      if(act==='fup'||act==='fdown'){jbLibNudgeSec(k1,sid,act==='fup'?-1:1);keepScroll(draw);return}
+      var sec0=jbShelfSections(k1,jbShelfItems(k1)).filter(function(s){return s.id===sid})[0];if(!sec0)return;
+      if(act==='fname'){
+        if(fn){askFolder('Rename folder',fn).then(function(v){if(v==null)return;if(!jbFoldRename(k1,fn,v)){showToast(jbFoldClean(v)?'You already have a folder with that name.':'Give the folder a name.');return}keepScroll(draw)});return}
+        jbAsk({title:'Rename folder',label:'Folder name',value:sec0.title,hint:'Leave it blank to go back to "'+sec0.base+'".',blank:1,ok:'Save'}).then(function(v){if(v==null)return;
+          var t=jbLibSet('gt',k1),nv=jbFoldClean(v);delete t[sid];if(nv&&nv!==sec0.base)t[sid]=nv;savePrefs();keepScroll(draw)});return}
+      if(act==='fdel'){var cnt=sec0.items.length;
+        if(fn){if(cnt&&!confirm('Remove the folder "'+fn+'"? The '+cnt+' in it '+(cnt===1?'goes':'go')+' back where '+(cnt===1?'it':'they')+' started. Nothing is deleted.'))return;
+          jbFoldRemove(k1,fn);keepScroll(draw);return}
+        var bi=sec0.items.filter(function(x){return !x.mine&&jbLibHome(x)===sid}),moved=sec0.items.filter(function(x){return bi.indexOf(x)<0});
+        if(!confirm('Remove the folder "'+sec0.title+'"?'+(bi.length?' Its '+bi.length+' preset'+(bi.length===1?'':'s')+' go'+(bi.length===1?'es':'')+' to Removed presets at the bottom, where you can bring '+(bi.length===1?'it':'them')+' back.':'')+(moved.length?' The '+moved.length+' you moved in '+(moved.length===1?'goes':'go')+' back where '+(moved.length===1?'it':'they')+' started.':'')))return;
+        bi.forEach(function(x){jbLibRemove(k1,x)});moved.forEach(function(x){jbLibPut(k1,x,null)});
+        var tm=jbLibMap('to',k1);if(tm)Object.keys(tm).forEach(function(k){if(tm[k]===sid)delete tm[k]});savePrefs();keepScroll(draw);render();return}
     }
     var te=a.closest('[data-li]'),it=te&&items[+te.getAttribute('data-li')],kind=_jbShelfTab,card=cards[activeIdx];if(!it||!card)return;
     if(act==='pick'){close();if(kind==='off'||kind==='def'||(kind==='con'&&it.combo))pushUndo();jbShelfApply(kind,it,card,false);return}
     if(act==='pin'){jbShelfToggle(kind,it);keepScroll(draw);render();return}
+    if(act==='ren'){var base0=it.mine?'':jbBuiltBase(kind,it.key);jbAsk({title:'Rename',label:'Name',value:it.name,hint:it.mine||base0===it.name?'':'Leave it blank to go back to "'+base0+'".',blank:!it.mine,ok:'Save'}).then(function(v){if(v==null)return;
+        if(!it.mine){jbLibRename(kind,it,v);if(!jbFoldClean(v))showToast('Back to "'+base0+'".')}
+        else if(!jbLibRename(kind,it,v)){showToast(jbFoldClean(v)?'You already have one with that name.':'Give it a name.');return}
+        _jbShelfPics={};keepScroll(draw);render()});return}
+    if(act==='del'&&!it.mine){jbLibRemove(kind,it);_jbShelfPics={};keepScroll(draw);render();showToast('Removed. Bring it back from Removed presets at the bottom.');return}
     if(act==='del'){
       if(!confirm('Delete "'+it.name+'"? This removes it for good.'))return;
       if(kind==='off'||kind==='def')deletePreset(kind,it.idx);
@@ -9094,7 +9168,7 @@ function libCardFields(c){
   return [
     ['Play',c.play],['D&D',c.dd],['Notes',c.notes],['Tags',(c.tags||[]).join(', ')],
     ['On card',tb.join(' / ')],['Routes',rt.join(', ')],['Front notes',c.frontNotes],['Coverage notes',c.coverageNotes],
-    ['Formation',FORMATIONS[c.fk]&&FORMATIONS[c.fk].name],['Front',DEF_FRONTS[c.dfk]&&DEF_FRONTS[c.dfk].name]
+    ['Formation',FORMATIONS[c.fk]&&jbBuiltName('off',c.fk)],['Front',DEF_FRONTS[c.dfk]&&jbBuiltName('def',c.dfk)]
   ].filter(function(f){return f[1]&&String(f[1]).trim()});
 }
 function libHasAll(hay,words){for(var i=0;i<words.length;i++){if(hay.indexOf(words[i])<0)return false}return true}
@@ -15356,8 +15430,8 @@ function pkDDState(dd){return !String(dd||'').trim()?'':pkDD(dd)?'ok':'bad'}
 var PK_DD_HELP='Not read as a down and distance, so down and distance filters and call sheets will skip this card. Try 3rd & 7, 2nd & Goal or 3rd & Long.';
 function pkOrd(n){return n+(n===1?'st':n===2?'nd':n===3?'rd':'th')}
 function pkFacets(c){
-  var dd=pkDD(c.dd),form=(c._offPreset!=null&&offPresets[c._offPreset])?offPresets[c._offPreset].name:(FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'');
-  var front=c.dfk&&c.dfk!=='none'?((c._defPreset!=null&&defPresets[c._defPreset])?defPresets[c._defPreset].name:(DEF_FRONTS[c.dfk]?DEF_FRONTS[c.dfk].name:'')):'';
+  var dd=pkDD(c.dd),form=(c._offPreset!=null&&offPresets[c._offPreset])?offPresets[c._offPreset].name:(FORMATIONS[c.fk]?jbBuiltName('off',c.fk):'');
+  var front=c.dfk&&c.dfk!=='none'?((c._defPreset!=null&&defPresets[c._defPreset])?defPresets[c._defPreset].name:(DEF_FRONTS[c.dfk]?jbBuiltName('def',c.dfk):'')):'';
   var zn='';SP_ZONES.forEach(function(z){if(z[0]===(c.fieldZone||'mid'))zn=z[1]});
   return {down:dd?String(dd.down):'',dist:dd?dd.dist:'',form:form,front:front,zone:zn,tags:(c.tags||[]).slice()};
 }
@@ -16853,7 +16927,7 @@ function jbAsk(o){
     f.addEventListener('submit',function(e){e.preventDefault();
       if(o.copy){try{navigator.clipboard.writeText(inp.value)}catch(_){}inp.select();try{document.execCommand('copy')}catch(_){}
         var b=m.querySelector('.jbask-ok');b.textContent='Copied';setTimeout(function(){b.textContent=o.ok||'Copy link'},1500);return}
-      var v=inp.value.trim();if(!v){inp.focus();return}fin(v)});
+      var v=inp.value.trim();if(!v&&!o.blank){inp.focus();return}fin(v)});
   });
 }
 function syncActiveFile(){
@@ -19109,7 +19183,7 @@ async function jbPptxBuild(list,name,pd){
         open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
     // field as one picture underneath
     if(field){var cv=await svgToCanvas(open+field+'</svg>',FW*3,FH*3);if(cv)slide.addImage({data:cv.toDataURL('image/png'),x:fx,y:top,w:fw,h:fh,objectName:'Field'})}
-    var info=[card.fk&&card.fk!=='none'&&FORMATIONS[card.fk]?FORMATIONS[card.fk].name:'',card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk]?'vs '+DEF_FRONTS[card.dfk].name:'',card.dd||'',(card.tags||[]).join(', ')].filter(Boolean).join('  ·  ');
+    var info=[card.fk&&card.fk!=='none'&&FORMATIONS[card.fk]?jbBuiltName('off',card.fk):'',card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk]?'vs '+jbBuiltName('def',card.dfk):'',card.dd||'',(card.tags||[]).join(', ')].filter(Boolean).join('  ·  ');
     slide.addText(card.play||('Card '+(i+1)),{x:fx,y:.22,w:fw,h:.45,fontSize:24,bold:true,color:'161614',fontFace:'Arial',margin:0,objectName:'Play name'});
     if(info)slide.addText(info,{x:fx,y:.62,w:fw,h:.26,fontSize:11,color:'6A6A66',fontFace:'Arial',margin:0,objectName:'Details'});
     slide.addText('#'+(i+1),{x:nx,y:.22,w:nw,h:.45,fontSize:14,bold:true,color:'8B5CF6',fontFace:'Arial',align:'right',margin:0,objectName:'Card number'});
@@ -19143,7 +19217,7 @@ function jbPickCards(kind){
   var sel={},lastI=null;sel[activeIdx]=true;
   var thumb=function(c){try{var cr=psCrop(c);return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(psCardSVG(c,cr.x+' '+cr.y+' '+cr.w+' '+cr.h,560,Math.round(560*cr.h/cr.w)))}catch(_){return ''}};
   ov.innerHTML='<div class="fb-card"><div class="fb-top"><div class="fb-title"><h2>Pick cards to '+out+'</h2><span>'+esc(gameTitle)+' &middot; '+cards.length+' card'+(cards.length===1?'':'s')+'</span></div><span class="fb-sp" style="flex:1"></span><button class="fb-x" data-p="close" aria-label="Close">&times;</button></div>'+
-    '<div class="fb-grid" id="jbPickGrid">'+cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?FORMATIONS[c.fk].name:'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
+    '<div class="fb-grid" id="jbPickGrid">'+cards.map(function(c,i){var f=c.fk&&c.fk!=='none'&&FORMATIONS[c.fk]?jbBuiltName('off',c.fk):'',meta=[f,c.dd||''].filter(Boolean).join(' · ');
       return '<button class="fb-tile'+(sel[i]?' on':'')+'" data-pi="'+i+'" aria-pressed="'+(!!sel[i])+'" aria-label="'+esc(c.play||('Card '+(i+1)))+'"><span class="fb-img"><img alt="" loading="lazy" src="'+thumb(c)+'"/></span><span class="fb-name">'+(i+1)+'. '+esc(c.play||('Card '+(i+1)))+'</span><span class="fb-meta">'+esc(meta)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('')+'</div>'+
     '<div class="fb-bar"><span id="jbPickCount" aria-live="polite"></span><button data-p="all">Select all</button><button data-p="none">Clear</button><span class="fb-sp"></span>'+
     (kind==='send'?'<button class="fb-pri" data-p="send">Send to a coach</button>':kind==='team'?'<button class="fb-pri" data-p="team">Copy to Team files</button>':
