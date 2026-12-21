@@ -4129,6 +4129,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-21-library',date:'December 21, 2026',items:[
+    ['Edit formations and plays','In <b>Tendencies</b>, <b>Edit formations &amp; plays</b> lets you take a formation or a single play out of the counts (and bring it back), and make two formations or two plays count as one.'],
     ['Every tendencies report in one place','Files with counts from a Hudl sheet have a small chart button in the Library that opens their report. In the report, the <b>Opponent</b> menu switches to any other one.'],
     ['Add to a play you have','<b>Add to Playbook</b> now asks first: start a new call, or search the calls you have and add it to one as another sheet.'],
     ['Make the Library your own','Rename anything in the <b>Library</b> with the pencil under its picture, built-in formations and fronts included. Every folder, built-in ones too, can be renamed, moved up or down, or removed. Remove a preset you never use and it waits in <b>Removed presets</b> at the bottom until you bring it back.'],
@@ -18396,16 +18397,25 @@ function jbTendTypo(a,b){ // one word one letter apart (added, dropped or swappe
   for(var k=0;k<x.length;k++)if(x.slice(0,k)+x.slice(k+1)===y)return true;return false}
 function jbTendTarget(g,name){var M=(g&&g.snapStats&&g.snapStats.merge)||{},n=name,seen={};
   for(var i=0;i<8;i++){var k=jbImpKey(n);if(seen[k]||!M[k]||jbImpKey(M[k])===k)break;seen[k]=1;n=M[k]}return n}
-function jbTendData(g,raw){
+// A play name the coach made count as another one (snapStats.pmerge), followed the same way as formations.
+function jbTendPTarget(g,name){var M=(g&&g.snapStats&&g.snapStats.pmerge)||{},n=name,seen={};
+  for(var i=0;i<8;i++){var k=jbImpKey(n);if(seen[k]||!M[k]||jbImpKey(M[k])===k)break;seen[k]=1;n=M[k]}return n}
+// What he took out of the report (snapStats.drop): f[formation key] and p['formation key|play key'], both after merging.
+function jbTendGone(g,fk,pk){var D=(g&&g.snapStats&&g.snapStats.drop)||{};return !!((D.f&&D.f[fk])||(pk!=null&&D.p&&D.p[fk+'|'+pk]))}
+// raw: formations as the sheet spells them (no merging, nothing removed). keepGone: keep what he removed, marked gone.
+// rawPlays: plays as the sheet spells them, each knowing what it counts as (for the edit panel).
+function jbTendData(g,raw,keepGone,rawPlays){
   var rows=(g&&g.snapStats&&g.snapStats.rows)||[],total=0,F={},fo=[];
-  rows.forEach(function(r){var n=r[2]||0;if(!n)return;total+=n;
-    var fname=raw?r[0]:jbTendTarget(g,r[0]),fk=jbImpKey(fname)||'-',pk=jbImpKey(r[1])||'-';
-    if(!F[fk]){F[fk]={name:fname||'No formation listed',n:0,run:0,pass:0,rpo:0,plays:[],names:[],_p:{}};fo.push(fk)}
-    var f=F[fk];f.n+=n;f.run+=r[3]||0;f.pass+=r[4]||0;f.rpo+=r[5]||0;if(f.names.indexOf(r[0])<0)f.names.push(r[0]);
-    var p=f._p[pk];if(!p){p=f._p[pk]={form:r[0],name:r[1]||'No play listed',n:0,run:0,pass:0,rpo:0};f.plays.push(p)}
-    p.n+=n;p.run+=r[3]||0;p.pass+=r[4]||0;p.rpo+=r[5]||0});
+  rows.forEach(function(r){var n=r[2]||0;if(!n)return;
+    var fname=raw?r[0]:jbTendTarget(g,r[0]),fk=jbImpKey(fname)||'-',pto=raw?r[1]:jbTendPTarget(g,r[1]),pname=rawPlays?r[1]:pto,pk=jbImpKey(pname)||'-',tk=jbImpKey(pto)||'-';
+    var gone=!raw&&jbTendGone(g,fk,tk);if(gone&&!keepGone)return;if(!gone)total+=n;
+    if(!F[fk]){F[fk]={name:fname||'No formation listed',n:0,all:0,run:0,pass:0,rpo:0,plays:[],names:[],_p:{},gone:!raw&&jbTendGone(g,fk,null)};fo.push(fk)}
+    var f=F[fk];f.all+=n;if(!gone){f.n+=n;f.run+=r[3]||0;f.pass+=r[4]||0;f.rpo+=r[5]||0}if(f.names.indexOf(r[0])<0)f.names.push(r[0]);
+    var p=f._p[pk];if(!p){p=f._p[pk]={form:r[0],name:pname||'No play listed',to:pto,n:0,all:0,run:0,pass:0,rpo:0,alts:[],gone:gone};f.plays.push(p)}
+    if(p.alts.indexOf(r[1])<0)p.alts.push(r[1]);
+    p.all+=n;p.n+=n;p.run+=r[3]||0;p.pass+=r[4]||0;p.rpo+=r[5]||0});
   var by=function(a,b){return b.n-a.n};
-  var forms=fo.map(function(k){var f=F[k];delete f._p;f.plays.sort(by);return f}).sort(by),nPlays=0;forms.forEach(function(f){nPlays+=f.plays.length});
+  var forms=fo.map(function(k){var f=F[k];delete f._p;f.plays.sort(by);return f}).filter(function(f){return keepGone||f.n>0}).sort(by),nPlays=0;forms.forEach(function(f){nPlays+=f.plays.length});
   return {total:total,forms:forms,plays:nPlays,src:(g&&g.snapStats&&g.snapStats.src)||''};
 }
 // Names that look like the same formation written two ways: the less-used one is offered into the more-used one.
@@ -18493,7 +18503,7 @@ function jbTendHtml(g,o,brand){
     for(var j=0;j<P.length;j+=per){
       pages+='<div class="tn-page">'+head(f.name+' plays',plural(f.n,'PLAY')+' &nbsp; | &nbsp; '+(P.length>per?'PAGE '+(j/per+1)+' OF '+Math.ceil(P.length/per):plural(P.length,'PLAY')+' BY NAME'))+'<div class="tn-grid">'+
         P.slice(j,j+per).map(function(p){
-          var c=jbTendCard(g,p.form,p.name),ok=jbTendDrawn(c),pic='',t=p.run+p.pass+p.rpo,k=t?kinds(p)[0]:null;
+          var c=jbTendCard(g,p.form,p.name);if(!c)(p.alts||[]).some(function(a){c=jbTendCard(g,p.form,a);return !!c});var ok=jbTendDrawn(c),pic='',t=p.run+p.pass+p.rpo,k=t?kinds(p)[0]:null;
           if(ok)pic=jbTendPic(c,false,1.12);else{todo++;if(fsrc===null)fsrc=jbTendFormCard(g,[f.name].concat(f.names))||0;var base=(c&&jbTendFormSet(c))?c:(fsrc&&jbTendFormSet(fsrc)?fsrc:null);pic=base?jbTendPic(base,true,1.12,(c&&c.hash)||H[jbImpKey(f.name)]):''}
           return '<div class="tn-c"><div class="tn-cl"><b>'+(k?'<u style="background:'+k[2]+'"></u>':'')+e(p.name)+'</b><em>&times;'+p.n+' &nbsp;'+jbTendPct(p.n,f.n)+'%</em></div>'+
             '<div class="tn-cp'+(ok?'':' nd')+'">'+pic+(ok?'':'<button type="button" class="tn-nd" data-nd="'+fi+'|'+e(p.name)+'">No drawing</button>')+'</div></div>'}).join('')+'</div></div>';
@@ -18525,7 +18535,7 @@ function jbTendOpenFile(i){if(i!==activeGameIdx){exitSelectMode();switchGame(i);
 function jbTendOpen(){
   // this report starts in the Juice Box look; Team brand or Custom is one tap, and the choice is remembered
   try{if(!localStorage.getItem('jbBrandMode_tend'))localStorage.setItem('jbBrandMode_tend','juice')}catch(_){}
-  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null,mergeOpen=false;ov.classList.add('jb-tend-ov');
+  var g=games[activeGameIdx],ov=jbRwOverlay('jbTend','Tendencies'),o={cover:true,forms:true,plays:true,min:0},brand=null,R=null,mergeOpen=false,edOpen={};ov.classList.add('jb-tend-ov');
   function fit(){var box=ov.querySelector('#jbTendPages');if(!box)return;var w=box.clientWidth-28,z=Math.min(1,w/1056);box.querySelectorAll('.tn-page').forEach(function(p){p.style.zoom=z})}
   function paint(){
     var has=!!(g&&g.snapStats&&g.snapStats.rows&&g.snapStats.rows.length),keepTop=(ov.querySelector('#jbTendPages')||{}).scrollTop||0;R=has?jbTendHtml(g,o,brand):null;
@@ -18537,23 +18547,42 @@ function jbTendOpen(){
     ov.innerHTML='<div class="jb-acct jb-tend" role="document"><div class="jb-acct-h"><h2>Tendencies</h2>'+pick+'<button class="jb-x" data-t="close" aria-label="Close">&times;</button></div>'+
       (has?'<div class="jb-tend-bar"><label><input type="checkbox" data-t="cover"'+(o.cover?' checked':'')+'/> Cover</label><label><input type="checkbox" data-t="forms"'+(o.forms?' checked':'')+'/> Formations</label><label><input type="checkbox" data-t="plays"'+(o.plays?' checked':'')+'/> Plays in each formation</label>'+
         '<label><input type="checkbox" data-t="min"'+(o.min?' checked':'')+'/> Skip plays run once</label><span class="jb-tend-brand">'+jbBrandPickerHTML('tend')+'</span><span class="jb-sub">'+R.data.total+' plays, '+R.data.forms.length+' formations'+(nMerged?' ('+nMerged+' merged)':'')+(R.noForm?' &middot; <b>'+R.noForm+' formation'+(R.noForm===1?'':'s')+' not set up</b>':'')+(o.plays&&R.todo?' &middot; <b>'+R.todo+' play'+(R.todo===1?'':'s')+' with no drawing</b>':'')+'</span>'+
-        '<button class="jb-btn'+(mergeOpen?' on':'')+'" data-t="merge" aria-expanded="'+mergeOpen+'">Merge formations'+(sug.length?' <i class="jb-tend-dot">'+sug.length+'</i>':'')+'</button><button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div>'+(mergeOpen?mergePanel(sug):'')+'<style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
+        '<button class="jb-btn'+(mergeOpen?' on':'')+'" data-t="merge" aria-expanded="'+mergeOpen+'">Edit formations &amp; plays'+(sug.length?' <i class="jb-tend-dot">'+sug.length+'</i>':'')+'</button><button class="jb-btn jb-pri" data-t="print"'+(R.html?'':' disabled')+'>Print</button></div>'+(mergeOpen?mergePanel(sug):'')+'<style>'+JB_TEND_CSS+'</style><div class="jb-tend-pages" id="jbTendPages">'+(R.html||'<p class="jb-sub">Tick a section to see it.</p>')+'</div>'
        :'<p class="jb-sub">This file has no counts yet. Open <b>Build</b>, choose <b>Cards from a spreadsheet</b> and bring in a Hudl breakdown. The counts are kept with the file it makes, and this report builds itself from them.</p>'+
         '<div class="jb-acct-f"><span></span><button class="jb-btn jb-pri" data-t="import">Bring in a sheet</button></div>')+'</div>';
     fit();var bx=ov.querySelector('#jbTendPages');if(bx)bx.scrollTop=keepTop;
     var bp=ov.querySelector('.jb-tend-brand');if(bp)try{jbBindBrandPicker(bp,'tend',loadBrand)}catch(e){console.warn(e)}
   }
   function loadBrand(){try{jbBrandFor('tend').then(function(b){brand=b;if(document.body.contains(ov))paint()},function(){})}catch(_){}}
+  // Edit formations & plays: take things out of the report, or make two names count as one. Nothing in the
+  // sheet or on the cards changes, and anything taken out can be brought back here.
   function mergePanel(sug){
-    var raw=jbTendData(g,true).forms,M=g.snapStats.merge||{},e=esc;
-    var h='<div class="jb-tend-merge"><p class="jb-sub">When the sheet spells one formation two ways, make one count as the other. Their plays and counts are added together. Nothing in the sheet or on your cards is renamed. Rt / Right and Lt / Left are already treated as the same.</p>';
+    var raw=jbTendData(g,true).forms,M=g.snapStats.merge||{},e=esc,F=jbTendData(g,false,true,true).forms,PM=g.snapStats.pmerge||{};
+    var h='<div class="jb-tend-merge"><p class="jb-sub">Take out what you don&rsquo;t want counted, or make two names count as one (their plays and counts add up). Nothing in the sheet or on your cards changes, and anything you take out can be brought back here. Rt / Right and Lt / Left already count as the same.</p>';
     if(sug.length)h+='<div class="jb-tend-sug">'+sug.map(function(x,i){return '<button type="button" class="jb-btn" data-msug="'+i+'">Merge <b>'+e(x.from)+'</b> ('+x.fromN+') into <b>'+e(x.to)+'</b> ('+x.toN+')</button>'}).join('')+
       (sug.length>1?'<button type="button" class="jb-btn jb-pri" data-msug="all">Merge all '+sug.length+'</button>':'')+'</div>';
-    h+='<div class="jb-tend-mlist">'+raw.map(function(f){var k=jbImpKey(f.name),to=M[k]&&jbImpKey(M[k])!==k?M[k]:'';
-      return '<label><span><b>'+e(f.name)+'</b> <i>'+f.n+'</i></span><select data-mfrom="'+e(f.name)+'" aria-label="'+e(f.name)+' counts as"><option value="">counts as itself</option>'+
-        raw.filter(function(x){return x!==f}).map(function(x){return '<option value="'+e(x.name)+'"'+(to&&jbImpKey(to)===jbImpKey(x.name)?' selected':'')+'>counts as '+e(x.name)+'</option>'}).join('')+'</select></label>'}).join('')+'</div></div>';
-    return h;
+    h+='<div class="jb-tend-elist">';
+    F.forEach(function(f){var fk=jbImpKey(f.name),open=!!edOpen[fk],aliases=raw.filter(function(x){return jbImpKey(jbTendTarget(g,x.name))===fk});
+      h+='<div class="jb-tend-erow'+(f.gone?' gone':'')+'"><div class="jb-tend-ehead">'+
+        '<button type="button" class="jb-tend-etog" data-ftog="'+e(fk)+'" aria-expanded="'+open+'"><span aria-hidden="true">'+(open?'&#9662;':'&#9656;')+'</span><b>'+e(f.name)+'</b><i>&times;'+f.all+' &middot; '+f.plays.length+' play'+(f.plays.length===1?'':'s')+'</i></button>'+
+        aliases.map(function(x){var to=M[jbImpKey(x.name)];return '<label class="jb-tend-eas"><span>'+(aliases.length>1||jbImpKey(x.name)!==fk?e(x.name)+' <i>'+x.n+'</i>':'Counts as')+'</span><select data-mfrom="'+e(x.name)+'" aria-label="'+e(x.name)+' counts as"><option value="">'+(jbImpKey(x.name)===fk?'itself':'itself (split it back out)')+'</option>'+
+          raw.filter(function(y){return y!==x}).map(function(y){return '<option value="'+e(y.name)+'"'+(to&&jbImpKey(to)===jbImpKey(y.name)?' selected':'')+'>counts as '+e(y.name)+'</option>'}).join('')+'</select></label>'}).join('')+
+        '<button type="button" class="jb-btn jb-tend-edel" data-fdrop="'+e(fk)+'">'+(f.gone?'Bring back':'Remove')+'</button></div>';
+      if(open){var names=[];f.plays.forEach(function(p){if(names.indexOf(p.to)<0&&jbImpKey(p.to)===jbImpKey(p.name))names.push(p.to)});
+        h+='<div class="jb-tend-eplays">'+f.plays.map(function(p){var pk=jbImpKey(p.name),tk=jbImpKey(p.to),merged=pk!==tk;
+          return '<div class="jb-tend-ep'+(p.gone?' gone':'')+'"><span><b>'+e(p.name)+'</b> <i>&times;'+p.all+'</i></span>'+
+            '<select data-pfrom="'+e(p.name)+'" aria-label="'+e(p.name)+' counts as"><option value="">'+(merged?'itself (split it back out)':'counts as itself')+'</option>'+
+              f.plays.filter(function(q){return jbImpKey(q.name)!==pk&&jbImpKey(q.to)===jbImpKey(q.name)}).map(function(q){return '<option value="'+e(q.name)+'"'+(merged&&jbImpKey(q.name)===tk?' selected':'')+'>counts as '+e(q.name)+'</option>'}).join('')+'</select>'+
+            (merged?'<span class="jb-tend-ewith">goes with '+e(p.to)+'</span>':'<button type="button" class="jb-btn jb-tend-edel" data-pdrop="'+e(fk+'|'+pk)+'">'+(p.gone?'Bring back':'Remove')+'</button>')+'</div>'}).join('')+'</div>'}
+      h+='</div>'});
+    return h+'</div></div>';
   }
+  function setDrop(kind,key){var S0=g.snapStats;if(!S0.drop)S0.drop={};if(!S0.drop[kind])S0.drop[kind]={};if(S0.drop[kind][key])delete S0.drop[kind][key];else S0.drop[kind][key]=1;
+    try{g.updatedAt=Date.now();autoSave()}catch(_){}}
+  function setPMerge(from,to){if(!g.snapStats.pmerge)g.snapStats.pmerge={};var k=jbImpKey(from);
+    if(!to||jbImpKey(to)===k)delete g.snapStats.pmerge[k];
+    else{if(jbImpKey(jbTendPTarget(g,to))===k)delete g.snapStats.pmerge[jbImpKey(to)];g.snapStats.pmerge[k]=to}
+    try{g.updatedAt=Date.now();autoSave()}catch(_){}}
   function setMerge(from,to){if(!g.snapStats.merge)g.snapStats.merge={};var k=jbImpKey(from);
     if(!to||jbImpKey(to)===k)delete g.snapStats.merge[k];
     else{ // no loops: if the target already counts as this one, that link is dropped
@@ -18574,8 +18603,12 @@ function jbTendOpen(){
     ov.appendChild(m);var y=m.querySelector('[data-k="yes"]');if(y)y.focus();
   }
   ov.addEventListener('change',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-t')==='file'){var fi=parseInt(e.target.value,10);if(isFinite(fi)&&games[fi]){ov.jbClose();jbTendOpenFile(fi)}return}
-    var mf=e.target.getAttribute&&e.target.getAttribute('data-mfrom');if(mf){setMerge(mf,e.target.value);paint();return}var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
+    var mf=e.target.getAttribute&&e.target.getAttribute('data-mfrom');if(mf){setMerge(mf,e.target.value);paint();return}
+    var pf=e.target.getAttribute&&e.target.getAttribute('data-pfrom');if(pf){setPMerge(pf,e.target.value);paint();return}var k=e.target.getAttribute&&e.target.getAttribute('data-t');if(k==='forms'||k==='plays'||k==='cover'){o[k]=e.target.checked;paint()}else if(k==='min'){o.min=e.target.checked?2:0;paint()}});
   ov.addEventListener('click',function(e){
+    var ft=e.target.closest('[data-ftog]');if(ft){var fk0=ft.getAttribute('data-ftog');edOpen[fk0]=!edOpen[fk0];paint();return}
+    var fd=e.target.closest('[data-fdrop]');if(fd){setDrop('f',fd.getAttribute('data-fdrop'));paint();return}
+    var pd0=e.target.closest('[data-pdrop]');if(pd0){setDrop('p',pd0.getAttribute('data-pdrop'));paint();return}
     var nf=e.target.closest('[data-nf]');if(nf){askForm(nf.getAttribute('data-nf'));return}
     var ms=e.target.closest('[data-msug]');if(ms){var S=jbTendSuggest(g),w=ms.getAttribute('data-msug');(w==='all'?S:[S[+w]]).forEach(function(x){if(x)setMerge(x.from,x.to)});paint();return}
     var hb=e.target.closest('[data-hash]');if(hb){var hv=hb.getAttribute('data-hash'),hc=hv.lastIndexOf('|');if(!g.snapStats.hash)g.snapStats.hash={};g.snapStats.hash[hv.slice(0,hc)]=hv.slice(hc+1);

@@ -3956,7 +3956,7 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-tend-brand{display:inline-flex;align-items:center}
 .jb-tend-bar .jb-btn.on{border-color:#8b5cf6;color:#cdb8ff}
 .jb-tend-dot{font-style:normal;display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:#f5c518;color:#161614;font-size:10px;line-height:16px;text-align:center}
-.jb-tend-merge{background:#262624;border:1px solid rgba(242,241,237,.14);border-radius:8px;padding:10px 12px;margin-bottom:10px;max-height:34vh;overflow:auto;font-size:12px}
+.jb-tend-merge{flex:0 0 auto;background:#262624;border:1px solid rgba(242,241,237,.14);border-radius:8px;padding:12px 14px;margin-bottom:10px;height:min(52vh,560px);overflow:auto;font-size:12px}
 .jb-tend-merge .jb-sub{margin:0 0 8px}
 .jb-tend-sug{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .jb-tend-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 14px}
@@ -3979,3 +3979,19 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-acct.jb-tend .jb-tend-pick select{color-scheme:dark;height:34px;max-width:340px;min-width:0;padding:0 10px;border-radius:8px;border:1px solid rgba(242,241,237,.18) !important;background:#262624 !important;color:#f2f1ed !important;font:500 13px 'Inter Tight',system-ui,sans-serif}
 .lib-file-tend:hover{color:#c9b6ff}
 .lib-file-tend svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* Edit formations & plays */
+.jb-tend-elist{display:flex;flex-direction:column;gap:6px}
+.jb-tend-erow{border:1px solid rgba(242,241,237,.12);border-radius:8px;background:#1c1c1a}
+.jb-tend-ehead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:6px 8px}
+.jb-tend-etog{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0;min-height:36px;background:none;border:0;color:#f2f1ed;cursor:pointer;text-align:left;font:inherit;padding:0 4px}
+.jb-tend-etog b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-tend-etog i,.jb-tend-ep i,.jb-tend-eas i{font-style:normal;color:rgba(242,241,237,.6)}
+.jb-tend-eas{display:flex;align-items:center;gap:6px;color:rgba(242,241,237,.7)}
+.jb-tend-merge select{color-scheme:dark;background:#131312 !important;color:#f2f1ed !important;border:1px solid rgba(242,241,237,.2) !important;border-radius:6px;padding:4px 6px !important;font:inherit !important;max-width:240px;height:32px}
+.jb-tend-edel{height:32px;min-width:96px;justify-content:center}
+.jb-tend-eplays{border-top:1px solid rgba(242,241,237,.1);padding:6px 8px 8px 30px;display:flex;flex-direction:column;gap:4px}
+.jb-tend-ep{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.jb-tend-ep>span:first-child{flex:1 1 180px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jb-tend-ewith{min-width:96px;color:rgba(242,241,237,.6);font-size:11px}
+.jb-tend-erow.gone>.jb-tend-ehead b,.jb-tend-ep.gone b{text-decoration:line-through;color:rgba(242,241,237,.5)}
