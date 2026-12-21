@@ -3971,3 +3971,11 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-tend-ask>div{background:#1f1f1d;color:#f2f1ed;border:1px solid rgba(242,241,237,.16);border-radius:12px;padding:20px 22px;max-width:420px;width:90vw;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5}
 .jb-tend-ask h3{margin:0 0 8px;font:700 17px 'Inter Tight',system-ui,sans-serif}
 .jb-tend-askb{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+/* Tendencies: pick another opponent's report */
+.jb-tend .jb-acct-h{gap:12px}
+.jb-tend-pick{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.jb-tend-pick span{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,241,237,.6)}
+.jb-acct.jb-tend .jb-tend-pick select{color-scheme:dark;height:34px;max-width:340px;min-width:0;padding:0 10px;border-radius:8px;border:1px solid rgba(242,241,237,.18) !important;background:#262624 !important;color:#f2f1ed !important;font:500 13px 'Inter Tight',system-ui,sans-serif}
+.lib-file-tend:hover{color:#c9b6ff}
+.lib-file-tend svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
