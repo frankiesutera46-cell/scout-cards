@@ -7941,7 +7941,8 @@ function jbImpOpen(){
       h+='<div class="jb-imp-stats"><div><b>'+done.snaps+'</b><span>plays read</span></div><div><b>'+done.cards+'</b><span>cards made</span></div><div class="g"><b>'+done.ready+'</b><span>ready</span></div><div class="'+(done.nc?'o':'')+'"><b>'+done.nc+'</b><span>need a concept or coverage</span></div><div class="'+(done.nf?'o':'')+'"><b>'+done.nf+'</b><span>need a formation or front</span></div></div>';
       h+='<p class="jb-sub">They are in <b>'+esc(done.file)+'</b>'+(done.added?', after the cards that were already there':'')+'. '+(done.nc+done.nf?'Cards that still need drawing have an orange dot. Draw a play once, save it under My concepts with the same name, and the next sheet matches it on its own.':'Every card matched something you have saved.')+'</p>';
       if(done.todo.length)h+='<div class="jb-imp-todo">'+done.todo.slice(0,60).map(function(t){return '<button type="button" data-imptodo="'+t.i+'"><b>#'+(t.i+1)+' '+esc(t.name||'Unnamed')+'</b><span>'+esc(t.form)+'</span><em>'+t.what+'</em></button>'}).join('')+(done.todo.length>60?'<p class="jb-sub">and '+(done.todo.length-60)+' more.</p>':'')+'</div>';
-      h+='<div class="jb-acct-f"><button class="jb-btn jb-pri" data-a="close">Done</button></div></div>';ov.innerHTML=h;return}
+      var tg=games[activeGameIdx],hasT=!!(tg&&tg.snapStats&&tg.snapStats.rows&&tg.snapStats.rows.length);
+      h+='<div class="jb-acct-f"><button class="jb-btn'+(hasT?'':' jb-pri')+'" data-a="close">Done</button>'+(hasT?'<button class="jb-btn jb-pri" data-a="tend" title="Formation and play counts from this sheet">Open tendencies report</button>':'')+'</div></div>';ov.innerHTML=h;return}
     if(!S){
       h+='<p class="jb-sub">Pick a Hudl breakdown or playlist export (.xlsx or .csv), or any sheet with a formation column and a play column. Juice Box matches each formation and play to the ones you have saved and makes a scout card for each.</p>'+
         '<label class="jb-imp-drop" id="jbImpDrop"><input type="file" id="jbImpFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><b>Choose a spreadsheet</b><span>or drop it here</span></label>'+
@@ -8059,6 +8060,7 @@ function jbImpOpen(){
     var td=t.closest('[data-imptodo]');if(td){var i=+td.getAttribute('data-imptodo');close();if(cards[i]){activeIdx=i;selPlayer=null;render()}return}
     var a=t.closest('[data-a]');if(!a)return;var act=a.getAttribute('data-a');
     if(act==='close'){close();return}
+    if(act==='tend'){close();jbTendOpen();return}
     if(act==='back'){S=null;msg='';paint();return}
     if(act==='make'&&S&&!busy){busy=true;a.disabled=true;a.textContent='Making cards\u2026';setTimeout(function(){try{make()}catch(err){msg='Something went wrong making the cards: '+(err&&err.message||err);console.error(err);paint()}busy=false},30)}
   });
