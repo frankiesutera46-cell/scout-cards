@@ -6002,11 +6002,17 @@ function jbFullPx(card){return (FH-MARGIN_TOP-MARGIN_BOT)/jbFullYds(card)} // px
 // jbPrefs.ez = {m:'team'|'text'|'none' (nothing = Juice Box), t:his words, c:1 for color}
 function jbEz(){var e=jbPrefs&&jbPrefs.ez;return e&&typeof e==='object'?e:{}}
 function jbEzSet(o){var e=Object.assign({},jbEz(),o);if(!e.m)delete e.m;if(!e.c)delete e.c;if(!e.t)delete e.t;if(Object.keys(e).length)jbPrefs.ez=e;else delete jbPrefs.ez;savePrefs();render()}
+// While he types: save the words and change only the letters on the field, so the box is never redrawn under him.
+function jbEzType(t){
+  var e=Object.assign({},jbEz(),{t:t});if(!e.t)delete e.t;jbPrefs.ez=e;savePrefs();
+  document.querySelectorAll('#fSvg .jb-ezg').forEach(function(g){g.innerHTML=jbEzIn(+g.getAttribute('data-a'),+g.getAttribute('data-b'))});
+}
 function jbEzTeam(){return String((teamBranding&&teamBranding.teamName)||'').trim()}
 function jbEzText(){var e=jbEz();return (e.m==='none'?'':e.m==='text'?String(e.t||'').trim():e.m==='team'?(jbEzTeam()||'JUICE BOX'):'JUICE BOX').toUpperCase().slice(0,28)}
 function jbEzInk(){var e=jbEz();if(!e.c)return '';var c=e.m==='team'||e.m==='text'?String(teamBranding.primaryColor||''):'';return /^#[0-9a-f]{6}$/i.test(c)?c:'#8b5cf6'}
 // The end zone between y=a and y=b (what shows of it): the shading and the letters.
-function jbEzDraw(a,b){
+function jbEzDraw(a,b){return '<g class="jb-ezg" data-a="'+a.toFixed(1)+'" data-b="'+b.toFixed(1)+'">'+jbEzIn(a,b)+'</g>'}
+function jbEzIn(a,b){
   var h=b-a,ink=jbEzInk(),t=jbEzText(),x='<rect class="jb-ez" x="'+SL+'" y="'+a.toFixed(1)+'" width="'+(SR-SL)+'" height="'+h.toFixed(1)+'" fill="'+(ink||'#20201f')+'" opacity="'+(ink?.04:.035)+'"/>';
   if(!t||h<34)return x; // too thin a slice to read
   // Bebas Neue: capitals are .7 of the type size tall, about .39 wide, a space .17
@@ -9577,6 +9583,7 @@ function jbViewSet(v){
 function render(){try{jbViewFollow()}catch(_){}jbPicsHeal();try{setTimeout(jbObUpdateSoon,0);setTimeout(jbA11yField,0);if(jbTF)jbTfSeen()}catch(_){}
   var out=render0.apply(this,arguments);try{jbTbFit()}catch(_){}return out}
 var _jbObT=null;function jbObUpdateSoon(){if(_jbObT)return;_jbObT=setTimeout(function(){_jbObT=null;try{jbObUpdate()}catch(e){}},50)}
+var _jbRedo=false;
 function render0(){
   // Commit any open inline editor BEFORE #app is replaced. Otherwise innerHTML replacement destroys
   // the focused <input>/<textarea> without firing blur, so finish() never runs and `textMode` stays
@@ -10385,13 +10392,21 @@ function render0(){
     var ksEl=document.querySelector(SCROLL_KEEP[ksi]);
     keepScroll.push(ksEl?[ksEl.scrollLeft,ksEl.scrollTop]:null);
   }
-  document.getElementById('app').innerHTML=h;
+  // The end zone box: keep the cursor where it was if the page redraws while he is typing.
+  var ezF=document.activeElement&&document.activeElement.id==='spEzText'?document.activeElement.selectionStart:null;
+  // Taking a text box off the page while it is being typed in makes the browser fire its "change" first. If that
+  // redraws the page too, the browser stops this one halfway (NotFoundError). The text is saved by then, so start over once.
+  try{document.getElementById('app').innerHTML=h}catch(rmErr){
+    if(!rmErr||rmErr.name!=='NotFoundError'||_jbRedo)throw rmErr;
+    _jbRedo=true;try{return render0()}finally{_jbRedo=false}
+  }
   for(var ksj=0;ksj<SCROLL_KEEP.length;ksj++){
     if(!keepScroll[ksj])continue;
     var ksNew=document.querySelector(SCROLL_KEEP[ksj]);
     if(ksNew){ksNew.scrollLeft=keepScroll[ksj][0];ksNew.scrollTop=keepScroll[ksj][1]}
   }
   bind();
+  if(ezF!=null){var ezN=document.getElementById('spEzText');if(ezN)try{ezN.focus({preventScroll:true});ezN.setSelectionRange(ezF,ezF)}catch(_){}}
   autoSave();
   }catch(err){
     // If render blows up on bad data, fall back to a recoverable screen instead of a blank app.
@@ -10490,7 +10505,7 @@ function bind(){
   });
   document.querySelectorAll('[data-spez]').forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-spez');jbEzSet({m:v==='juice'?'':v});if(v==='text'){var i=document.getElementById('spEzText');if(i)i.focus()}})});
   document.querySelectorAll('[data-spezc]').forEach(function(b){b.addEventListener('click',function(){jbEzSet({c:+b.getAttribute('data-spezc')})})});
-  var ezI=document.getElementById('spEzText');if(ezI){ezI.addEventListener('change',function(){jbEzSet({t:ezI.value.trim()})});ezI.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')ezI.blur()})}
+  var ezI=document.getElementById('spEzText');if(ezI){ezI.addEventListener('input',function(){jbEzType(ezI.value)});ezI.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')ezI.blur()})}
   var spBall=document.getElementById('spBall');
   if(spBall){
     var setBall=function(v){v=Math.max(1,Math.min(99,Math.round(+v)||50));pushUndo();card.ballOn=v;card.fieldZone=jbBallZone(v);render();var n=document.getElementById('spBall');if(n)n.focus()};
