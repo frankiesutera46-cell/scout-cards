@@ -4064,3 +4064,9 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-gs-msg:empty{display:none}
 .jb-gs-msg.ok{color:#7fd6a4}
 .jb-gs-msg.no{color:#ffb4a8}
+
+/* Play sheet > Position install */
+.ps-poschips{display:flex;flex-wrap:wrap;gap:6px}
+.ps-poschips .ps-mini.on{background:rgba(139,92,246,.25);border-color:#8b5cf6;color:#fff}
+.ps-posrow b{flex:none;width:34px;font:700 13px 'Space Grotesk',system-ui,sans-serif;color:var(--c-ink,#eee)}
+.ps-posrow input{flex:1 1 0;min-width:0}
