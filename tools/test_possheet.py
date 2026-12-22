@@ -1,0 +1,56 @@
+"""End zone lettering and the Position install play sheet. python3 tools/test_possheet.py x [port] [shot prefix]"""
+import os,sys,subprocess
+here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here)
+exec(open(here+'/test_sheetone.py').read().split("with sync_playwright() as p:")[0])
+bad=[]
+def ok(n,c,x=''): print('PASS' if c else 'FAIL',n,'' if c else x);bad.append(n) if not c else None
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox']);ctx=b.new_context(viewport={'width':1440,'height':950},service_workers='block',accept_downloads=True)
+    pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.route('**/fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=CSS));pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=SUPA))
+    pg.route('**/*.supabase.co/**',lambda r:r.abort());pg.route('**/*posthog*/**',lambda r:r.abort())
+    pg.goto(f'http://127.0.0.1:{PORT}/',wait_until='networkidle');pg.evaluate("location.search='?demo'");pg.wait_for_load_state('networkidle');pg.wait_for_timeout(900)
+    J=pg.evaluate;shot=lambda n,sel=None:(pg.locator(sel) if sel else pg).screenshot(path=f'{sys.argv[3]}{n}.png') if len(sys.argv)>3 else None
+    # --- end zone
+    if pg.get_attribute('[data-spsec=field]','aria-expanded')!='true': pg.click('[data-spsec=field]')
+    word=lambda:J("(document.querySelector('#fSvg .jb-ezt')||{}).textContent||''")
+    ok('no end zone at midfield',word()=='')
+    pg.click('[data-spzone=gl]');pg.wait_for_timeout(200);ok('JUICE BOX by default',word()=='JUICE BOX',word());shot('ez_gl','#fSvg')
+    B=J("(()=>{const t=document.querySelector('#fSvg .jb-ezt').getBBox(),z=document.querySelector('#fSvg .jb-ez').getBBox();return [t.width/z.width,z.height,t.y,z.y]})()")
+    pg.click('[data-spzone=rz]');pg.wait_for_timeout(200);w=J("(()=>{const t=document.querySelector('#fSvg .jb-ezt'),z=document.querySelector('#fSvg .jb-ez');return t?t.getBBox().width/z.getBBox().width:0})()")
+    print('widths',B,w);shot('ez_rz','#fSvg')
+    pg.click('[data-spez=text]');pg.fill('#spEzText','Chargers');pg.press('#spEzText','Enter');pg.wait_for_timeout(200);pg.click('[data-spzone=bu]');pg.wait_for_timeout(200);ok('his own words',word()=='CHARGERS',word());shot('ez_bu','#fSvg')
+    pg.click('[data-spez=team]');pg.wait_for_timeout(150);ok('no team name yet: still Juice Box, and it says where to add one',word()=='JUICE BOX' and 'Edit team branding' in pg.inner_text('[data-sec=field]'))
+    J("(()=>{const f=JBF._ev;return 0})()") if J("!!JBF._ev") else None
+    pg.click('#btnBrand') if pg.query_selector('#btnBrand') else J("document.getElementById('brandingModal').style.display='flex'")
+    pg.fill('#brandTeamName','Corner Canyon Chargers');J("(()=>{const c=document.querySelector('#brandingModal input[type=color]');if(c){c.value='#0b1f4b';c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}))}})()")
+    J("[].find.call(document.querySelectorAll('#brandingModal button'),b=>/save/i.test(b.textContent)).click()");pg.wait_for_timeout(300)
+    ok('team name',word()=='CORNER CANYON CHARGERS',word());pg.click('[data-spezc="1"]');pg.wait_for_timeout(200);ok('team color',J("document.querySelector('#fSvg .jb-ezt').getAttribute('fill')")=='#0b1f4b',J("document.querySelector('#fSvg .jb-ezt').getAttribute('fill')"));shot('ez_team','#fSvg');shot('panel')
+    ok('a long name stays inside the field',J("(()=>{const t=document.querySelector('#fSvg .jb-ezt').getBBox();return t.x>12&&t.x+t.width<708})()"))
+    pg.click('[data-spez=none]');pg.wait_for_timeout(150);ok('blank',word()=='' and J("!!document.querySelector('#fSvg .jb-ez')"))
+    pg.click('[data-spez=juice]');pg.click('[data-spezc="0"]');ok('back to the standard keeps no setting',J("!((JSON.parse(localStorage.getItem([].find.call(Object.keys(localStorage),k=>/scoutPrefs/.test(k)))||'{}').ez||{}).m)"))
+    pg.click('[data-spzone=mid]');pg.wait_for_timeout(200)
+    # --- position install
+    pg.click('#btnCreateMenu') if pg.query_selector('#btnCreateMenu') else None
+    pg.click('#btnPlaySheet');pg.wait_for_selector('#psOv');pg.click('#psLay [data-v=pos]');pg.wait_for_timeout(500)
+    ok('landscape page',J("(()=>{const c=document.getElementById('psCanvas');return c.width>c.height})()"))
+    pg.click('[data-psposg=db]');pg.wait_for_timeout(500)
+    on=J("[].map.call(document.querySelectorAll('[data-psposm].on'),b=>b.textContent)");ok('the secondary is picked',sorted(on)==['BS','C','C','FS','NB'],on)
+    pg.click('[data-psposl]');pg.wait_for_timeout(150);ok('a line for each position',J("document.getElementById('psPosX').value")=='CORNER = \nNICKEL = \nSAFETY = ',J("document.getElementById('psPosX').value"))
+    pg.click('.ps-rt1:has(#psPosKey) .ps-rt-ed');pg.keyboard.type('CHECK TO STUBBIE IF 3X1 AND 3 IS A MISMATCH')
+    J("(()=>{const t=document.getElementById('psPosX');t.value='CORNER = MEHG (MAN EVERYWHERE HE GOES)\\nNICKEL = MUSH (MAN UNLESS SHALLOW) ON 2, UNLESS 3 CANCELS\\nMATCH 3 = MATCH #3 IN THE COUNT. IF 2 IS UNDER 3, ROTATE BACK WITH DEPTH STAYING SQUARE\\nSAFETY = 3/2 READ\\nBUNCH = GAMEPLAN';t.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    ks=J("[].map.call(document.querySelectorAll('[data-psposk][data-k=t]'),e=>e.getAttribute('data-psposk'))")
+    for k,t,a in (('d_CB2','MEHG','PRESS OR OFF'),('d_FS','3/2 READ','12X1 O/S')): pg.fill(f'[data-psposk="{k}"][data-k=t]',t);pg.fill(f'[data-psposk="{k}"][data-k=a]',a)
+    pg.wait_for_timeout(1200);shot('pos','#psCanvas');shot('pos_dlg')
+    S=J("JSON.stringify(JBF.card().sheetPos||null)");ok('kept on the card','MEHG' in S and '"grp":"db"' in S and 'STUBBIE' in S,S)
+    n0=J("JBF.card().sheetPos.x");bx=pg.locator('#psCanvas').bounding_box();pg.mouse.move(bx['x']+150,bx['y']+300);pg.mouse.down();pg.mouse.move(bx['x']+200,bx['y']+300,steps=4);pg.mouse.up();ok('the play drags',J("JBF.card().sheetPos.x")!=n0)
+    pg.click('[data-psposs=W]');pg.click('[data-psposo=hide]');pg.wait_for_timeout(600);shot('pos_whole','#psCanvas');pg.click('[data-psposs=R]')
+    pg.click('[data-psposm]:has-text("NB")');pg.wait_for_timeout(300);ok('a player can be dropped from the group','NB' not in J("[].map.call(document.querySelectorAll('[data-psposm].on'),b=>b.textContent)"))
+    pg.click('[data-psposg=rec]');pg.wait_for_timeout(500);on=J("[].map.call(document.querySelectorAll('[data-psposm].on'),b=>b.textContent)");ok('receivers',sorted(on)==['H','X','Y','Z'],on);shot('pos_rec','#psCanvas');ok('receivers start with their own blank rules',J("document.getElementById('psPosX').value")=='')
+    pg.click('[data-psposg=ol]');pg.wait_for_timeout(300);ok('line',len(J("[].map.call(document.querySelectorAll('[data-psposm].on'),b=>b.textContent)"))==5)
+    pg.click('[data-psposg=db]');pg.click('[data-psposo=fade]');pg.wait_for_timeout(400);ok('the DB rules come back',"MUSH" in J("document.getElementById('psPosX').value") and 'STUBBIE' in J("document.getElementById('psPosKey').value"))
+    with pg.expect_download(timeout=60000) as d: pg.click('#psOv [data-ps=pdf]')
+    d.value.save_as('/tmp/op/pos.pdf');t=subprocess.run(['pdfinfo','/tmp/op/pos.pdf'],capture_output=True,text=True).stdout;ok('one landscape PDF page','720 x 540' in t and 'Pages:           1' in t,t)
+    pg.click('#psLay [data-v=notes]');pg.wait_for_timeout(300);ok('other layouts come back whole',pg.is_visible('#psTpl') and pg.is_visible('#psFNed'));pg.click('#psLay [data-v=grid]');pg.wait_for_timeout(300);shot('grid','#psCanvas');pg.click('#psLay [data-v=pos]');pg.wait_for_timeout(300);ok('what was typed is still there','MUSH' in J("document.getElementById('psPosX').value"))
+    ok('no errors',not errs,errs);b.close()
+sys.exit(1 if bad else 0)
