@@ -30,11 +30,11 @@ function col(a){
 }
 async function readPage(pg,O){
   var vp=pg.getViewport({scale:1}),list=await pg.getOperatorList(),st={m:vp.transform,sc:'#000000',fc:'#000000',lw:1,dash:0,fs:0,font:null,cs:0,ws:0,hs:1,ld:0,rise:0},stack=[];
-  var tm=[1,0,0,1,0,0],tl=tm,cur=null,out={w:vp.width,h:vp.height,paths:[],chars:[],imgs:[]},gid=0;
+  var tm=[1,0,0,1,0,0],tl=tm,cur=null,carry=null,out={w:vp.width,h:vp.height,paths:[],chars:[],imgs:[]},gid=0;
   function push(){stack.push(Object.assign({},st))}
   function pop(){if(stack.length)st=stack.pop()}
   function build(ops,co){
-    var i=0,subs=[],s=null,last=null,first=null,pt=function(){var p=ap(st.m,co[i],co[i+1]);i+=2;return p};
+    var i=0,subs=[],s=null,last=carry,first=null,pt=function(){var p=ap(st.m,co[i],co[i+1]);i+=2;return p};
     ops.forEach(function(op){
       if(op===O.moveTo){last=first=pt();s={first:first,seg:[],closed:false};subs.push(s)}
       else if(op===O.rectangle){var x=co[i],y=co[i+1],w=co[i+2],h=co[i+3];i+=4;var c=[ap(st.m,x,y),ap(st.m,x+w,y),ap(st.m,x+w,y+h),ap(st.m,x,y+h)];subs.push({first:c[0],seg:[['l',c[1]],['l',c[2]],['l',c[3]]],closed:true});s=null;last=first=c[0]}
@@ -47,7 +47,7 @@ async function readPage(pg,O){
         else if(op===O.closePath&&s){s.closed=true;last=s.first}
       }
     });
-    return subs.filter(function(q){return q.seg.length});
+    carry=last;return subs.filter(function(q){return q.seg.length});
   }
   function paint(st0,stroke,fill,close){
     if(!cur)return;gid++;
@@ -109,6 +109,8 @@ async function readPage(pg,O){
 function lastOf(q,g){var i=q.seg.indexOf(g);if(i<=0)return q.first;var p=q.seg[i-1];return p[p.length-1]}
 function bez(a,g,t){var u=1-t;return P(u*u*u*a.x+3*u*u*t*g[1].x+3*u*t*t*g[2].x+t*t*t*g[3].x,u*u*u*a.y+3*u*u*t*g[1].y+3*u*t*t*g[2].y+t*t*t*g[3].y)}
 function toWords(ch){
+  // bold and shadowed letters are often printed twice, a hair apart: keep one
+  var at={};ch=ch.filter(function(c){var q=c.sz*.3,X=Math.round(c.x0/q),Y=Math.round(c.y/q);for(var a=-1;a<2;a++)for(var b=-1;b<2;b++){var L=at[c.t+(X+a)+'_'+(Y+b)];if(L&&L.some(function(o){return Math.abs(o.x0-c.x0)<q&&Math.abs(o.y-c.y)<q&&Math.abs(o.sz-c.sz)<q})){return false}}(at[c.t+X+'_'+Y]=at[c.t+X+'_'+Y]||[]).push(c);return true});
   var W=[],w=null;
   ch.forEach(function(c){
     if(c.turn)return;
@@ -234,6 +236,7 @@ function itemsFromPdf(R){
   if(drop.length)I.lines=I.lines.filter(function(p){return drop.indexOf(p)<0});
   // the same circle drawn twice (once filled, once outlined) counts once
   ['rings','boxes'].forEach(function(k){var L=[];I[k].forEach(function(o){var q=L.filter(function(e){return Math.abs(e.x-o.x)<1&&Math.abs(e.y-o.y)<1&&Math.abs(e.w-o.w)<e.w*.25})[0];if(q){if(!q.fill)q.fill=o.fill}else L.push(o)});I[k]=L});
+  var seen={};I.lines=I.lines.filter(function(p){var k=p.ops+[p.x0,p.x1,p.y0,p.y1].map(function(v){return Math.round(v)}).join(',')+(p.first.x<p.x)+(p.first.y<p.y)+p.sc;if(seen[k])return false;return seen[k]=1}); // the same line printed twice
   I.tips=tips;
   return I;
 }
@@ -252,7 +255,7 @@ function dressLines(I,F){
   });
   // a short straight bar whose middle sits on another line's end is a block
   body=body.filter(function(p){if(p.ops!=='l'||Math.max(p.w,p.h)>u*.95)return true;var m=P(p.x,p.y),hit=body.some(function(q){if(q===p||Math.max(q.w,q.h)<u*.5)return false;var r=rawPts(q);return [r[0],r[r.length-1]].some(function(e){return hyp(e,m)<u*.12})});if(hit)caps.push({at:m,p:p});return !hit});
-  var tips=I.tips.filter(function(t){return inF(t.p)&&Math.max(t.p.w,t.p.h)<u*(F.hudl?.8:1.4)});
+  var tips=I.tips.filter(function(t){return inF(t.p)&&Math.max(t.p.w,t.p.h)<u*(F.hudl||t.dot?.8:1.4)}); // a filled circle as big as a man is the man
   var segs=body.map(function(p){
     var raw=rawPts(p),pts=[raw[0]],th=[],st=p.dash?'dashed':'solid';
     if(wavy(raw)){pts=unwave(raw,u*.65);th=pts.slice(1).map(function(){return null});st='zig'}
@@ -265,6 +268,9 @@ function dressLines(I,F){
     var tip=function(e){var t=tips.filter(function(t){return hyp(P(t.p.x,t.p.y),e)<Math.max(u*.45,Math.max(t.p.w,t.p.h)*.6)})[0];return t&&!t.dot?t.pts:null};
     return {p:pts,t:th,st:th.map(function(){return st}),end:end(pts[pts.length-1]),start:end(pts[0]),c:p.sc,tip:tip};
   }).filter(function(s){return s.t.length});
+  // a bar across the middle of a line (block first, then release): the line runs through it and the bar is kept as a mark
+  caps.forEach(function(k){var hit=[];segs.forEach(function(s){if(hyp(s.p[0],k.at)<u*.12)hit.push([s,'start']);if(hyp(s.p[s.p.length-1],k.at)<u*.12)hit.push([s,'end'])});
+    if(hit.length!==2||hit[0][0]===hit[1][0])return;hit.forEach(function(h){h[0][h[1]]='none'});var r=rawPts(k.p);segs.push({p:r,t:r.slice(1).map(function(){return null}),st:r.slice(1).map(function(){return 'solid'}),end:'none',start:'none',c:k.p.sc,tip:function(){return null},bar:1})});
   return segs;
 }
 function flip(s){return {p:s.p.slice().reverse(),t:s.t.slice().reverse(),st:s.st.slice().reverse(),end:s.start,start:s.end,c:s.c,tip:s.tip}}
@@ -336,7 +342,7 @@ function findPlays(I){
       else if(o.C.y<c.y)y0=Math.max(y0,(o.C.y+c.y)/2);else y1=Math.min(y1,(o.C.y+c.y)/2)});
     var f={z:z,x0:x0,x1:x1,y0:y0,y1:y1,sz:c.h,multi:Z.length>1};
     // several plays to a page: stop at the edges of this play's cell. Evenly spaced lines are a field, not a cell
-    if(Z.length>1&&I.div){
+    if(I.div&&!I.raster){
       var hv=I.div.filter(function(d){return d.h&&d.dk&&d.a<c.x-z.gap*3&&d.b>c.x+z.gap*3&&d.at>y0-c.h*14&&d.at<y1+c.h*14}),grid=hv.filter(function(d){return !d.box&&hv.some(function(e){var k=e.at-d.at;return k>c.h*.8&&k<c.h*6&&hv.some(function(g){return Math.abs(g.at-e.at-k)<c.h*.12})||k<-c.h*.8&&k>-c.h*6&&hv.some(function(g){return Math.abs(g.at-e.at-k)<c.h*.12})||k&&hv.some(function(g){return Math.abs(g.at-d.at+k)<c.h*.12&&Math.abs(k)>c.h*.8&&Math.abs(k)<c.h*6})})});
       hv=hv.filter(function(d){return grid.indexOf(d)<0});
       var side=function(L,k,lo,hi,mine,gapA,gapB){var up=[],dn=[],oth=Z.filter(function(o){return o!==z}).map(function(o){return o.C[k]});
@@ -344,7 +350,7 @@ function findPlays(I){
         var a=up.length?Math.max.apply(0,up):null,b=dn.length?Math.min.apply(0,dn):null;
         return [a!==null&&(a>lo||oth.some(function(o){return o<a-c.h}))?a:lo,b!==null&&(b<hi||oth.some(function(o){return o>b+c.h}))?b:hi]};
       var sy=side(hv,'y',y0,y1,c.y,c.h*3,c.h*3),sx=side(I.div.filter(function(d){return !d.h&&d.a<c.y-c.h*2&&d.b>c.y+c.h}),'x',x0,x1,c.x,z.gap*3,z.gap*3);
-      if(sy[0]!==y0){f.top=sy[0]}f.y0=sy[0];f.y1=sy[1];f.x0=sx[0];f.x1=sx[1];
+      if(Z.length>1){if(sy[0]!==y0)f.top=sy[0];f.y0=sy[0];f.y1=sy[1]}f.x0=sx[0];f.x1=sx[1];
     }
     // text panels under the drawing (front and coverage notes) are not part of the field
     f.notes=I.panels.filter(function(p){return p.w>I.w*.3&&p.h>I.h*.18&&p.y0>c.y&&p.x0>x0-5&&p.x1<x1+5&&!(c.x>p.x0&&c.x<p.x1&&c.y>p.y0)&&!Z.some(function(o){return o.C.x>p.x0&&o.C.x<p.x1&&o.C.y>p.y0&&o.C.y<p.y1})&&I.words.filter(function(w){return w.x>p.x0&&w.x<p.x1&&w.y>p.y0&&w.y<p.y1}).length>2}).sort(function(a,b){return a.x0-b.x0});
@@ -384,6 +390,8 @@ function gather(I,F){
     if(lone&&w.t.length<=2&&/^[A-Z$]+$/.test(w.t)&&!(I.raster&&w.t.length>1&&!/^(SS|FS|BS|CB|[LRBMOWSD]B|D[ET]|N[TGB]|[MWSBR]L|[LRSBFW]C|WS)$/.test(w.t)))bare.push(w);else notes.push(w);
   });
   // letters all one size are the defense; a stray letter of another size is a note
+  // a two-letter note (DL over HEELS) printed like the other notes
+  if(!F.hudl&&!I.raster)bare=bare.filter(function(w){if(w.t.length<2||/^(SS|FS|BS|CB|[LRBMOWSN]B|D[ET]|N[TG]|[MWSB]L|[LRSBFW]C|WS)$/.test(w.t)||notes.filter(function(n){return n.t.length>2&&n.col===w.col&&Math.abs(n.sz-w.sz)<w.sz*.12}).length<2)return true;notes.push(w);return false});
   // Hudl: a two-letter name (AJ, DT) typed the same size as the other names is a name, not a man
   if(F.hudl&&de.length>4&&notes.filter(function(w){return w.t.length>2}).length>2){var ns=med(notes.filter(function(w){return w.t.length>2}).map(function(w){return w.sz}));bare=bare.filter(function(w){if(Math.abs(w.sz-ns)>ns*.05)return true;notes.push(w);return false})}
   var front=bare.filter(function(w){return !back(w)});
@@ -400,24 +408,32 @@ function gather(I,F){
     var by=M.concat(de).some(function(o){return hyp(o,s.p[0])<u*1.05||hyp(o,s.p[s.p.length-1])<u*1.05});
     if(Math.max(w,h)<u*1.7&&L>Math.hypot(w,h)*1.75)return false;return by||Math.max(w,h)>u*1.05});
   if(F.full)segs=segs.filter(function(s){var a=1e9,b=-1e9,c=1e9,d=-1e9;s.p.forEach(function(p){var y=Math.max(F.y0,Math.min(F.y1,p.y));a=Math.min(a,y);b=Math.max(b,y);c=Math.min(c,p.x);d=Math.max(d,p.x)});return b-a>u*.8||d-c>u*.8&&b>F.y0+1&&a<F.y1-1}); // the tail of a line that belongs outside the frame
-  if(!F.hudl)mapFit(I,F,off,de,segs);
+  if(!F.hudl)mapFit(I,F,off,de,segs,notes);
   if(I.raster&&F.keep){segs=segs.filter(function(s){return F.keep(s.p[0])&&F.keep(s.p[s.p.length-1])});off=off.filter(F.keep);var yt=Math.min.apply(0,I.long.map(function(l){return l.y}));de=de.filter(function(o){return F.keep(o)&&!(o.ring&&!o.t&&o.y<yt)})} // an O in the title is not a man
   return {off:off,de:de,segs:segs,notes:notes,signs:signs};
 }
-function mapFit(I,F,off,de,segs){
+function mapFit(I,F,off,de,segs,notes){
   var z=F.z,c=z.C,g=z.gap,row=F.up?377:213;
   // a grid of yard lines gives the real scale; Hudl and Juice Box pictures both have one
   var ys=[];I.long.forEach(function(l){if(l.y>F.y0&&l.y<F.y1&&l.x0<c.x&&l.x1>c.x&&!ys.some(function(y){return Math.abs(y-l.y)<g*.2}))ys.push(l.y)});ys.sort(function(a,b){return a-b});
   var d=[];for(var i=1;i<ys.length;i++)d.push(ys[i]-ys[i-1]);var md=med(d),ok=d.filter(function(v){return Math.abs(v-md)<md*.06}).length;
   if(ok>=2&&g/(md/5)>1.2&&g/(md/5)<3.4){
-    var yd=md/5,L=I.long.filter(function(l){return l.y>F.y0&&l.y<F.y1}),lx0=Math.min.apply(0,L.map(function(l){return l.x0})),lx1=Math.max.apply(0,L.map(function(l){return l.x1})),wide=(lx1-lx0)/yd;
-    if(wide>46&&wide<58){F.X=function(x){return LX+(x-lx0)*(FW-2*LX)/(lx1-lx0)};F.Y=function(y){return row+(y-c.y)/yd*YPX};F.grid=1;var g0=Math.min.apply(0,ys)-yd*2,g1=Math.max.apply(0,ys)+yd*5.4;F.keep=function(p){return p.y>g0&&p.y<g1&&p.x>lx0-yd&&p.x<lx1+yd};return}
+    var yd=md/5,L=I.long.filter(function(l){return l.y>F.y0&&l.y<F.y1&&l.x0<c.x&&l.x1>c.x}),lx0=Math.min.apply(0,L.map(function(l){return l.x0})),lx1=Math.max.apply(0,L.map(function(l){return l.x1})),wide=(lx1-lx0)/yd;
+    if(I.raster?wide>46&&wide<58:wide>40&&wide<76){F.X=function(x){return LX+(x-lx0)*(FW-2*LX)/(lx1-lx0)};F.Y=function(y){return row+(y-c.y)/yd*YPX};F.grid=1;var g0=Math.min.apply(0,ys)-yd*2,g1=Math.max.apply(0,ys)+yd*5.4;F.keep=function(p){return p.y>g0&&p.y<g1&&p.x>lx0-yd&&p.x<lx1+yd};return}
   }
   var far=Math.max.apply(0,off.concat(de).map(function(o){return Math.abs(o.x-c.x)}).concat([g*3])),kx=27/g,edge=2.87*g;
-  if(far<g*5&&far*kx<=335){F.X=function(x){return CX+(x-c.x)*kx}} // everyone is in tight: keep the linemen's own scale
-  else F.X=function(x){var v=x-c.x,a=Math.abs(v),r=a<=edge?a*kx:edge*kx+(a-edge)*(300-edge*kx)/Math.max(1,far-edge);return CX+(v<0?-r:r)};
   var up=F.up?-1:1,deep=1,rt=1,bk=1;
   de.forEach(function(o){deep=Math.max(deep,(o.y-c.y)*up)});off.forEach(function(o){bk=Math.max(bk,-(o.y-c.y)*up)});
+  if(!I.raster){ // a table or a rule under the drawing is not part of the play
+    for(var i2=segs.length-1;i2>=0;i2--){var dn=segs[i2].p.map(function(p){return -(p.y-c.y)*up});if(Math.min.apply(0,dn)>bk+c.h*4||Math.max.apply(0,dn)>bk+c.h*8)segs.splice(i2,1)}
+    for(i2=(notes||[]).length-1;i2>=0;i2--)if(-(notes[i2].y-c.y)*up>bk+c.h*6)notes.splice(i2,1);
+    var bn=bk;(notes||[]).forEach(function(w){var v=-(w.y-c.y)*up;if(v>bk&&v<bk+c.h*3.2)bn=Math.max(bn,v)});bk=Math.max(bk,bn*.95);
+    var b0=bk+c.h*5;segs.forEach(function(s){s.p.forEach(function(p){bk=Math.max(bk,Math.min(b0,-(p.y-c.y)*up))})})}
+  // routes and words count too: whatever is widest has to land on the card
+  var ext=far;segs.forEach(function(s){s.p.forEach(function(p){ext=Math.max(ext,Math.abs(p.x-c.x))})});if(!I.raster)(notes||[]).forEach(function(w){if(w.y>F.y0&&w.y<F.y1)ext=Math.max(ext,Math.abs(w.x-c.x))});
+  var lim=ext>far*1.04?322:300;if(ext>far)far=ext;
+  if(far<g*5&&far*kx<=322){F.X=function(x){return CX+(x-c.x)*kx}} // everyone is in tight: keep the linemen's own scale
+  else F.X=function(x){var v=x-c.x,a=Math.abs(v),r=a<=edge?a*kx:edge*kx+(a-edge)*(lim-edge*kx)/Math.max(1,far-edge);return CX+(v<0?-r:r)};
   segs.forEach(function(s){s.p.forEach(function(p){rt=Math.max(rt,(p.y-c.y)*up)})});
   var ky=Math.min(1.35*kx,190/deep,300/rt,125/bk);
   F.Y=function(y){return row+(y-c.y)*ky};
@@ -468,14 +484,14 @@ function toCard(I,F,G,shade){
   var who=function(p){var b=[1e9,null];Object.keys(mk).forEach(function(k){var o=mk[k],d=o.bare?hyp(P(Math.min(Math.max(p.x,o.x0),o.x1),Math.min(Math.max(p.y,o.y-o.sz*.36),o.y+o.sz*.36)),p):Math.max(0,hyp(o,p)-(o.w||u)*.5);if(d<b[0])b=[d,k]});return b};
   var S=G.segs,near=u*(I.raster?.75:.32),reach=F.hudl?u*.28:I.raster?u*.8:Math.max(u*.6,F.z.gap*.8);
   if(!F.hudl&&!I.raster){ // pieces of one line drawn separately
-    var ch=true;while(ch){ch=false;for(var i=0;i<S.length&&!ch;i++)for(var j=0;j<S.length&&!ch;j++){if(i===j)continue;var A0=S[i],B0=S[j];[A0,flip(A0)].forEach(function(a){[B0,flip(B0)].forEach(function(b){
+    var ch=true;while(ch){ch=false;for(var i=0;i<S.length&&!ch;i++)for(var j=0;j<S.length&&!ch;j++){if(i===j)continue;var A0=S[i],B0=S[j];if(A0.bar||B0.bar)continue;[A0,flip(A0)].forEach(function(a){[B0,flip(B0)].forEach(function(b){
       if(ch||a.end!=='none'||b.start!=='none'||hyp(a.p[a.p.length-1],b.p[0])>u*.11||a.c!==b.c||a.st[a.st.length-1]!==b.st[0])return;if(who(b.p[0])[0]<u*.05)return;
       var n={p:a.p.concat(b.p.slice(1)),t:a.t.concat(b.t),st:a.st.concat(b.st),end:b.end,start:a.start,c:a.c,tip:b.tip};S=S.filter(function(_,q){return q!==i&&q!==j});S.push(n);ch=true})})}}
   }
   S=S.map(function(s){if(s.end==='none'&&s.start!=='none')return flip(s);if(!F.hudl&&s.end==='none'){var a=who(s.p[0])[0],b=who(s.p[s.p.length-1])[0];if(b<a)return flip(s)}return s});
   S.forEach(function(s){s.w=who(s.p[0])});
-  var root=S.filter(function(s){return s.w[0]<reach}),loose=S.filter(function(s){return s.w[0]>=reach}),go=true;
-  while(go){go=false;root.forEach(function(s){if(s.end!=='none')return;var e=s.p[s.p.length-1],n=loose.filter(function(h){return hyp(h.p[0],e)<u*.21&&(!I.raster||h.c===s.c)})[0];if(!n)return;s.p=s.p.concat(n.p.slice(1));s.t=s.t.concat(n.t);s.st=s.st.concat(n.st);s.end=n.end;s.tip=n.tip;loose.splice(loose.indexOf(n),1);go=true})}
+  var root=S.filter(function(s){return s.w[0]<reach&&!s.bar}),loose=S.filter(function(s){return s.w[0]>=reach||s.bar}),go=true;
+  while(go){go=false;root.forEach(function(s){if(s.end!=='none')return;var e=s.p[s.p.length-1],n=loose.filter(function(h){return !h.bar&&hyp(h.p[0],e)<u*.21&&(!I.raster||h.c===s.c)})[0];if(!n)return;s.p=s.p.concat(n.p.slice(1));s.t=s.t.concat(n.t);s.st=s.st.concat(n.st);s.end=n.end;s.tip=n.tip;loose.splice(loose.indexOf(n),1);go=true})}
   var len=function(s){var L=0;for(var i=1;i<s.p.length;i++)L+=hyp(s.p[i],s.p[i-1]);return L},n=0;
   root.sort(function(a,b){return len(b)-len(a)}).forEach(function(s){
     var k=s.w[1],kk=k.replace('d|','');if(c.asgn[kk]){loose.push(s);return}
@@ -492,6 +508,8 @@ function toCard(I,F,G,shade){
   // a second line on a player, or one that starts on nobody, is kept as a drawn line
   var free=loose.filter(function(s){return len(s)>u*.35}).map(function(s){
     var pts=[Q(s.p[0])];s.t.forEach(function(t,i){if(t)pts.push(Q(t));pts.push(Q(s.p[i+1]))});
+    if(!s.bar)[[0,1],[pts.length-1,pts.length-2]].forEach(function(z){var a=pts[z[0]],b=pts[z[1]],rx=F.full?14:11,ry=F.full?8:11;Object.keys(mk).some(function(k){if(mk[k].bare||k.indexOf('d|')===0)return false;var m=Q(mk[k]),d=Math.hypot((a.x-m.x)/rx,(a.y-m.y)/ry);if(d>=1)return false;
+      var vx=b.x-m.x,vy=b.y-m.y,L=Math.hypot(vx/rx,vy/ry);if(L>1.3)pts[z[0]]={x:r1(m.x+vx/L),y:r1(m.y+vy/L)};return true})}); // not over the letter in his circle
     var cur=s.t.some(Boolean),e={arrow:'arrow',block:'block',dot:'',none:''}[s.end],l={pts:pts,color:sat(s.c)>40?s.c:'#000000',width:2.5,style:cur?'curved'+e:(e||'straight')};
     if(s.st.indexOf('dashed')>=0)l.dashed=true;if(s.st.indexOf('zig')>=0){l.motion='zig';l.mfrac=1}
     return l});
@@ -504,7 +522,7 @@ function toCard(I,F,G,shade){
   var tb=[];
   // on a long field the men are drawn larger than on the page, so a name under or over one is moved clear of him
   var clear=function(q){if(!F.full)return q;var B=null;G.off.concat(G.de).forEach(function(o){var m=Q(o),dx=Math.abs(m.x-q.x),dy=Math.abs(q.y-m.y);if(dx<17&&dy<17&&(!B||dy<Math.abs(q.y-B.y)))B=m});if(B){var ny=B.y+(q.y>=B.y?1:-1)*13;if(!G.off.concat(G.de).some(function(o){var m=Q(o);return Math.abs(m.x-q.x)<17&&Math.abs(m.y-ny)<9}))q.y=ny}return q};
-  textRows(G.notes,F.full?.5:0).slice(0,F.full?40:24).forEach(function(r){var t=r.t;if(t.length<2&&!/[A-Z0-9]/i.test(t))return;var q=clear(Q(P((r.x0+r.x1)/2,r.y)));tb.push({x:q.x,y:r1(q.y+3),text:t.slice(0,140),size:Math.max(8,Math.min(13,Math.round(r.sz/u*20*.62))),color:lum(r.col)>225?'#222222':r.col})});
+  textRows(G.notes,F.full?.5:0).slice(0,F.full?40:24).forEach(function(r){var t=r.t;if(t.length<2&&!/[A-Z0-9]/i.test(t))return;var q=clear(Q(P((r.x0+r.x1)/2,r.y))),hw=Math.min(340,t.slice(0,140).length*Math.max(8,Math.min(13,Math.round(r.sz/u*20*.62)))*.32+6);if(!F.full&&(q.y>(defView?512:576)||F.Y(r.y)<(defView?14:70)))return;q.x=r1(Math.max(hw,Math.min(FW-hw,q.x)));tb.push({x:q.x,y:r1(q.y+3),text:t.slice(0,140),size:Math.max(8,Math.min(13,Math.round(r.sz/u*20*.62))),color:lum(r.col)>225?'#222222':r.col})});
   G.signs.forEach(function(s){if(s.on){var q=Q(s);tb.push({x:Math.max(70,Math.min(650,q.x)),y:q.y,text:s.t,size:14,kind:'field',dir:s.left?180:0})}});
   c[defView?'textBoxes':'textBoxesOff']=tb;
   return {card:c,off:off.length,def:G.de.length,lines:S.length,onPlayer:n,free:free.length};
