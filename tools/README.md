@@ -26,6 +26,7 @@ Each prints `PASS`/`FAIL` lines. Most take a port as the 2nd argument to avoid c
 | test_libfolders | Library: collapsible sections, custom folders (make, move, rename, reorder, remove) on every tab |
 | test_align | defense auto-alignment to the new formations (corners, safeties, overhangs, nickel, no stacking); original 9 sets unchanged vs a build of main |
 | test_tendencies | Tendencies: snaps counted at import and kept with the file, formation run/pass split and top 3 plays, plays by count, cards as pictures, print |
+| test_pbimport, make_import_fixtures | Import your playbook: made-up PDFs and a picture become cards; tracing a page; nothing uploaded |
 | test_offline | offline: opens with no signal, keeps changes, sends them back, conflict copies, service worker |
 
 ## Guide videos

@@ -17,6 +17,7 @@ from seo_pages import CSS as BASE_CSS, analytics, SITE  # same look and analytic
 # The site's own videos are silent, captioned walk-throughs recorded from the demo;
 # swap in a YouTube id when Frankie records his own.
 VIDEO = {
+    'import-playbook': '',
     'scout-cards': '/guides/video/scout-cards.mp4', 'routes-and-blocking': '/guides/video/routes-and-blocking.mp4', 'hudl-import': '/guides/video/hudl-import.mp4', 'playbook': '/guides/video/playbook.mp4', 'play-sheets': '/guides/video/play-sheets.mp4',
     'install-sheets': '/guides/video/install-sheets.mp4', 'call-sheets': '/guides/video/call-sheets.mp4', 'teaching-cards': '/guides/video/teaching-cards.mp4', 'practice-mode': '/guides/video/practice-mode.mp4', 'practice-scripts': '/guides/video/practice-scripts.mp4',
     'game-week': '/guides/video/game-week.mp4', 'staff-and-sharing': '', 'library-and-files': '/guides/video/library-and-files.mp4',
@@ -61,6 +62,15 @@ guide(slug='routes-and-blocking', group='Draw', title='Routes, concepts and bloc
           'How do I draw a curved line?', 'How do I make a line dashed?', 'How do I draw a motion line?', 'How do I add QB read numbers (progression)?',
           'How do I mark the option read man with a triangle or square?', 'How do I delete or rename a saved route?'])
 
+guide(slug='import-playbook', group='Draw', title='Bring over your Hudl playbook, or any other', time='4 min',
+      lede='Save the playbook you already have as a PDF, drop it in, and every play comes back as a card you can edit.',
+      steps=[('Save it as a PDF', 'In Hudl, print the playbook or install and save it as a PDF. In PowerPoint or Google Slides, export or download it as a PDF. Clean screenshots (PNG or JPG) work too.', None),
+             ('Open Import your playbook', 'Build > Import your playbook, then choose the file or drop it in. It is read on your device and not uploaded.', 'import-1'),
+             ('Check each page next to its card', 'Your page is on the left and the card is on the right. Untick the ones you don’t want and fix any names. Cards marked From a picture need a closer look.', 'import-2'),
+             ('Import', 'Name the file, pick a folder if you want one, and tap Import. The plays open as normal cards: move players, change routes, print them or put them on a play sheet. Assignments from Hudl are in the card’s notes on the Play sheet.', None),
+             ('Trace what it can’t read', 'A page with no play found can still come in as a picture behind an empty card. Drag the players onto it, draw the lines, then tap Remove page above the field.', None)],
+      qs=['How do I bring over my Hudl playbook?'])
+
 guide(slug='hudl-import', group='Draw', title='Turn a Hudl breakdown into scout cards', time='3 min',
       lede='Export your opponent’s breakdown from Hudl, drop it in, and Juice Box makes a card for every play.',
       steps=[('Export from Hudl', 'In Hudl, export the playlist breakdown as a spreadsheet (.xlsx or .csv) with the formation, play, hash and down and distance columns.', None),
@@ -74,7 +84,7 @@ guide(slug='playbook', group='Organize', title='Set up your Playbook', time='6 m
              ('Import your calls', 'Playbook > Import: upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.', None),
              ('Add cards from the editor', 'On any card, tap the small arrow next to Playbook, then Add this card to Playbook. The formation, concept and play type fill in from the card.', None),
              ('Share it with your staff', 'Tap Share in the Playbook for a view-only link. Your staff need no account and can’t change anything.', None)],
-      qs=['How do I import my playbook?', 'How do I merge two names for the same formation (Trips Right and Trips Rt)?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?',
+      qs=['How do I import my call list?', 'How do I merge two names for the same formation (Trips Right and Trips Rt)?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?',
           'Can I open a Playbook call back in the card editor?', 'How do I edit the notes on a play sheet that is already in my Playbook?', 'How do I share my playbook with my staff?'])
 
 guide(slug='play-sheets', group='Create', title='Make a play sheet', time='5 min',
