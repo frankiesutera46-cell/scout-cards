@@ -4090,3 +4090,9 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-gs-steps>li>b{display:block;font-size:13.5px;margin-bottom:2px}
 .jb-gs-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .jb-gs-row [data-pxbare].on{background:rgba(139,92,246,.25);border-color:#8b5cf6;color:#fff}
+.jb-gs-l{display:block;margin-top:10px;font-size:11px;color:rgba(242,241,237,.6)}
+.jb-gs-l+.jb-gs-row{margin-top:5px}
+.jb-gs-msg{display:block;margin-top:9px;color:#f2f1ed}
+.jb-gs-msg:empty{display:none}
+.jb-gs-msg.ok{color:#7fd6a4}
+.jb-gs-msg.no{color:#ffb4a8}
