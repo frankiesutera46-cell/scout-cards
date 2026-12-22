@@ -4047,7 +4047,7 @@ var JB_HELP_QA=[
   {q:'How do I merge two names for the same formation (Trips Right and Trips Rt)?',k:'merge terms duplicate formation concept front coverage dictionary filter trips rt right',a:'Open <b>Playbook &rarr; Dictionary &rarr; Merge terms</b>. Terms that look alike (Trips Right and Trips Rt, Deuce Lt and Deuce Left) are listed at the top: one tap merges them into the one most plays use. Or tick any two or more in the full list and pick the one to keep. Tick <b>Also change it in play names</b> to fix the play names too.'},
   {q:'Are there step-by-step guides?',k:'guides how to tutorial video walkthrough learn',a:'Yes: <a href="/guides/" target="_blank" rel="noopener">juiceboxfootball.cc/guides</a> has a short guide for every part of the app, with the screen you will see at each step. The link is also at the top of this Help window.'},
   {q:'How do I turn a Hudl breakdown into scout cards?',k:'hudl breakdown spreadsheet excel csv xlsx import playlist export scout cards generate formation play match',a:'Open <b>Build &rarr; Cards from a spreadsheet</b> and pick the .xlsx or .csv you exported. Juice Box reads the formation, play, hash and down and distance, matches each formation and play to the ones you have saved, and makes a card for each. Anything it could not match still gets a named card with an orange dot, ready for you to draw. What you match by hand is remembered for next time.'},
-  {q:'How do I bring over my Hudl playbook?',k:'hudl playbook import pdf powerpoint google slides png jpg screenshot picture transfer switch move bring over convert redraw existing playbook cards trace',a:'Open <b>Build &rarr; Import your playbook</b> and drop in a PDF. From Hudl, print the playbook or install and save it as a PDF. From PowerPoint or Google Slides, export as a PDF. Juice Box redraws each play as a card you can edit: players, routes, blocks and motion, and from Hudl the play names and assignments too (assignments land in the card&rsquo;s notes on the <b>Play sheet</b>). Each page shows next to its card first, so you pick what comes in and fix the names. PNG and JPG work too: clean screenshots are read, but check them, and a page it can&rsquo;t read comes in as a picture behind an empty card for you to trace. Use <b>Page</b> above the field to hide it and <b>Remove page</b> when you&rsquo;re done. Your file is read on your device and not uploaded.'},
+  {q:'How do I bring over my Hudl playbook?',k:'hudl playbook import black and white no color special teams kickoff punt pdf powerpoint google slides png jpg screenshot picture transfer switch move bring over convert redraw existing playbook cards trace',a:'Open <b>Build &rarr; Import your playbook</b> and drop in a PDF. From Hudl, print the playbook or install and save it as a PDF. From PowerPoint or Google Slides, export as a PDF. Juice Box redraws each play as a card you can edit: players, routes, blocks and motion, and from Hudl the play names and assignments too (assignments land in the card&rsquo;s notes on the <b>Play sheet</b>). Each page shows next to its card first, so you pick what comes in and fix the names. PNG and JPG work too: clean screenshots are read, but check them, and a page it can&rsquo;t read comes in as a picture behind an empty card for you to trace. Use <b>Page</b> above the field to hide it and <b>Remove page</b> when you&rsquo;re done. Your file is read on your device and not uploaded. Kickoffs and punts come in on the long field so every man fits. Tick <b>Black and white only</b> before you import to take the colors off every card.'},
   {q:'How do I import my call list?',k:'import csv pdf upload playbook calls slides existing call list',a:'To turn a playbook PDF into cards you can edit, use <b>Build &rarr; Import your playbook</b>. For the call list itself, open <b>Playbook &rarr; Import</b>. Upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.'},
   {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Or search by name.'},
   {q:'How do I search my plays?',k:'search find play card library filter',a:'Use the search box at the top of the library (press <kbd>/</kbd> to jump to it). It searches every file: play names, notes, D&amp;D, tags, routes, formation, front and text on the card.'},
@@ -4130,7 +4130,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-22-import',date:'December 22, 2026',items:[
-    ['Bring over your Hudl playbook','<b>Build &rarr; Import your playbook</b> takes a PDF from Hudl, PowerPoint, Google Slides or any other program and redraws every play as a card you can edit: players, routes, blocks and motion. Play names and assignments come over from Hudl. See each page next to its card, then pick what to keep.'],
+    ['Bring over your Hudl playbook','<b>Build &rarr; Import your playbook</b> takes a PDF from Hudl, PowerPoint, Google Slides or any other program and redraws every play as a card you can edit: players, routes, blocks and motion. Play names and assignments come over from Hudl. Kickoffs and punts land on the long field. Tick <b>Black and white only</b> to leave the colors behind. See each page next to its card, then pick what to keep.'],
     ['Pictures too','Screenshots saved as PNG or JPG can be read as well. Check those before you print. A page it can&rsquo;t read comes in behind an empty card for you to trace.']]},
   {id:'2026-12-21-library',date:'December 21, 2026',items:[
     ['Edit formations and plays','In <b>Tendencies</b>, <b>Edit formations &amp; plays</b> lets you take a formation or a single play out of the counts (and bring it back), and make two formations or two plays count as one.'],
@@ -7009,26 +7009,28 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       s+='<text x="'+pp.x+'" y="'+(pp.y+5)+'" text-anchor="middle" fill="'+lCol+'" font-size="'+lfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lt+'</text>';
       if(showSelBox){s+='<rect x="'+(pp.x-16)+'" y="'+(pp.y-13)+'" width="32" height="26" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='c'){
-      // CENTER: black-outline square, white fill
+      // CENTER: black-outline square, white fill (an imported card can have him in color)
+      var opc=jbPbOl(cl,pk),oTx=opc&&!jbPbLight(opc)?'#fff':'#222';
       var sz=9;
-      s+='<rect x="'+(pp.x-sz)+'" y="'+(pp.y-sz)+'" width="'+(sz*2)+'" height="'+(sz*2)+'" rx="1" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<rect x="'+(pp.x-sz)+'" y="'+(pp.y-sz)+'" width="'+(sz*2)+'" height="'+(sz*2)+'" rx="1" fill="'+(isSel?'#8b5cf6':opc||'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       // Defensive shade overlay on Center (left/right/full)
       var cShade=(bpCard()&&bpCard().olShade&&bpCard().olShade[pk])||null;
       if(cShade==='left'){s+='<rect x="'+(pp.x-sz+2)+'" y="'+(pp.y-sz+2)+'" width="'+(sz-2)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
       else if(cShade==='right'){s+='<rect x="'+(pp.x)+'" y="'+(pp.y-sz+2)+'" width="'+(sz-2)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
       else if(cShade==='full'){s+='<rect x="'+(pp.x-sz+2)+'" y="'+(pp.y-sz+2)+'" width="'+(sz*2-4)+'" height="'+(sz*2-4)+'" rx="1" fill="#222" pointer-events="none"/>';}
-      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(cShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
+      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(cShade==='full'?'#fff':oTx))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
       if(showSelBox){s+='<rect x="'+(pp.x-sz-3)+'" y="'+(pp.y-sz-3)+'" width="'+(sz*2+6)+'" height="'+(sz*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='ol'){
       // OL: small black-outline oval — horizontal (wider than tall)
+      var opc=jbPbOl(cl,pk),oTx=opc&&!jbPbLight(opc)?'#fff':'#222';
       var orx=11,ory=8;if(bpCard()&&bpCard().oShape==='circle'){orx=10;ory=10}
-      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+orx+'" ry="'+ory+'" fill="'+(isSel?'#8b5cf6':'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+      s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+orx+'" ry="'+ory+'" fill="'+(isSel?'#8b5cf6':opc||'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
       // Defensive shade overlay — left/right half or full
       var oShade=(bpCard()&&bpCard().olShade&&bpCard().olShade[pk])||null;
       if(oShade==='left'){s+='<path d="M '+pp.x+' '+(pp.y-ory+1)+' A '+(orx-1)+' '+(ory-1)+' 0 0 0 '+pp.x+' '+(pp.y+ory-1)+' Z" fill="#222" pointer-events="none"/>';}
       else if(oShade==='right'){s+='<path d="M '+pp.x+' '+(pp.y-ory+1)+' A '+(orx-1)+' '+(ory-1)+' 0 0 1 '+pp.x+' '+(pp.y+ory-1)+' Z" fill="#222" pointer-events="none"/>';}
       else if(oShade==='full'){s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+(orx-1)+'" ry="'+(ory-1)+'" fill="#222" pointer-events="none"/>';}
-      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(oShade==='full'?'#fff':'#222'))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
+      if(cl[pk]||olLet){s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel?'#fff':(oShade==='full'?'#fff':oTx))+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
       if(showSelBox){s+='<rect x="'+(pp.x-orx-3)+'" y="'+(pp.y-ory-3)+'" width="'+(orx*2+6)+'" height="'+(ory*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if((pp.side==='qb'||pp.side==='wr'||pp.side==='rb'||pp.side==='te')&&bpCard()&&bpCard().pShape&&bpCard().pShape[pk]==='letter'){
       // Per-player standalone letter — mirrors the defense look (no oval, just the label)
@@ -8076,12 +8078,21 @@ function jbImpOpen(){
   });
 }
 // ===== Import a playbook (Hudl PDF, any drawn PDF, pictures) =====
+// The color a lineman had on the page he was imported from
+function jbPbOl(cl,pk){var c=bpCard();return c&&c.pbi&&cl._pc&&cl._pc[pk]&&((c.pcMode||{})[pk]||'color')===(c.oStyle||'color')?cl._pc[pk]:''}
+// A copy of an imported card with every color taken off: white players, black letters, black lines
+function jbPbBW(c){
+  var d=JSON.parse(JSON.stringify(c)),k;d.pcMode={};if(d.cl){d.cl._pc={};d.cl._dc={}}
+  for(k in d.routeStyle||{})delete d.routeStyle[k].color;
+  ['lines','linesOff'].forEach(function(f){(d[f]||[]).forEach(function(l){l.color='#000000'})});
+  ['textBoxes','textBoxesOff'].forEach(function(f){(d[f]||[]).forEach(function(b){if(b.color)b.color='#222222'})});
+  return d}
 // (a light color, where a white letter would not show)
 function jbPbLight(h){var m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return !!m&&parseInt(m[1],16)*.3+parseInt(m[2],16)*.59+parseInt(m[3],16)*.11>165}
 // pbimport.js reads the pages, on this device; this is the window: each page next to the card it became, tick the
 // ones to keep, name them, and they go in as normal cards. A page it can't read can still come in as a picture
 // behind an empty card, to trace over (card.trace = {pic:id in game.pics, x,y,w,h, off:1 when hidden}).
-var _jbPbLib=null,JB_PB_PAGES=250;
+var _jbPbLib=null,JB_PB_PAGES=400;
 function jbPbLib(){
   if(window.JBPlaybookImport)return Promise.resolve();
   if(!_jbPbLib){var me=document.querySelector('script[src*="app.js"]'),v=me&&/\?v=\w+/.exec(me.src);_jbPbLib=tcLoadScript('pbimport.js'+(v?v[0]:'')).catch(function(){_jbPbLib=null;throw new Error('The playbook reader did not load. Check your connection and try again.')})}
@@ -8115,7 +8126,7 @@ function jbPbFrontName(c){
 function jbPbReady(c){ // a read card -> one with this app's own fields
   var d=Object.assign(mkCard(),c);d.pbi=1;if(!d.dpos)d.dpos=null;
   var C=d.opos&&d.opos.C;if(C){var bh='M',bd=1e9;['L','M','R'].forEach(function(h){d.hash=h;var x=Math.abs(CX+getHashOffset(d)-C.x);if(x<bd-1){bd=x;bh=h}});d.hash=bh}
-  d._offName=jbPbFormName(d)||'Offense';var g=jbPbFrontName(d);if(g)d._defName=g;else if(d.dpos)d._defName='Defense';
+  var st=d.fieldType==='full';d._offName=st?'Special teams':jbPbFormName(d)||'Offense';var g=st?'':jbPbFrontName(d);if(g)d._defName=g;else if(d.dpos)d._defName='Defense';
   return d;
 }
 function jbPbCrop(cv,b,max,q){
@@ -8134,6 +8145,7 @@ function jbPbOpen(){
   var head='<div class="jb-acct-h"><h2>Import your playbook</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>';
   var plural=function(n,w){return n+' '+w+(n===1?'':'s')};
   function count(){return items.filter(function(i){return i.on}).length}
+  function face(i){i.card.play=i.name;return buildFullSVG(S.bw?jbPbBW(i.card):i.card,false).replace('<svg ','<svg role="img" aria-label="The card" ')}
   function chip(i){return i.kind==='trace'?'<em class="no">Not read: trace it</em>':i.kind==='picture'?'<em class="chk">From a picture: check it</em>':'<em class="ok">Redrawn</em>'}
   function what(i){return i.kind==='trace'?'Comes in as a picture behind an empty card. Drag the players onto it, then remove the picture.':[plural(i.off,'player')+' on offense',i.def?i.def+' on defense':'',plural(i.lines,'line')].filter(Boolean).join(', ')}
   function foot(){
@@ -8159,16 +8171,20 @@ function jbPbOpen(){
       '<p class="jb-sub">Your page is on the left and the card is on the right. Untick what you don&rsquo;t want and fix any names.</p>'+
       '<div class="jb-imp-opts"><label class="jb-imp-name"><span>New file</span><input id="jbPbName" maxlength="80" value="'+esc(S.name)+'"'+(S.add?' disabled':'')+'/></label>'+
       '<label class="jb-pb-fold"><span>Folder</span><select id="jbPbFold"'+(S.add?' disabled':'')+'><option value="">None</option>'+fs.concat(S.folder&&fs.indexOf(S.folder)<0?[S.folder]:[]).map(function(f){return '<option value="'+esc(f)+'"'+(f===S.folder?' selected':'')+'>'+esc(f)+'</option>'}).join('')+'<option value="__new">+ New folder&hellip;</option></select></label>'+
-      '<label class="jb-imp-add"><input type="checkbox" id="jbPbAdd"'+(S.add?' checked':'')+'/> Add to the file I have open instead</label></div>'+
+      '<label class="jb-imp-add"><input type="checkbox" id="jbPbAdd"'+(S.add?' checked':'')+'/> Add to the file I have open instead</label>'+
+      '<label class="jb-imp-add"><input type="checkbox" id="jbPbBw"'+(S.bw?' checked':'')+'/> Black and white only</label></div>'+
       '<div class="jb-pb-pick"><button type="button" class="jb-lib-btn" data-a="all">Pick all plays</button><button type="button" class="jb-lib-btn" data-a="none">Pick none</button></div><div class="jb-pb-list">'+
       items.map(function(i,n){return '<section class="jb-pb-it'+(i.on?' on':'')+'" data-it="'+n+'"><div class="jb-pb-h"><label class="jb-pb-ck"><input type="checkbox" data-pbon="'+n+'"'+(i.on?' checked':'')+' aria-label="Import '+esc(i.name)+'"/></label><input class="jb-pb-nm" data-pbnm="'+n+'" maxlength="120" value="'+esc(i.name)+'" aria-label="Play name"/>'+chip(i)+'<span class="jb-pb-pg">'+esc(i.from)+'</span></div>'+
         '<div class="jb-pb-two"><div class="jb-pb-a"><img src="'+i.img+'" alt="The page" loading="lazy"/></div><div class="jb-pb-b" data-draw="'+n+'">'+(i.kind==='trace'?'<p>Empty card with this page behind it</p>':'')+'</div></div><p class="jb-pb-w">'+what(i)+'</p></section>'}).join('')+'</div>'+
       '<div class="jb-acct-f jb-imp-foot jb-pb-foot">'+foot()+'</div></div>';
     ov.innerHTML=h;ov.scrollTop=0;
-    if(eye)eye.disconnect();var draw=function(el){var i=items[+el.getAttribute('data-draw')];if(!i||!i.card||el.firstChild)return;i.card.play=i.name;var sv=buildFullSVG(i.card,false);el.innerHTML=sv.replace('<svg ','<svg role="img" aria-label="The card" ')};
+    if(eye)eye.disconnect();var draw=function(el){var i=items[+el.getAttribute('data-draw')];if(!i||!i.card||el.firstChild)return;el.innerHTML=face(i)};
     var els=[].slice.call(ov.querySelectorAll('[data-draw]'));if(window.IntersectionObserver){eye=new IntersectionObserver(function(L){L.forEach(function(e){if(e.isIntersecting){draw(e.target);eye.unobserve(e.target)}})},{root:null,rootMargin:'600px'});els.forEach(function(e){eye.observe(e)})}else els.forEach(draw);
   }
   function add(res,from,base){
+    if(res.table){ // Hudl's page of assignments: it goes on the play before it, not in the list
+      var last=items[items.length-1],nt=res.table.notes.map(function(n){return (n.k?n.k+' - ':'')+n.t}).join('\n');
+      if(last&&last.card&&!nt)return;if(last&&last.card&&(last.name===res.table.name||res.table.name.slice(0,12)===(last.name||'').slice(0,12))){if(!last.card.frontNotes)last.card.frontNotes=nt;return}}
     res.plays.forEach(function(p,j){var c;try{c=jbPbReady(p.card)}catch(e){console.warn('Playbook import: card not made',e);return}
       items.push({kind:p.how==='picture'?'picture':'drawn',card:c,name:p.card.play||'',from:from+(res.plays.length>1?', play '+(j+1):''),base:base,off:p.off,def:p.def,lines:p.lines,on:true,img:jbPbCrop(res.canvas,p.crop,760,.8).d})});
     // a drawing that was not read, beside others that were, is offered to trace rather than left out
@@ -8202,13 +8218,13 @@ function jbPbOpen(){
     // names: the page's own; a name on several plays gets a number, a play with none is called by its page
     var seen={};items.forEach(function(i){if(i.name){var k=i.name.toLowerCase();seen[k]=(seen[k]||0)+1}});var at={};
     items.forEach(function(i){var k=i.name.toLowerCase();if(!i.name)i.name=i.base+(/, (play \d+)$/.test(i.from)?RegExp.$1:'');else if(seen[k]>1){at[k]=(at[k]||0)+1;i.name+=' '+at[k]}});
-    S={src:good.length>1?plural(good.length,'file'):good[0].name,name:(nm||'My playbook').slice(0,80),folder:'',add:false,pages:pages,cut:cut};
+    S={src:good.length>1?plural(good.length,'file'):good[0].name,name:(nm||'My playbook').slice(0,80),folder:'',add:false,pages:pages,cut:cut,bw:(function(){try{return localStorage.getItem('jbPbBw')==='1'}catch(_){return false}})()};
     step='review';msg=err;paint();if(err)showToast(err);
     try{jbTrack('playbook_import_read',{pages:pages,plays:items.filter(function(i){return i.kind!=='trace'}).length,pictures:items.filter(function(i){return i.kind==='picture'}).length})}catch(_){}
   }
   function make(){
     var take=items.filter(function(i){return i.on}),pics={},made=take.map(function(i,n){
-      if(i.kind!=='trace'){var c=i.card;c.play=(i.name||'').trim();return c}
+      if(i.kind!=='trace'){var c=S.bw?jbPbBW(i.card):i.card;c.play=(i.name||'').trim();return c}
       var d=mkCard();try{jbCarrySettings(d,cards[activeIdx],false)}catch(_){}d.fieldType='blank';d.play=(i.name||'').trim();d.view='def';d.lastView='def';
       var id='pg'+Date.now().toString(36)+n,q=.62,f=i.full;while(f.d.length>110000&&q>.2){q-=.1;f=null;var im=ov.querySelector('[data-it="'+items.indexOf(i)+'"] img');var cv=document.createElement('canvas'),k=Math.min(1,(640+q*500)/Math.max(im.naturalWidth,im.naturalHeight));cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);f={d:cv.toDataURL('image/jpeg',q),ar:i.full.ar}}
       pics[id]={d:f.d,n:(i.name||'Page').slice(0,40),ar:f.ar};var top=30,W=FW,H=FH-top,w=W,h=w/f.ar;if(h>H){h=H;w=h*f.ar}
@@ -8228,6 +8244,7 @@ function jbPbOpen(){
   ov.addEventListener('change',function(e){
     var t=e.target,n=t.getAttribute('data-pbon');if(t.id==='jbPbFile'){load(t.files);return}
     if(n!=null){items[+n].on=t.checked;t.closest('.jb-pb-it').classList.toggle('on',t.checked);refoot();return}
+    if(t.id==='jbPbBw'){S.bw=t.checked;try{localStorage.setItem('jbPbBw',S.bw?'1':'')}catch(_){}ov.querySelectorAll('[data-draw]').forEach(function(el){var i=items[+el.getAttribute('data-draw')];if(i&&i.card&&el.firstChild)el.innerHTML=face(i)});return}
     if(t.id==='jbPbAdd'){S.add=t.checked;ov.querySelector('#jbPbName').disabled=ov.querySelector('#jbPbFold').disabled=S.add;return}
     if(t.id==='jbPbFold'){if(t.value!=='__new'){S.folder=t.value;return}t.value=S.folder;jbAsk({title:'New folder',label:'Folder name',value:'',ok:'Use it'}).then(function(v){v=jbFoldClean(v||'');if(!v)return;S.folder=v;var o=document.createElement('option');o.value=o.textContent=v;t.insertBefore(o,t.lastElementChild);t.value=v})}
   });
