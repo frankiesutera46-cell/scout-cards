@@ -1515,6 +1515,36 @@ var api={
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
+  // Many cards at once. o.items: {name,front,coverage,type,notes,src,make()->picture}. o.same: what to do when a call
+  // already has that name (skip, add, replace). Two cards in the list with one name share a call. Saved as it goes.
+  addCards:async function(o){
+    if(T)teamExit();
+    if(S.view)throw new Error('The Playbook is showing a shared link. Close it first.');
+    await load();sync();
+    var sd=o.side==='off'?'off':'def',L=S.store[sd],have={},mine={},seen={},r={added:0,sheets:0,replaced:0,skipped:0,failed:0,stopped:false},at=0,ticks=0,since=0,k=function(s){return String(s).trim().toLowerCase()};
+    L.forEach(function(c){if(!have[k(c.name)])have[k(c.name)]=c});
+    var jobs=o.items.map(function(it){var key=k(it.name),c=have[key],how='new';
+      if(c&&mine[key])how='more';else if(c){how=o.same==='add'?'add':o.same==='replace'?(seen[key]?'add':'replace'):'skip';seen[key]=1}
+      else{c={id:newId(),name:it.name,front:it.front||'',coverage:it.coverage||'',type:it.type||SIDES[sd].defType,who:'',snaps:0,tag:'',page:0,pages:[],img:'',imgs:[],link:'',notes:it.notes||'',src:{},video:'',videoName:''};have[key]=c;mine[key]=1}
+      return {it:it,c:c,how:how}});
+    var fresh={},one=async function(j,n){
+      if(j.how==='skip'){r.skipped++;return}
+      var path='';
+      for(var tries=0;tries<2&&!path;tries++){try{var b=await j.it.make();if(b)path=await putImage(b,(n+1)+'-'+j.it.name)}catch(e){if(tries)console.warn('Playbook picture:',e);else await new Promise(function(z){setTimeout(z,700)})}}
+      if(!path){r.failed++;return}
+      if(j.how==='replace'){var gone=j.c.imgs.slice();j.c.imgs=[path];j.c.src={};j.c.src[path]=j.it.src;j.c.img=path;j.how='';r.replaced++;gone=gone.filter(function(p){return !['def','off'].some(function(s){return S.store[s].some(function(x){return x.imgs.indexOf(p)>=0})})});if(gone.length)removeImages(gone);return}
+      if((j.how==='new'||j.how==='more')&&!fresh[j.c.id]){fresh[j.c.id]=1;L.push(j.c);r.added++}else r.sheets++;
+      j.c.imgs.push(path);j.c.src=j.c.src||{};j.c.src[path]=j.it.src;j.c.img=j.c.imgs[0];
+    };
+    var worker=async function(){while(at<jobs.length){if(o.stop&&o.stop()){r.stopped=true;return}var n=at++;await one(jobs[n],n);ticks++;if(o.tick)o.tick(ticks);if(++since>=20){since=0;save()}}};
+    await Promise.all([worker(),worker(),worker()]);
+    // three at a time finish out of order: put the new calls back in the order they were picked
+    var ord={};jobs.forEach(function(j,i){if(ord[j.c.id]===undefined)ord[j.c.id]=i});var nw=L.filter(function(c){return fresh[c.id]}).sort(function(a,b){return ord[a.id]-ord[b.id]}),old=L.filter(function(c){return !fresh[c.id]});
+    L.length=0;old.concat(nw).forEach(function(c){L.push(c)});
+    if(S.side!==sd)setSide(sd);
+    S.calls=S.store[S.side];save();if(root&&root.classList.contains('open'))draw();
+    return r;
+  },
   // From the Play sheet editor, when it was opened with Edit notes: swap the new picture in for the old
   // one on the same call, in the same position. If that call or picture is gone, fall back to adding it.
   replaceSheet:async function(o){
