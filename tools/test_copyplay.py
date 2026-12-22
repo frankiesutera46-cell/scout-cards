@@ -30,9 +30,16 @@ with sync_playwright() as p:
     with pg.expect_download(timeout=60000) as d: pg.click('#jbGsOv [data-a=one]')
     ok('saves a PowerPoint file',d.value.suggested_filename.endswith('.pptx'),d.value.suggested_filename);pg.wait_for_timeout(300);ok('the window says it saved',pg.is_visible('#jbGsOv') and 'Saved' in pg.inner_text('.jb-gs-msg'),pg.inner_text('.jb-gs-msg'));shot('saved')
     ok('only the slide choice is purple, never a save button',J("[].map.call(document.querySelectorAll('.jb-gs-row .jb-pri,.jb-gs-row .on'),b=>b.textContent)")==['Play card only'])
-    with pg.expect_download(timeout=60000) as d2: pg.click('#jbGsOv [data-a=all]')
+    from pptx import Presentation
+    for bare in (0,1):
+        pg.click(f'#jbGsOv [data-pxbare="{bare}"]')
+        with pg.expect_download(timeout=60000) as d2: pg.click('#jbGsOv [data-a=all]')
+        pg.wait_for_timeout(200);P=Presentation(d2.value.path());S=P.slides[0].shapes;F=[x for x in S if x.name=='Field'][0];C=[x for x in S if x.name=='Offense C'][0];E=914400
+        d2.value.save_as(f'/tmp/gs{bare}.pptx')
+        ok(f'slides are the size of a Google deck ({bare})',[P.slide_width,P.slide_height]==[9144000,5143500],[P.slide_width,P.slide_height])
+        ok(f'the field and the ball line up ({bare})',abs((C.left+C.width/2-F.left)/F.width-.5)<.01 and F.top+F.height<=P.slide_height and F.left+F.width<=P.slide_width,[(C.left+C.width/2-F.left)/F.width])
     print('size',os.path.getsize(d2.value.path())//1024,'KB for 3 cards');pg.wait_for_timeout(200)
-    pg.click('#jbGsOv [data-a=pick]');ok('Pick cards opens',pg.is_visible('#jbPick') and not pg.query_selector('#jbGsOv'));pg.click('#jbPick [data-p=close]')
+    pg.click('#jbGsOv [data-a=pick]');ok('Pick cards opens',pg.is_visible('#jbPick') and 'google slides' in pg.inner_text('#jbPick [data-p=pptx]').lower() and not pg.query_selector('#jbGsOv'));pg.click('#jbPick [data-p=close]')
     menu();pg.click('#btnGSlides');pg.keyboard.press('Escape');ok('Escape closes it',not pg.query_selector('#jbGsOv'))
     pg.set_viewport_size({'width':390,'height':800});J("document.getElementById('btnGSlides').click()");pg.wait_for_timeout(300)
     ok('fits a phone',J("(()=>{const r=document.querySelector('.jb-gs').getBoundingClientRect();return r.left>=0&&r.right<=390})()"));shot('phone')

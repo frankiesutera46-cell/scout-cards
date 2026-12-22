@@ -14273,10 +14273,10 @@ function jbSlidesHelp(){
     if(a==='one'||a==='all'){
       var list=a==='one'?[cards[activeIdx]]:cards.slice(),msg=ov.querySelector('.jb-gs-msg'),bs=ov.querySelectorAll('[data-a=one],[data-a=all],[data-a=pick]'),lock=function(on){bs.forEach(function(x){x.disabled=on})};
       lock(true);msg.className='jb-gs-msg';msg.textContent='Making '+(list.length===1?'the slide':list.length+' slides')+'\u2026';
-      jbExportPptx(list,a==='one'?cards[activeIdx].play||gameTitle:gameTitle).then(function(fn){lock(false);
+      jbExportPptx(list,a==='one'?cards[activeIdx].play||gameTitle:gameTitle,true).then(function(fn){lock(false);
         msg.classList.add(fn?'ok':'no');msg.textContent=fn?'\u2713 Saved '+fn+' to your Downloads. Now go to step 2.':'That didn\'t save. Check your connection and try again.'});
       return}
-    if(a==='pick'){close();jbPickCards('pptx')}});
+    if(a==='pick'){close();jbPickCards('pptx',true)}});
   var f=ov.querySelector('[data-a=one]');if(f)f.focus();
 }
 
@@ -19792,9 +19792,11 @@ function jbPxBareSet(on){window._jbPxB=on;try{localStorage.setItem('jbPptxBare',
 function jbPxBareHtml(cls){var on=jbPxBare();return [['0','Title and notes','The card with its name on top and a notes box beside it'],['1','Play card only','Nothing but the card, filling the slide']].map(function(o){var k=(o[0]==='1')===on;return '<button type="button" class="'+cls+(k?' on':'')+'" data-pxbare="'+o[0]+'" aria-pressed="'+k+'" title="'+o[2]+'">'+o[1]+'</button>'}).join('')}
 // One card, edge to edge. The slide is the shape of the card; in a deck that mixes tall kick cards with
 // regular ones the slide fits the bigger group and the rest sit centered on white.
-async function jbPptxCards(pp,list,pd){
+// gs: for Google Slides, on its own standard slide with the card centered (see jbPptxBuild).
+async function jbPptxCards(pp,list,pd,gs){
   var isPD=pd==null?appMode==='playdesign':!!pd,tall=list.filter(function(c){return jbCardH(c)>FH}),lead=tall.length>list.length/2?jbCardH(tall[0]):FH;
   var SW=lead>FW?7.5*FW/lead:10,SH=SW*lead/FW;if(lead>FW)SH=7.5;
+  if(gs){SW=10;SH=5.625}
   pp.defineLayout({name:'JBCARD',width:SW,height:SH});pp.layout='JBCARD';
   for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
     var H=jbCardH(card),svg=buildFullSVG(card,isPD,true),field=_jbPxField,open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
@@ -19805,32 +19807,34 @@ async function jbPptxCards(pp,list,pd){
   }
 }
 // Builds the deck and hands back the file. bare: only the card on each slide. pd: true for Play Design cards, false for scout cards, left out for the mode on screen.
-async function jbPptxBuild(list,name,pd,bare){
+// gs: make every slide 10 x 5.625 inches, the size of a new Google Slides deck. Importing slides of another
+// size makes Google refit them, and it can leave the field picture behind while the players move.
+async function jbPptxBuild(list,name,pd,bare,gs){
   await jbPptxLib();
-  var pp=new window.PptxGenJS();pp.layout='LAYOUT_WIDE';pp.title=name||'Juice Box Football';pp.company='Juice Box Football';
-  if(bare){await jbPptxCards(pp,list,pd);return await pp.write({outputType:'blob'})}
-  var SW=13.333,SH=7.5,top=.95,fh=SH-top-.3,fw=fh*FW/FH,fx=.35,nx=fx+fw+.3,nw=SW-nx-.35;
+  var pp=new window.PptxGenJS();pp.layout=gs?'LAYOUT_16x9':'LAYOUT_WIDE';pp.title=name||'Juice Box Football';pp.company='Juice Box Football';
+  if(bare){await jbPptxCards(pp,list,pd,gs);return await pp.write({outputType:'blob'})}
+  var K=gs?.75:1,SW=13.333*K,SH=7.5*K,top=.95*K,fh=SH-top-.3*K,fw=fh*FW/FH,fx=.35*K,nx=fx+fw+.3*K,nw=SW-nx-.35*K;
   for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
     var svg=tcDiagramSVG(card,true,pd),field=_jbPxField, // no header strip: the slide has its own editable title
         open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
     // field as one picture underneath
     if(field){var cv=await svgToCanvas(open+field+'</svg>',FW*3,FH*3);if(cv)slide.addImage({data:cv.toDataURL('image/png'),x:fx,y:top,w:fw,h:fh,objectName:'Field'})}
     var info=[card.fk&&card.fk!=='none'&&FORMATIONS[card.fk]?jbBuiltName('off',card.fk):'',card.dfk&&card.dfk!=='none'&&DEF_FRONTS[card.dfk]?'vs '+jbBuiltName('def',card.dfk):'',card.dd||'',(card.tags||[]).join(', ')].filter(Boolean).join('  ·  ');
-    slide.addText(card.play||('Card '+(i+1)),{x:fx,y:.22,w:fw,h:.45,fontSize:24,bold:true,color:'161614',fontFace:'Arial',margin:0,objectName:'Play name'});
-    if(info)slide.addText(info,{x:fx,y:.62,w:fw,h:.26,fontSize:11,color:'6A6A66',fontFace:'Arial',margin:0,objectName:'Details'});
-    slide.addText('#'+(i+1),{x:nx,y:.22,w:nw,h:.45,fontSize:14,bold:true,color:'8B5CF6',fontFace:'Arial',align:'right',margin:0,objectName:'Card number'});
+    slide.addText(card.play||('Card '+(i+1)),{x:fx,y:.22*K,w:fw,h:.45*K,fontSize:24*K,bold:true,color:'161614',fontFace:'Arial',margin:0,objectName:'Play name'});
+    if(info)slide.addText(info,{x:fx,y:.62*K,w:fw,h:.26*K,fontSize:11*K,color:'6A6A66',fontFace:'Arial',margin:0,objectName:'Details'});
+    slide.addText('#'+(i+1),{x:nx,y:.22*K,w:nw,h:.45*K,fontSize:14*K,bold:true,color:'8B5CF6',fontFace:'Arial',align:'right',margin:0,objectName:'Card number'});
     slide.addShape(pp.ShapeType.rect,{x:nx,y:top,w:nw,h:fh,fill:{color:'F6F5F2'},line:{color:'E2E0DA',width:.75},objectName:'Notes panel'});
-    slide.addText([{text:'NOTES',options:{fontSize:10,bold:true,color:'6A6A66',breakLine:true}},{text:card.notes||'',options:{fontSize:13,color:'161614'}}],{x:nx+.15,y:top+.12,w:nw-.3,h:fh-.24,fontFace:'Arial',valign:'top',margin:0,objectName:'Notes'});
+    slide.addText([{text:'NOTES',options:{fontSize:10*K,bold:true,color:'6A6A66',breakLine:true}},{text:card.notes||'',options:{fontSize:13*K,color:'161614'}}],{x:nx+.15*K,y:top+.12*K,w:nw-.3*K,h:fh-.24*K,fontFace:'Arial',valign:'top',margin:0,objectName:'Notes'});
     if(card.notes)slide.addNotes(card.notes);
     try{jbPxDrawCard(pp,slide,open+rest,{x:fx,y:top,w:fw,h:fh})}catch(e){console.warn('pptx card',e)}
   }
   return await pp.write({outputType:'blob'});
 }
-async function jbExportPptx(list,name){
+async function jbExportPptx(list,name,gs){
   list=(list||[]).filter(Boolean);if(!list.length){showToast('No cards to export');return}
   showToast('Building PowerPoint'+(list.length>1?' ('+list.length+' slides)':'')+'…');
   try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
-  try{var bare=jbPxBare(),blob=await jbPptxBuild(list,name,undefined,bare),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
+  try{var bare=jbPxBare(),blob=await jbPptxBuild(list,name,undefined,bare,gs),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
     try{jbTrack('pptx_export',{cards:list.length,bare:bare});jbObMark('export')}catch(_){}return fn}
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
@@ -19843,7 +19847,7 @@ function jbScopeItem(id,scopeId,pre,name,sub){
   return '<button class="v2-menu-item tm-item" role="menuitem" id="'+id+'" data-keepopen="1" aria-expanded="false"><span class="tm-n">'+name+'</span><span class="tm-s">'+sub+'</span></button>'+
     '<div class="tm-scope" id="'+scopeId+'" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btn'+pre+'One">This card</button><button class="v2-menu-chip" id="btn'+pre+'All">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btn'+pre+'Pick">Pick cards&hellip;</button></div>';
 }
-function jbPickCards(kind){
+function jbPickCards(kind,gs){
   var old=document.getElementById('jbPick');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbPick';ov.className='fb-ov jbl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');var out=kind==='send'?'send':kind==='team'?'copy to Team files':'export';ov.setAttribute('aria-label','Pick cards to '+out);
   var sel={},lastI=null;sel[activeIdx]=true;
@@ -19853,7 +19857,7 @@ function jbPickCards(kind){
       return '<button class="fb-tile'+(sel[i]?' on':'')+'" data-pi="'+i+'" aria-pressed="'+(!!sel[i])+'" aria-label="'+esc(c.play||('Card '+(i+1)))+'"><span class="fb-img"><img alt="" loading="lazy" src="'+thumb(c)+'"/></span><span class="fb-name">'+(i+1)+'. '+esc(c.play||('Card '+(i+1)))+'</span><span class="fb-meta">'+esc(meta)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('')+'</div>'+
     '<div class="fb-bar"><span id="jbPickCount" aria-live="polite"></span><button data-p="all">Select all</button><button data-p="none">Clear</button><span class="fb-sp"></span>'+
     (kind==='send'?'<button class="fb-pri" data-p="send">Send to a coach</button>':kind==='team'?'<button class="fb-pri" data-p="team">Copy to Team files</button>':
-    (kind==='pptx'?'<span class="jb-pxb" role="group" aria-label="What goes on each slide">'+jbPxBareHtml('jb-pxb-b')+'</span>':'')+'<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button>')+'</div></div>';
+    (kind==='pptx'?'<span class="jb-pxb" role="group" aria-label="What goes on each slide">'+jbPxBareHtml('jb-pxb-b')+'</span>':'')+'<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">'+(gs?'Save for Google Slides':'Editable PowerPoint')+'</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button>')+'</div></div>';
   document.body.appendChild(ov);
   var tiles=[].slice.call(ov.querySelectorAll('[data-pi]'));
   function picked(){return cards.filter(function(c,i){return sel[i]})}
@@ -19877,7 +19881,7 @@ function jbPickCards(kind){
     close();
     if(act==='send'){jbSendCards(list);try{jbTrack('send_picked',{cards:list.length,of:cards.length})}catch(_){}return}
     if(act==='team'){jbTfCardsIn(list);return}
-    if(act==='pdf')exportPrintView(list,{title:name});else jbExportPptx(list,name);
+    if(act==='pdf')exportPrintView(list,{title:name});else jbExportPptx(list,name,gs);
     try{jbTrack('export_picked',{kind:act,cards:list.length,of:cards.length})}catch(_){}
   });
 }
