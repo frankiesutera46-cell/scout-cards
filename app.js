@@ -6007,14 +6007,14 @@ function jbEzText(){var e=jbEz();return (e.m==='none'?'':e.m==='text'?String(e.t
 function jbEzInk(){var e=jbEz();if(!e.c)return '';var c=e.m==='team'||e.m==='text'?String(teamBranding.primaryColor||''):'';return /^#[0-9a-f]{6}$/i.test(c)?c:'#8b5cf6'}
 // The end zone between y=a and y=b (what shows of it): the shading and the letters.
 function jbEzDraw(a,b){
-  var h=b-a,ink=jbEzInk(),t=jbEzText(),x='<rect class="jb-ez" x="'+SL+'" y="'+a.toFixed(1)+'" width="'+(SR-SL)+'" height="'+h.toFixed(1)+'" fill="'+(ink||'#20201f')+'" opacity="'+(ink?.15:.13)+'"/>';
+  var h=b-a,ink=jbEzInk(),t=jbEzText(),x='<rect class="jb-ez" x="'+SL+'" y="'+a.toFixed(1)+'" width="'+(SR-SL)+'" height="'+h.toFixed(1)+'" fill="'+(ink||'#20201f')+'" opacity="'+(ink?.04:.035)+'"/>';
   if(!t||h<34)return x; // too thin a slice to read
   // Bebas Neue: capitals are .7 of the type size tall, about .39 wide, a space .17
   var em=0;for(var i=0;i<t.length;i++)em+=t[i]===' '?.17:/[I1.,'!]/.test(t[i])?.2:/[MW]/.test(t[i])?.5:.39;
   var max=(SR-SL)*(t.length>12?.84:.7),fs=Math.min(h*.64/.7,max/em),w=Math.min(max,em*fs*1.3),y=a+h/2+fs*.35;
   var one=function(cls,dx,fill,op){return '<text class="'+cls+'" x="'+(CX+dx).toFixed(1)+'" y="'+(y+dx).toFixed(1)+'" fill="'+fill+'" opacity="'+op+'" font-size="'+fs.toFixed(1)+'" textLength="'+w.toFixed(1)+'" lengthAdjust="spacingAndGlyphs" font-family="\'Bebas Neue\', Impact, \'Arial Narrow\', sans-serif" font-weight="400" text-anchor="middle">'+esc(t)+'</text>'};
-  var d=Math.max(1.2,fs*.035);
-  return x+one('jb-ezs',d,ink||'#cfcfcc',ink?.18:1)+one('jb-ezt',0,ink||'#b4b4b1',ink?.5:1);
+  // Faint on purpose: it sits behind the play, lighter than the yard numbers.
+  return x+one('jb-ezt',0,ink||'#e6e6e4',ink?.12:1);
 }
 function jbFullField(card,hh){
   var px=jbFullPx(card),dir=jbLosY()===LOS_Y?-1:1,B=jbBallOn(card)||35,hp=getHashPositions(card),s='';
