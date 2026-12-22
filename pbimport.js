@@ -110,7 +110,7 @@ function lastOf(q,g){var i=q.seg.indexOf(g);if(i<=0)return q.first;var p=q.seg[i
 function bez(a,g,t){var u=1-t;return P(u*u*u*a.x+3*u*u*t*g[1].x+3*u*t*t*g[2].x+t*t*t*g[3].x,u*u*u*a.y+3*u*u*t*g[1].y+3*u*t*t*g[2].y+t*t*t*g[3].y)}
 function toWords(ch){
   // bold and shadowed letters are often printed twice, a hair apart: keep one
-  var at={};ch=ch.filter(function(c){var q=c.sz*.3,X=Math.round(c.x0/q),Y=Math.round(c.y/q);for(var a=-1;a<2;a++)for(var b=-1;b<2;b++){var L=at[c.t+(X+a)+'_'+(Y+b)];if(L&&L.some(function(o){return Math.abs(o.x0-c.x0)<q&&Math.abs(o.y-c.y)<q&&Math.abs(o.sz-c.sz)<q})){return false}}(at[c.t+X+'_'+Y]=at[c.t+X+'_'+Y]||[]).push(c);return true});
+  var at={};ch=ch.filter(function(c){var q=c.sz*.12,X=Math.round(c.x0/q),Y=Math.round(c.y/q);for(var a=-1;a<2;a++)for(var b=-1;b<2;b++){var L=at[c.t+(X+a)+'_'+(Y+b)];if(L&&L.some(function(o){return Math.abs(o.x0-c.x0)<q&&Math.abs(o.y-c.y)<q&&Math.abs(o.sz-c.sz)<q})){return false}}(at[c.t+X+'_'+Y]=at[c.t+X+'_'+Y]||[]).push(c);return true});
   var W=[],w=null;
   ch.forEach(function(c){
     if(c.turn)return;
@@ -221,6 +221,12 @@ function itemsFromPdf(R){
   if(I.los.length){var tri=12.3*I.los[0].w/547.1;tips.slice().forEach(function(q){var p=q.p;if(!/^l{2,3}$/.test(p.ops)||Math.abs(p.w-tri)>.5||Math.abs(p.h-tri)>.5)return;
     tips.splice(tips.indexOf(q),1);if(!I.rings.some(function(o){return hyp(o,p)<1}))I.rings.push({x:p.x,y:p.y,w:p.w,h:p.h,fill:p.fc,tri:1})});
     I.words=I.words.filter(function(w){return !(w.t==='Aa'&&lum(w.col)>140)})} // an empty text box prints as a grey Aa
+  // defenders drawn as an X: two short strokes that cross in the middle
+  var dg=I.lines.filter(function(p){return p.ops==='l'&&p.w>3&&p.h>3&&p.w<R.w*.04&&p.w/p.h<1.8&&p.h/p.w<1.8}),gone=[];
+  dg.forEach(function(a,i){for(var j=i+1;j<dg.length;j++){var b=dg[j];if(gone.indexOf(a)>=0||gone.indexOf(b)>=0||hyp(a,b)>a.w*.15||Math.abs(a.w-b.w)>a.w*.25)continue;
+    var s=function(p){return (rawPts(p)[1].x-p.first.x)*(rawPts(p)[1].y-p.first.y)};if(s(a)*s(b)>=0||I.rings.concat(I.boxes).some(function(o){return hyp(o,a)<o.h*.5}))continue;
+    gone.push(a,b);I.words.push({t:'X',x:a.x,y:a.y,x0:a.x0,x1:a.x1,sz:a.h*1.35,col:a.sc})}});
+  if(gone.length)I.lines=I.lines.filter(function(p){return gone.indexOf(p)<0});
   // rules that divide a page into cells: long straight lines, thin bars and the sides of large boxes
   I.div=[];R.paths.forEach(function(p){
     var line=p.s&&p.ops==='l'||p.f&&/^l{3,4}$/.test(p.ops)&&Math.min(p.w,p.h)<2.5;
@@ -474,12 +480,15 @@ function toCard(I,F,G,shade){
   rest.forEach(function(o,i){var k='x'+(i+1),q=Q(o);c.xOff[k]={x:q.x,y:q.y,l:o.t||' ',side:'wr'};mk[k]=o;if(o.f){c.cl._pc[k]=o.f;c.pcMode[k]='white'}});
   if(shade&&F.z)['LT','LG','C','RG','RT'].forEach(function(k){if(K[k]&&!K[k].t){var s=shade(K[k],u);if(s)c.olShade[k]=s}});
   // defense
+  // drawn the way the page has them: in circles, as X's, or as plain letters
+  var rg=G.de.filter(function(o){return o.ring}).length,xs=G.de.filter(function(o){return o.t==='X'}).length,circ=rg>G.de.length/2;
+  if(xs>3&&xs>G.de.length*.6)c.dShape='x';else if(circ)c.dShape='circle';var blank=circ?' ':'O',tint=function(f){return f&&(circ||sat(f)>40)};
   var DK=['E1','N','T','E2','W','M','S','CB1','CB2','BS','FS'],NM={E1:'E',E2:'E',CB1:'C',CB2:'C',S:'$'},D=G.de.slice().sort(function(a,b){return a.x-b.x}),dm={};
   DK.forEach(function(k){var i=D.findIndex(function(o){return o.t===(NM[k]||k)});if(i>=0){dm[k]=D[i];D.splice(i,1)}});
-  DK.forEach(function(k){if(!dm[k]&&D.length){dm[k]=D.shift();c.cl[k]=dm[k].t||'O'}});
-  Object.keys(dm).forEach(function(k){c.dpos[k]=Q(dm[k]);mk['d|'+k]=dm[k];var f=dm[k].f;if(f&&sat(f)>40)c.cl._dc[k]=f});
+  DK.forEach(function(k){if(!dm[k]&&D.length){dm[k]=D.shift();c.cl[k]=dm[k].t||blank}});
+  Object.keys(dm).forEach(function(k){c.dpos[k]=Q(dm[k]);mk['d|'+k]=dm[k];var f=dm[k].f;if(tint(f))c.cl._dc[k]=f});
   if(G.de.length)DK.forEach(function(k){if(!dm[k])c.hideP['d_'+k]=1});
-  D.forEach(function(o,i){var k='y'+(i+1),q=Q(o);c.xDef[k]={x:q.x,y:q.y,l:o.t||'O',side:'lb'};mk['d|'+k]=o;if(o.f&&sat(o.f)>40)c.cl._dc[k]=o.f});
+  D.forEach(function(o,i){var k='y'+(i+1),q=Q(o);c.xDef[k]={x:q.x,y:q.y,l:o.t||blank,side:'lb'};mk['d|'+k]=o;if(tint(o.f))c.cl._dc[k]=o.f});
   // each line belongs to the player it starts on; a line that starts where another one stopped carries on from it
   var who=function(p){var b=[1e9,null];Object.keys(mk).forEach(function(k){var o=mk[k],d=o.bare?hyp(P(Math.min(Math.max(p.x,o.x0),o.x1),Math.min(Math.max(p.y,o.y-o.sz*.36),o.y+o.sz*.36)),p):Math.max(0,hyp(o,p)-(o.w||u)*.5);if(d<b[0])b=[d,k]});return b};
   var S=G.segs,near=u*(I.raster?.75:.32),reach=F.hudl?u*.28:I.raster?u*.8:Math.max(u*.6,F.z.gap*.8);
