@@ -4032,3 +4032,16 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-tend-ep>span:first-child{flex:1 1 180px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jb-tend-ewith{min-width:96px;color:rgba(242,241,237,.6);font-size:11px}
 .jb-tend-erow.gone>.jb-tend-ehead b,.jb-tend-ep.gone b{text-decoration:line-through;color:rgba(242,241,237,.5)}
+
+/* Many plays into the Playbook at once */
+.jb-acct.jb-bp{max-width:470px}
+.jb-bp-r{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;font-size:12px}
+.jb-bp-r>span{flex:1;color:rgba(242,241,237,.75)}
+.jb-bp-r>div{display:flex;gap:6px}
+.jb-bp-r>div,.jb-acct.jb-bp .jb-bp-r>select,.jb-acct.jb-bp .jb-bp-r>input{width:230px !important;flex:none;box-sizing:border-box}
+.jb-acct.jb-bp .jb-bp-r>select,.jb-acct.jb-bp .jb-bp-r>input{height:38px !important;margin:0 !important}
+.jb-bp-s{flex:1;height:38px;border-radius:9px;border:1px solid rgba(242,241,237,.16);background:#262624;color:#f2f1ed;font:600 12px 'JetBrains Mono',monospace;cursor:pointer}
+.jb-bp-s.on{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.jb-acct.jb-bp .jb-bp-c input{width:16px !important;height:16px !important;flex:none;margin:0 !important}
+.jb-bp-c{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin-top:14px;font-size:12px;cursor:pointer}
+@media (max-width:520px){.jb-bp-r{flex-direction:column;align-items:stretch;gap:6px}.jb-bp-r>div,.jb-acct.jb-bp .jb-bp-r>select,.jb-acct.jb-bp .jb-bp-r>input{width:100% !important}}

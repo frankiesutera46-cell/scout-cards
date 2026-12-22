@@ -159,6 +159,7 @@ function outlineRows(paths,skip){
       w=w.replace(/\u0001/g,function(m,i){return i===0?(w.length>1&&/[a-z]/.test(w.charAt(1))&&w.charAt(1)!=='f'&&w.charAt(1)!=='n'&&w.charAt(1)!=='t'?'l':'I'):low&&low>=up?'l':'I'});
       if(/^\d[\dO]*$/.test(w))w=w.replace(/O/g,'0'); // 2025, not 2O25
       if(/^[A-Z]+0[A-Z]*$|^0[A-Z]+$/.test(w)&&w.length>1)w=w.replace(/0/g,'O'); // TO, not T zero
+      w=w.replace(/OU(?=[AEI][A-Z])/g,'QU'); // QUEEN, not OUEEN: a thin tail
       if(low>=up&&w.length>2)w=w.charAt(0)+w.slice(1).replace(/V/g,'v');if(/^Vs\.?$/.test(w))return 'vs';
       return !low||up>low?w.replace(/[vzx]/g,function(c){return w==='vs'?c:c.toUpperCase()}):w})});
     return {y0:r.y0,y1:r.y1,parts:parts,miss:miss,L:r.L};
