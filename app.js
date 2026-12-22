@@ -7045,7 +7045,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var qfs=qlbl.length>2?8:qlbl.length>1?9:10;
       var qrx=11,qry=8;if(bpCard()&&bpCard().oShape==='circle'){qrx=10;qry=10}
       s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="'+qrx+'" ry="'+qry+'" fill="'+(isSel?'#8b5cf6':qpc||'#fff')+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
-      s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel||qpc?'#fff':'#222')+'" font-size="'+qfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+qlbl+'</text>';
+      s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(isSel||qpc&&!jbPbLight(qpc)?'#fff':'#222')+'" font-size="'+qfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+qlbl+'</text>';
       if(showSelBox){s+='<rect x="'+(pp.x-qrx-3)+'" y="'+(pp.y-qry-3)+'" width="'+(qrx*2+6)+'" height="'+(qry*2+6)+'" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
     } else if(pp.side==='wr'||pp.side==='rb'||pp.side==='te'){
       // Skill players: same oval size as the OL, colored fill, uniform black border.
@@ -7059,7 +7059,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       // the card is White (one player made to stand out) shows in White.
       if(customPc&&(((bpCard()&&bpCard().pcMode)||{})[pk]||'color')!==oSty)customPc=null;
       var effFill=customPc||(oSty==='white'?'#ffffff':defFills[pp.side][0]);
-      var whiteFill=(effFill.toLowerCase()==='#ffffff'||effFill.toLowerCase()==='#fff');
+      var whiteFill=(effFill.toLowerCase()==='#ffffff'||effFill.toLowerCase()==='#fff')||!!(bpCard()&&bpCard().pbi)&&jbPbLight(effFill); // an imported yellow player keeps his black letter
       var pFill=isSel?'#8b5cf6':effFill;
       var pStroke=isSel?'#8b5cf6':'#222';
       var pTxt=isSel?'#fff':(whiteFill?'#222':'#fff');
@@ -8076,10 +8076,12 @@ function jbImpOpen(){
   });
 }
 // ===== Import a playbook (Hudl PDF, any drawn PDF, pictures) =====
+// (a light color, where a white letter would not show)
+function jbPbLight(h){var m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return !!m&&parseInt(m[1],16)*.3+parseInt(m[2],16)*.59+parseInt(m[3],16)*.11>165}
 // pbimport.js reads the pages, on this device; this is the window: each page next to the card it became, tick the
 // ones to keep, name them, and they go in as normal cards. A page it can't read can still come in as a picture
 // behind an empty card, to trace over (card.trace = {pic:id in game.pics, x,y,w,h, off:1 when hidden}).
-var _jbPbLib=null,JB_PB_PAGES=150;
+var _jbPbLib=null,JB_PB_PAGES=250;
 function jbPbLib(){
   if(window.JBPlaybookImport)return Promise.resolve();
   if(!_jbPbLib){var me=document.querySelector('script[src*="app.js"]'),v=me&&/\?v=\w+/.exec(me.src);_jbPbLib=tcLoadScript('pbimport.js'+(v?v[0]:'')).catch(function(){_jbPbLib=null;throw new Error('The playbook reader did not load. Check your connection and try again.')})}
@@ -8169,6 +8171,8 @@ function jbPbOpen(){
   function add(res,from,base){
     res.plays.forEach(function(p,j){var c;try{c=jbPbReady(p.card)}catch(e){console.warn('Playbook import: card not made',e);return}
       items.push({kind:p.how==='picture'?'picture':'drawn',card:c,name:p.card.play||'',from:from+(res.plays.length>1?', play '+(j+1):''),base:base,off:p.off,def:p.def,lines:p.lines,on:true,img:jbPbCrop(res.canvas,p.crop,760,.8).d})});
+    // a drawing that was not read, beside others that were, is offered to trace rather than left out
+    (res.missed||[]).forEach(function(b,j){items.push({kind:'trace',name:'',from:from+', not read',base:base+' part '+(j+1),on:false,img:jbPbCrop(res.canvas,b,760,.8).d,pic:null,cv:null,full:jbPbCrop(res.canvas,b,950,.55)})});
     if(!res.plays.length)items.push({kind:'trace',name:'',from:from,base:base,on:false,img:jbPbCrop(res.canvas,null,760,.8).d,pic:null,cv:null,full:jbPbCrop(res.canvas,null,950,.55)});
   }
   async function load(files){

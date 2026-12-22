@@ -213,6 +213,19 @@ function itemsFromPdf(R){
     if(!p.s||p.f&&!/c|l/.test(p.ops))return;
     I.lines.push(p);
   });
+  // rules that divide a page into cells: long straight lines, thin bars and the sides of large boxes
+  I.div=[];R.paths.forEach(function(p){
+    var line=p.s&&p.ops==='l'||p.f&&/^l{3,4}$/.test(p.ops)&&Math.min(p.w,p.h)<2.5;
+    if(line){if(p.h<2.5&&p.w>R.w*.2)I.div.push({h:1,at:p.y,a:p.x0,b:p.x1,lw:Math.max(p.lw||0,p.f?p.h:0),dk:lum(p.s?p.sc:p.fc)<150});else if(p.w<2.5&&p.h>R.h*.1)I.div.push({at:p.x,a:p.y0,b:p.y1,lw:p.lw,dk:1})}
+    else if(isBox(p)&&p.w>R.w*.25&&p.h<R.h*.95&&p.w<R.w*.98){[p.y0,p.y1].forEach(function(y){I.div.push({h:1,at:y,a:p.x0,b:p.x1,box:1,dk:1})});[p.x0,p.x1].forEach(function(x){if(p.h>R.h*.1)I.div.push({at:x,a:p.y0,b:p.y1,box:1,dk:1})})}
+  });
+  // a black yard grid: four or more matching lines at one spacing. Dozens of matching short dashes are hash marks. A line right under a word is an underline
+  var flat=I.lines.filter(function(p){return p.ops==='l'&&p.h<.8}),drop=[];
+  flat.filter(function(p){return p.w>R.w*.2}).forEach(function(p){var m=flat.filter(function(q){return Math.abs(q.x0-p.x0)<2&&Math.abs(q.x1-p.x1)<2}).map(function(q){return q.y}).sort(function(a,b){return a-b}),ev=0,i;
+    for(i=2;i<m.length;i++){var k=m[i]-m[i-1];if(k>3&&k<R.h*.09&&Math.abs(k-(m[i-1]-m[i-2]))<k*.08)ev++}
+    if(ev>1){drop.push(p);I.long.push(p);I.div=I.div.filter(function(d){return !(d.h&&!d.box&&Math.abs(d.at-p.y)<.5&&Math.abs(d.a-p.x0)<2)})}});
+  flat.filter(function(p){return p.w<R.w*.03}).forEach(function(p){if(flat.filter(function(q){return Math.abs(q.w-p.w)<.3&&Math.abs(q.x-p.x)<.6}).length>7||I.words.some(function(w){return p.y>w.y&&p.y-w.y<w.sz*.75&&Math.abs(w.x-p.x)<w.sz*.4&&Math.abs(w.x1-w.x0-p.w)<w.sz*.5}))drop.push(p)});
+  if(drop.length)I.lines=I.lines.filter(function(p){return drop.indexOf(p)<0});
   // the same circle drawn twice (once filled, once outlined) counts once
   ['rings','boxes'].forEach(function(k){var L=[];I[k].forEach(function(o){var q=L.filter(function(e){return Math.abs(e.x-o.x)<1&&Math.abs(e.y-o.y)<1&&Math.abs(e.w-o.w)<e.w*.25})[0];if(q){if(!q.fill)q.fill=o.fill}else L.push(o)});I[k]=L});
   I.tips=tips;
@@ -220,8 +233,9 @@ function itemsFromPdf(R){
 }
 // Lines of one play: caps found, zigzags straightened. u = player size on the page
 function dressLines(I,F){
-  var u=F.sz,inF=function(p){return p.x1>F.x0-1&&p.x0<F.x1+1&&p.y1>F.y0&&p.y0<F.y1},L=I.lines.filter(inF),caps=[],heads=[],body=[];
+  var u=F.sz,inF=function(p){return p.x1>F.x0+1.5&&p.x0<F.x1-1.5&&p.y1>F.y0+1&&p.y0<F.y1-1},L=I.lines.filter(inF),caps=[],heads=[],body=[];
   if(I.raster)return L.map(function(l){return {p:l.p.slice(),t:l.p.slice(1).map(function(){return null}),st:l.sts||l.p.slice(1).map(function(){return l.st}),end:l.end,start:l.start||'none',c:l.c}});
+  L=L.filter(function(p){return !(lum(p.sc)>165&&sat(p.sc)<30)}); // hash ticks
   var lws=med(L.map(function(p){return p.lw}));
   L.forEach(function(p){
     if(p.lw<lws*.45&&!(sat(p.sc)>60)&&lum(p.sc)>100)return; // hash ticks and number outlines
@@ -232,7 +246,7 @@ function dressLines(I,F){
   });
   // a short straight bar whose middle sits on another line's end is a block
   body=body.filter(function(p){if(p.ops!=='l'||Math.max(p.w,p.h)>u*.95)return true;var m=P(p.x,p.y),hit=body.some(function(q){if(q===p||Math.max(q.w,q.h)<u*.5)return false;var r=rawPts(q);return [r[0],r[r.length-1]].some(function(e){return hyp(e,m)<u*.12})});if(hit)caps.push({at:m,p:p});return !hit});
-  var tips=I.tips.filter(function(t){return inF(t.p)&&Math.max(t.p.w,t.p.h)<u*.8});
+  var tips=I.tips.filter(function(t){return inF(t.p)&&Math.max(t.p.w,t.p.h)<u*(F.hudl?.8:1.4)});
   var segs=body.map(function(p){
     var raw=rawPts(p),pts=[raw[0]],th=[],st=p.dash?'dashed':'solid';
     if(wavy(raw)){pts=unwave(raw,u*.65);th=pts.slice(1).map(function(){return null});st='zig'}
@@ -241,8 +255,8 @@ function dressLines(I,F){
     var end=function(e){
       if(caps.some(function(c){return hyp(c.at,e)<u*.12}))return 'block';
       if(heads.some(function(c){return hyp(c.at,e)<u*.2}))return 'arrow';
-      var t=tips.filter(function(t){return Math.min.apply(0,t.pts.map(function(q){return hyp(q,e)}))<u*.14||hyp(P(t.p.x,t.p.y),e)<u*.32})[0];return t?(t.dot?'dot':'arrow'):'none'};
-    var tip=function(e){var t=tips.filter(function(t){return hyp(P(t.p.x,t.p.y),e)<u*.45})[0];return t&&!t.dot?t.pts:null};
+      var t=tips.filter(function(t){return Math.min.apply(0,t.pts.map(function(q){return hyp(q,e)}))<u*.14||hyp(P(t.p.x,t.p.y),e)<Math.max(u*.32,Math.max(t.p.w,t.p.h)*.55)})[0];return t?(t.dot?'dot':'arrow'):'none'};
+    var tip=function(e){var t=tips.filter(function(t){return hyp(P(t.p.x,t.p.y),e)<Math.max(u*.45,Math.max(t.p.w,t.p.h)*.6)})[0];return t&&!t.dot?t.pts:null};
     return {p:pts,t:th,st:th.map(function(){return st}),end:end(pts[pts.length-1]),start:end(pts[0]),c:p.sc,tip:tip};
   }).filter(function(s){return s.t.length});
   return segs;
@@ -253,10 +267,15 @@ function flip(s){return {p:s.p.slice().reverse(),t:s.t.slice().reverse(),st:s.st
 // A center (a box, or the middle of five) with matching linemen beside him
 function findLines(I){
   var found=[];
+  // a picture where the center could not be made out, between two guards that could: he stands halfway
+  if(I.raster&&I.words&&!I.midC){I.midC=1;var gd=function(t){return I.words.filter(function(w){return w.t===t}).map(function(w){return I.rings.filter(function(o){return hyp(o,w)<o.h*.4})[0]}).filter(Boolean)};
+    [['LG','RG',2],['LT','RT',4]].forEach(function(k){gd(k[0]).forEach(function(a){gd(k[1]).forEach(function(b){var d=(b.x-a.x)/k[2],m=P((a.x+b.x)/2,(a.y+b.y)/2);
+      if(Math.abs(d)<a.w*.9||Math.abs(d)>a.w*2.6||Math.abs(a.y-b.y)>a.h*.3)return;
+      if(!I.boxes.some(function(o){return hyp(o,m)<a.h*.6})){I.rings=I.rings.filter(function(o){return hyp(o,m)>a.h*.6});I.boxes.push({x:m.x,y:m.y,w:a.w,h:a.h,fill:''})}})})})}
   I.boxes.concat(I.rings).forEach(function(C){
     var isB=I.boxes.indexOf(C)>=0;
     if(C.w/C.h>1.9||C.h/C.w>1.7)return;
-    var near=I.rings.concat(isB?I.boxes:[]).filter(function(o){return o!==C&&Math.abs(o.x-C.x)>C.w*.55&&Math.abs(o.y-C.y)<C.h*.3&&Math.abs(o.h-C.h)<C.h*.45&&Math.abs(o.w-C.w)<C.w*.6});
+    var near=I.rings.concat(isB?I.boxes:[]).filter(function(o){return o!==C&&Math.abs(o.x-C.x)>C.w*.55&&Math.abs(o.y-C.y)<C.h*.5&&Math.abs(o.h-C.h)<C.h*.45&&Math.abs(o.w-C.w)<C.w*.6});
     // the spacing that puts a man at one and two steps on both sides
     var best=null;near.forEach(function(q){var d=Math.abs(q.x-C.x);if(d<C.w*.8||d>C.w*3.2)return;
       var hit=[-2,-1,1,2].map(function(k){var x=C.x+k*d;return near.filter(function(o){return Math.abs(o.x-x)<d*(Math.abs(k)>1?.42:.3)}).sort(function(a,b){return Math.abs(a.x-x)-Math.abs(b.x-x)})[0]||null}),n=hit.filter(Boolean).length,e=0;
@@ -264,11 +283,16 @@ function findLines(I){
       if(n===4||n===3&&I.raster&&isB){var sc=n*10-e/d;if(!best||sc>best.sc)best={sc:sc,hit:hit,d:d,e:e}}});
     if(!best)return;
     best.hit.forEach(function(o,i){if(!o){o=best.hit[i]={x:C.x+[-2,-1,1,2][i]*best.d,y:C.y,w:near[0].w,h:near[0].h,fill:''};I.rings.push(o)}});
+    // in a picture, letters with holes in them can line up too: a real line fits on the page and has a quarterback behind it
+    if(I.raster&&(best.hit.some(function(o){return o.x<0||o.x>(I.w||1e9)})||!I.rings.some(function(o){return Math.abs(o.x-C.x)<best.d*2.1&&Math.abs(o.y-C.y)>C.h*.7&&Math.abs(o.y-C.y)<C.h*9})))return;
     found.push({C:C,line:best.hit,gap:(best.hit[3].x-best.hit[0].x)/4,box:isB,even:best.e});
   });
   // one center per line of five: a box beats a circle, then the most even spacing
   found.sort(function(a,b){return (b.box-a.box)||a.even-b.even});
-  var keep=[];found.forEach(function(f){if(!keep.some(function(k){return Math.abs(k.C.y-f.C.y)<f.C.h&&Math.abs(k.C.x-f.C.x)<f.gap*6}))keep.push(f)});
+  // offense and defense both drawn as circles: the row marked LT, LG, C, RG, RT is the offense
+  found.forEach(function(f){f.ol=0;f.line.concat([f.C]).forEach(function(o){if((I.words||[]).some(function(w){return /^(LT|LG|C|RG|RT)$/.test(w.t)&&hyp(w,o)<o.h*.4}))f.ol++})});
+  found.sort(function(a,b){return (b.ol>2)-(a.ol>2)});
+  var keep=[];found.forEach(function(f){if(!keep.some(function(k){return Math.abs(k.C.y-f.C.y)<f.C.h*(I.raster?3:1)&&Math.abs(k.C.x-f.C.x)<f.gap*6}))keep.push(f)});
   if(keep.some(function(k){return k.box}))keep=keep.filter(function(k){return k.box});
   return keep.sort(function(a,b){return Math.abs(a.C.y-b.C.y)>a.C.h*3?a.C.y-b.C.y:a.C.x-b.C.x});
 }
@@ -288,8 +312,19 @@ function findPlays(I){
       if(Math.abs(o.C.y-c.y)<Math.abs(o.C.x-c.x)*.8){if(o.C.x<c.x)x0=Math.max(x0,(o.C.x+c.x)/2);else x1=Math.min(x1,(o.C.x+c.x)/2)}
       else if(o.C.y<c.y)y0=Math.max(y0,(o.C.y+c.y)/2);else y1=Math.min(y1,(o.C.y+c.y)/2)});
     var f={z:z,x0:x0,x1:x1,y0:y0,y1:y1,sz:c.h,multi:Z.length>1};
+    // several plays to a page: stop at the edges of this play's cell. Evenly spaced lines are a field, not a cell
+    if(Z.length>1&&I.div){
+      var hv=I.div.filter(function(d){return d.h&&d.dk&&d.a<c.x-z.gap*3&&d.b>c.x+z.gap*3&&d.at>y0-c.h*14&&d.at<y1+c.h*14}),grid=hv.filter(function(d){return !d.box&&hv.some(function(e){var k=e.at-d.at;return k>c.h*.8&&k<c.h*6&&hv.some(function(g){return Math.abs(g.at-e.at-k)<c.h*.12})||k<-c.h*.8&&k>-c.h*6&&hv.some(function(g){return Math.abs(g.at-e.at-k)<c.h*.12})||k&&hv.some(function(g){return Math.abs(g.at-d.at+k)<c.h*.12&&Math.abs(k)>c.h*.8&&Math.abs(k)<c.h*6})})});
+      hv=hv.filter(function(d){return grid.indexOf(d)<0});
+      var side=function(L,k,lo,hi,mine,gapA,gapB){var up=[],dn=[],oth=Z.filter(function(o){return o!==z}).map(function(o){return o.C[k]});
+        L.forEach(function(d){if(d.at<mine-gapA)up.push(d.at);if(d.at>mine+gapB)dn.push(d.at)});
+        var a=up.length?Math.max.apply(0,up):null,b=dn.length?Math.min.apply(0,dn):null;
+        return [a!==null&&(a>lo||oth.some(function(o){return o<a-c.h}))?a:lo,b!==null&&(b<hi||oth.some(function(o){return o>b+c.h}))?b:hi]};
+      var sy=side(hv,'y',y0,y1,c.y,c.h*3,c.h*3),sx=side(I.div.filter(function(d){return !d.h&&d.a<c.y-c.h*2&&d.b>c.y+c.h}),'x',x0,x1,c.x,z.gap*3,z.gap*3);
+      if(sy[0]!==y0){f.top=sy[0]}f.y0=sy[0];f.y1=sy[1];f.x0=sx[0];f.x1=sx[1];
+    }
     // text panels under the drawing (front and coverage notes) are not part of the field
-    f.notes=I.panels.filter(function(p){return p.w>I.w*.3&&p.h>I.h*.18&&p.y0>c.y&&p.x0>x0-5&&p.x1<x1+5&&!(c.x>p.x0&&c.x<p.x1&&c.y>p.y0)}).sort(function(a,b){return a.x0-b.x0});
+    f.notes=I.panels.filter(function(p){return p.w>I.w*.3&&p.h>I.h*.18&&p.y0>c.y&&p.x0>x0-5&&p.x1<x1+5&&!(c.x>p.x0&&c.x<p.x1&&c.y>p.y0)&&!Z.some(function(o){return o.C.x>p.x0&&o.C.x<p.x1&&o.C.y>p.y0&&o.C.y<p.y1})&&I.words.filter(function(w){return w.x>p.x0&&w.x<p.x1&&w.y>p.y0&&w.y<p.y1}).length>2}).sort(function(a,b){return a.x0-b.x0});
     if(f.notes.length)f.y1=Math.min(f.y1,Math.min.apply(0,f.notes.map(function(p){return p.y0})));
     // which way the offense faces: the quarterback is behind the center
     var wd=I.words,q=0;
@@ -312,7 +347,10 @@ function gather(I,F){
     if(!inF(o)||!big(o))return;
     if(I.rings.concat(I.boxes).some(function(q){return q!==o&&q.w*q.h>o.w*o.h*1.3&&Math.abs(q.x-o.x)<q.w*.5&&Math.abs(q.y-o.y)<q.h*.5&&big(q)}))return; // the shaded half of a lineman
     var w=W.filter(function(w){return used.indexOf(w)<0&&Math.abs(w.x-o.x)<o.w*.42&&Math.abs(w.y-o.y)<o.h*.42}).sort(function(a,b){return hyp(a,o)-hyp(b,o)})[0];
-    if(w&&w.t.length>3)w=null;if(w)used.push(w);
+    if(w&&w.t.length>3)w=null;
+    if(I.raster&&!w&&I.boxes.indexOf(o)>=0&&F.z&&F.z.C!==o&&F.z.line.indexOf(o)<0)return; // a small box with a read number in it
+    if(!w&&!I.raster&&!F.hudl&&I.boxes.indexOf(o)>=0&&F.z.C!==o&&F.z.line.indexOf(o)<0&&(Math.max(o.w/o.h,o.h/o.w)>1.3||Math.abs(o.h-u)>u*.25))return; // the inside of a yard number
+    if(w)used.push(w);
     M.push({x:o.x,y:o.y,t:w?w.t:'',f:o.fill&&lum(o.fill)<238&&(sat(o.fill)>40||lum(o.fill)<205)?o.fill:'',sq:I.boxes.indexOf(o)>=0,w:o.w,shade:o.shade});
   });
   var back=function(o){return F.hudl?o.y>F.los+2*F.s:(o.y-cy)*dir>-u*.62};
@@ -320,18 +358,22 @@ function gather(I,F){
   W.forEach(function(w){
     if(used.indexOf(w)>=0)return;
     var lone=!W.some(function(v){return v!==w&&Math.abs(v.y-w.y)<w.sz*.25&&Math.max(v.x0-w.x1,w.x0-v.x1)<w.sz*.62&&Math.max(v.x0-w.x1,w.x0-v.x1)>-w.sz});
-    if(lone&&w.t.length<=2&&/^[A-Z$]+$/.test(w.t))bare.push(w);else notes.push(w);
+    if(lone&&w.t.length<=2&&/^[A-Z$]+$/.test(w.t)&&!(I.raster&&w.t.length>1&&!/^(SS|FS|BS|CB|[LRBMOWSD]B|D[ET]|N[TGB]|[MWSBR]L|[LRSBFW]C|WS)$/.test(w.t)))bare.push(w);else notes.push(w);
   });
   // letters all one size are the defense; a stray letter of another size is a note
   var front=bare.filter(function(w){return !back(w)});
   if(!F.hudl&&front.length){var cnt={},ms=0;front.forEach(function(w){var k=Math.round(w.sz);cnt[k]=(cnt[k]||0)+1;if(!ms||cnt[k]>cnt[ms])ms=k});front=front.filter(function(w){if(Math.abs(w.sz-ms)<=ms*.22)return true;notes.push(w);return false})}
   front.forEach(function(w){de.push({x:w.x,y:w.y,t:w.t,f:w.col,x0:w.x0,x1:w.x1,sz:w.sz,bare:1})});
-  bare.filter(back).sort(function(a,b){return Math.abs(b.sz-u)-Math.abs(a.sz-u)}).forEach(function(w){if(off.length<11&&!F.hudl&&off.length>4)off.push({x:w.x,y:w.y,t:w.t,f:'',w:w.sz});else notes.push(w)});
+  bare.filter(back).sort(function(a,b){return Math.abs(b.sz-u)-Math.abs(a.sz-u)}).forEach(function(w){if(off.length<11&&!F.hudl&&off.length>4)off.push({x:w.x,y:w.y,t:w.t,f:'',w:w.sz,let:1});else notes.push(w)});
   var segs=dressLines(I,F),signs=[];
   if(!I.raster&&!F.hudl)notes=notes.filter(function(w){
     if(!/^(FIELD|BOUNDARY)$/i.test(w.t))return true;
     var a=segs.filter(function(s){return s.p.length===2&&Math.abs(s.p[0].y-s.p[1].y)<u*.3&&Math.abs(s.p[0].y-w.y)<w.sz&&Math.min(Math.abs(s.p[0].x-w.x),Math.abs(s.p[1].x-w.x))<w.sz*5})[0];
     signs.push({t:w.t.toUpperCase(),x:w.x,y:w.y,left:a?(a.p[0].x+a.p[1].x)/2<w.x:false,on:!!a});if(a)segs=segs.filter(function(s){return s!==a});return !a});
+  if(I.raster)segs=segs.filter(function(s){ // letters, numbers and small boxes that were traced as lines
+    var xs=s.p.map(function(p){return p.x}),ys=s.p.map(function(p){return p.y}),w=Math.max.apply(0,xs)-Math.min.apply(0,xs),h=Math.max.apply(0,ys)-Math.min.apply(0,ys),L=0;for(var i=1;i<s.p.length;i++)L+=hyp(s.p[i],s.p[i-1]);
+    var by=M.concat(de).some(function(o){return hyp(o,s.p[0])<u*1.05||hyp(o,s.p[s.p.length-1])<u*1.05});
+    if(Math.max(w,h)<u*1.7&&L>Math.hypot(w,h)*1.75)return false;return by||Math.max(w,h)>u*1.05});
   if(!F.hudl)mapFit(I,F,off,de,segs);
   if(I.raster&&F.keep){segs=segs.filter(function(s){return F.keep(s.p[0])&&F.keep(s.p[s.p.length-1])});off=off.filter(F.keep);var yt=Math.min.apply(0,I.long.map(function(l){return l.y}));de=de.filter(function(o){return F.keep(o)&&!(o.ring&&!o.t&&o.y<yt)})} // an O in the title is not a man
   return {off:off,de:de,segs:segs,notes:notes,signs:signs};
@@ -398,8 +440,8 @@ function toCard(I,F,G,shade){
   var who=function(p){var b=[1e9,null];Object.keys(mk).forEach(function(k){var o=mk[k],d=o.bare?hyp(P(Math.min(Math.max(p.x,o.x0),o.x1),Math.min(Math.max(p.y,o.y-o.sz*.36),o.y+o.sz*.36)),p):Math.max(0,hyp(o,p)-(o.w||u)*.5);if(d<b[0])b=[d,k]});return b};
   var S=G.segs,near=u*(I.raster?.75:.32),reach=F.hudl?u*.28:I.raster?u*.8:Math.max(u*.6,F.z.gap*.8);
   if(!F.hudl&&!I.raster){ // pieces of one line drawn separately
-    var ch=true;while(ch){ch=false;for(var i=0;i<S.length&&!ch;i++)for(var j=0;j<S.length&&!ch;j++){if(i===j)continue;[S[i],flip(S[i])].forEach(function(a){[S[j],flip(S[j])].forEach(function(b){
-      if(ch||a.end!=='none'||b.start!=='none'||hyp(a.p[a.p.length-1],b.p[0])>u*.11||a.c!==b.c)return;if(who(b.p[0])[0]<u*.05)return;
+    var ch=true;while(ch){ch=false;for(var i=0;i<S.length&&!ch;i++)for(var j=0;j<S.length&&!ch;j++){if(i===j)continue;var A0=S[i],B0=S[j];[A0,flip(A0)].forEach(function(a){[B0,flip(B0)].forEach(function(b){
+      if(ch||a.end!=='none'||b.start!=='none'||hyp(a.p[a.p.length-1],b.p[0])>u*.11||a.c!==b.c||a.st[a.st.length-1]!==b.st[0])return;if(who(b.p[0])[0]<u*.05)return;
       var n={p:a.p.concat(b.p.slice(1)),t:a.t.concat(b.t),st:a.st.concat(b.st),end:b.end,start:a.start,c:a.c,tip:b.tip};S=S.filter(function(_,q){return q!==i&&q!==j});S.push(n);ch=true})})}}
   }
   S=S.map(function(s){if(s.end==='none'&&s.start!=='none')return flip(s);if(!F.hudl&&s.end==='none'){var a=who(s.p[0])[0],b=who(s.p[s.p.length-1])[0];if(b<a)return flip(s)}return s});
@@ -455,7 +497,7 @@ function hudlText(I,F){
   return {name:name,notes:notes.filter(function(n){return n.t})};
 }
 function plainText(I,F,G){
-  var out={name:'',panels:[]};if(I.raster)return out;
+  var out={name:'',panels:[]},u=F.sz;if(I.raster)return out;
   (F.notes||[]).slice(0,2).forEach(function(p){
     var w=I.words.filter(function(w){return w.x>p.x0&&w.x<p.x1&&w.y>p.y0&&w.y<p.y1}),R=[];
     w.sort(function(a,b){return Math.abs(a.y-b.y)>a.sz*.4?a.y-b.y:a.x0-b.x0}).forEach(function(q){var r=R[R.length-1];if(r&&Math.abs(r.y-q.y)<q.sz*.4){r.t+=' '+q.t;r.x1=q.x1}else R.push({t:q.t,y:q.y,x1:q.x1,col:q.col})});
@@ -464,6 +506,10 @@ function plainText(I,F,G){
   });
   var nb=I.panels.concat(I.boxes).filter(function(p){return p.y1===undefined||p.y1<F.z.C.y}).map(function(p){return {p:p,w:G.notes.filter(function(w){return Math.abs(w.x-p.x)<p.w/2&&Math.abs(w.y-p.y)<p.h/2})}}).filter(function(q){return q.w.length&&q.p.y-q.p.h/2<I.h*.06&&q.w.map(function(w){return w.t}).join('').length>2})[0];
   if(nb&&!F.multi){out.name=nb.w.sort(function(a,b){return Math.abs(a.y-b.y)>a.sz*.5?a.y-b.y:a.x0-b.x0}).map(function(w){return w.t}).join(' ');G.notes=G.notes.filter(function(w){return nb.w.indexOf(w)<0});return out}
+  // a name in its own strip right above the drawing
+  var mz=Math.max.apply(0,G.notes.map(function(w){return w.sz}).concat([0])),own=textRows(G.notes).some(function(r){return r.sz>mz*.85&&r.y<F.y0+(F.y1-F.y0)*.2&&r.t.replace(/[^A-Za-z0-9]/g,'').length>9});
+  if(F.top&&!own){var st=I.div.filter(function(d){return d.h&&d.at<F.top-u*.8&&d.a<F.z.C.x&&d.b>F.z.C.x}).map(function(d){return d.at}),s0=Math.max(F.top-u*4,st.length?Math.max.apply(0,st):0),tw=I.words.filter(function(w){return w.y<F.top&&w.y>s0&&w.x>F.x0&&w.x<F.x1});
+    if(tw.length&&tw.map(function(w){return w.t}).join('').length>2){out.name=tw.sort(function(a,b){return Math.abs(a.y-b.y)>a.sz*.5?a.y-b.y:a.x0-b.x0}).map(function(w){return w.t}).join(' ');return out}}
   // the play name: the largest row near the top of the play that is not on a player
   var top=textRows(G.notes).filter(function(r){return r.t.replace(/[^A-Za-z0-9]/g,'').length>2&&r.y<F.y0+(F.y1-F.y0)*(F.up?.22:.16)&&!/^(page \d+|\d+)$/i.test(r.t)}).sort(function(a,b){return Math.abs(b.sz-a.sz)>1?b.sz-a.sz:a.y-b.y})[0];
   if(top){out.name=top.t;var row=G.notes.filter(function(w){return Math.abs(w.y-top.y)<top.sz*.35});if(row.length){row.sort(function(a,b){return a.x0-b.x0});out.name=row.map(function(w){return w.t}).join(' ')}G.notes=G.notes.filter(function(w){return row.indexOf(w)<0})}
@@ -485,12 +531,23 @@ function norm(b,w,h){
   if(x1<0)return null;var bw=x1-x0+1,bh=y1-y0+1,N=16,v=new Float32Array(N*N),s=0,s2=0;
   for(var j=0;j<N;j++)for(var i=0;i<N;i++){var ax=x0+i*bw/N,bx=x0+(i+1)*bw/N,ay=y0+j*bh/N,by=y0+(j+1)*bh/N,a=0,n=0;for(y=Math.floor(ay);y<Math.max(Math.ceil(by),Math.floor(ay)+1);y++)for(x=Math.floor(ax);x<Math.max(Math.ceil(bx),Math.floor(ax)+1);x++){n++;if(y<h&&x<w&&b[y*w+x])a++}
     a/=n;v[j*N+i]=a;s+=a}
+  var raw=v.slice();
   s/=N*N;for(i=0;i<N*N;i++){v[i]-=s;s2+=v[i]*v[i]}s2=Math.sqrt(s2)||1;for(i=0;i<N*N;i++)v[i]/=s2;
-  return {v:v,ar:bw/bh,h:bh,w:bw};
+  return {v:v,raw:raw,ar:bw/bh,h:bh,w:bw};
 }
 function readLetter(b,w,h,set,narrow){
   var n=norm(b,w,h),best={t:'',s:0};if(!n)return best;
   templates().forEach(function(T){if(set.indexOf(T.t)<0)return;var s=0;for(var i=0;i<256;i++)s+=n.v[i]*T.v[i];s-=Math.abs(Math.log(n.ar/T.ar))*(narrow?.08:.35);if(s>best.s)best={t:T.t,s:s}});
+  return best;
+}
+// How well a letter of height hz sits with its corner at x,y, when a line may be touching it: nearly all of the letter is inked, and little else is
+var STK=null;
+function stuck(x,y,hz,id,n,W,H){
+  if(!STK)STK=templates().filter(function(T,i){return i<37&&'ENMWS$BDJC'.indexOf(T.t)>=0}).map(function(T){var on=0,near=new Uint8Array(256);for(var i=0;i<256;i++){on+=T.raw[i];if(T.raw[i]>.12)near[i]=1}return {t:T.t,raw:T.raw,ar:T.ar,on:on,near:near}});
+  var best={t:'',s:0};
+  STK.forEach(function(T){var w=hz*T.ar,hit=0,ink=0,ok=0;for(var j=0;j<16;j++){if(j===7&&hit<T.on*.3)return;for(var i=0;i<16;i++){var X=Math.round(x+(i+.5)*w/16),Y=Math.round(y+(j+.5)*hz/16),on=X>=0&&Y>=0&&X<W&&Y<H&&id[Y*W+X]===n;
+      if(on){ink++;if(T.near[j*16+i])ok++;hit+=T.raw[j*16+i]}}}
+    if(!ink)return;var s=Math.min(1,hit/T.on*1.04)*(ok/ink);if(T.t==='C'||T.t==='J')s-=.04;if(s>best.s)best={t:T.t,s:s}});
   return best;
 }
 function comps(m,w,h,diag){ // connected areas of a mask
@@ -501,15 +558,15 @@ function comps(m,w,h,diag){ // connected areas of a mask
     c.w=c.x1-c.x0+1;c.h=c.y1-c.y0+1;c.x=(c.x0+c.x1)/2;c.y=(c.y0+c.y1)/2;L.push(c)}
   return {id:id,L:L};
 }
-function itemsFromPicture(cv){
+function itemsFromPicture(cv,light){
   var W=cv.width,H=cv.height,N=W*H,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,g=new Uint8Array(N),s=new Uint8Array(N),i,x,y,hist=new Int32Array(256);
   for(i=0;i<N;i++){var r=d[i*4],gg=d[i*4+1],b=d[i*4+2];g[i]=(r*77+gg*150+b*29)>>8;s[i]=Math.max(r,gg,b)-Math.min(r,gg,b);hist[g[i]]++}
   var mid=0,acc=0;while(acc<N/2)acc+=hist[mid++];
   if(mid<100)for(i=0;i<N;i++)g[i]=255-g[i]; // white on black, or a dark field
   var paper=mid<100?255-mid:mid,I={w:W,h:H,rings:[],boxes:[],words:[],lines:[],long:[],los:[],panels:[],imgs:[],out:[],tips:[],raster:true};
-  var dark=Math.min(125,paper*.55),ink=new Uint8Array(N),any=new Uint8Array(N);
+  var dark=light?paper*.72:Math.min(125,paper*.55),ink=new Uint8Array(N),any=new Uint8Array(N);
   for(i=0;i<N;i++){any[i]=g[i]<paper-14||s[i]>60?1:0;ink[i]=g[i]<dark||(s[i]>75&&g[i]<paper-8)?1:0}
-  var wiped=new Uint8Array(N);
+  var wiped=new Uint8Array(N),ink0=ink.slice();
   // yard lines: rows inked nearly all the way across. Noted for scale, then wiped where nothing crosses them
   var rowAt=[];for(y=0;y<H;y++){var c=0,x0=W,x1=0;for(x=0;x<W;x++)if(any[y*W+x]){c++;if(x<x0)x0=x;if(x>x1)x1=x}if(c>W*.62)rowAt.push([y,x0,x1])}
   for(i=0;i<rowAt.length;){var j=i;while(j+1<rowAt.length&&rowAt[j+1][0]===rowAt[j][0]+1)j++;var th=j-i+1;if(th<=Math.max(8,H*.012)){var yc=(rowAt[i][0]+rowAt[j][0])/2;I.long.push({y:yc,x0:rowAt[i][1],x1:rowAt[i][2]});
@@ -517,7 +574,7 @@ function itemsFromPicture(cv){
   for(x=0;x<W;x++){c=0;for(y=0;y<H;y++)if(ink[y*W+x])c++;if(c>H*.5)for(y=0;y<H;y++)if(!(x>4&&ink[y*W+x-5])&&!(x<W-5&&ink[y*W+x+5]))ink[y*W+x]=0}
   // open circles and the center's box: paper shut in by a ring of ink
   var no=new Uint8Array(N);for(i=0;i<N;i++)no[i]=ink[i]?0:1;var hc=comps(no,W,H,false),cand=[],lo=Math.max(9,W*.008),hi=W*.07;
-  hc.L.forEach(function(c){if(c.w<lo||c.h<lo||c.w>hi||c.h>hi||c.w/c.h>1.7||c.h/c.w>1.35||c.a/(c.w*c.h)<.42)return;
+  hc.L.forEach(function(c){if(c.w<lo||c.h<lo||c.w>hi||c.h>hi||c.w/c.h>2.15||c.h/c.w>1.35||c.a/(c.w*c.h)<.42)return;
     var k=0,px=function(u,v){var n=0;for(var a=-1;a<2;a++)for(var b=-1;b<2;b++){var q=Math.round(v+b)*W+Math.round(u+a);if(hc.id[q]===c.n)n++}return n>=5},ix=c.w*.1,iy=c.h*.1;
     [[c.x0+ix,c.y0+iy],[c.x1-ix,c.y0+iy],[c.x0+ix,c.y1-iy],[c.x1-ix,c.y1-iy]].forEach(function(q){if(px(q[0],q[1]))k++});
     // a circle reaches its box in the middle of each side and stays out of the corners
@@ -528,22 +585,33 @@ function itemsFromPicture(cv){
     cand.push({x:c.x,y:c.y,w:c.w+2*th,h:c.h+2*th,sq:k>=3,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,th:th,fill:''})});
   var th0=med(cand.filter(function(o){return o.w>W*.012}).map(function(o){return o.th}))||2;
   // solid coloured circles: opened first so a route of the same colour falls away
-  var sm=new Uint8Array(N);for(i=0;i<N;i++)sm[i]=s[i]>70&&g[i]<paper-10?1:0;
+  var sm=new Uint8Array(N);for(i=0;i<N;i++)sm[i]=(s[i]>70&&g[i]<paper-10)||g[i]<70?1:0;
   var ns=new Uint8Array(N);for(i=0;i<N;i++)ns[i]=sm[i]?0:1;var nc=comps(ns,W,H,false),inside={};nc.L.forEach(function(c){if(c.w<hi&&c.h<hi&&c.x0>0&&c.y0>0&&c.x1<W-1&&c.y1<H-1&&c.a<hi*hi*.4)inside[c.n]=1}); // the letter is part of the circle
   var sf=sm.slice();for(i=0;i<N;i++)if(inside[nc.id[i]])sf[i]=1;
   var R=Math.max(2,Math.round(W*.0028)),er=morph(morph(sf,W,H,R,0),W,H,R,1),cc=comps(er,W,H,false);
-  cc.L.forEach(function(c){if(c.w<lo||c.h<lo||c.w>hi*1.2||c.h>hi*1.2||c.w/c.h>1.75||c.h/c.w>1.4||c.a/(c.w*c.h)<.45)return;
-    var cr=[],q;for(var k=0;k<60;k++){var a=k*.6,rr=.36;q=Math.round(c.y+Math.sin(a)*c.h*rr)*W+Math.round(c.x+Math.cos(a)*c.w*rr);if(sm[q])cr.push([d[q*4],d[q*4+1],d[q*4+2]])}
+  // title bars and other big blocks of colour are not players: take them off the page
+  cc.L.forEach(function(c){if(((c.w>hi*1.5||c.h>hi*1.3)&&c.a>c.w*c.h*.6||c.a>c.w*c.h*.9&&(c.w>c.h*1.75||c.w>hi*.8))&&Math.min(c.w,c.h)>W*.012)for(var y=Math.max(0,c.y0-2);y<=Math.min(H-1,c.y1+2);y++)for(var x=Math.max(0,c.x0-2);x<=Math.min(W-1,c.x1+2);x++){ink[y*W+x]=0;ink0[y*W+x]=0;c.big=1}});
+  cc.L.forEach(function(c){if(c.w<lo||c.h<lo||c.w>hi*1.2||c.h>hi*1.2||c.w/c.h>2.2||c.h/c.w>1.4||c.a/(c.w*c.h)<.45)return;
+    var inE=0,area=0,outE=0,raw=0;for(var ey=c.y0;ey<=c.y1;ey++)for(var ex=c.x0;ex<=c.x1;ex++){var dx=(ex-c.x)/(c.w/2),dy=(ey-c.y)/(c.h/2),on=cc.id[ey*W+ex]===c.n;if(dx*dx+dy*dy<=1.03){area++;if(on)inE++;if(sm[ey*W+ex])raw++}else if(on)outE++}
+    if(inE<area*.88||outE>area*.13||raw<area*.55)return; // an arrowhead, a bar or a letter
+    var cr=[],q;for(var k=0;k<60;k++){var a=k*.6,rr=.36;q=Math.round(c.y+Math.sin(a)*c.h*rr)*W+Math.round(c.x+Math.cos(a)*c.w*rr);if(sm[q]&&(s[q]>70||g[q]<70))cr.push([d[q*4],d[q*4+1],d[q*4+2]])}
     if(cr.length<14)return;var m=[0,1,2].map(function(z){return med(cr.map(function(v){return v[z]}))});
     cand=cand.filter(function(o){return hyp(o,c)>c.w*.45});
     cand.push({x:c.x,y:c.y,w:c.w+2*th0,h:c.h+2*th0,sq:false,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,fill:hex(m),solid:1})});
-  if(cand.length){ // the players are the size most of them share
-    var best=0,bs=0;cand.forEach(function(o){var n=cand.filter(function(q){return Math.abs(q.h-o.h)<o.h*.22}).length;if(n>best){best=n;bs=o.h}});cand=cand.filter(function(o){return o.h>bs*.72&&o.h<bs*1.42})}
-  var u=bs||W*.022,wipe=function(x0,y0,x1,y1,ell){for(var y=Math.max(0,Math.floor(y0));y<=Math.min(H-1,y1);y++)for(var x=Math.max(0,Math.floor(x0));x<=Math.min(W-1,x1);x++){if(ell){var ex=(x-(x0+x1)/2)/((x1-x0)/2),ey=(y-(y0+y1)/2)/((y1-y0)/2);if(ex*ex+ey*ey>1)continue}ink[y*W+x]=0;wiped[y*W+x]=1}};
+  var u=W*.022,wipe=function(x0,y0,x1,y1,ell){for(var y=Math.max(0,Math.floor(y0));y<=Math.min(H-1,y1);y++)for(var x=Math.max(0,Math.floor(x0));x<=Math.min(W-1,x1);x++){if(ell){var ex=(x-(x0+x1)/2)/((x1-x0)/2),ey=(y-(y0+y1)/2)/((y1-y0)/2);if(ex*ex+ey*ey>1)continue}ink[y*W+x]=0;wiped[y*W+x]=1}};
+  // Which size is a player? The size that lines up as a center with two men on each side; if none does, the common sizes, largest first
+  var wordy=[],base=cand;I.seen=base.map(function(o){return {x:o.x,y:o.y,w:o.w,h:o.h}});var five=function(C){var T={raster:true,rings:C.filter(function(o){return !o.sq}).map(function(o){return Object.assign({},o)}),boxes:C.filter(function(o){return o.sq}).map(function(o){return Object.assign({},o)})};return findLines(T).sort(function(a,b){return (b.box-a.box)||b.C.h-a.C.h})[0]};
+  var opts=[],f5=five(base),add=function(h){if(h&&!opts.some(function(q){return Math.abs(q-h)<h*.15}))opts.push(h)};if(f5&&f5.C.h>W*.012)add(med(f5.line.map(function(o){return o.h})));
+  base.map(function(o){return [o.h,base.filter(function(q){return Math.abs(q.h-o.h)<o.h*.18}).length]}).filter(function(q){return q[1]>3}).sort(function(a,b){return b[0]-a[0]}).forEach(function(q){if(opts.length<4)add(q[0])});
+  var most=0,mode=0;base.forEach(function(o){var n=base.filter(function(q){return Math.abs(q.h-o.h)<o.h*.22}).length;if(n>most){most=n;mode=o.h}});add(mode);
+  var firstTry=null;for(var oi=0,t0=Date.now();oi<opts.length*2&&!(oi&&Date.now()-t0>1500);oi++){var oz=opts[oi%opts.length],got5=pick(oz,oi>=opts.length);if(!firstTry)firstTry=[oz,got5];if(five(got5)){firstTry=[oz,got5];break}}
+  cand=firstTry?firstTry[1]:[];u=firstTry?firstTry[0]:W*.022;var thk=med(cand.filter(function(o){return o.th}).map(function(o){return o.th}))||3;
+  function pick(bs,full){ // full: circles sitting on a yard line count too
+  var u=bs,cand=base.filter(function(o){return o.h>bs*.72&&o.h<bs*1.42});
   // a circle with a route drawn across it is not shut in any more: look for its outline at the size already known
   var round=cand.filter(function(o){return !o.sq}),thk=med(cand.filter(function(o){return o.th}).map(function(o){return o.th}))||3;
   // letters of a word are never players
-  var wordy=[];comps(ink,W,H,true).L.filter(function(c){return c.h<u*1.6&&c.h>u*.3&&c.w<u*1.6}).sort(function(a,b){return a.x0-b.x0}).forEach(function(c){var r=wordy.filter(function(r){var e=r[r.length-1];return Math.abs(e.y1-c.y1)<Math.max(e.h,c.h)*.2&&c.x0-e.x1<Math.max(e.h,c.h)*.27&&c.x0-e.x1>-6&&Math.max(e.h,c.h)<1.5*Math.min(e.h,c.h)})[0];if(r)r.push(c);else wordy.push([c])});
+  wordy=[];comps(ink,W,H,true).L.filter(function(c){return !(c.a<c.w*c.h*.2&&c.h>u*.8&&c.w>u*.8)&&c.h<u*1.6&&c.h>u*.3&&c.w<u*1.6}).sort(function(a,b){return a.x0-b.x0}).forEach(function(c){var r=wordy.filter(function(r){var e=r[r.length-1];return Math.abs(e.y1-c.y1)<Math.max(e.h,c.h)*.2&&c.x0-e.x1<Math.max(e.h,c.h)*.27&&c.x0-e.x1>-6&&Math.max(e.h,c.h)<1.5*Math.min(e.h,c.h)})[0];if(r)r.push(c);else wordy.push([c])});
   wordy=wordy.filter(function(r){return r.length>2&&cand.filter(function(o){return o.th&&Math.abs(o.h-bs)<bs*.12&&o.x>r[0].x0&&o.x<r[r.length-1].x1&&Math.abs(o.y-r[0].y)<bs*.6}).length<2}).map(function(r){return {x0:r[0].x0-2,x1:r[r.length-1].x1+2,y0:Math.min.apply(0,r.map(function(c){return c.y0}))-2,y1:Math.max.apply(0,r.map(function(c){return c.y1}))+2}});
   var inWord=function(o){return wordy.some(function(r){return o.x>r.x0&&o.x<r.x1&&o.y>r.y0&&o.y<r.y1})};
   cand=cand.filter(function(o){return o.solid||!inWord(o)});round=round.filter(function(o){return cand.indexOf(o)>=0});
@@ -552,15 +620,16 @@ function itemsFromPicture(cv){
   if(round.length>2)sizes.forEach(function(set){
     var rw=med(set.map(function(o){return o.w})),rh=med(set.map(function(o){return o.h})),hits=[];
     var ringOff=[];for(var q0=0;q0<40;q0++){var an=q0*Math.PI/20;ringOff.push([Math.cos(an),Math.sin(an)])}
-    var fat=morph(ink,W,H,1,1);
+    var fat=morph(full?ink0:ink,W,H,1,1);
     [.94,1,1.06].forEach(function(k){var off=ringOff.map(function(q){return Math.round(q[1]*(rh/2-thk/2)*k)*W+Math.round(q[0]*(rw/2-thk/2)*k)}),m=Math.ceil(Math.max(rw,rh)*.6);
-      for(var y=m;y<H-m;y++)for(var x=m;x<W-m;x++){var i=y*W+x,n=0;if(!fat[i+off[0]]&&!fat[i+off[20]]&&!fat[i+off[10]])continue;for(var z=0;z<40;z++){if(fat[i+off[z]])n++;else if(z-n>6)break}if(n>=35)hits.push({x:x,y:y,n:n+(k===1?.5:0)})}});
-    [[rw,rh],[rw*.9,rh],[rw,rw]].forEach(function(z){if(cand.some(function(o){return o.sq&&cand.filter(function(q){return q!==o&&Math.abs(q.y-o.y)<o.h*.3&&Math.abs(q.x-o.x)<o.w*4.5}).length>1}))return;var hw=z[0]/2-thk/2,hh=z[1]/2-thk/2,off=[],m=Math.ceil(Math.max(rw,rh)*.62),bst=null;
+      for(var y=m;y<H-m;y++)for(var x=m;x<W-m;x++){var i=y*W+x,n=0;if(!fat[i+off[0]]&&!fat[i+off[20]]&&!fat[i+off[10]])continue;for(var z=0;z<40;z++){if(fat[i+off[z]])n++;else if(z-n>6)break}if(n>=35&&hits.length<15000)hits.push({x:x,y:y,n:n+(k===1?.5:0)})}});
+    (light?[[rw,rh],[rw*.9,rh],[rw,rw],[rw*.95,rh*.76],[rw,rh*.86]]:[[rw,rh],[rw*.9,rh],[rw,rw]]).forEach(function(z){if(cand.some(function(o){return o.sq&&cand.filter(function(q){return q!==o&&Math.abs(q.y-o.y)<o.h*.3&&Math.abs(q.x-o.x)<o.w*4.5}).length>1}))return;var hw=z[0]/2-thk/2,hh=z[1]/2-thk/2,off=[],m=Math.ceil(Math.max(rw,rh)*.62),bst=null;
       for(var q=-5;q<=5;q++){off.push([q/5*hw,-hh],[q/5*hw,hh]);if(Math.abs(q)<5)off.push([-hw,q/5*hh],[hw,q/5*hh])}
       off=off.map(function(q){return Math.round(q[1])*W+Math.round(q[0])});var cor=[off[0],off[1],off[off.length-2],off[off.length-1]];
       for(var y=m;y<H-m;y++)for(var x=m;x<W-m;x++){var i=y*W+x;if(!fat[i+cor[0]]||!fat[i+cor[1]]||!fat[i+cor[2]]||!fat[i+cor[3]])continue;var n=0;off.forEach(function(k){if(fat[i+k])n++});
         if(n>=off.length-1&&!clash(x,y,rw,rh)){var inn=0,tot=0;for(var v=-hh*.6;v<=hh*.6;v+=2)for(var q2=-hw*.6;q2<=hw*.6;q2+=2){tot++;if(ink[Math.round(y+v)*W+Math.round(x+q2)])inn++}if(inn>tot*.6)continue;var fl=round.concat(hits).filter(function(o){return Math.abs(o.y-y)<rh*.2&&Math.abs(o.x-x)<rw*4&&Math.abs(o.x-x)>rw*.8}).length;if(fl>1&&(!bst||n>bst.n))bst={x:x,y:y,n:n}}}
       if(bst)cand.push({x:bst.x,y:bst.y,w:z[0],h:z[1],sq:true,th:thk,x0:bst.x-hw+thk,x1:bst.x+hw-thk,y0:bst.y-hh+thk,y1:bst.y+hh-thk,fill:''})});
+    if(hits.length>=15000)hits=[]; // a page of print
     hits.sort(function(a,b){return b.n-a.n});
     hits.forEach(function(h){
       if(clash(h.x,h.y,rw,rh)||inWord(h))return;
@@ -569,6 +638,8 @@ function itemsFromPicture(cv){
       var solid=cr.length>tot*.45;if(!solid&&inn>tot*.62)return;
       cand.push({x:X,y:Y,w:rw,h:rh,sq:false,th:thk,x0:X-rw/2+thk,x1:X+rw/2-thk,y0:Y-rh/2+thk,y1:Y+rh/2-thk,solid:solid,fill:solid?hex([0,1,2].map(function(z){return med(cr.map(function(v){return v[z]}))})):''})});
   });
+  return cand;
+  }
   var letterIn=function(o){ // the letter inside a circle
     var w=Math.round(o.x1-o.x0+1),h=Math.round(o.y1-o.y0+1),b=new Uint8Array(w*h),x,y;
     for(y=0;y<h;y++)for(x=0;x<w;x++){var q=(Math.round(o.y0)+y)*W+Math.round(o.x0)+x,ex=(x-w/2)/(w*.41),ey=(y-h/2)/(h*.41);if(ex*ex+ey*ey>1)continue;b[y*w+x]=o.solid?(s[q]<60&&(g[q]>150||g[q]<60)?1:0):(ink[q]?1:0)}
@@ -597,6 +668,15 @@ function itemsFromPicture(cv){
       var m=rc.length?hex([0,1,2].map(function(z){return med(rc.map(function(v){return v[z]}))})):'#222222';if(mid<100&&sat(m)<40)m='#222222';
       I.words.push({t:grp.map(function(q){return q.t}).join(''),x:(c.x0+e.x1)/2,y:c.y,x0:c.x0,x1:e.x1,sz:hs/.72,col:m,seen:1});
       grp.forEach(function(q){wipe(q.x0,q.y0,q.x1,q.y1)})})}
+  // a letter with a line touching it: slide a letter-sized window along the mark
+  var hs1=med(I.words.filter(function(w){return w.seen}).map(function(w){return w.sz*.72}))||(T.length>3?med(T.map(function(c){return c.h})):0);
+  var hs2=med(T.filter(function(c){return c.h>u*.42}).map(function(c){return c.h}));var sn=I.words.filter(function(w){return w.seen}).length;if(sn&&sn<11)[hs1,hs2].forEach(function(hsz,hi){if(hsz>6&&!(hi&&Math.abs(hs1-hs2)<hs1*.15)){var lc=comps(ink,W,H,true),wn=0;lc.L.forEach(function(c){
+    if(c.h<hsz*.9||c.w<hsz*.6||Math.max(c.w,c.h)<hsz*1.02||c.w*c.h>N*.12)return;var bst=[];
+    var wh=Math.round(hsz)+1,ww=Math.round(hsz*1.25),st=Math.max(1,Math.round(hsz/9));
+    for(var y=c.y0-1;y<=c.y1-wh+2;y+=st)for(var x=c.x0-1;x<=c.x1-hsz*.5;x+=st){if(++wn>24000)return;
+      var r=stuck(x,y,hsz,lc.id,c.n,W,H);if(r.s>.76)bst.push({x:x,y:y,t:r.t,s:r.s})}
+    bst.sort(function(a,b){return b.s-a.s});var got=[];bst.forEach(function(q){if(got.length<3&&!got.some(function(g){return Math.abs(g.x-q.x)<hsz*1.2&&Math.abs(g.y-q.y)<hsz*1.2}))got.push(q)});
+    got.forEach(function(q){I.words.push({t:q.t,x:q.x+ww*.42,y:q.y+wh/2,x0:q.x,x1:q.x+hsz*.85,sz:hsz/.72,col:'#222222',seen:1});wipe(q.x,q.y,q.x+hsz*.85,q.y+wh)})})}});
   I.lines=tracePicture(ink,d,g,s,W,H,u,mid<100,wiped).filter(function(l){ // frames around a play and lines under a title
     if(l.p.length>3||l.end!=='none'&&l.end!=='dot'||l.start!=='none'&&l.start!=='dot')return true;var w=l.x1-l.x0,h=l.y1-l.y0;
     if((w<h*.02||h<w*.02)&&Math.max(w,h)>H*.35)return false;
@@ -693,11 +773,48 @@ function shader(cv,k){ // half-shaded linemen: compare the two sides of the circ
   return function(o,u){var side=function(f){var v=[.35,.5,.65].map(function(q){var d=x.getImageData(Math.round((o.x+(f-.5)*u)*k),Math.round((o.y+(q-.5)*u)*k),1,1).data;return (d[0]*77+d[1]*150+d[2]*29)>>8});v.sort(function(a,b){return a-b});return v[1]};
     try{var a=side(.24),b=side(.76);if(Math.abs(a-b)>45)return a<b?'left':'right';if(Math.max(a,b)<110)return 'full'}catch(e){}return ''};
 }
+// Frames and table cells on a page picture: areas of paper closed in by lines, big enough to hold a play
+function cells(cv){
+  var k=Math.min(1,900/cv.width),W=Math.round(cv.width*k),H=Math.round(cv.height*k),c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,W,H);
+  var d=x.getImageData(0,0,W,H).data,m=new Uint8Array(W*H),i;for(i=0;i<W*H;i++){var r=d[i*4],gg=d[i*4+1],b=d[i*4+2];m[i]=(r*77+gg*150+b*29>>8)<110&&Math.max(r,gg,b)-Math.min(r,gg,b)<70?1:0} // a coloured line of scrimmage does not split a play in two
+ 
+  m=morph(m,W,H,1,1);
+  // a scanned frame has gaps in it: a line most of the way across or down is closed up
+  var x1,y1,n,a,b;for(x1=2;x1<W-2;x1++){n=0;a=-1;for(y1=0;y1<H;y1++)if(m[y1*W+x1]){n++;if(a<0)a=y1;b=y1}if(n>H*.42&&n>(b-a)*.62)for(y1=a;y1<=b;y1++)m[y1*W+x1]=2}
+  for(y1=2;y1<H-2;y1++){n=0;a=-1;for(x1=0;x1<W;x1++)if(m[y1*W+x1]===1){n++;if(a<0)a=x1;b=x1}if(n>W*.42&&n>(b-a)*.62)for(x1=a;x1<=b;x1++)m[y1*W+x1]=2}
+  for(i=0;i<W*H;i++)m[i]=m[i]?0:1;
+  var L=comps(m,W,H,false).L.filter(function(c){return c.w>W*.17&&c.h>H*.085&&c.a>c.w*c.h*.55&&!(c.w>W*.93&&c.h>H*.9)&&c.w/c.h<4.5});
+  L=L.filter(function(a){return !L.some(function(b){return b!==a&&b.a>a.a&&a.x0>=b.x0&&a.x1<=b.x1&&a.y0>=b.y0&&a.y1<=b.y1})});
+  return L.map(function(c){return {x0:c.x0/k,y0:c.y0/k,x1:c.x1/k,y1:c.y1/k}}).sort(function(a,b){return Math.abs(a.y0-b.y0)>cv.height*.05?a.y0-b.y0:a.x0-b.x0});
+}
+function cut(cv,b,width){var w=b.x1-b.x0,h=b.y1-b.y0,k=Math.min(4,width/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,b.x0,b.y0,w,h,0,0,c.width,c.height);return {cv:c,k:k}}
+// A page picture: each frame on it, or the whole page when it has none. big(box) may give a sharper cut of the page
+function doPicture(cv,boxes,big){
+  var L=(boxes&&boxes.length?boxes:cells(cv)).slice(0,24),out=[],miss=[];
+  L.forEach(function(b){var c=big?big(b):cut(cv,b,1400),got=seePicture(c.cv);if(!got.length)miss.push(b);got.forEach(function(p){['x0','x1'].forEach(function(q){p.crop[q]=b.x0+p.crop[q]/c.k});['y0','y1'].forEach(function(q){p.crop[q]=b.y0+p.crop[q]/c.k});out.push(p)})});
+  out.miss=miss.filter(function(b){return drawn(cv,b)});if(out.length)return out;
+  return seePicture(cv);
+}
+// Is there a drawing in this frame, or is it blank or only words? Drawings have long connected strokes
+function drawn(cv,b){
+  var c=cut(cv,b,400).cv,W=c.width,H=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,m=new Uint8Array(W*H);
+  for(var i=0;i<W*H;i++)m[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29>>8)<150?1:0;
+  return comps(m,W,H,true).L.filter(function(o){return o.x0>4&&o.y0>4&&o.x1<W-5&&o.y1<H-5&&Math.max(o.w,o.h)>W*.07&&o.a<o.w*o.h*.45}).length>2;
+}
+// Dark lines first; a drawing with thin or grey circles gets a second, softer look
+function seePicture(cv,deep){var t0=Date.now(),r=doItems(itemsFromPicture(cv),cv,1);if(r.length)return r;
+  if(Date.now()-t0>3500)return r; // a page of print: slow to read and nothing to find
+  var I=itemsFromPicture(cv,true);r=doItems(I,cv,1);if(r.length||deep||Date.now()-t0>6000)return r;
+  // a small drawing on a page of words: find a row of matching circles and look again, closer
+  var rows=[];I.seen.forEach(function(o){var q=I.seen.filter(function(p){return Math.abs(p.y-o.y)<o.h*.35&&Math.abs(p.h-o.h)<o.h*.25&&Math.abs(p.w-o.w)<o.w*.25&&Math.abs(p.x-o.x)<o.w*9});if(q.length>3&&!rows.some(function(z){return Math.abs(z.y-o.y)<o.h*3&&Math.abs(z.x-o.x)<o.w*12}))rows.push({x:med(q.map(function(p){return p.x})),y:o.y,w:o.w,h:o.h,n:q.length})});
+  rows.sort(function(a,b){return b.n-a.n}).slice(0,4).forEach(function(z){var b={x0:Math.max(0,z.x-z.w*13),x1:Math.min(cv.width,z.x+z.w*13),y0:Math.max(0,z.y-z.w*11),y1:Math.min(cv.height,z.y+z.w*8)};if(b.x1-b.x0>cv.width*.85)return;
+    var c=cut(cv,b,1400);seePicture(c.cv,true).slice(0,1).forEach(function(p){['x0','x1'].forEach(function(q){p.crop[q]=b.x0+p.crop[q]/c.k});['y0','y1'].forEach(function(q){p.crop[q]=b.y0+p.crop[q]/c.k});r.push(p)})});
+  return r}
 function doItems(I,cv,k){
   var res=[];
   findPlays(I).forEach(function(F){
     var G=gather(I,F),T=F.hudl?hudlText(I,F):plainText(I,F,G);
-    if(G.off.length<5||I.raster&&(G.off.length>15||G.off.length<6))return;
+    if(G.off.length<5||!F.hudl&&G.off.filter(function(o){return !o.let}).length<6&&!G.de.length||I.raster&&(G.off.length>15||G.off.length<7||G.de.length>16||G.segs.length>70||G.de.length<3&&G.segs.length<5&&G.off.length!==11))return; // the last one: o's in a paragraph
     var r=toCard(I,F,G,I.raster?null:shader(cv,k)),c=r.card;c.play=T.name||'';
     if(F.hudl&&T.notes.length)c.frontNotes=T.notes.map(function(n){return (n.k?n.k+' - ':'')+n.t}).join('\n');
     (T.panels||[]).forEach(function(p,i){c[i?'covTitle':'frontTitle']=p.title;c[i?'coverageNotes':'frontNotes']=p.body});
@@ -711,18 +828,28 @@ async function pdfPage(pdf,n,O){
   var pg=await pdf.getPage(n),vp=pg.getViewport({scale:1}),k=Math.min(3,1500/vp.width);vp=pg.getViewport({scale:k});
   var cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);var x=cv.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
   await pg.render({canvasContext:x,viewport:vp}).promise;
-  var R=await readPage(pg,O),I=itemsFromPdf(R),plays=doItems(I,cv,k),pic=0;
-  if(!plays.length){R.imgs.forEach(function(q){pic=Math.max(pic,(q.x1-q.x0)*(q.y1-q.y0)/(R.w*R.h))});if(pic>.08)plays=doItems(itemsFromPicture(cv),cv,1)}
+  var plays=[],words=0;
+  try{ // one page that can't be read must not stop the rest of the file: it is kept as a picture
+  var R=await readPage(pg,O),I=itemsFromPdf(R),pic=0;plays=doItems(I,cv,k);words=I.words.length;
+  if(!plays.length){R.imgs.forEach(function(q){pic=Math.max(pic,(q.x1-q.x0)*(q.y1-q.y0)/(R.w*R.h))});
+    if(pic>.08||R.imgs.length>2&&pic>.02){
+      var im=R.imgs.map(function(q){return {x0:q.x0*k,x1:q.x1*k,y0:q.y0*k,y1:q.y1*k,s:(q.x1-q.x0)*(q.y1-q.y0)/(R.w*R.h)}}).filter(function(q){return q.s>.03&&q.s<.7&&q.x1-q.x0>cv.width*.17}).sort(function(a,b){return Math.abs(a.y0-b.y0)>cv.height*.04?a.y0-b.y0:a.x0-b.x0}),hi=null;
+      if(!im.length)im=cells(cv);
+      if(im.length&&im.length<25&&im.some(function(b){return b.x1-b.x0<cv.width*.7})){ // small drawings: draw the page again, larger, so there is enough to read
+        var z=Math.min(2.6,1300/Math.min.apply(0,im.map(function(b){return b.x1-b.x0}))),v2=pg.getViewport({scale:k*z});hi=document.createElement('canvas');hi.width=Math.round(v2.width);hi.height=Math.round(v2.height);var hx=hi.getContext('2d');hx.fillStyle='#fff';hx.fillRect(0,0,hi.width,hi.height);await pg.render({canvasContext:hx,viewport:v2}).promise;
+        plays=doPicture(cv,im,function(b){var c=cut(hi,{x0:b.x0*z,x1:b.x1*z,y0:b.y0*z,y1:b.y1*z},1400);return {cv:c.cv,k:c.k*z}});hi.width=1}
+      else plays=doPicture(cv,im)}}
+  }catch(e){if(window.console)console.warn('Page '+n+' could not be read',e)}
   try{pg.cleanup()}catch(e){}
-  return {canvas:cv,plays:plays,words:I.words.length};
+  return {canvas:cv,plays:plays,words:words,missed:plays.length&&plays.miss||[]};
 }
 async function picture(file){
   var url=URL.createObjectURL(file);
   try{var im=await new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no(new Error('That picture could not be opened. Try a PNG or JPG.'))};i.src=url});
     var k=1500/im.naturalWidth;if(im.naturalHeight*k>2200)k=2200/im.naturalHeight;if(k>2.5)k=2.5;
     var cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);var x=cv.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';x.drawImage(im,0,0,cv.width,cv.height);
-    return {canvas:cv,plays:doItems(itemsFromPicture(cv),cv,1),words:0};
+    var got=doPicture(cv);return {canvas:cv,plays:got,words:0,missed:got.length&&got.miss||[]};
   }finally{URL.revokeObjectURL(url)}
 }
-window.JBPlaybookImport={pdfPage:pdfPage,picture:picture,_t:{readPage:readPage,itemsFromPdf:itemsFromPdf,itemsFromPicture:itemsFromPicture,findPlays:findPlays,gather:gather,outlineRows:outlineRows,glyphKey:glyphKey,GLYPHS:GLYPHS}};
+window.JBPlaybookImport={pdfPage:pdfPage,picture:picture,_t:{readPage:readPage,cells:cells,seePicture:seePicture,itemsFromPdf:itemsFromPdf,itemsFromPicture:itemsFromPicture,findPlays:findPlays,gather:gather,outlineRows:outlineRows,glyphKey:glyphKey,GLYPHS:GLYPHS}};
 })();
