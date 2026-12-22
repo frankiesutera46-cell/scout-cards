@@ -37,6 +37,8 @@ with sync_playwright() as p:
     load('slide.pdf');pg.check('#jbPbAdd');bring();c=C()
     ok('slide: offense on top, notes in their boxes',c['view']=='off' and c['frontTitle']=='FRONT:' and 'Contain' in c['frontNotes'] and c['covTitle']=='COVERAGE:' and c['play']=='Under Falcon Fire',[c['view'],c.get('frontTitle'),c.get('frontNotes')])
     ok('slide: five lines, all on a defender',len(c['routePts'])==5 and set(c['routePts'])<=set(c['dpos']),list(c['routePts']))
+    tb=(c.get('textBoxes') or [])+(c.get('textBoxesOff') or []);ok('shadowed letters come in once',not [x for x in tb if len(x['text'])<2],tb)
+    px=[q for r in c['routePts'].values() for q in r]+[q for l in (c.get('linesOff') or []) for q in l['pts']];ok('nothing runs off the card',all(8<=q['x']<=712 for q in px),px)
     ok('colors kept',c['cl']['_pc'].get('X','')=='#00994c',c['cl'])
     load('kick.pdf');J("document.querySelector('#jbPbBw').click()");pg.wait_for_timeout(200);sv=J("document.querySelector('.jb-pb-b svg').outerHTML");ok('black and white preview','#cc1a1a' not in sv.lower() and '#0000ff' not in sv.lower())
     J("document.querySelector('#jbPbBw').click()");ok('and back to color','#cc1a1a' in J("document.querySelector('.jb-pb-b svg').outerHTML").lower());bring();c=C()

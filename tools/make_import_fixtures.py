@@ -70,7 +70,7 @@ def slide(path):
             p.close();c.drawPath(p,fill=1,stroke=1)
     for x,y in ol: c.setFillColorRGB(1,1,1);c.ellipse(x-15,Y(y)-11,x+15,Y(y)+11,fill=1)
     c.rect(346,Y(131),28,22,fill=1)
-    for x,y,t,col in sk: c.setFillColorRGB(*(col or (1,1,1)));c.ellipse(x-15,Y(y)-11,x+15,Y(y)+11,fill=1);c.setFillColorRGB(*((1,1,1) if col else B));c.setFont('Helvetica-Bold',12);c.drawCentredString(x,Y(y)-4,t)
+    for x,y,t,col in sk: c.setFillColorRGB(*(col or (1,1,1)));c.ellipse(x-15,Y(y)-11,x+15,Y(y)+11,fill=1);c.setFillColorRGB(*((1,1,1) if col else B));c.setFont('Helvetica-Bold',12);c.drawCentredString(x,Y(y)-4,t);c.drawCentredString(x+.5,Y(y)-4.5,t)
     c.setFillColorRGB(*B);c.setFont('Helvetica-Bold',20)
     for x,y,t in D: c.drawCentredString(x,Y(y)-7,t)
     c.rect(560,Y(32),158,30,fill=0);c.setFont('Helvetica-Bold',15);c.drawCentredString(639,Y(23),'Under Falcon Fire')
