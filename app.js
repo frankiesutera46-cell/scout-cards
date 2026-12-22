@@ -14260,7 +14260,7 @@ function jbSlidesHelp(){
   var back=document.activeElement,close=function(){ov.remove();document.removeEventListener('keydown',key);try{back&&back.focus()}catch(_){}},key=function(e){if(e.key==='Escape')close()};
   ov.innerHTML='<div class="jb-acct jb-gs"><div class="jb-acct-h"><h2>Put plays in Google Slides</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
     '<p class="jb-sub">Players and routes come in as shapes you can move and recolor.</p>'+
-    '<ol class="jb-gs-steps"><li><b>Save the file</b><span class="jb-gs-row">'+jbPxBareHtml('jb-btn')+'</span><span class="jb-gs-row"><button class="jb-btn jb-pri" data-a="one">This card</button><button class="jb-btn jb-pri" data-a="all">All '+cards.length+' cards in this file</button><button class="jb-btn" data-a="pick">Pick cards&hellip;</button></span></li>'+
+    '<ol class="jb-gs-steps"><li><b>Save the file</b><span class="jb-gs-l">What goes on each slide?</span><span class="jb-gs-row">'+jbPxBareHtml('jb-btn')+'</span><span class="jb-gs-l">Then tap one to save it</span><span class="jb-gs-row"><button class="jb-btn" data-a="one">Save this card</button>'+(cards.length>1?'<button class="jb-btn" data-a="all">Save all '+cards.length+' cards</button><button class="jb-btn" data-a="pick">Pick cards&hellip;</button>':'')+'</span><span class="jb-gs-msg" role="status" aria-live="polite"></span></li>'+
     '<li><b>Open your deck in Google Slides</b><span>Choose <b>File &rarr; Import slides</b>, then <b>Upload</b>, and pick the file you just saved.</span></li>'+
     '<li><b>Choose the plays</b><span>Click the ones you want, then <b>Import slides</b>.</span></li></ol>'+
     '<p class="jb-sub">Only need one play as a picture? Close this and use <b>Export &rarr; Copy play</b>, then paste it on your slide.</p></div>';
@@ -14270,8 +14270,12 @@ function jbSlidesHelp(){
     var pb=e.target.closest('[data-pxbare]');if(pb){jbPxBareSet(pb.getAttribute('data-pxbare')==='1');return}
     var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
     if(a==='close')return close();
-    if(a==='one')return jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle);
-    if(a==='all')return jbExportPptx(cards.slice(),gameTitle);
+    if(a==='one'||a==='all'){
+      var list=a==='one'?[cards[activeIdx]]:cards.slice(),msg=ov.querySelector('.jb-gs-msg'),bs=ov.querySelectorAll('[data-a=one],[data-a=all],[data-a=pick]'),lock=function(on){bs.forEach(function(x){x.disabled=on})};
+      lock(true);msg.className='jb-gs-msg';msg.textContent='Making '+(list.length===1?'the slide':list.length+' slides')+'\u2026';
+      jbExportPptx(list,a==='one'?cards[activeIdx].play||gameTitle:gameTitle).then(function(fn){lock(false);
+        msg.classList.add(fn?'ok':'no');msg.textContent=fn?'\u2713 Saved '+fn+' to your Downloads. Now go to step 2.':'That didn\'t save. Check your connection and try again.'});
+      return}
     if(a==='pick'){close();jbPickCards('pptx')}});
   var f=ov.querySelector('[data-a=one]');if(f)f.focus();
 }
@@ -19828,7 +19832,7 @@ async function jbExportPptx(list,name){
   try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
   try{var bare=jbPxBare(),blob=await jbPptxBuild(list,name,undefined,bare),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
-    try{jbTrack('pptx_export',{cards:list.length,bare:bare});jbObMark('export')}catch(_){}}
+    try{jbTrack('pptx_export',{cards:list.length,bare:bare});jbObMark('export')}catch(_){}return fn}
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
 }
 
