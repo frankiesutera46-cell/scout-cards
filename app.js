@@ -202,7 +202,7 @@ var settingsDirty=false;     // a settings change is waiting to be uploaded
 var loadingCloud=false;
 var demoMode=false;
 // Bridge for playbook.js (the Playbook tab lives in its own file)
-window.JBF={scripts:function(){return jbScrEvery()},ballX:function(){return CX+getHashOffset(cards[activeIdx])},offXY:function(){var o=getOffPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},defXY:function(){var o=getDefPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},scrMine:function(){return jbScrAll()},tfFlat:function(g){return jbTfFlat(g)},weekOpen:function(){jbWeekOpen()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
+window.JBF={copyPicture:function(make){return jbCopyPicture(make)},scripts:function(){return jbScrEvery()},ballX:function(){return CX+getHashOffset(cards[activeIdx])},offXY:function(){var o=getOffPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},defXY:function(){var o=getDefPlayers(cards[activeIdx]),r={};Object.keys(o).forEach(function(k){r[k]={x:o[k].x,y:o[k].y}});return r},scrMine:function(){return jbScrAll()},tfFlat:function(g){return jbTfFlat(g)},weekOpen:function(){jbWeekOpen()},scrFromRows:function(rows,n){return jbScrFromRows(rows,n)},scrPack:function(){return jbScrPack(jbScrCur())},scrTake:function(d){return jbSheetTake(d,true)},scrHtml:function(){return jbScrPrintHtml(jbScrCur())},games:function(){return games},ksRows:function(){return jbKsRows(cards[activeIdx]).map(function(r){return r.l})},jbsKeys:function(){var o=[];games.forEach(function(g,gi){jbsPickerCards(gi).forEach(function(c,ci){o.push(gi+'_'+ci)})});return o},jbsAdd:function(k){var p=String(k).split('_'),c=jbsPickerCards(+p[0])[+p[1]];if(c){jbSheetAdd(c);jbSheetChanged()}},jbsAll:function(gi){jbSheet.sel=-1;jbsPickerCards(+gi).forEach(function(c){if(jbSheet.slots.indexOf(c)<0)jbSheetAdd(c)});jbSheetChanged()},prac:function(){jbPracOpen()},impMatch:function(kind,name){return jbImpMatch(kind,name,jbImpCands(kind))},openFile:function(i){switchGame(i)},impNeeds:function(c){return jbImpNeeds(c||cards[activeIdx])},libItems:function(k){return jbShelfItems(k).map(function(x){return x.id})},libPins:function(k){return jbShelfPins(k)},psHits:function(){return _psHitsKeep},svg3:0,ypx:function(){return [jbYpxNow(),jbLosNow()]},drill:function(k,c){return k?jbDrillSrc(k,c):Object.keys(JB_DRILL)},cards:function(){return cards},sheet:function(){return jbSheet},tcZoom:function(){return tcDrawZoomed.apply(null,arguments)},toCanvas:function(s,w,h){return svgToCanvas(s,w,h)},psZoom:function(){return psDrawZoomed.apply(null,arguments)},svg:function(c,pd,t){return buildFullSVG(c,pd,t)},sheetSvg:function(c){return psCardSVG(c,'0 0 '+FW+' '+FH,FW,FH)},view:function(v){if(v){viewPerspective=v}return viewPerspective},brandFor:function(t){return jbBrandFor(t)},teachingCard:function(o){return jbTeachFromPicture(o)},demoPic:function(play){try{var all=[];getDemoData().games.forEach(function(g){all=all.concat(g.cards)});var c=all.filter(function(x){return x.play===play})[0];if(!c)return '';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tcDiagramSVG(c,true))}catch(e){return ''}},sb:supabase,user:function(){return currentUser},team:function(){return jbTeam},canSend:function(){return jbCanSend()&&!jbElsewhere()},sendCalls:function(ids,names){jbSendCalls(ids,names)},demo:function(){return demoMode},toast:function(m){try{showToast(m)}catch(e){}},card:function(){return cards[activeIdx]},file:function(){return games[activeGameIdx]}};
 
 function showLanding(){
   document.getElementById('landing-page').classList.remove('hidden');
@@ -4020,6 +4020,7 @@ var JB_HELP_QA=[
   {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route',a:'In the route editor, tap a break point (or the player) and <b>+ Option from here</b>. On the field, start a Pen line on a route and it branches off it.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b>, then choose <b>This card</b>, <b>All cards in this file</b> or <b>Pick cards</b> to tick the ones you want. It opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
+  {q:'How do I put a play in Google Slides or PowerPoint?',k:'google slides powerpoint copy paste clipboard insert play deck presentation import slides keynote picture',a:'For a picture: open the card, tap <b>Export &rarr; Copy play</b>, then paste it on your slide. For shapes you can edit: <b>Export &rarr; Google Slides</b> saves the file and shows the steps, or use <b>Export &rarr; Editable PowerPoint</b> for PowerPoint and Keynote. A play already in your Playbook has <b>Export &rarr; Copy picture</b> when you open it.'},
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Export</b>.'},
   {q:'How do I make a color-coded call sheet?',k:'call sheet color bands sections coded left right hash lt rt situation openers third down red zone ohio state style personnel',a:'<b>Create &rarr; Call sheet</b>, then the <b>Color bands</b> layout. Each section has a name, a color and two lists that print side by side (left and right hash, or the Lt and Rt version of a call). Type one call per line. Start a call with its personnel number (11, 12) to get it in a tab. Sections run down two columns and on to more pages as they fill.'},
   {q:'How do I put files in a folder?',k:'folder organize files group season library drag',a:'Drag a file onto a folder in the Library. Or tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
@@ -4133,6 +4134,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-22-cp',date:'December 22, 2026',items:[
+    ['Copy a play straight into your slides','<b>Export &rarr; Copy play</b>, then paste it into Google Slides, PowerPoint or an email. Plays in the Playbook have <b>Copy picture</b> too.'],
+    ['Google Slides steps','<b>Export &rarr; Google Slides</b> saves your plays and shows how to bring them into your deck as shapes you can edit.']]},
   {id:'2026-12-22-px',date:'December 22, 2026',items:[
     ['PowerPoint with only the play card','<b>Export &rarr; Editable PowerPoint</b> now asks what goes on each slide. <b>Play card only</b> leaves off the title and notes box, and the card fills the slide.']]},
   {id:'2026-12-22-st',date:'December 22, 2026',items:[
@@ -9607,9 +9611,10 @@ function render0(){
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
-    (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?jbScopeItem('btnSendCoach','sendScope','Send','Send to a coach','He gets his own copy to edit: one card, all of them, or the ones you pick'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?jbScopeItem('btnCardToTeam','teamScope','Team','Copy to Team files','Into a file your staff works in: one card, all of them, or the ones you pick'):'')+
+    tmI('btnCopyPlay','Copy play','Then paste it into Google Slides, PowerPoint or an email')+(jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?jbScopeItem('btnSendCoach','sendScope','Send','Send to a coach','He gets his own copy to edit: one card, all of them, or the ones you pick'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?jbScopeItem('btnCardToTeam','teamScope','Team','Copy to Team files','Into a file your staff works in: one card, all of them, or the ones you pick'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
-    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">What goes on each slide?</span>'+jbPxBareHtml('v2-menu-chip')+'<span class="tm-s" style="margin-top:6px">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
+    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">What goes on each slide?</span>'+jbPxBareHtml('v2-menu-chip')+'<span class="tm-s" style="margin-top:6px">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>'+
+    tmI('btnGSlides','Google Slides','How to bring plays in as shapes you can edit'));
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help<span class="wn-dot" id="wnDot" hidden></span></button>';
   // The coach's own picture (or initials) in the corner is the Account button.
@@ -9859,7 +9864,9 @@ function render0(){
 
   h+=hSec('Export menu');
   h+=hI('Print / PDF','Choose this card, every card in the file, or pick the ones you want. Opens a print view with a save-as-PDF option, one card per page.');
+  h+=hI('Copy play','Copies the card you are on as a picture. Paste it into Google Slides, PowerPoint, a document or an email with Ctrl+V (Command+V on a Mac). To edit the play after it is in the deck, use <b>Google Slides</b> or <b>Editable PowerPoint</b> instead.');
   h+=hI('PNG','Saves the current card as a picture in your Downloads.');
+  h+=hI('Google Slides','Saves your plays as a PowerPoint file and shows how to bring them into your deck with <b>File &rarr; Import slides</b>, where players and routes are shapes you can edit.');
   h+=hI('Editable PowerPoint','Tap it, choose <b>Title and notes</b> or <b>Play card only</b>, then pick <b>This card</b> or <b>All cards in this file</b>. You get one slide per card. The field is a background picture, and every player, route, block, zone and label is a real PowerPoint shape: drag players, right-click a route and choose Edit Points to bend it, retype labels. Changes made in PowerPoint do not come back into Juice Box.');
 
   h+=hSec('Account, branding and staff');
@@ -12040,6 +12047,8 @@ function bind(){
     if(pick)pick.addEventListener('click',function(){hideM();jbPickCards(r[4])})});
   var btnPNG=document.getElementById('btnExportPNG');
   if(btnPNG)btnPNG.addEventListener('click',function(){exportPNG()});
+  var btnCP=document.getElementById('btnCopyPlay');if(btnCP)btnCP.addEventListener('click',function(){jbCopyCard()});
+  var btnGS=document.getElementById('btnGSlides');if(btnGS)btnGS.addEventListener('click',function(){hideM();jbSlidesHelp()});
   var btnPS=document.getElementById('btnPlaySheet');
   if(btnPS)btnPS.addEventListener('click',function(){var m=document.getElementById('toolsMenu');if(m)m.style.display='none';openPlaySheet()});
 
@@ -14225,6 +14234,51 @@ async function exportPNG(){
   // Save to Files all live there). Everywhere else this returns false and we download as before.
   if(await sharePngFileNative(canvas,name,card.play||'Scout card'))return;
   await jbDownloadCanvas(canvas,name);
+}
+
+// Puts a picture on the clipboard, to paste into a slide, an email or a chat. make: a function that gives
+// back a promise of a PNG. Safari only allows a copy that starts in the tap itself, so the clipboard is
+// handed the promise right away and the picture follows. Says 'copied', 'none' (this browser can't) or 'failed'.
+function jbCopyPicture(make){
+  var made=null,pic=function(){return made=made||Promise.resolve().then(make).then(function(b){if(!b)throw new Error('no picture');return b})};
+  if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)return Promise.resolve('none');
+  var go;try{go=navigator.clipboard.write([new ClipboardItem({'image/png':pic()})])}catch(e){go=Promise.reject(e)}
+  return go.then(function(){return 'copied'},function(e){
+    if(e&&e.name==='NotAllowedError')return 'failed';
+    // some browsers want the finished picture, not a promise of one
+    return pic().then(function(b){return navigator.clipboard.write([new ClipboardItem({'image/png':b})])}).then(function(){return 'copied'},function(){return 'failed'})});
+}
+// The card on screen, as a picture on the clipboard. Three times the card's size, so it stays sharp on a full slide.
+function jbCopyCard(){
+  var card=cards[activeIdx];if(!card)return Promise.resolve('failed');
+  var svg=buildFullSVG(card,appMode==='playdesign',true),H=jbCardH(card);
+  return jbCopyPicture(function(){return svgToCanvas(svg,FW*3,H*3).then(function(cv){return cv&&new Promise(function(ok){cv.toBlob(ok,'image/png')})})}).then(function(how){
+    if(how==='copied'){showToast('Play copied. Paste it into your slide.',3200);try{jbTrack('copy_play');jbObMark('export')}catch(_){}}
+    else if(how==='none')showToast('This browser can\'t copy pictures. Use Export, PNG instead.',4200);
+    else showToast('Couldn\'t copy the play. Try again, or use Export, PNG.',4200);
+    return how});
+}
+// How to get plays into Google Slides as shapes: it reads the PowerPoint file, so that is what gets saved here.
+function jbSlidesHelp(){
+  var old=document.getElementById('jbGsOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='jbGsOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Put plays in Google Slides');
+  var back=document.activeElement,close=function(){ov.remove();document.removeEventListener('keydown',key);try{back&&back.focus()}catch(_){}},key=function(e){if(e.key==='Escape')close()};
+  ov.innerHTML='<div class="jb-acct jb-gs"><div class="jb-acct-h"><h2>Put plays in Google Slides</h2><button class="jb-x" data-a="close" aria-label="Close">&times;</button></div>'+
+    '<p class="jb-sub">Players and routes come in as shapes you can move and recolor.</p>'+
+    '<ol class="jb-gs-steps"><li><b>Save the file</b><span class="jb-gs-row">'+jbPxBareHtml('jb-btn')+'</span><span class="jb-gs-row"><button class="jb-btn jb-pri" data-a="one">This card</button><button class="jb-btn jb-pri" data-a="all">All '+cards.length+' cards in this file</button><button class="jb-btn" data-a="pick">Pick cards&hellip;</button></span></li>'+
+    '<li><b>Open your deck in Google Slides</b><span>Choose <b>File &rarr; Import slides</b>, then <b>Upload</b>, and pick the file you just saved.</span></li>'+
+    '<li><b>Choose the plays</b><span>Click the ones you want, then <b>Import slides</b>.</span></li></ol>'+
+    '<p class="jb-sub">Only need one play as a picture? Close this and use <b>Export &rarr; Copy play</b>, then paste it on your slide.</p></div>';
+  document.body.appendChild(ov);document.addEventListener('keydown',key);
+  ov.addEventListener('click',function(e){
+    if(e.target===ov)return close();
+    var pb=e.target.closest('[data-pxbare]');if(pb){jbPxBareSet(pb.getAttribute('data-pxbare')==='1');return}
+    var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
+    if(a==='close')return close();
+    if(a==='one')return jbExportPptx([cards[activeIdx]],cards[activeIdx].play||gameTitle);
+    if(a==='all')return jbExportPptx(cards.slice(),gameTitle);
+    if(a==='pick'){close();jbPickCards('pptx')}});
+  var f=ov.querySelector('[data-a=one]');if(f)f.focus();
 }
 
 async function jbPdfBlob(list,isPD){
