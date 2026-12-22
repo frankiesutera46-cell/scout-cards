@@ -1093,6 +1093,7 @@ function openCard(id){
   var sd=SD(),rows=[[sd.K1,frontOf(c)],[sd.K2,covs(c).join(' / ')],[sd.typeLabel,typeOf(c)],[sd.who,c.who||'None']];
   modal('<div class="pbk-dh"><h2>'+esc(c.name)+'</h2><div>'+(S.view?'':'<button class="pbk-btn" data-act="edit" data-v="'+esc(c.id)+'">Edit</button> ')+
     '<span class="pbk-expwrap"><button class="pbk-btn" data-act="exp" aria-haspopup="menu" aria-expanded="false">Export</button><span class="pbk-expmenu" role="menu" hidden>'+
+      (jb().copyPicture?'<button role="menuitem" data-act="expdo" data-v="copy|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Copy picture</b><i>'+(src?(c.imgs.length>1?'Copies the first sheet. Paste it into a slide or an email':'Paste it into Google Slides, PowerPoint or an email'):'No picture yet')+'</i></button>':'')+
       '<button role="menuitem" data-act="expdo" data-v="pic|'+esc(c.id)+'"'+(src?'':' disabled')+'><b>Picture</b><i>'+(src?(c.imgs.length>1?'The '+c.imgs.length+' pictures of this play, as .jpg':'The picture of this play, as a .jpg'):'No picture yet')+'</i></button>'+
       '<button role="menuitem" data-act="expdo" data-v="pdf|'+esc(c.id)+'"><b>PDF</b><i>'+(c.imgs.length>1?'One page per sheet, ready to print':'One page, ready to print')+'</i></button>'+
       '<button role="menuitem" data-act="expdo" data-v="pptx|'+esc(c.id)+'"><b>PowerPoint</b><i>'+(c.imgs.length>1?'One slide per sheet':'One slide')+'</i></button>'+
@@ -1107,6 +1108,12 @@ function openCard(id){
     (/^https?:\/\//i.test(c.link)?'<a href="'+esc(c.link)+'" target="_blank" rel="noopener">Open the slide</a>':'')+'</div>'+callWordsHtml(c));
   if(c.video)videoUrl(c).then(function(u){var v=root.querySelector('#pbkVid'),m=root.querySelector('#pbkVidMsg');if(!v)return;
     if(u){v.src=u;if(m)m.remove()}else{v.remove();if(m)m.textContent='The video could not be loaded.'}});
+}
+// A picture as a PNG, the only kind browsers let a page put on the clipboard.
+function toPng(blob){
+  return new Promise(function(ok,no){var u=URL.createObjectURL(blob),im=new Image();
+    im.onload=function(){var cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0);URL.revokeObjectURL(u);cv.toBlob(function(b){b?ok(b):no(new Error('no picture'))},'image/png')};
+    im.onerror=function(){URL.revokeObjectURL(u);no(new Error('no picture'))};im.src=u});
 }
 // Export from one open play: its picture(s), its video, or both as a Teaching Card.
 async function exportOne(kind,id,btn){
@@ -1135,6 +1142,11 @@ async function exportOne(kind,id,btn){
     }
     items.forEach(function(x){saveBlob(x.blob,x.name)});done();toast(okMsg);
   }
+  // Not awaited before the copy starts: Safari only allows a copy that begins in the tap itself.
+  if(kind==='copy'){
+    var cu=imgSrc(c);if(!cu)return;busy('Copying\u2026');
+    var how=await jb().copyPicture(function(){return blobOf(cu).then(toPng)});
+    done();toast(how==='copied'?'Play copied. Paste it into your slide.':how==='none'?'This browser can\u2019t copy pictures. Use Picture instead.':'Couldn\u2019t copy the play. Try again, or use Picture.');return}
   try{
     if(kind==='pic'){
       var us=imgSrcs(c);if(!us.length)return;busy('Getting the picture\u2026');

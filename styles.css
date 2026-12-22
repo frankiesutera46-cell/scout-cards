@@ -4049,3 +4049,18 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .tm-scope .v2-menu-chip[data-pxbare].on{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
 .jb-pxb{display:inline-flex;gap:6px;margin-right:10px}
 .fb-bar .jb-pxb-b.on{background:rgba(139,92,246,.25);border-color:#8b5cf6;color:#fff}
+/* Export > Google Slides: the three steps */
+.jb-gs{max-width:520px}
+.jb-gs-steps{margin:14px 0;padding:0;list-style:none;counter-reset:gs;display:grid;gap:10px}
+.jb-gs-steps>li{counter-increment:gs;position:relative;background:#262624;border:1px solid rgba(242,241,237,.1);border-radius:10px;padding:12px 12px 12px 46px;font-size:12.5px;line-height:1.5;color:rgba(242,241,237,.75)}
+.jb-gs-steps>li::before{content:counter(gs);position:absolute;left:12px;top:12px;width:22px;height:22px;border-radius:50%;background:#8b5cf6;color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
+.jb-gs-steps b{color:#f2f1ed}
+.jb-gs-steps>li>b{display:block;font-size:13.5px;margin-bottom:2px}
+.jb-gs-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.jb-gs-row [data-pxbare].on{background:rgba(139,92,246,.25);border-color:#8b5cf6;color:#fff}
+.jb-gs-l{display:block;margin-top:10px;font-size:11px;color:rgba(242,241,237,.6)}
+.jb-gs-l+.jb-gs-row{margin-top:5px}
+.jb-gs-msg{display:block;margin-top:9px;color:#f2f1ed}
+.jb-gs-msg:empty{display:none}
+.jb-gs-msg.ok{color:#7fd6a4}
+.jb-gs-msg.no{color:#ffb4a8}
