@@ -80,7 +80,7 @@ guide(slug='hudl-import', group='Draw', title='Turn a Hudl breakdown into scout 
 
 guide(slug='playbook', group='Organize', title='Set up your Playbook', time='6 min',
       lede='Load your call list once, then find any call by play type, formation and concept in three taps, with the picture right there.',
-      steps=[('Open the Playbook', 'Tap Playbook in the top bar. Offense and Defense each have their own side, plus a Dictionary for your staff’s terms.', '/lp-playbook'),
+      steps=[('Open the Playbook', 'Tap Playbook in the top bar. Offense, Defense and Special teams each have their own side, plus a Dictionary for your staff’s terms.', '/lp-playbook'),
              ('Import your calls', 'Playbook > Import: upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.', None),
              ('Add cards from the editor', 'On any card, tap the small arrow next to Playbook, then Add this card to Playbook. The formation, concept and play type fill in from the card.', None),
              ('Share it with your staff', 'Tap Share in the Playbook for a view-only link. Your staff need no account and can’t change anything.', None)],

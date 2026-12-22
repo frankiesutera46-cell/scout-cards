@@ -4077,3 +4077,4 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .jb-acct.jb-bp .jb-bp-c input{width:16px !important;height:16px !important;flex:none;margin:0 !important}
 .jb-bp-c{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin-top:14px;font-size:12px;cursor:pointer}
 @media (max-width:520px){.jb-bp-r{flex-direction:column;align-items:stretch;gap:6px}.jb-bp-r>div,.jb-acct.jb-bp .jb-bp-r>select,.jb-acct.jb-bp .jb-bp-r>input{width:100% !important}}
+.jb-bp-r.jb-bp-w{flex-direction:column;align-items:stretch;gap:6px}.jb-acct.jb-bp .jb-bp-w>div{width:100% !important}

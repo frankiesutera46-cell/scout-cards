@@ -900,7 +900,7 @@ function jbSharedOpen(tab,openId,after,plain){
       }
     }else{
       var cs=(open.payload&&open.payload.calls)||[];
-      h+='<div class="jb-send-h">'+(open.payload&&open.payload.side==='off'?'Offense':'Defense')+' <span>'+cs.length+' call'+(cs.length===1?'':'s')+'</span></div><div class="jb-share-grid">'+cs.map(function(c){var p=(c.imgs||[])[0],u=p&&urls[p];
+      h+='<div class="jb-send-h">'+((JB_PB_SIDES[open.payload&&open.payload.side]||JB_PB_SIDES.def).n)+' <span>'+cs.length+' call'+(cs.length===1?'':'s')+'</span></div><div class="jb-share-grid">'+cs.map(function(c){var p=(c.imgs||[])[0],u=p&&urls[p];
         return '<figure>'+(u?'<img alt="" loading="lazy" src="'+esc(u)+'"/>':'<div class="jb-share-nopic">'+(p?'':'No picture')+'</div>')+'<figcaption>'+esc(c.name||'Unnamed')+((c.imgs||[]).length>1?' &middot; '+c.imgs.length+' sheets':'')+'</figcaption></figure>'}).join('')+'</div>';
       h+='<p class="jb-sub">Add them and they are yours: each call goes into your Playbook with its sheets, where you can edit and export like any other. Nothing you already have is changed.</p>';
       h+='<p class="jb-msg" id="jbSharedMsg" role="status">'+esc(msg)+'</p><div class="jb-acct-f"><button class="jb-btn" data-h="back">Back</button><button class="jb-btn jb-pri" data-h="addpb"'+(busy?' disabled':'')+'>'+(busy||'Add to my playbook')+'</button></div>';
@@ -4023,7 +4023,8 @@ var JB_HELP_QA=[
   {q:'How do I save a card as an image?',k:'png image picture photo screenshot export card',a:'<b>Export &rarr; PNG</b> saves the card you are on. For several, use <b>Select</b> in the library, pick the cards, then <b>Export</b>.'},
   {q:'How do I make a color-coded call sheet?',k:'call sheet color bands sections coded left right hash lt rt situation openers third down red zone ohio state style personnel',a:'<b>Create &rarr; Call sheet</b>, then the <b>Color bands</b> layout. Each section has a name, a color and two lists that print side by side (left and right hash, or the Lt and Rt version of a call). Type one call per line. Start a call with its personnel number (11, 12) to get it in a tab. Sections run down two columns and on to more pages as they fill.'},
   {q:'How do I put files in a folder?',k:'folder organize files group season library drag',a:'Drag a file onto a folder in the Library. Or tap <b>Select</b> next to Files, tick the files, then <b>Move to folder</b> and name it (2026 Scout Cards). Tap the folder to open or close it. <b>Take out of folder</b> puts a file back in the main list.'},
-  {q:'How do I add several plays to the Playbook at once?',k:'playbook bulk multiple many plays add all select upload whole file import at once',a:'In the <b>Library</b>, tap <b>Select</b> next to Plays and tick the plays, or <b>Select all</b>. Then tap <b>To Playbook</b>, pick Offense or Defense, and add them. Each play goes in under its own name with its picture. If you already have a play with that name you can skip it, add it as another sheet or replace its picture. Right after <b>Import your playbook</b>, <b>Add them to my Playbook</b> does the same for everything you brought in.'},
+  {q:'Where do kicks and punts go in the Playbook?',k:'special teams kickoff punt return fg pat field goal side playbook unit move plays offense defense',a:'On their own side: open the <b>Playbook</b> and tap <b>Special teams</b>. Plays are found by unit (Kickoff, Kick return, Punt, Punt return, FG / PAT, FG / PAT block, Hands team), then formation, then scheme. To move plays you already have, tap <b>Select &amp; Export</b>, pick them, then <b>Move to&hellip;</b>. The unit is filled in when the play name says it.'},
+  {q:'How do I add several plays to the Playbook at once?',k:'playbook bulk multiple many plays add all select upload whole file import at once',a:'In the <b>Library</b>, tap <b>Select</b> next to Plays and tick the plays, or <b>Select all</b>. Then tap <b>To Playbook</b>, pick Offense, Defense or Special teams, and add them. Each play goes in under its own name with its picture. If you already have a play with that name you can skip it, add it as another sheet or replace its picture. Right after <b>Import your playbook</b>, <b>Add them to my Playbook</b> does the same for everything you brought in.'},
   {q:'Can I open a Playbook call back in the card editor?',k:'playbook open in editor edit card adjust change call picture source',a:'Yes, for calls you added from Juice Box. Open the call in the <b>Playbook</b> and tap <b>Open in editor</b> under its picture. It takes you to the card it was made from. Change the card, then use <b>+ Add to Playbook</b> again to replace the picture. Pictures from an uploaded PDF or photo have no card behind them.'},
   {q:'How do I put two plays on one page?',k:'play sheet two 2 plays stacked full page top bottom versus 2x2 3x1 large',a:'<b>Create &rarr; Play sheet</b>, choose the <b>2 plays &middot; full page</b> layout and pick two cards. Each play prints large under its own title bar, one over the other.'},
   {q:'What play sheet layouts are there?',k:'play sheet layouts styles notes assignments four formations package two plays concept table technique coaching point route notes protection quarterback',a:'Seven, under <b>Create &rarr; Play sheet &rarr; Layout</b>: Notes boxes; Assignments with 4 or 2 plays and a rules table (turn on <b>Three text columns</b> for rules, technique and coaching point); 4 formations on a full page; Package with 6 plays; 2 plays on a full page; and Concept, with one play, a facts table, a route notes table and two boxes for protection and quarterback notes.'},
@@ -4052,7 +4053,7 @@ var JB_HELP_QA=[
   {q:'How do I turn a Hudl breakdown into scout cards?',k:'hudl breakdown spreadsheet excel csv xlsx import playlist export scout cards generate formation play match',a:'Open <b>Build &rarr; Cards from a spreadsheet</b> and pick the .xlsx or .csv you exported. Juice Box reads the formation, play, hash and down and distance, matches each formation and play to the ones you have saved, and makes a card for each. Anything it could not match still gets a named card with an orange dot, ready for you to draw. What you match by hand is remembered for next time.'},
   {q:'How do I bring over my Hudl playbook?',k:'hudl playbook import black and white no color special teams kickoff punt pdf powerpoint google slides png jpg screenshot picture transfer switch move bring over convert redraw existing playbook cards trace',a:'Open <b>Build &rarr; Import your playbook</b> and drop in a PDF. From Hudl, print the playbook or install and save it as a PDF. From PowerPoint or Google Slides, export as a PDF. Juice Box redraws each play as a card you can edit: players, routes, blocks and motion, and from Hudl the play names and assignments too (assignments land in the card&rsquo;s notes on the <b>Play sheet</b>). Each page shows next to its card first, so you pick what comes in and fix the names. PNG and JPG work too: clean screenshots are read, but check them, and a page it can&rsquo;t read comes in as a picture behind an empty card for you to trace. Use <b>Page</b> above the field to hide it and <b>Remove page</b> when you&rsquo;re done. Your file is read on your device and not uploaded. Kickoffs and punts come in on the long field so every man fits. Tick <b>Black and white only</b> before you import to take the colors off every card.'},
   {q:'How do I import my call list?',k:'import csv pdf upload playbook calls slides existing call list',a:'To turn a playbook PDF into cards you can edit, use <b>Build &rarr; Import your playbook</b>. For the call list itself, open <b>Playbook &rarr; Import</b>. Upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.'},
-  {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Or search by name.'},
+  {q:'How do I find a call in my playbook?',k:'find call playbook search pressure front coverage concept',a:'Open <b>Playbook</b>. Defense: pick a pressure type, then a front, then a coverage. Offense: play type, formation, then concept. Special teams: unit, formation, then scheme. Or search by name.'},
   {q:'How do I search my plays?',k:'search find play card library filter',a:'Use the search box at the top of the library (press <kbd>/</kbd> to jump to it). It searches every file: play names, notes, D&amp;D, tags, routes, formation, front and text on the card.'},
   {q:'How do I copy or move a card to another file?',k:'copy move card another file duplicate drag folder',a:'<b>Dup</b> copies the card you are on. Drag a play (from the bottom bar or the Library list) onto a file in the Library to copy it there, or onto a folder to pick a file in it or start a new one. To move or copy several, tap <b>Select</b> in the library, pick them, then <b>Copy</b> or <b>Move</b>.'},
   {q:'How do I show a card full screen?',k:'coach view full screen present tv projector meeting film session',a:'Tap <b>Coach View</b> in the toolbar over the field. Use the arrows to step through cards. Escape or the exit button leaves it.'},
@@ -4132,6 +4133,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-22-st',date:'December 22, 2026',items:[
+    ['Special teams in the Playbook','Kicks and punts have their own side now, sorted by unit, formation and scheme. To bring over plays you already have, tap <b>Select &amp; Export</b> in the Playbook, pick them, then <b>Move to&hellip;</b>.']]},
   {id:'2026-12-22-import',date:'December 22, 2026',items:[
     ['Many plays into the Playbook at once','In the <b>Library</b>, tap <b>Select</b>, pick your plays (or <b>Select all</b>), then <b>To Playbook</b>. Each one goes in under its own name with its picture. After an import, <b>Add them to my Playbook</b> does the whole file.'],
     ['Defense as circles or X&rsquo;s','Under <b>Look</b>, the new <b>Defense</b> row draws every defender as his letter, in a circle like the offense, or as an X.'],
@@ -14130,6 +14133,13 @@ async function jbPbPic(card,w,q){
   var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(canvas,0,0,w,h);
   return await new Promise(function(ok){sm.toBlob(ok,'image/jpeg',q)});
 }
+// The Playbook's sides, as the windows that add to it name their parts
+var JB_PB_SIDES={off:{n:'Offense',ty:'Play type',types:['Run','Pass','RPO','Screen','Play action','Trick'],b:'Concept',f:'formation'},
+  def:{n:'Defense',ty:'Pressure',types:['Base','Sim','Blitz','Twist game'],b:'Coverage',f:'front'},
+  st:{n:'Special teams',ty:'Unit',types:['Kickoff','Kick return','Punt','Punt return','FG / PAT','FG / PAT block','Hands team'],b:'Scheme',f:'formation'}};
+// A kick or a punt: tagged that way, or drawn on the long field
+function jbIsSt(c){return !!c&&((c.tags||[]).indexOf('Special Teams')>=0||c.fieldType==='full')}
+function jbUnitOf(c){try{return window.JBPlaybook.unit(c.play)}catch(_){return ''}}
 var JB_PB_TYPES={'Run':'Run','Pass':'Pass','Screen':'Screen','RPO':'RPO','Play Action':'Play action','Boot':'Play action','Gadget':'Trick'};
 async function cardToPlaybook(){
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){alert('The Playbook is not available.');return}
@@ -14142,9 +14152,9 @@ async function cardToPlaybook(){
   var tg=(card.tags||[]).filter(function(t){return offT[t]})[0];
   var fN=card.fk&&card.fk!=='none'?((FORMATIONS[card.fk]||{}).name||''):'';
   var dN=card.dfk&&card.dfk!=='none'?((DEF_FRONTS[card.dfk]||{}).name||''):'';
-  var alt={off:{front:fN,coverage:(card.play||'').trim(),type:tg?offT[tg]:''},def:{front:dN,coverage:'',type:''}};
+  var alt={off:{front:fN,coverage:(card.play||'').trim(),type:tg?offT[tg]:''},def:{front:dN,coverage:'',type:''},st:{front:'',coverage:'',type:jbUnitOf(card)}};
   var csrc=jbCardSrc(card);csrc.kind='card';
-  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:tg?'off':undefined,alt:alt,src:csrc});
+  window.JBPlaybook.addSheet({blob:blob,name:(card.play||'').trim(),label:'card',side:jbIsSt(card)?'st':tg?'off':undefined,alt:alt,src:csrc});
   try{jbObMark('pb')}catch(_){}
 }
 // Many cards into the Playbook at once: one window for the side and the few words they share, then every card
@@ -14155,7 +14165,7 @@ function jbBulkPb(list){
   if(window.JBAccess&&!window.JBAccess.canEdit()){showToast('Adding to the Playbook needs an active plan.');return}
   var old=document.getElementById('jbBpOv');if(old)old.remove();
   var ov=document.createElement('div');ov.id='jbBpOv';ov.className='jb-acct-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Add plays to your Playbook');document.body.appendChild(ov);
-  var n=list.length,step='pick',stop=false,res=null,side=list.filter(function(c){return (c.tags||[]).some(function(t){return JB_PB_TYPES[t]})}).length>n/3||list.filter(function(c){return c.view!=='off'}).length>=n/2?'off':'def',ty='',con='',forms=true,same='skip',done=0;
+  var n=list.length,step='pick',stop=false,res=null,side=list.filter(function(c){return jbIsSt(c)||jbUnitOf(c)}).length>n/2?'st':list.filter(function(c){return (c.tags||[]).some(function(t){return JB_PB_TYPES[t]})}).length>n/3||list.filter(function(c){return c.view!=='off'}).length>=n/2?'off':'def',ty='',con='',forms=side!=='st',same='skip',done=0;
   var pl=function(k,w){return k+' '+w+(k===1?'':'s')},tagged=list.filter(function(c){return (c.tags||[]).some(function(t){return JB_PB_TYPES[t]})}).length;
   var close=function(){if(step==='run'){stop=true;return}ov.remove();document.removeEventListener('keydown',key)},key=function(e){if(e.key==='Escape')close()};document.addEventListener('keydown',key);
   function paint(){
@@ -14163,14 +14173,14 @@ function jbBulkPb(list){
     if(step==='run'){ov.innerHTML=h+'<div class="jb-pb-prog"><b>Adding your plays</b><div class="jb-pb-bar"><i style="width:0"></i></div><span id="jbBpN">0 of '+n+'. Keep this window open.</span></div><div class="jb-acct-f"><button class="jb-btn" data-a="stop">Stop</button></div></div>';return}
     if(step==='done'){
       var L=[];if(res.sheets)L.push(pl(res.sheets,'picture')+' went on plays you already had.');if(res.replaced)L.push(pl(res.replaced,'play')+' got a new picture.');if(res.skipped)L.push(pl(res.skipped,'play')+' skipped: already in your Playbook.');if(res.failed)L.push(pl(res.failed,'play')+' did not upload. Check your connection and add '+(res.failed===1?'it':'them')+' again; the ones that made it will be skipped.');if(res.stopped)L.push('You stopped it early. What was added is saved.');
-      ov.innerHTML=h+'<p class="jb-sub"><b>'+pl(res.added,'new play')+'</b> added to '+(side==='off'?'Offense':'Defense')+'.'+(L.length?' '+L.join(' '):'')+'</p><p class="jb-sub">To fill in concepts and play types fast, open the Playbook and switch to <b>Table</b>.</p><div class="jb-acct-f"><button class="jb-btn" data-a="close">Done</button><button class="jb-btn jb-pri" data-a="open">Open Playbook</button></div></div>';return}
-    var off=side==='off',types=off?['Run','Pass','RPO','Screen','Play action','Trick']:['Base','Sim','Blitz','Twist game'],
+      ov.innerHTML=h+'<p class="jb-sub"><b>'+pl(res.added,'new play')+'</b> added to '+JB_PB_SIDES[side].n+'.'+(L.length?' '+L.join(' '):'')+'</p><p class="jb-sub">To fill in the rest fast, open the Playbook and switch to <b>Table</b>.</p><div class="jb-acct-f"><button class="jb-btn" data-a="close">Done</button><button class="jb-btn jb-pri" data-a="open">Open Playbook</button></div></div>';return}
+    var off=side==='off',P=JB_PB_SIDES[side],types=P.types,named=side==='st'?list.filter(jbUnitOf).length:0,
       seg=function(k,v,l,on){return '<button type="button" class="jb-bp-s'+(on?' on':'')+'" data-'+k+'="'+v+'" aria-pressed="'+on+'">'+l+'</button>'};
     h+='<p class="jb-sub">Each one goes in under its own play name, with its picture. You can change anything on it later.</p>'+
-      '<div class="jb-bp-r"><span>Side</span><div>'+seg('side','off','Offense',off)+seg('side','def','Defense',!off)+'</div></div>'+
-      '<div class="jb-bp-r"><span>'+(off?'Play type':'Pressure')+'</span><select id="jbBpTy">'+'<option value="">'+(off?(tagged?'From each card&rsquo;s tag':'Leave blank'):'Base')+'</option>'+types.map(function(x){return off||x!=='Base'?'<option'+(x===ty?' selected':'')+'>'+x+'</option>':''}).join('')+'</select></div>'+
-      '<div class="jb-bp-r"><span>'+(off?'Concept':'Coverage')+'</span><input id="jbBpCon" maxlength="80" placeholder="Same for all (optional)" value="'+esc(con)+'"/></div>'+
-      '<label class="jb-bp-c"><input type="checkbox" id="jbBpF"'+(forms?' checked':'')+'/> Use the '+(off?'formation':'front')+' name on each card</label>'+
+      '<div class="jb-bp-r jb-bp-w"><span>Side</span><div>'+['off','def','st'].map(function(k){return seg('side',k,JB_PB_SIDES[k].n,k===side)}).join('')+'</div></div>'+
+      '<div class="jb-bp-r"><span>'+P.ty+'</span><select id="jbBpTy">'+'<option value="">'+(side==='def'?'Base':side==='st'?(named?'From each play&rsquo;s name':'Leave blank'):tagged?'From each card&rsquo;s tag':'Leave blank')+'</option>'+types.map(function(x){return x!=='Base'?'<option'+(x===ty?' selected':'')+'>'+x+'</option>':''}).join('')+'</select></div>'+
+      '<div class="jb-bp-r"><span>'+P.b+'</span><input id="jbBpCon" maxlength="80" placeholder="Same for all (optional)" value="'+esc(con)+'"/></div>'+
+      '<label class="jb-bp-c"><input type="checkbox" id="jbBpF"'+(forms?' checked':'')+'/> Use the '+P.f+' name on each card</label>'+
       '<div class="jb-bp-r"><span>Already have a play with that name</span><select id="jbBpSame"><option value="skip"'+(same==='skip'?' selected':'')+'>Skip it</option><option value="add"'+(same==='add'?' selected':'')+'>Add as another sheet</option><option value="replace"'+(same==='replace'?' selected':'')+'>Replace its picture</option></select></div>'+
       '<div class="jb-acct-f"><button class="jb-btn" data-a="close">Cancel</button><button class="jb-btn jb-pri" data-a="go">Add '+pl(n,'play')+'</button></div></div>';
     ov.innerHTML=h;
@@ -14179,7 +14189,7 @@ function jbBulkPb(list){
     step='run';stop=false;paint();
     var items=list.map(function(c,i){
       var tg=(c.tags||[]).filter(function(t){return JB_PB_TYPES[t]})[0],src=jbCardSrc(c),fn=forms?jbBulkForm(c,side):'';src.kind='card';
-      return {name:(c.play||'').trim()||'Play '+(i+1),front:fn,coverage:con.trim(),type:ty||(side==='off'&&tg?JB_PB_TYPES[tg]:''),notes:String(c.notes||c.frontNotes||'').trim(),src:src,make:function(){return jbPbPic(c,1200,.82)}}});
+      return {name:(c.play||'').trim()||'Play '+(i+1),front:fn,coverage:con.trim(),type:ty||(side==='st'?jbUnitOf(c):side==='off'&&tg?JB_PB_TYPES[tg]:''),notes:String(c.notes||c.frontNotes||'').trim(),src:src,make:function(){return jbPbPic(c,1200,.82)}}});
     try{res=await window.JBPlaybook.addCards({side:side,same:same,items:items,stop:function(){return stop},tick:function(k){done=k;var b=ov.querySelector('.jb-pb-bar i'),s=ov.querySelector('#jbBpN');if(b)b.style.width=Math.round(k/n*100)+'%';if(s)s.textContent=k+' of '+n+'. Keep this window open.'}})}
     catch(e){step='pick';paint();showToast(e&&e.message||'The plays could not be added. Try again.');return}
     step='done';paint();try{jbObMark('pb');jbTrack('playbook_bulk_add',{n:res.added,skipped:res.skipped,failed:res.failed})}catch(_){}
@@ -14189,7 +14199,7 @@ function jbBulkPb(list){
   ov.addEventListener('input',function(e){if(e.target.id==='jbBpCon')con=e.target.value});
   ov.addEventListener('click',function(e){
     if(e.target===ov&&step!=='run')return close();
-    var s=e.target.closest('[data-side]');if(s){if(side!==s.getAttribute('data-side')){side=s.getAttribute('data-side');ty='';paint()}return}
+    var s=e.target.closest('[data-side]');if(s){if(side!==s.getAttribute('data-side')){side=s.getAttribute('data-side');ty='';forms=side!=='st';paint()}return}
     var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
     if(a==='close')close();else if(a==='go')go();else if(a==='stop'){stop=true;b.disabled=true;b.textContent='Stopping…'}else if(a==='open'){close();window.JBPlaybook.open()}
   });
@@ -14197,8 +14207,8 @@ function jbBulkPb(list){
 }
 // The formation or front as the card shows it. Placeholder names say nothing in a playbook, so they stay blank.
 function jbBulkForm(c,side){
-  var nm=side==='off'?(c._offName||(c.fk&&c.fk!=='none'&&!c.pbi?(FORMATIONS[c.fk]||{}).name:'')):(c._defName||(c.dfk&&c.dfk!=='none'&&!c.pbi?(DEF_FRONTS[c.dfk]||{}).name:''));
-  return /^(offense|defense)$/i.test(nm||'')?'':String(nm||'');
+  var nm=side!=='def'?(c._offName||(c.fk&&c.fk!=='none'&&!c.pbi?(FORMATIONS[c.fk]||{}).name:'')):(c._defName||(c.dfk&&c.dfk!=='none'&&!c.pbi?(DEF_FRONTS[c.dfk]||{}).name:''));
+  return /^(offense|defense|special teams)$/i.test(nm||'')?'':String(nm||'');
 }
 async function exportPNG(){
   // Export current card as PNG
@@ -15368,7 +15378,7 @@ async function psToPlaybook(card,msgEl,closeEditor,target){
   if(!window.JBPlaybook||!window.JBPlaybook.addSheet){say('The Playbook is not available.');return}
   try{
     say('Getting the sheet ready…');
-    var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):(viewPerspective==='off'?'off':'def');
+    var sh=psSheet(card),t=psTemplateFor(sh.frontTitle,sh.covTitle),side=t?(t.k==='def'?'def':'off'):jbIsSt(card)?'st':(viewPerspective==='off'?'off':'def');
     var page=await psRenderPage(card,await jbBrandFor('sheet'));
     var w=1400,h=Math.round(page.height*w/page.width),sm=document.createElement('canvas');sm.width=w;sm.height=h;
     var x=sm.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(page,0,0,w,h);
@@ -15378,7 +15388,7 @@ async function psToPlaybook(card,msgEl,closeEditor,target){
     var src=jbCardSrc(card);src.kind='sheet';src.sheet=psSnap(card);
     // Opened from a sheet in the Playbook: put the new picture in that sheet's place.
     if(target&&window.JBPlaybook.replaceSheet){window.JBPlaybook.replaceSheet({blob:blob,callId:target.callId,path:target.path,side:target.side||side,src:src,name:name});return}
-    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:src});
+    window.JBPlaybook.addSheet({blob:blob,side:side,name:name,front:front,coverage:coverage,type:side==='st'?jbUnitOf(card):t?(t.k==='pass'?'Pass':t.k==='run'?'Run':''):'',src:src});
   }catch(e){console.error(e);say('Could not add it: '+(e.message||e))}
 }
 async function openPlaySheet(){
