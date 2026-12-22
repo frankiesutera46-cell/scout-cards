@@ -3543,7 +3543,7 @@ html.jb-phone .tb-view{display:none}
 .field-wrap.jb-tallwrap{justify-content:center}
 .field-wrap svg.jb-tall{width:auto !important;height:100% !important;max-height:100% !important;max-width:100% !important}
 
-.setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-sposhape]{letter-spacing:0;padding:0 1px !important;font-size:8.5px !important}
+.setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-sposhape],.setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-spdshape]{letter-spacing:0;padding:0 1px !important;font-size:8.5px !important}
 /* Play sheet: Special teams template */
 .ps-seg{flex-wrap:wrap}
 .ps-strow{display:flex;align-items:center;gap:8px}

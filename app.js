@@ -3211,9 +3211,10 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','dShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle'||src.oShape==='letters')nc.oShape=src.oShape;else delete nc.oShape; // an oval card stores no shape at all
+  if(src.dShape==='circle'||src.dShape==='x')nc.dShape=src.dShape;else delete nc.dShape; // letters: nothing stored
   if(field)['fieldZone','redLine','ballOn'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   return nc;
 }
@@ -4007,6 +4008,7 @@ var JB_HELP_QA=[
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>Look</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
+  {q:'How do I make the defense X\'s or circles?',k:'defense defenders x xs circle circles letters shape marker look plain',a:'In the left panel under <b>Look</b>, use the <b>Defense</b> row: <b>Letters</b>, <b>Circle</b> (like the offense) or <b>X&rsquo;s</b>. It changes every card in the file, and each man keeps his own letter for when you switch back. An imported playbook comes in the way its page was drawn.'},
   {q:'How do I add or remove players?',k:'add remove delete extra player players 12 men 10 fewer more 3 three take off bring back',a:'<b>Add:</b> in the left panel, tap <b>+ Player</b> under Offense or Defense, then drag him where he goes and give him a label.<br><b>Remove:</b> tap the player &rarr; <b>Label</b> &rarr; <b>Remove player</b>. The trash can in his menu only deletes his line.<br><b>Bring back:</b> removed players are listed under Offense or Defense; tap <b>Bring back</b>. Undo works too.'},
   {q:'How do I move players?',k:'move drag player position reset align',a:'Drag any player. Positions save per card. <b>Reset</b> in the left panel puts everyone back where the formation starts them.'},
   {q:'How do I flip a play?',k:'flip mirror reverse other side left right trips lt rt',a:'<b>Flip</b> in the left panel, or the flip button at the top left of the field, mirrors the card and switches the formation to match (Trips Rt becomes Trips Lt). To keep the original too, use <b>Flip</b> in the library, which copies the card and mirrors the copy.'},
@@ -4130,6 +4132,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-22-import',date:'December 22, 2026',items:[
+    ['Defense as circles or X&rsquo;s','Under <b>Look</b>, the new <b>Defense</b> row draws every defender as his letter, in a circle like the offense, or as an X.'],
     ['Bring over your Hudl playbook','<b>Build &rarr; Import your playbook</b> takes a PDF from Hudl, PowerPoint, Google Slides or any other program and redraws every play as a card you can edit: players, routes, blocks and motion. Play names and assignments come over from Hudl. Kickoffs and punts land on the long field. Tick <b>Black and white only</b> to leave the colors behind. See each page next to its card, then pick what to keep.'],
     ['Pictures too','Screenshots saved as PNG or JPG can be read as well. Check those before you print. A page it can&rsquo;t read comes in behind an empty card for you to trace.']]},
   {id:'2026-12-21-library',date:'December 21, 2026',items:[
@@ -6724,8 +6727,9 @@ function defaultRouteEnd(side){return (side==='ol'||side==='c')?'block':'arrow';
 
 // The outline an offensive player's marker is drawn with (outer edge of its 2px stroke), or null when he is drawn
 // as a bare letter. {cx,cy,a,b,sq}: an ellipse with half-axes a and b, or a square with half-side a.
-function jbMarkerShape(pl,key,card){
+function jbMarkerShape(pl,key,card,isDef){
   if(!pl||!card)return null;
+  if(isDef)return card.dShape==='circle'?{cx:pl.x,cy:pl.y,a:11,b:11,sq:false}:null;
   if(card.oShape==='letters')return null;
   if((pl.side==='qb'||pl.side==='wr'||pl.side==='rb'||pl.side==='te')&&card.pShape&&card.pShape[key]==='letter')return null;
   if(pl.side==='c')return{cx:pl.x,cy:pl.y,a:10,b:10,sq:true};
@@ -6789,11 +6793,11 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         // Offense drawn as a marker: start the line exactly where it leaves the marker's outline (oval, circle or
         // the center's square), so it touches the edge with no gap at any angle. A short first leg that ends inside
         // the marker is skipped, so the line comes off the side it actually heads to.
-        var _mk=isDef?null:jbMarkerShape(rp,rk2,bpCard());
+        var _mk=jbMarkerShape(rp,rk2,bpCard(),isDef);
         if(_mk){
           var _cc=bpCard(),_rcv=_cc&&_cc.routeCurves&&_cc.routeCurves[rk2],_hasCv=!!(_rcv&&Object.keys(_rcv).length),
             _sst=_cc&&_cc.routeSegStyle&&_cc.routeSegStyle[rk2],_hasSt=!!(_sst&&Object.keys(_sst).length)||!!(_rsBar&&_rsBar.style==='zig'),
-            _selNow=(sel===rk2&&selSide==='off'),
+            _selNow=(sel===rk2&&selSide===(isDef?'def':'off')),
             _smooth=!isBlk&&!isMot&&!(ra==='post'||ra==='corner'||ra==='dig'||ra==='out'||ra==='hitch'||ra==='comeback'||ra==='slant'||ra==='custom'||_selNow||_hasCv)&&pts.length>=3;
           var _cl=jbClipToMarker(pts,_mk,ang0,(_hasCv||_hasSt||_smooth)?0:pts.length-2,!!(_rcv&&_rcv[0]),_barEnd&&barFlat&&pts.length===2);
           if(_cl)drawPts=_cl;
@@ -6984,8 +6988,16 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var customDefCol=customLabels&&customLabels._dc&&customLabels._dc[pk];
       var defCol=isSel?'#8b5cf6':(customDefCol||'#222222');
       var dfs=lbl.length>2?14:18;
+      // Look > Defense: letters (as always), every man in a circle like the offense, or every man an X.
+      var dSh=(bpCard()&&bpCard().dShape)||'';
+      if(dSh==='circle'){
+        var dFill=isSel?'#8b5cf6':(customDefCol||'#ffffff');
+        s+='<ellipse cx="'+pp.x+'" cy="'+pp.y+'" rx="10" ry="10" fill="'+dFill+'" stroke="'+(isSel?'#8b5cf6':'#222')+'" stroke-width="2" data-dp="'+dp+'" style="cursor:pointer"/>';
+        s+='<text x="'+pp.x+'" y="'+(pp.y+3)+'" text-anchor="middle" fill="'+(jbPbLight(dFill)?'#222':'#fff')+'" font-size="'+fs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
+      }else{
+      if(dSh==='x'){lbl='X';dfs=20}else if(!String(lbl).trim())lbl='O'; // a man with no letter still shows
       s+='<rect x="'+(pp.x-14)+'" y="'+(pp.y-10)+'" width="28" height="20" fill="transparent" data-dp="'+dp+'" style="cursor:pointer"/>';
-      s+='<text x="'+pp.x+'" y="'+(pp.y+5)+'" text-anchor="middle" fill="'+defCol+'" font-size="'+dfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';
+      s+='<text x="'+pp.x+'" y="'+(pp.y+(dSh==='x'?7:5))+'" text-anchor="middle" fill="'+defCol+'" font-size="'+dfs+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">'+lbl+'</text>';}
       if(showSelBox){s+='<rect x="'+(pp.x-16)+'" y="'+(pp.y-13)+'" width="32" height="26" fill="none" stroke="#4A90D9" stroke-width="1" stroke-dasharray="3,2" pointer-events="none"/>'}
       // Auto-positioned assignment label below defender
       var pnMap=playerNotes||{};
@@ -7564,7 +7576,7 @@ function spSaveRow(key,inputId,btnId,ph,chip,extra){
 }
 // Look is for the whole file: changing Markers, Shape, Label font, OL letters or Header sets it on every card,
 // so a file never ends up half one way and half the other. One Undo puts every card back.
-function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'||c.oShape==='letters'?c.oShape:'oval',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
+function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'||c.oShape==='letters'?c.oShape:'oval',c.dShape==='circle'||c.dShape==='x'?c.dShape:'',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
 function jbLookAll(set){
   var before=cards.map(jbLookKey);
   // Try it on copies first: if no card would change there is no undo step and no redraw.
@@ -7628,12 +7640,14 @@ function buildSetupPanelHtml0(card){
   // start with whatever is set here.
   var hdrOn=card.showHeader!==false;
   var olOn=!!card.olLetters;
-  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',olOn?'O-line letters':'',hdrOn?'Header on':'Header off'].filter(Boolean).join(' · '));
+  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',card.dShape==='circle'?'Defense circles':card.dShape==='x'?'Defense X\'s':'',olOn?'O-line letters':'',hdrOn?'Header on':'Header off'].filter(Boolean).join(' · '));
   if(!spShut.look){
     h+='<div class="sp-row sp-inline" style="margin-top:0"><span class="sp-mini">Markers</span>';
     [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline sp-i3"><span class="sp-mini">Shape</span>';
     [['oval','Oval'],['circle','Circle'],['letters','Letters']].forEach(function(o){h+='<button class="sp-pill'+(curOshape===o[0]?' on':'')+'" data-sposhape="'+o[0]+'" title="'+(o[0]==='letters'?'Every player on offense as just his letter, like the defense':'Offense marker shape')+'">'+o[1]+'</button>'});
+    h+='</div><div class="sp-row sp-inline sp-i3"><span class="sp-mini">Defense</span>';
+    [['','Letters','Each defender is his letter'],['circle','Circle','Every defender in a circle, like the offense'],['x','X&rsquo;s','Every defender is an X. His letter comes back when you switch']].forEach(function(o){var on=(card.dShape==='circle'||card.dShape==='x'?card.dShape:'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-spdshape="'+o[0]+'" aria-pressed="'+on+'" title="'+o[2]+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Label font</span>';
     [['','Standard'],['serif','Serif']].forEach(function(o){var on=(card.pFont||'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-sppfont="'+o[0]+'" aria-pressed="'+on+'" title="The font for the letter on every player" style="font-family:'+jbFont(o[0])[2].replace(/"/g,"'")+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini" title="O-line letters: T G C G T on the offensive line">OL letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
@@ -10449,6 +10463,9 @@ function bind(){
       try{localStorage.setItem('jbOShape',v)}catch(_){}
       jbLookAll(function(c){if(v==='circle'||v==='letters')c.oShape=v;else delete c.oShape});
     });
+  });
+  document.querySelectorAll('[data-spdshape]').forEach(function(b){
+    b.addEventListener('click',function(){var v=this.getAttribute('data-spdshape');jbLookAll(function(c){if(v)c.dShape=v;else delete c.dShape})});
   });
   document.querySelectorAll('[data-sppfont]').forEach(function(b){
     b.addEventListener('click',function(){var v=this.getAttribute('data-sppfont');jbLookAll(function(c){if(v)c.pFont=v;else delete c.pFont})});

@@ -52,6 +52,7 @@ def kick(path):
         x=80+i*50;c.setStrokeColorRGB(0,0,1);c.line(x,Y(los+3),x,Y(80 if i!=4 else 300));c.setFillColorRGB(.8,.1,.1);c.setStrokeColorRGB(.18,.18,.18);c.circle(x,Y(los+9),5.8,fill=1);c.setFillColorRGB(1,1,1);c.setFont('Helvetica-Bold',8);c.drawCentredString(x,Y(los+9)-3,str(i+1))
     for x,y in((306,los+19),(200,95),(410,95)):
         c.setFillColorRGB(.97,.43,.03);p=c.beginPath();p.moveTo(x-5.8,Y(y-5.8));p.lineTo(x+5.8,Y(y-5.8));p.lineTo(x,Y(y+5.8));p.close();c.drawPath(p,fill=1,stroke=0)
+    c.setFillColorRGB(.29,.29,.29);c.setFont('Helvetica-Bold',8);c.drawCentredString(230,Y(los+30),'Will Watts')
     c.showPage();c.save()
 def slide(path):
     c=canvas.Canvas(path,pagesize=(720,540));Y=lambda y:540-y
