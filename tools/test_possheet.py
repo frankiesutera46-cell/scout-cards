@@ -20,6 +20,10 @@ with sync_playwright() as p:
     pg.click('[data-spzone=rz]');pg.wait_for_timeout(200);w=J("(()=>{const t=document.querySelector('#fSvg .jb-ezt'),z=document.querySelector('#fSvg .jb-ez');return t?t.getBBox().width/z.getBBox().width:0})()")
     print('widths',B,w);shot('ez_rz','#fSvg')
     pg.click('[data-spez=text]');pg.fill('#spEzText','Chargers');pg.press('#spEzText','Enter');pg.wait_for_timeout(200);pg.click('[data-spzone=bu]');pg.wait_for_timeout(200);ok('his own words',word()=='CHARGERS',word());shot('ez_bu','#fSvg')
+    pg.fill('#spEzText','');pg.focus('#spEzText');pg.keyboard.type('War');ok('the letters change while typing',word()=='WAR',word())
+    J("document.querySelector('[data-spzone=gl]').click()");pg.wait_for_timeout(200);pg.keyboard.type('riors');ok('a redraw mid-word keeps the box and the cursor',word()=='WARRIORS' and 'tripped' not in pg.inner_text('body').lower(),word())
+    J("document.getElementById('spEzText').addEventListener('change',()=>document.querySelector('[data-spzone=gl]').click())");pg.keyboard.type('X');J("document.querySelector('[data-spzone=gl]').click()");pg.wait_for_timeout(200)
+    ok('a box that redraws the page as it closes can never crash it','tripped' not in pg.inner_text('body').lower() and word()=='WARRIORSX',word());pg.wait_for_timeout(100)
     pg.click('[data-spez=team]');pg.wait_for_timeout(150);ok('no team name yet: still Juice Box, and it says where to add one',word()=='JUICE BOX' and 'Edit team branding' in pg.inner_text('[data-sec=field]'))
     J("(()=>{const f=JBF._ev;return 0})()") if J("!!JBF._ev") else None
     pg.click('#btnBrand') if pg.query_selector('#btnBrand') else J("document.getElementById('brandingModal').style.display='flex'")
