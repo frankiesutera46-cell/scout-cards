@@ -294,3 +294,5 @@ select.pbk-te{cursor:pointer}
 .pbk-pend-t em{font-style:normal;font-size:11px;font-weight:600;color:var(--c-accent-ink);background:var(--c-accent-soft);border-radius:4px;padding:1px 5px;margin-left:4px}
 .pbk-pend-t small{color:var(--c-ink-dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pbk-pend-none{color:var(--c-ink-dim);font-size:13px;margin:6px 2px}
+
+.pbk-guide-side .pbk-linkbtn{white-space:nowrap}

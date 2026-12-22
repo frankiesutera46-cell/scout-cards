@@ -45,7 +45,7 @@ with sync_playwright() as p:
     txt = pg.inner_text('#pbkMain').lower()
     check('old defense data loads', '3 calls' in txt, txt[:120])
     check('defense labels', 'pressure' in txt and 'front, then coverage' in txt and 'pick a front' in txt)
-    check('side switch shown, with Dictionary after the two sides', pg.evaluate("[].map.call(document.querySelectorAll('.pbk-side button'),b=>b.textContent)") == ['Offense','Defense','Dictionary'])
+    check('side switch shown, with Dictionary after the sides', pg.evaluate("[].map.call(document.querySelectorAll('.pbk-side button'),b=>b.textContent)") == ['Offense','Defense','Special teams','Dictionary'])
 
     pg.click('[data-act="side"][data-v="off"]'); pg.wait_for_timeout(300)
     txt = pg.inner_text('#pbkMain').lower()

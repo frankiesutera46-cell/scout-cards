@@ -33,11 +33,35 @@ var SIDES={
     empty:'Add every play once. Then find any of them in three clicks: play type, formation, concept.',
     template:[{name:'Trips Rt Dagger',front:'Trips Rt',coverage:'Dagger',type:'Pass',who:'11',snaps:0,tag:'3rd down',page:'4, 5',link:'',notes:'More than one sheet: list every slide number'},
       {name:'Deuce Lt Inside Zone',front:'Deuce Lt',coverage:'Inside Zone',type:'Run',who:'12',snaps:0,tag:'',page:7,link:'',notes:''},
-      {name:'Doubles Bubble Read',front:'Doubles',coverage:'IZ / Bubble',type:'RPO',who:'11',snaps:0,tag:'',page:0,link:'',notes:'Two concepts: separate them with " / "'}]}
+      {name:'Doubles Bubble Read',front:'Doubles',coverage:'IZ / Bubble',type:'RPO',who:'11',snaps:0,tag:'',page:0,link:'',notes:'Two concepts: separate them with " / "'}]},
+  st:{name:'Special teams',noun:'plays',types:['Kickoff','Kick return','Punt','Punt return','FG / PAT','FG / PAT block','Hands team'],defType:'',typeLabel:'Unit',
+    K1:'Formation',K2:'Scheme',no1:'No formation',no2:'No scheme',who:'Personnel',
+    ph:{name:'Punt Return Right',k1:'Shield, Spread, Double vise…',k2:'Right return, Middle wedge…',type:'Kickoff, Punt, FG / PAT…',who:'Hands team, Heavy…',tag:'Last play, Safe, Must block…'},
+    cols:[['name',['call','name','play call','call name','play']],['front',['formation','form','set','look']],['coverage',['scheme','concept','return','direction']],
+      ['type',['unit','type','play type','category','phase']],['who',['personnel','pers','grouping','who']]].concat(COMMON_COLS),
+    head:['Call','Formation','Scheme','Unit','Personnel','Snaps','Tag','Slide','Link','Notes'],
+    empty:'Add every kick and return once. Then find any of them in three clicks: unit, formation, scheme.',
+    template:[{name:'Kickoff Deep Right',front:'5x5',coverage:'Deep right',type:'Kickoff',who:'',snaps:0,tag:'',page:'2, 3',link:'',notes:'More than one sheet: list every slide number'},
+      {name:'Punt Return Left',front:'Double vise',coverage:'Left return',type:'Punt return',who:'',snaps:0,tag:'',page:8,link:'',notes:''},
+      {name:'Fire',front:'Swinging gate',coverage:'Fake',type:'FG / PAT',who:'',snaps:0,tag:'Must score',page:0,link:'',notes:''}]}
 };
+var SIDE_KEYS=['off','def','st'];
+function sideKey(k){return SIDES[k]?k:'def'}
+function thingOf(k){return k==='def'?'call':'play'}
+// Which special teams unit a play name is talking about. '' when the name does not say.
+function unitOf(name){
+  var n=' '+String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ',ret=/ (return|returns|ret) /.test(n);
+  if(/ (hands|onside|onsides) /.test(n))return ret&&!/ hands /.test(n)?'Hands team':/ hands /.test(n)?'Hands team':'Kickoff';
+  if(/ (fg|field goal|pat|xp|extra point) /.test(n))return / (block|blk|rush) /.test(n)?'FG / PAT block':'FG / PAT';
+  if(/ (kor|kr|kickoff return|kick off return|kick return) /.test(n)||(/ (kickoff|kick off|ko) /.test(n)&&ret))return 'Kick return';
+  if(/ (pr|punt return) /.test(n)||(/ punt /.test(n)&&(ret|| / (block|blk|rush) /.test(n))))return 'Punt return';
+  if(/ (kickoff|kick off|ko|squib) /.test(n))return 'Kickoff';
+  if(/ (punt|punts|quick kick) /.test(n))return 'Punt';
+  return '';
+}
 function SD(){return SIDES[S.side]||SIDES.def}
 
-var S={calls:[],store:{def:[],off:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false,selecting:false,sel:{},dict:null,dictOn:false,dside:'def',dsec:null,dictState:''};
+var S={calls:[],store:{def:[],off:[],st:[]},side:'def',loadedFor:undefined,mode:'fc',ty:null,a:null,b:null,q:'',urls:{},mem:{},busy:'',shareId:null,view:false,selecting:false,sel:{},dict:null,dictOn:false,dside:'def',dsec:null,dictState:''};
 var SHARE_TABLE='shares',shareTimer=null;
 // How the calls are shown: cards (pictures), list (one compact row each) or table (edit like a spreadsheet). Kept per device.
 function layoutOf(){try{var v=localStorage.getItem('jbPbLayout');return v==='list'||v==='table'?v:'cards'}catch(_){return 'cards'}}
@@ -54,23 +78,23 @@ function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).s
 function lsKey(){var u=user();return (u?u.id+'_':'')+'jbCallPlaybook'}
 function covs(c){var v=String(c.coverage||'').split(/\s+\/\s+/).map(function(x){return x.trim()}).filter(Boolean);return v.length?v:[SD().no2]}
 function frontOf(c){return c.front||SD().no1}
-function typeOf(c){return c.type||(S.side==='def'?'Base':'No play type')}
+function typeOf(c){return c.type||(S.side==='def'?'Base':S.side==='st'?'No unit':'No play type')}
 
 /* ---------- storage ---------- */
 function nums(v){return String(v==null?'':v).split(/[^0-9]+/).map(function(x){return parseInt(x,10)}).filter(function(n){return n>0})}
 function used(path,except){return S.calls.some(function(x){return x!==except&&x.imgs.indexOf(path)>=0})}
 function allImgs(){var o=[];S.calls.forEach(function(c){c.imgs.forEach(function(p){if(o.indexOf(p)<0)o.push(p)})});return o}
-function allImgsBoth(){sync();var o=[];['def','off'].forEach(function(sd){S.store[sd].forEach(function(c){c.imgs.forEach(function(p){if(o.indexOf(p)<0)o.push(p)})})});return o}
+function allImgsBoth(){sync();var o=[];SIDE_KEYS.forEach(function(sd){S.store[sd].forEach(function(c){c.imgs.forEach(function(p){if(o.indexOf(p)<0)o.push(p)})})});return o}
 function sync(){S.store[S.side]=S.calls}
-// Saved data: {calls:[defense], ocalls:[offense], side, shareId}. Older saves only have calls (defense).
+// Saved data: {calls:[defense], ocalls:[offense], scalls:[special teams], side, shareId}. Older saves only have calls (defense).
 function takeData(d){
   d=d||{};
-  S.store={def:normalize(d.calls,'def'),off:normalize(d.ocalls,'off')};
-  S.side=d.side==='off'?'off':'def';
-  if(!S.store[S.side].length){var other=S.side==='def'?'off':'def';if(S.store[other].length)S.side=other}
+  S.store={def:normalize(d.calls,'def'),off:normalize(d.ocalls,'off'),st:normalize(d.scalls,'st')};
+  S.side=sideKey(d.side);
+  if(!S.store[S.side].length){var other=SIDE_KEYS.filter(function(k){return S.store[k].length})[0];if(other)S.side=other}
   S.calls=S.store[S.side];
 }
-function packData(){sync();return {calls:S.store.def,ocalls:S.store.off,side:S.side}}
+function packData(){sync();return {calls:S.store.def,ocalls:S.store.off,scalls:S.store.st,side:S.side}}
 function clearSearch(){S.q='';var qi=root&&root.querySelector('#pbkQ');if(qi)qi.value=''}
 function setSide(sd){
   if(sd===S.side||!SIDES[sd])return;
@@ -112,7 +136,12 @@ ocalls:[
   {name:'Trey Rt Power',front:'Trey Rt',coverage:'Power',type:'Run',who:'12',tag:'Short yardage',pic:'Power'},
   {name:'Deuce Rt Counter',front:'Deuce Rt',coverage:'Counter',type:'Run',who:'12',pic:'Counter'},
   {name:'Doubles Bubble Read',front:'Doubles',coverage:'IZ / Bubble',type:'RPO',who:'11'},
-  {name:'Empty Mesh',front:'Empty',coverage:'Mesh',type:'Pass',who:'10',tag:'2-minute'}]};
+  {name:'Empty Mesh',front:'Empty',coverage:'Mesh',type:'Pass',who:'10',tag:'2-minute'}],
+scalls:[
+  {name:'Kickoff Deep Right',front:'5x5',coverage:'Deep right',type:'Kickoff'},
+  {name:'Kick Return Middle',front:'5-3-3',coverage:'Middle',type:'Kick return'},
+  {name:'Shield Punt',front:'Shield',coverage:'Directional',type:'Punt'},
+  {name:'Punt Return Left',front:'Double vise',coverage:'Left return',type:'Punt return'}]};
 // Only the public "Try it" demo gets the sample book; ?demo stays a blank sandbox.
 function isDemo(){return !user()&&!!(jb().demo&&jb().demo())&&!!window.jbDemoSample}
 function takeDemo(){
@@ -140,7 +169,10 @@ async function load1(){
     try{
       var res=await sb().from(TABLE).select('data').eq('user_id',u.id).maybeSingle();
       if(res.error){S.setup=/does not exist|schema cache|404/i.test(res.error.message||'')||res.error.code==='42P01'||res.error.code==='PGRST205'}
-      else if(res.data&&res.data.data){takeData(res.data.data);S.shareId=res.data.data.shareId||null}
+      else if(res.data&&res.data.data){
+        // A tab still open on an older version saves without the special teams list. This device's copy puts it back.
+        var cd=res.data.data,back=null;if(cd.scalls===undefined){try{back=(JSON.parse(localStorage.getItem(lsKey())||'{}')||{}).scalls}catch(e){}if(Array.isArray(back)&&back.length)cd.scalls=back;else back=null}
+        takeData(cd);if(back)setTimeout(save,0);S.shareId=res.data.data.shareId||null}
     }catch(e){}
     S.busy='';
     await loadDict(u.id);
@@ -304,7 +336,7 @@ async function publishShare(){ // writes a read-only snapshot anyone with the li
   var snap=function(list){return list.map(function(c){
     return {name:c.name,front:c.front,coverage:c.coverage,type:c.type,who:c.who,snaps:c.snaps,tag:c.tag,notes:c.notes,link:c.link,u:urls[c.img]||'',us:c.imgs.map(function(p){return urls[p]}).filter(Boolean)};
   })};
-  var payload={kind:'playbook',updated:new Date().toISOString(),side:S.side,calls:snap(S.store.def),ocalls:snap(S.store.off)};
+  var payload={kind:'playbook',updated:new Date().toISOString(),side:S.side,calls:snap(S.store.def),ocalls:snap(S.store.off),scalls:snap(S.store.st)};
   var res=null;
   if(S.shareId)res=await sb().from(SHARE_TABLE).update({game_name:'Playbook',data:payload}).eq('id',S.shareId).select('id').single();
   if(!S.shareId||res.error)res=await sb().from(SHARE_TABLE).insert({user_id:u.id,game_name:'Playbook',data:payload}).select('id').single();
@@ -329,7 +361,7 @@ async function loadShared(id){
     else if(d.off)bad='This playbook link has been turned off. Ask the coach who sent it for a new one.';
     else{
       takeData(d);
-      [['def',d.calls],['off',d.ocalls]].forEach(function(pair){
+      [['def',d.calls],['off',d.ocalls],['st',d.scalls]].forEach(function(pair){
         (pair[1]||[]).filter(function(c){return c&&c.name}).forEach(function(c,i){
           var us=Array.isArray(c.us)&&c.us.length?c.us:(c.u?[c.u]:[]),t=S.store[pair[0]][i];if(!t||!us.length)return;
           t.imgs=us.map(function(u,j){var k='v:'+pair[0]+':'+i+':'+j;S.mem[k]=u;return k});t.img=t.imgs[0];
@@ -442,10 +474,10 @@ async function picturesFromPDF(file,onStep){
    Full calls are not kept here: they are plays, and an open play looks its own words up (callWordsHtml). */
 var DICT_FILE='dictionary.json',dictTimer=null;
 S.dict=emptyDict();
-function emptyDict(){return {def:{secs:[],words:[],order:[],k1:'',k2:''},off:{secs:[],words:[],order:[],k1:'',k2:''}}}
+function emptyDict(){var o={};SIDE_KEYS.forEach(function(k){o[k]={secs:[],words:[],order:[],k1:'',k2:''}});return o}
 function normDict(d){
   var o=emptyDict();
-  ['def','off'].forEach(function(k){
+  SIDE_KEYS.forEach(function(k){
     var src=d&&d[k]&&typeof d[k]==='object'?d[k]:{},canon={},order=[];
     function sec(n){n=String(n||'').replace(/\s+/g,' ').trim().slice(0,60)||'General';var lk=n.toLowerCase();if(!canon[lk]){canon[lk]=n;order.push(n)}return canon[lk]}
     (Array.isArray(src.secs)?src.secs:[]).forEach(sec);
@@ -462,7 +494,7 @@ function normDict(d){
   return o;
 }
 function dictLs(){return lsKey()+'_dict'}
-function dictCount(side){var d=S.dict||emptyDict();return side?d[side].words.length:d.def.words.length+d.off.words.length}
+function dictCount(side){var d=S.dict||emptyDict();return side?d[side].words.length:SIDE_KEYS.reduce(function(n,k){return n+d[k].words.length},0)}
 // -> {ok:true,data:<saved file or null when there is none yet>} or {ok:false} when it could not be read
 async function fetchDict(uid){
   try{
@@ -496,7 +528,7 @@ async function pushDict(){
   dictTimer=null;
   var u=user();if(S.view||T||!u||!sb()||S.dictState!=='ok')return;
   try{
-    var blob=new Blob([JSON.stringify({v:1,updated:new Date().toISOString(),def:S.dict.def,off:S.dict.off})],{type:'application/json'});
+    var blob=new Blob([JSON.stringify({v:1,updated:new Date().toISOString(),def:S.dict.def,off:S.dict.off,st:S.dict.st})],{type:'application/json'});
     var res=await sb().storage.from(BUCKET).upload(u.id+'/'+DICT_FILE,blob,{contentType:'application/json',upsert:true,cacheControl:'0'});
     if(res.error){console.warn('Dictionary save failed:',res.error);toast('Dictionary could not be saved to the cloud')}
   }catch(e){console.warn(e)}
@@ -532,7 +564,7 @@ function linkText(text,ix,selfId){
 }
 function findWord(id,side){var ws=S.dict[side||S.dside].words;for(var i=0;i<ws.length;i++)if(ws[i].id===id)return ws[i];return null}
 function dictIssues(side){
-  var ws=S.dict[side].words,other=S.dict[side==='def'?'off':'def'].words,n={},oth={},dup=[],blank=[],both=[];
+  var ws=S.dict[side].words,other=[].concat.apply([],SIDE_KEYS.filter(function(k){return k!==side}).map(function(k){return S.dict[k].words})),n={},oth={},dup=[],blank=[],both=[];
   ws.forEach(function(w){var k=w.t.toLowerCase();(n[k]=n[k]||[]).push(w)});
   other.forEach(function(w){oth[w.t.toLowerCase()]=1});
   Object.keys(n).forEach(function(k){if(n[k].length>1)dup.push(n[k])});
@@ -542,12 +574,12 @@ function dictIssues(side){
 }
 function wordBtn(w){return '<button type="button" class="pbk-linkbtn" data-act="dword" data-v="'+esc(w.id)+'">'+esc(w.t)+'</button>'}
 function drawDict(main){
-  var side=S.dside==='off'?'off':'def',D=S.dict[side],own=!S.view,q=S.q,nm=SIDES[side].name;
+  var side=sideKey(S.dside),D=S.dict[side],own=!S.view,q=S.q,nm=SIDES[side].name;
   var h='';
   if(own&&!user())h+='<div class="pbk-note">You are in demo mode. Sign up to save your dictionary.</div>';
   else if(own&&S.dictState==='fail')h+='<div class="pbk-note">Your dictionary did not load. Check your connection and reload the page. Changes made now are not saved.</div>';
   h+='<div class="pbk-bar">'+sideSegHtml()+'<div class="pbk-seg pbk-dside" role="group" aria-label="Which words">'+
-    ['off','def'].map(function(k){return '<button class="'+(side===k?'on':'')+'" data-act="dside" data-v="'+k+'" aria-pressed="'+(side===k)+'">'+SIDES[k].name+' words</button>'}).join('')+'</div>'+
+    SIDE_KEYS.map(function(k){return '<button class="'+(side===k?'on':'')+'" data-act="dside" data-v="'+k+'" aria-pressed="'+(side===k)+'">'+SIDES[k].name+' words</button>'}).join('')+'</div>'+
     '<span class="pbk-count">'+D.words.length+' '+(D.words.length===1?'word':'words')+'</span>'+
     (own?'<span class="pbk-dacts">'+(mrgHasTerms(side)?'<button class="pbk-btn" data-act="mrgopen">Merge terms'+(mrgGroups(side).length?' <span class="pbk-mrg-n">'+mrgGroups(side).length+'</span>':'')+'</button>':'')+(D.words.length?'<button class="pbk-btn" data-act="ordopen">Call order</button>':'')+'<button class="pbk-btn" data-act="dpaste">Paste to import</button><button class="pbk-btn pbk-primary" data-act="dadd">Add a word</button></span>':'')+'</div>';
   if(!D.words.length){
@@ -577,7 +609,7 @@ function drawDict(main){
   var att=[];
   iss.dup.forEach(function(g){att.push(wordBtn(g[0])+' is entered '+g.length+' times ('+g.map(function(w){return esc(w.s)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(', ')+'). One word, '+g.length+' meanings.')});
   if(iss.blank.length)att.push(iss.blank.slice(0,8).map(wordBtn).join(', ')+(iss.blank.length>8?' and '+(iss.blank.length-8)+' more':'')+(iss.blank.length===1?' has':' have')+' no meaning written.');
-  if(iss.both.length)att.push(iss.both.slice(0,8).map(wordBtn).join(', ')+(iss.both.length>8?' and '+(iss.both.length-8)+' more':'')+(iss.both.length===1?' is':' are')+' also in '+SIDES[side==='def'?'off':'def'].name+' words. The two sides are kept apart.');
+  if(iss.both.length)att.push(iss.both.slice(0,8).map(wordBtn).join(', ')+(iss.both.length>8?' and '+(iss.both.length-8)+' more':'')+(iss.both.length===1?' is':' are')+' also in the words of another side. The sides are kept apart.');
   if(att.length&&!q&&S.dsec===null)h+='<section class="pbk-datt" aria-label="Needs attention"><h3>Needs attention &middot; '+att.length+'</h3><ul>'+att.map(function(a){return '<li>'+a+'</li>'}).join('')+'</ul></section>';
   main.innerHTML=h+'</div></div>';
 }
@@ -594,8 +626,8 @@ function openWord(id,term){
   modal('<div class="pbk-dh"><h2>'+(w?'Edit word':'Add a word')+'</h2><button class="pbk-btn" data-act="'+(S.afterWord?'drenno':'mclose')+'">Cancel</button></div>'+
     '<form class="pbk-form" id="pbkWordForm" data-id="'+esc(w?w.id:'')+'">'+
     '<p class="pbk-side-note">This goes in your <b>'+SIDES[side].name.toLowerCase()+'</b> words. One word, one meaning: a full call belongs in the Playbook as a play.</p>'+
-    '<div class="pbk-f2">'+field('Term','dwT',v.t,'required maxlength="80" placeholder="'+(side==='off'?'Hoss':'Heavy')+'"')+field('Also called (optional)','dwA',v.a,'maxlength="160" placeholder="'+(side==='off'?'Hitch / seam':'Bo')+'"')+'</div>'+
-    '<div class="pbk-fcol">'+field('Section','dwS',v.s,'list="pdlDS" maxlength="60" placeholder="'+(side==='off'?'Formations, Pass concepts, Tags…':'Coverage calls, Stunts, Techniques…')+'"')+pickRow('dwS',secs,v.s)+'</div>'+
+    '<div class="pbk-f2">'+field('Term','dwT',v.t,'required maxlength="80" placeholder="'+(side==='off'?'Hoss':side==='st'?'Vise':'Heavy')+'"')+field('Also called (optional)','dwA',v.a,'maxlength="160" placeholder="'+(side==='off'?'Hitch / seam':side==='st'?'Double team the gunner':'Bo')+'"')+'</div>'+
+    '<div class="pbk-fcol">'+field('Section','dwS',v.s,'list="pdlDS" maxlength="60" placeholder="'+(side==='off'?'Formations, Pass concepts, Tags…':side==='st'?'Punt, Returns, Techniques…':'Coverage calls, Stunts, Techniques…')+'"')+pickRow('dwS',secs,v.s)+'</div>'+
     '<label class="pbk-f"><span>What it means</span><textarea id="dwD" rows="4" maxlength="3000">'+esc(v.d)+'</textarea></label>'+opts('pdlDS',secs)+
     '<div class="pbk-form-btns">'+(w?'<button type="button" class="pbk-btn pbk-danger" data-act="ddel" data-v="'+esc(w.id)+'">Delete word</button>':'<span></span>')+
     '<button type="submit" class="pbk-btn pbk-primary" id="dwSave">Save word</button></div><div class="pbk-msg" id="dwMsg"></div></form>');
@@ -640,7 +672,7 @@ function offerRename(side,old,nw){
   sync();var hits=S.store[side].filter(function(c){return wordRe(old).test(c.name)||wordRe(old).test(c.front)||wordRe(old).test(c.coverage)});
   if(!hits.length||old.toLowerCase()===nw.toLowerCase())return false;
   S.rename={side:side,old:old,nw:nw};
-  var noun=hits.length===1?(side==='off'?'play':'call'):SIDES[side].noun;
+  var noun=hits.length===1?(thingOf(side)):SIDES[side].noun;
   modal('<div class="pbk-dh"><h2>Rename '+hits.length+' '+noun+' too?</h2><button class="pbk-btn" data-act="drenno">Leave them</button></div><div class="pbk-form">'+
     '<p><b>'+esc(old)+'</b> is now <b>'+esc(nw)+'</b>. '+hits.length+' '+noun+' in your '+SIDES[side].name.toLowerCase()+' playbook '+(hits.length===1?'uses':'use')+' the old word.</p>'+
     '<ul class="pbk-renlist">'+hits.slice(0,10).map(function(c){var to=swapWord(c.name,old,nw);return '<li>'+esc(c.name)+(to!==c.name?' <span aria-hidden="true">&rarr;</span><span class="pbk-sr"> becomes </span> <b>'+esc(to)+'</b>':' <i>('+esc(SIDES[side].K1.toLowerCase()+' or '+SIDES[side].K2.toLowerCase())+' changes)</i>')+'</li>'}).join('')+
@@ -665,8 +697,8 @@ function mrgHasTerms(side){return mrgTerms(side,'front').length+mrgTerms(side,'c
 function mrgGroups(side){var out=[];['front','coverage'].forEach(function(f){var by={};mrgTerms(side,f).forEach(function(x){var k=mrgKey(x.t);if(!k)return;(by[k]=by[k]||[]).push(x)});
   Object.keys(by).forEach(function(k){if(by[k].length>1)out.push({f:f,list:by[k].sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)})})})});return out}
 function openMerge(){
-  var side=S.dside==='off'?'off':'def',SDs=SIDES[side],gr=mrgGroups(side);S.mrg={side:side,pick:{front:{},coverage:{}}};
-  var lab={front:SDs.K1,coverage:SDs.K2},noun=function(n){return n+' '+(n===1?(side==='off'?'play':'call'):SDs.noun)};
+  var side=sideKey(S.dside),SDs=SIDES[side],gr=mrgGroups(side);S.mrg={side:side,pick:{front:{},coverage:{}}};
+  var lab={front:SDs.K1,coverage:SDs.K2},noun=function(n){return n+' '+(n===1?(thingOf(side)):SDs.noun)};
   var h='<div class="pbk-dh"><h2>Merge '+SDs.name.toLowerCase()+' terms</h2><button class="pbk-btn" data-act="mrgclose">Done</button></div><div class="pbk-form pbk-mrg">';
   h+='<p>The same '+lab.front.toLowerCase()+' or '+lab.coverage.toLowerCase()+' typed two ways shows up as two filters. Merge them into the one you keep.</p>';
   h+='<label class="pbk-mrg-names"><input type="checkbox" id="mrgNames"/> Also change it in play names</label>';
@@ -745,7 +777,7 @@ function readPaste(){
     '<p><b>'+n+'</b> '+(n===1?'word':'words')+' in <b>'+P.secs.length+'</b> '+(P.secs.length===1?'section':'sections')+(P.skipped?'. '+P.skipped+' '+(P.skipped===1?'line was':'lines were')+' skipped (no dash, so no meaning)':'')+'.</p>'+
     '<p>Untick any section that is a list of full calls. Those belong in the Playbook as plays, and each play shows the meaning of its own words.</p>'+
     '<div class="pbk-radio pbk-dpsecs">'+P.secs.map(function(s,i){return '<label><input type="checkbox" class="dpSec" value="'+i+'" checked/> <b>'+esc(s.name)+'</b> &middot; '+s.words.length+' '+(s.words.length===1?'word':'words')+' <i>'+esc(s.words.slice(0,3).map(function(w){return w.t}).join(', '))+(s.words.length>3?'…':'')+'</i></label>'}).join('')+'</div>'+
-    (P.calls?'<label class="pbk-chk"><input type="checkbox" id="dpCalls"/> Also add the '+P.calls+' that '+(P.calls===1?'has':'have')+' the same name as a '+(side==='off'?'play':'call')+' in your playbook (left out unless ticked)</label>':'')+
+    (P.calls?'<label class="pbk-chk"><input type="checkbox" id="dpCalls"/> Also add the '+P.calls+' that '+(P.calls===1?'has':'have')+' the same name as a '+(thingOf(side))+' in your playbook (left out unless ticked)</label>':'')+
     '<div class="pbk-form-btns"><span class="pbk-msg" id="dpSum"></span><button class="pbk-btn pbk-primary" data-act="dpadd" id="dpAdd">Add words</button></div></div>');
   function sum(){var c=pasteCount();var b=root.querySelector('#dpAdd'),m=root.querySelector('#dpSum');if(b){b.textContent='Add '+c.total+' '+(c.total===1?'word':'words');b.disabled=!c.total}if(m)m.textContent=c.upd?c.upd+' already in your dictionary get the new meaning.':''}
   root.querySelectorAll('.dpSec,#dpCalls').forEach(function(e){e.addEventListener('change',sum)});sum();
@@ -788,7 +820,7 @@ function callWordsHtml(c){
   var r=callWords(c,side),own=!S.view;
   var list=r.name.filter(function(x){return x.w||own});
   if(!list.some(function(x){return x.w})&&!r.more.length)return '';
-  return '<div class="pbk-cw"><h3>Words in this '+(side==='off'?'play':'call')+'</h3>'+
+  return '<div class="pbk-cw"><h3>Words in this '+(thingOf(side))+'</h3>'+
     list.map(function(x){return x.w?wordCard(x.w):'<div class="pbk-cwc pbk-cwmiss"><div><b>'+esc(x.miss)+'</b><em>Not in your dictionary</em></div><p><button class="pbk-btn" data-act="dmean" data-v="'+esc(c.id)+'|'+encodeURIComponent(x.miss)+'">Add a meaning</button></p></div>'}).join('')+
     (r.more.length?'<h3>Also in the notes</h3><div class="pbk-chips">'+r.more.map(function(x){return '<button class="pbk-chip" data-act="cwchip" data-v="'+esc(x.w.id)+'" aria-expanded="false">'+esc(x.as)+'</button>'}).join('')+'</div><div id="pbkCwMore"></div>':'')+'</div>';
 }
@@ -814,7 +846,7 @@ function buildHtml(name,fresh){
   }
   var picks=namePicks(name,side,ord).picks;
   S.build={side:side,picks:picks};
-  return '<div class="pbk-bld" id="pbkBld"><div class="pbk-bld-h"><b>Build the '+(side==='off'?'play':'call')+'</b><span>Tap your words in the order you say them. The name below fills in, and you can still type over it.</span></div>'+
+  return '<div class="pbk-bld" id="pbkBld"><div class="pbk-bld-h"><b>Build the '+(thingOf(side))+'</b><span>Tap your words in the order you say them. The name below fills in, and you can still type over it.</span></div>'+
     ord.map(function(sec){return '<div class="pbk-bld-row"><span>'+esc(sec)+(sec===D.k1?' <i>'+esc(SD().K1)+'</i>':sec===D.k2?' <i>'+esc(SD().K2)+'</i>':'')+'</span><div class="pbk-picks pbk-bpicks">'+
       D.words.filter(function(w){return w.s===sec}).map(function(w){var on=picks.some(function(p){return p.id===w.id});
         return '<button type="button" data-act="bpick" data-v="'+esc(w.id)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+(w.a?' title="'+esc(w.a)+'"':'')+'>'+esc(w.t)+'</button>'}).join('')+'</div></div>'}).join('')+'</div>';
@@ -854,7 +886,7 @@ function drawOrder(){
   if(O.k2&&!on.some(function(x){return x.name===O.k2}))O.k2='';
   function sel(id,label,cur){return '<label class="pbk-f"><span>'+label+'</span><select id="'+id+'"><option value="">None</option>'+on.map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===cur?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>'}
   modal('<div class="pbk-dh"><h2>'+sd.name+' call order</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div><div class="pbk-form">'+
-    '<p>Tick the sections that make up a '+(O.side==='off'?'play':'call')+', and put them in the order you say them. The Add form then shows one row of your words for each. Sections you leave unticked stay in the Dictionary only.</p>'+
+    '<p>Tick the sections that make up a '+(thingOf(O.side))+', and put them in the order you say them. The Add form then shows one row of your words for each. Sections you leave unticked stay in the Dictionary only.</p>'+
     '<ol class="pbk-ordlist">'+O.list.map(function(x,i){return '<li class="'+(x.on?'on':'')+'"><label><input type="checkbox" data-act="ordtog" data-v="'+i+'"'+(x.on?' checked':'')+'/> <b>'+esc(x.name)+'</b></label>'+
       '<span><button type="button" class="pbk-btn" data-act="ordup" data-v="'+i+'" aria-label="Move '+esc(x.name)+' up"'+(i?'':' disabled')+'>Up</button><button type="button" class="pbk-btn" data-act="orddn" data-v="'+i+'" aria-label="Move '+esc(x.name)+' down"'+(i<O.list.length-1?'':' disabled')+'>Down</button></span></li>'}).join('')+'</ol>'+
     '<p>Optional: which section should also fill the two fields the finder sorts by?</p>'+
@@ -895,7 +927,7 @@ function chipRow(act,list,sel,total){
   return h;
 }
 function typeClass(t){t=String(t).toLowerCase();return t==='base'?'base':t==='sim'?'sim':t==='blitz'?'blitz':/twist/.test(t)?'twist':
-  t==='run'?'run':t==='pass'?'pass':t==='rpo'?'rpo':/screen/.test(t)?'screen':/play.?action|^pa$/.test(t)?'pa':/trick|gadget/.test(t)?'trick':'other'}
+  t==='kickoff'?'blitz':t==='kick return'?'run':t==='punt'?'pass':t==='punt return'?'pa':/^fg.*block/.test(t)?'screen':/^fg/.test(t)?'rpo':t==='hands team'?'trick':t==='run'?'run':t==='pass'?'pass':t==='rpo'?'rpo':/screen/.test(t)?'screen':/play.?action|^pa$/.test(t)?'pa':/trick|gadget/.test(t)?'trick':'other'}
 function has(arr,v){return arr.indexOf(v)>=0}
 
 function shell(){
@@ -916,9 +948,21 @@ function shell(){
   root.querySelector('#pbkQ').addEventListener('input',function(e){S.q=e.target.value.trim().toLowerCase();draw()});
 }
 function canDict(){return !S.view||(!!T&&dictCount()>0)}
+// Calls that belong on another side: they keep everything but a type that side does not have.
+function moveCalls(list,to){
+  if(S.view||!SIDES[to]||to===S.side||!list.length)return;
+  sync();var from=S.side,n=list.length;
+  S.store[from]=S.store[from].filter(function(c){return list.indexOf(c)<0});
+  list.forEach(function(c){
+    if(SIDES[to].types.indexOf(c.type)<0)c.type=(to==='st'?unitOf(c.name):'')||SIDES[to].defType;
+    if(to==='st'&&/^special teams$/i.test(c.front))c.front='';
+    S.store[to].push(c)});
+  S.calls=S.store[from];S.sel={};S.selecting=false;closeModal();setSide(to);save();draw();
+  toast(n+' '+(n===1?'play':'plays')+' moved to '+SIDES[to].name);
+}
 function sideSegHtml(){
-  var both=S.store.def.length&&S.store.off.length,cd=canDict();
-  var sides=(!S.view||both)?['off','def']:(cd?[S.side]:[]);
+  var full=SIDE_KEYS.filter(function(k){return S.store[k].length}),cd=canDict(); // someone else's: only the sides with something on them
+  var sides=!S.view?SIDE_KEYS:full.length>1?full:(cd?[S.side]:[]);
   if(!sides.length)return '';
   return '<div class="pbk-seg pbk-side" role="group" aria-label="Side of the ball">'+
     sides.map(function(k){return '<button class="'+(!S.dictOn&&S.side===k?'on':'')+'" data-act="side" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+
@@ -927,7 +971,7 @@ function sideSegHtml(){
 function byName(x,y){return x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'})}
 // List: one compact row per call. Tap opens it (or ticks it while selecting).
 function listHtml(p2,sd){
-  var h='<section class="pbk-step"><h3>3 · '+(S.side==='off'?'Plays':'Calls')+' ('+p2.length+')</h3>';
+  var h='<section class="pbk-step"><h3>3 · '+(S.side!=='def'?'Plays':'Calls')+' ('+p2.length+')</h3>';
   if(!p2.length)return h+'<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div></section>';
   h+='<div class="pbk-list" role="list">';
   p2.slice().sort(byName).forEach(function(c){var src=imgSrc(c),on=S.selecting&&S.sel[c.id];
@@ -946,17 +990,17 @@ function tableHtml(p2,sd){
   var ro=!!S.view,cols=[['name','Call'],['front',sd.K1],['coverage',sd.K2],['type',sd.typeLabel],['who',sd.who],['notes','Notes']];
   var val=function(c,k){return k==='type'?typeOf(c):k==='coverage'?(c.coverage||''):String(c[k]||'')};
   var list=p2.slice().sort(function(x,y){var a=val(x,TSORT.k).toLowerCase(),b=val(y,TSORT.k).toLowerCase();return (a<b?-1:a>b?1:byName(x,y))*TSORT.d});
-  var h='<section class="pbk-step"><h3>3 · '+(S.side==='off'?'Plays':'Calls')+' ('+p2.length+')'+(ro?'':' <span class="pbk-thint">Click a box to change it. It saves when you move on.</span>')+'</h3>';
+  var h='<section class="pbk-step"><h3>3 · '+(S.side!=='def'?'Plays':'Calls')+' ('+p2.length+')'+(ro?'':' <span class="pbk-thint">Click a box to change it. It saves when you move on.</span>')+'</h3>';
   if(!p2.length)h+='<div class="pbk-none">No '+sd.noun+' match. Clear the search to see them all.</div>';
   h+='<div class="pbk-twrap"><table class="pbk-table'+(ro?' ro':'')+'"><thead><tr>'+cols.map(function(c){var on=TSORT.k===c[0];return '<th><button data-act="tsort" data-v="'+c[0]+'" class="'+(on?'on':'')+'">'+esc(c[1])+(on?(TSORT.d>0?' &#9650;':' &#9660;'):'')+'</button></th>'}).join('')+'<th class="pbk-tact"></th></tr></thead><tbody>';
   list.forEach(function(c){
     h+='<tr data-id="'+esc(c.id)+'">'+cols.map(function(k){var v=val(c,k[0]);
       if(ro)return '<td>'+(k[0]==='type'?'<span class="pbk-ty pbk-ty-'+typeClass(v)+'">'+esc(v)+'</span>':esc(v))+'</td>';
-      if(k[0]==='type'){var opts=sd.types.slice();if(v&&opts.indexOf(v)<0)opts.push(v);return '<td><select class="pbk-te" data-f="type" aria-label="'+esc(k[1])+' for '+esc(c.name)+'">'+(S.side==='off'?'<option value="">—</option>':'')+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></td>'}
+      if(k[0]==='type'){var opts=sd.types.slice();if(v&&opts.indexOf(v)<0)opts.push(v);return '<td><select class="pbk-te" data-f="type" aria-label="'+esc(k[1])+' for '+esc(c.name)+'">'+(S.side!=='def'?'<option value="">—</option>':'')+opts.map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></td>'}
       return '<td><input class="pbk-te'+(k[0]==='name'?' pbk-tname':'')+'" data-f="'+k[0]+'" value="'+esc(v)+'" aria-label="'+esc(k[1])+' for '+esc(c.name)+'"'+(k[0]==='name'?' required':'')+'/></td>'}).join('')+
       '<td class="pbk-tact"><button class="pbk-topen" data-act="open" data-v="'+esc(c.id)+'" title="Open: pictures, video, export">Open</button></td></tr>'});
   h+='</tbody></table></div>';
-  if(!ro)h+='<div class="pbk-tadd"><input id="pbkTNew" placeholder="New '+(S.side==='off'?'play':'call')+' name" aria-label="New call name"/><button class="pbk-btn" data-act="tnew">+ Add row</button></div>';
+  if(!ro)h+='<div class="pbk-tadd"><input id="pbkTNew" placeholder="New '+(thingOf(S.side))+' name" aria-label="New call name"/><button class="pbk-btn" data-act="tnew">+ Add row</button></div>';
   return h+'</section>';
 }
 function tableEdit(el){
@@ -1012,6 +1056,7 @@ function draw(){
       '<button class="pbk-btn" data-act="expdf">PDF &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
       '<button class="pbk-btn" data-act="exppt">PowerPoint &middot; '+(nSel?nSel:'all '+S.calls.length)+'</button>'+
       (canSend()?'<button class="pbk-btn" data-act="sendsel" title="Send the selected '+SD().noun+' to another coach">Send to a coach'+(nSel?' &middot; '+nSel:'')+'</button>':'')+
+      (nSel&&!S.view?'<button class="pbk-btn" data-act="movesel" title="Move the selected '+sd.noun+' to another side">Move to&hellip;</button>':'')+
       '<button class="pbk-btn pbk-primary" data-act="seldone">Done</button></div>';
   }
   h+='<section class="pbk-step"><h3>'+sd.typeLabel+'</h3><div class="pbk-chips">'+chipRow('ty',tally(z,typeOf,sd.types),S.ty,z.length)+'</div></section>';
@@ -1122,11 +1167,10 @@ function uniq(fn){var o={};S.calls.forEach(function(c){[].concat(fn(c)).forEach(
 function field(label,id,val,extra){return '<label class="pbk-f"><span>'+label+'</span><input id="'+id+'" value="'+esc(val)+'" '+(extra||'')+'/></label>'}
 function sheetGuide(c){
   var P=S.pending,sd=SD();if(!P)return '';
-  var thing=S.side==='off'?'play':'call';
-  var other=S.side==='off'?'def':'off';
+  var thing=thingOf(S.side);
   return '<div class="pbk-guide"><img src="'+esc(P.url)+'" alt="'+esc(P.label)+'"/><div>'+
     '<b>Your '+esc(P.label)+' is attached.</b>'+
-    '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. <button type="button" class="pbk-linkbtn" data-act="pendside" data-v="'+other+'">Put it in '+SIDES[other].name+' instead</button></p>'+
+    '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. '+pendSwap()+'</p>'+
     (c?'<p>You already have a '+thing+' named <b>'+esc(c.name)+'</b>, so this '+esc(P.label)+' goes on it.</p>'+
        '<div class="pbk-radio"><label><input type="radio" name="pfHow" value="add" checked/> Add it as another sheet ('+(c.imgs.length+1)+' total)</label>'+
        '<label><input type="radio" name="pfHow" value="replace"/> Replace the '+(c.imgs.length===1?'current sheet':'current '+c.imgs.length+' sheets')+'</label></div>'
@@ -1202,7 +1246,7 @@ async function saveForm(f,again){
   if(!c)S.calls.push(o);
   var fromSheet=!!P;
   if(S.q&&String(o.name||'').toLowerCase().indexOf(S.q)<0)clearSearch(); // never hide the call that was just saved
-  save();closeModal();draw();toast(fromSheet?'Added to your '+SD().name.toLowerCase()+' playbook':c?'Call updated':(S.side==='off'?'Play added':'Call added'));
+  save();closeModal();draw();toast(fromSheet?'Added to your '+SD().name.toLowerCase()+' playbook':c?'Call updated':(S.side!=='def'?'Play added':'Call added'));
   if(fromSheet)openCard(o.id);
   else if(again&&!c){S.again={name:o.name,front:o.front,coverage:o.coverage,type:o.type,who:o.who,snaps:'',tag:'',page:'',link:'',notes:''};openForm(null)}
 }
@@ -1218,7 +1262,7 @@ function openImport(){
   var sd=SD();
   modal('<div class="pbk-dh"><h2>Import '+sd.name.toLowerCase()+'</h2><button class="pbk-btn" data-act="mclose">Close</button></div><div class="pbk-form">'+
     '<p class="pbk-side-note">This imports into your <b>'+sd.name.toLowerCase()+'</b> playbook. Switch sides at the top of the Playbook to import the other one.</p>'+
-    '<h3>1 · Call list</h3><p>Upload a CSV with one '+(S.side==='off'?'play':'call')+' per row. Columns: '+sd.head.join(', ')+'. Only Call is required. In Excel or Google Sheets, use File, Download, CSV.</p>'+
+    '<h3>1 · Call list</h3><p>Upload a CSV with one '+(thingOf(S.side))+' per row. Columns: '+sd.head.join(', ')+'. Only Call is required. In Excel or Google Sheets, use File, Download, CSV.</p>'+
     '<div class="pbk-row"><button class="pbk-btn" data-act="tpl">Download a blank template</button>'+(n?'<button class="pbk-btn" data-act="export">Download my calls</button>':'')+'</div>'+
     (n?'<div class="pbk-radio"><label><input type="radio" name="pbkHow" id="pbkHowAdd" value="add" checked/> Add to my '+n+' '+sd.noun+' (same name and '+sd.K1.toLowerCase()+' gets updated)</label>'+
        '<label><input type="radio" name="pbkHow" id="pbkHowRep" value="replace"/> Replace all '+n+' '+sd.noun+'</label></div>':'')+
@@ -1368,12 +1412,12 @@ async function doExport(kind){
   root.querySelectorAll('[data-act=expdf],[data-act=exppt]').forEach(function(b){b.disabled=true});
   try{
     var r=await buildPages(list,say);
-    var base=(S.side==='off'?'offense':'defense')+'-playbook'+(sel.length?'-'+sel.length+'-'+sd.noun:'');
+    var base=SD().name.toLowerCase().replace(/ /g,'-')+'-playbook'+(sel.length?'-'+sel.length+'-'+sd.noun:'');
     say(kind==='pdf'?'Making the PDF…':'Making the PowerPoint…');
     if(kind==='pdf')saveBlob(makePDF(r.pages),base+'.pdf');
     else saveBlob(await makePPTX(r.pages,sd.name+' playbook'),base+'.pptx');
     say(r.miss?r.miss+' picture'+(r.miss===1?'':'s')+' could not be loaded and got a text page instead.':'');
-    toast('Exported '+list.length+' '+(list.length===1?(S.side==='off'?'play':'call'):sd.noun)+' ('+r.pages.length+' pages)');
+    toast('Exported '+list.length+' '+(list.length===1?(thingOf(S.side)):sd.noun)+' ('+r.pages.length+' pages)');
   }catch(e){console.error(e);say('Export failed: '+(e.message||e))}
   exporting=false;
   root.querySelectorAll('[data-act=expdf],[data-act=exppt]').forEach(function(b){b.disabled=false});
@@ -1391,7 +1435,7 @@ function onClick(e){
   if(act==='mode'){S.mode=v;S.a=S.b=null;return draw()}
   if(act==='side'){if(S.dictOn){S.dictOn=false;clearSearch();if(v===S.side)return draw()}return setSide(v)}
   if(act==='dict'){if(!canDict())return;S.dictOn=true;S.dside=S.side;S.dsec=null;S.selecting=false;clearSearch();return draw()}
-  if(act==='dside'){S.dside=v==='off'?'off':'def';S.dsec=null;return draw()}
+  if(act==='dside'){S.dside=sideKey(v);S.dsec=null;return draw()}
   if(act==='dsec'){S.dsec=v||null;return draw()}
   if(act==='dword')return jumpWord(v);
   if(act==='cwchip')return showCallWord(v,t);
@@ -1405,7 +1449,7 @@ function onClick(e){
   if(act==='teambook'){if(!T)teamEnter();return}
   if(act==='tnew'&&!S.view){var ni=root.querySelector('#pbkTNew'),nm=ni&&ni.value.trim();if(!nm){if(ni)ni.focus();return}
     var nc={id:newId(),img:'',imgs:[],name:nm,front:S.a&&S.mode==='fc'?S.a:'',coverage:S.b&&S.mode==='fc'?S.b:'',type:S.ty||SD().defType,who:'',snaps:0,tag:'',pages:[],page:0,link:'',notes:''};
-    S.calls.push(nc);if(S.q&&nm.toLowerCase().indexOf(S.q)<0)clearSearch();save();draw();var r=root.querySelector('tr[data-id="'+nc.id+'"] [data-f="front"]');if(r)r.focus();var n2=root.querySelector('#pbkTNew');toast((S.side==='off'?'Play':'Call')+' added');return}
+    S.calls.push(nc);if(S.q&&nm.toLowerCase().indexOf(S.q)<0)clearSearch();save();draw();var r=root.querySelector('tr[data-id="'+nc.id+'"] [data-f="front"]');if(r)r.focus();var n2=root.querySelector('#pbkTNew');toast((S.side!=='def'?'Play':'Call')+' added');return}
   if(S.view&&!(teamCanExport()&&/^(selmode|seldone|tick|selshown|selclear|expdf|exppt)$/.test(act)))return;
   if(act==='pendback'){if(S.pending)pickPending();return}
   if(act==='pendnew'){if(S.pending)openForm(null);return}
@@ -1418,6 +1462,10 @@ function onClick(e){
   if(act==='selclear'){S.sel={};return draw()}
   if(act==='expdf')return doExport('pdf');
   if(act==='exppt')return doExport('pptx');
+  if(act==='movesel'){var ms=selected();if(!ms.length||S.view)return;
+    return modal('<div class="pbk-dh"><h2>Move '+ms.length+' '+(ms.length===1?thingOf(S.side):SD().noun)+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div><div class="pbk-form"><p>Pictures, notes and videos go along. The '+SD().typeLabel.toLowerCase()+' is cleared, since the other side has its own.'+(S.side==='st'?'':' Special teams fills in the unit when the play name says it.')+'</p><div class="pbk-empty-btns">'+
+      SIDE_KEYS.filter(function(k){return k!==S.side}).map(function(k){return '<button class="pbk-btn pbk-primary" data-act="movego" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join('')+'</div></div>')}
+  if(act==='movego')return moveCalls(selected(),v);
   if(act==='sendsel')return sendCalls(selected().map(function(c){return c.id}));
   if(act==='sendone'){closeModal();return sendCalls([v])}
   if(act==='share')return openShare();
@@ -1456,12 +1504,13 @@ function onClick(e){
     if(inp){inp.value=v;inp.classList.remove('pbk-need');row.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)})}return}
   if(act==='del')return delCall(v,t);
   if(act==='import')return openImport();
-  if(act==='tpl')return download('juice-box-'+(S.side==='off'?'offense':'defense')+'-playbook-template.csv',toCSV(normalize(SD().template,S.side)));
-  if(act==='export')return download('my-'+(S.side==='off'?'offense':'defense')+'-playbook.csv',toCSV(S.calls));
+  if(act==='tpl')return download('juice-box-'+SD().name.toLowerCase().replace(/ /g,'-')+'-playbook-template.csv',toCSV(normalize(SD().template,S.side)));
+  if(act==='export')return download('my-'+SD().name.toLowerCase().replace(/ /g,'-')+'-playbook.csv',toCSV(S.calls));
 }
 // Open the Add form for the waiting sheet or card: onto the call with the same name, or a new one.
 // A sheet or card on its way in: first ask whether it starts a new call or goes on one already here
 // (as another sheet, or in place of its picture). Nothing here yet: straight to a new call.
+function pendSwap(){return 'Put it in '+SIDE_KEYS.filter(function(k){return k!==S.side}).map(function(k){return '<button type="button" class="pbk-linkbtn" data-act="pendside" data-v="'+k+'">'+SIDES[k].name+'</button>'}).join(' or ')+' instead.'}
 function openPending(){
   if(!S.calls.length)return openForm(null);
   pickPending();
@@ -1472,7 +1521,7 @@ function pendMatches(q){
   list.sort(function(a,b){var sa=nm&&a.name.trim().toLowerCase()===nm?0:1,sb2=nm&&b.name.trim().toLowerCase()===nm?0:1;return sa-sb2||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})});
   return list}
 function pendRows(q){
-  var nm=String(S.pending&&S.pending.name||'').trim().toLowerCase(),list=pendMatches(q),thing=S.side==='off'?'play':'call';
+  var nm=String(S.pending&&S.pending.name||'').trim().toLowerCase(),list=pendMatches(q),thing=thingOf(S.side);
   if(!list.length)return '<p class="pbk-pend-none">No '+thing+' matches &ldquo;'+esc(q)+'&rdquo;.</p>';
   return list.slice(0,60).map(function(c){var n=(c.imgs||[]).length,meta=[c.front,c.coverage,c.type].filter(Boolean).join(' &middot; ');
     return '<button type="button" class="pbk-pend-row" data-act="pendto" data-v="'+esc(c.id)+'">'+
@@ -1480,10 +1529,10 @@ function pendRows(q){
       '<span class="pbk-pend-t"><b>'+esc(c.name)+(nm&&c.name.trim().toLowerCase()===nm?' <em>Same name</em>':'')+'</b><small>'+meta+(meta?' &middot; ':'')+n+' sheet'+(n===1?'':'s')+'</small></span></button>'}).join('')+
     (list.length>60?'<p class="pbk-pend-none">'+(list.length-60)+' more. Search to find one.</p>':'')}
 function pickPending(){
-  var P=S.pending,sd=SD(),other=S.side==='off'?'def':'off',thing=S.side==='off'?'play':'call';
+  var P=S.pending,sd=SD(),thing=thingOf(S.side);
   modal('<div class="pbk-dh"><h2>Add '+esc(P.label)+' to '+sd.name+' playbook</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
     '<div class="pbk-form pbk-pend"><div class="pbk-guide"><img src="'+esc(P.url)+'" alt="'+esc(P.label)+'"/><div><b>New '+thing+', or add it to one you have?</b>'+
-      '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. <button type="button" class="pbk-linkbtn" data-act="pendside" data-v="'+other+'">Put it in '+SIDES[other].name+' instead</button></p></div></div>'+
+      '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. '+pendSwap()+'</p></div></div>'+
     '<div class="pbk-pend-new"><button type="button" class="pbk-btn pbk-primary" data-act="pendnew">+ New '+thing+'</button></div>'+
     '<label class="pbk-f"><span>Or add it to a '+thing+' you have</span><input id="pbkPendQ" type="search" placeholder="Search by name, '+esc(sd.K1.toLowerCase())+' or '+esc(sd.K2.toLowerCase())+'" autocomplete="off"/></label>'+
     '<div class="pbk-pend-list" id="pbkPendL">'+pendRows('')+'</div></div>');
@@ -1515,13 +1564,14 @@ var api={
     if(o.alt){S.pending.alt=o.alt;var f=o.alt[S.side]||{};['front','coverage','type'].forEach(function(k){if(!S.pending[k]&&f[k])S.pending[k]=f[k]})}
     openPending();
   },
+  unit:unitOf,
   // Many cards at once. o.items: {name,front,coverage,type,notes,src,make()->picture}. o.same: what to do when a call
   // already has that name (skip, add, replace). Two cards in the list with one name share a call. Saved as it goes.
   addCards:async function(o){
     if(T)teamExit();
     if(S.view)throw new Error('The Playbook is showing a shared link. Close it first.');
     await load();sync();
-    var sd=o.side==='off'?'off':'def',L=S.store[sd],have={},mine={},seen={},r={added:0,sheets:0,replaced:0,skipped:0,failed:0,stopped:false},at=0,ticks=0,since=0,k=function(s){return String(s).trim().toLowerCase()};
+    var sd=sideKey(o.side),L=S.store[sd],have={},mine={},seen={},r={added:0,sheets:0,replaced:0,skipped:0,failed:0,stopped:false},at=0,ticks=0,since=0,k=function(s){return String(s).trim().toLowerCase()};
     L.forEach(function(c){if(!have[k(c.name)])have[k(c.name)]=c});
     var jobs=o.items.map(function(it){var key=k(it.name),c=have[key],how='new';
       if(c&&mine[key])how='more';else if(c){how=o.same==='add'?'add':o.same==='replace'?(seen[key]?'add':'replace'):'skip';seen[key]=1}
@@ -1532,7 +1582,7 @@ var api={
       var path='';
       for(var tries=0;tries<2&&!path;tries++){try{var b=await j.it.make();if(b)path=await putImage(b,(n+1)+'-'+j.it.name)}catch(e){if(tries)console.warn('Playbook picture:',e);else await new Promise(function(z){setTimeout(z,700)})}}
       if(!path){r.failed++;return}
-      if(j.how==='replace'){var gone=j.c.imgs.slice();j.c.imgs=[path];j.c.src={};j.c.src[path]=j.it.src;j.c.img=path;j.how='';r.replaced++;gone=gone.filter(function(p){return !['def','off'].some(function(s){return S.store[s].some(function(x){return x.imgs.indexOf(p)>=0})})});if(gone.length)removeImages(gone);return}
+      if(j.how==='replace'){var gone=j.c.imgs.slice();j.c.imgs=[path];j.c.src={};j.c.src[path]=j.it.src;j.c.img=path;j.how='';r.replaced++;gone=gone.filter(function(p){return !SIDE_KEYS.some(function(s){return S.store[s].some(function(x){return x.imgs.indexOf(p)>=0})})});if(gone.length)removeImages(gone);return}
       if((j.how==='new'||j.how==='more')&&!fresh[j.c.id]){fresh[j.c.id]=1;L.push(j.c);r.added++}else r.sheets++;
       j.c.imgs.push(path);j.c.src=j.c.src||{};j.c.src[path]=j.it.src;j.c.img=j.c.imgs[0];
     };
@@ -1584,7 +1634,7 @@ var api={
     if(T)teamExit();
     if(S.view)throw new Error('The Playbook is showing a shared link. Close it first.');
     await load();await flushOwn();
-    var side=o.side==='off'?'off':'def',ok={};(o.paths||[]).forEach(function(p){ok[p]=1});
+    var side=sideKey(o.side),ok={};(o.paths||[]).forEach(function(p){ok[p]=1});
     var map={},miss=0,k=0,stamp=Date.now();
     var clean=normalize((o.calls||[]).map(function(c){return {name:c&&c.name,front:c&&c.front,coverage:c&&c.coverage,type:c&&c.type,who:c&&c.who,tag:c&&c.tag,notes:c&&c.notes,link:c&&c.link,imgs:Array.isArray(c&&c.imgs)?c.imgs.filter(function(p){return ok[p]}):[]}}),side);
     if(!clean.length)throw new Error('There were no calls in that share.');
