@@ -15103,11 +15103,11 @@ function psPosRead(ov,p){
   p.text=x.value;p.key=q('#psPosKey').value;var tg=q('#psPosTag').value,auto=psPosTag(Object.assign({},p,{tag:null}));p.tag=tg===auto?null:tg;
   ov.querySelectorAll('[data-psposk]').forEach(function(el){var k=el.getAttribute('data-psposk');(p.tech[k]=p.tech[k]||{t:'',a:''})[el.getAttribute('data-k')]=el.value});
 }
-// The bar: group name on the left, the title in the middle.
-function psDrawPosBar(ctx,sh){
-  var tag=psPosTag(sh.pos);psRunLine(ctx,sh.title,PS_W/2,PS_BAR/2+1,PS_W-560,{max:44,min:18,bold:true,italic:true,color:'#fff',align:'center'});
-  if(tag)psRunLine(ctx,tag,30,PS_BAR/2+1,240,{max:20,min:11,bold:true,color:'#fff'});ctx.textAlign='left';
-  if(_psHits)_psHits.push({kind:'posg',i:0,x:0,y:0,w:275,h:PS_BAR});
+// The bar carries the title like every other sheet; the group's name sits at the right, beside the logo (lx).
+function psDrawPosTag(ctx,sh,lx){
+  var tag=psPosTag(sh.pos);if(!tag){ctx.textAlign='left';return}
+  var m=psRunLine(ctx,tag,lx-24,PS_BAR/2+1,280,{max:20,min:11,bold:true,color:'#fff',align:'right'});ctx.textAlign='left';
+  if(_psHits)_psHits.push({kind:'posg',i:0,x:lx-34-m.width,y:0,w:m.width+20,h:PS_BAR});
 }
 function psDrawPos(ctx,fields,sh,B,ink,footH){
   var p=sh.pos,H=PS_H-PS_BAR-footH,pw=648,dv=14,rx=pw+dv+34,rw=PS_W-rx-30,f=fields&&fields[0],frame=B?ink:'#111';
@@ -15433,18 +15433,18 @@ function psDrawSheet0(canvas,field,sh,scale,brand){
   // Title bar across the top: title on the left, logo on the right (team logo when branding is on)
   var logo=B&&B.img?B.img:null,juice=brand&&brand.juice?brand.juice:null;
   var two=psTwoLike(sh.layout);
-  function drawBar(y,title){
+  function drawBar(y,title,keep){ // keep: room to leave at the right for something else on the bar. Gives back where the logo starts
     ctx.fillStyle=B&&B.ink&&B.ink!=='#000'?B.ink:'#262626';ctx.fillRect(0,y,PS_W,PS_BAR);
     var lh=PS_BAR-22,lw=0,lx;
     if(logo){lw=Math.min(220,logo.width*lh/Math.max(1,logo.height));lx=PS_W-24-lw;ctx.drawImage(logo,lx,y+(PS_BAR-lh)/2,lw,lh)}
     else if(juice){var ih=PS_BAR-16;lw=ih*.5/.84;lx=PS_W-26-lw;ctx.drawImage(juice,0.25*256,0.045*256,0.5*256,0.84*256,lx,y+(PS_BAR-ih)/2,lw,ih)}
-    if(title&&title.trim())psRunLine(ctx,title,40,y+PS_BAR/2+1,PS_W-40-(lw?lw+48:24),{max:40,min:20,bold:true,color:'#fff'});
-    ctx.textAlign='left';
+    if(title&&title.trim())psRunLine(ctx,title,40,y+PS_BAR/2+1,PS_W-40-(lw?lw+48:24)-(keep||0),{max:40,min:20,bold:true,color:'#fff'});
+    ctx.textAlign='left';return lw?lx:PS_W-16;
   }
   // Two plays, full page: each play gets its own bar, so the top bar carries play 1's name.
-  var posL=sh.layout==='pos';drawBar(0,posL?'':two?psTwoName(sh.plays[0]):sh.title);
+  var posL=sh.layout==='pos';var barL=drawBar(0,two?psTwoName(sh.plays[0]):sh.title,posL&&psPosTag(sh.pos)?310:0);
   if(_psHits)_psHits.push({kind:two?'cap':'title',i:0,x:0,y:0,w:PS_W,h:PS_BAR});
-  if(posL)psDrawPosBar(ctx,sh);
+  if(posL)psDrawPosTag(ctx,sh,barL);
   ctx.translate(0,PS_BAR); // everything below sits under the bar
   if(sh.layout&&sh.layout!=='notes'){
     var aFoot=B&&B.name?30:0;
