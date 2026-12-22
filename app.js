@@ -4071,7 +4071,7 @@ var JB_HELP_QA=[
   ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
   ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
-  ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides',a:'<b>Export &rarr; Editable PowerPoint</b>, then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
+  ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides template only card no title no notes blank full slide',a:'<b>Export &rarr; Editable PowerPoint</b>. Choose <b>Title and notes</b> or <b>Play card only</b> (just the card, filling the slide), then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
   ,{q:'How do I add the card I am on to my Playbook?',k:'add card playbook save play picture arrow existing call another sheet same play',a:'Tap the small arrow next to <b>Playbook</b> in the top bar, then <b>Add this card to Playbook</b>. First pick <b>+ New play</b>, or pick a play you already have to add it as another sheet (or replace its picture). The formation, concept and play type are filled in from the card; check them and save. Adding a play sheet works the same way.'}
   ,{q:'How do I print a play sheet for one position group or for players?',k:'position group print for players copy hide coach notes linebackers secondary line receivers handout',a:'In <b>Create &rarr; Play sheet</b>, pick an Assignments layout. <b>Print for</b> prints only one group&rsquo;s rows (line, receivers, backs, D-line, linebackers or secondary). <b>Player copy</b> leaves the Notes column out (or the side box, on the 2-play layout) in the preview, the PDF and the PNG.'}
   ,{q:'Where did the Tools menu go?',k:'tools menu missing gone where find branding snap packet builder',a:'It is now four menus in the top bar, plus Export. <b>Build</b>: Route editor, Blocking schemes, Cards from a spreadsheet. <b>Create</b>: Call sheet, Play sheet, Install sheet, Wristband cards, Teaching card, Saved. <b>Practice</b>: Game week, Practice script, Practice mode. <b>Export</b>: Print / PDF, PNG, Editable PowerPoint. Branding is under <b>Account</b>, Snap to yards is in a receiver&rsquo;s <b>Routes</b> tab, and the arrow next to <b>Playbook</b> adds the card you are on.'}
@@ -4133,6 +4133,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-22-px',date:'December 22, 2026',items:[
+    ['PowerPoint with only the play card','<b>Export &rarr; Editable PowerPoint</b> now asks what goes on each slide. <b>Play card only</b> leaves off the title and notes box, and the card fills the slide.']]},
   {id:'2026-12-22-st',date:'December 22, 2026',items:[
     ['Special teams in the Playbook','Kicks and punts have their own side now, sorted by unit, formation and scheme. To bring over plays you already have, tap <b>Select &amp; Export</b> in the Playbook, pick them, then <b>Move to&hellip;</b>.']]},
   {id:'2026-12-22-import',date:'December 22, 2026',items:[
@@ -9604,7 +9606,7 @@ function render0(){
     '<div class="tm-scope" id="pdfScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPdfOne">This card</button><button class="v2-menu-chip" id="btnPdfAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPdfPick">Pick cards&hellip;</button></div>'+
     (jbIsPhone()?tmI('btnExportPNG','Share picture','Text, AirDrop or email this card, or save it'):tmI('btnExportPNG','PNG','Picture of this card'))+(jbCanSend()&&!jbElsewhere()?jbScopeItem('btnSendCoach','sendScope','Send','Send to a coach','He gets his own copy to edit: one card, all of them, or the ones you pick'):'')+(jbTFMeta&&jbTFMeta.canEdit&&!jbElsewhere()&&!demoMode?jbScopeItem('btnCardToTeam','teamScope','Team','Copy to Team files','Into a file your staff works in: one card, all of them, or the ones you pick'):'')+
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
-    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
+    '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">What goes on each slide?</span>'+jbPxBareHtml('v2-menu-chip')+'<span class="tm-s" style="margin-top:6px">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>');
   h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help<span class="wn-dot" id="wnDot" hidden></span></button>';
   // The coach's own picture (or initials) in the corner is the Account button.
@@ -9855,7 +9857,7 @@ function render0(){
   h+=hSec('Export menu');
   h+=hI('Print / PDF','Choose this card, every card in the file, or pick the ones you want. Opens a print view with a save-as-PDF option, one card per page.');
   h+=hI('PNG','Saves the current card as a picture in your Downloads.');
-  h+=hI('Editable PowerPoint','Tap it, then pick <b>This card</b> or <b>All cards in this file</b>. You get one slide per card. The field is a background picture, and every player, route, block, zone and label is a real PowerPoint shape: drag players, right-click a route and choose Edit Points to bend it, retype labels. Changes made in PowerPoint do not come back into Juice Box.');
+  h+=hI('Editable PowerPoint','Tap it, choose <b>Title and notes</b> or <b>Play card only</b>, then pick <b>This card</b> or <b>All cards in this file</b>. You get one slide per card. The field is a background picture, and every player, route, block, zone and label is a real PowerPoint shape: drag players, right-click a route and choose Edit Points to bend it, retype labels. Changes made in PowerPoint do not come back into Juice Box.');
 
   h+=hSec('Account, branding and staff');
   h+=hI('Team branding','<b>Account &rarr; Edit team branding</b>: your team name, your logo (upload the file, or paste a link) and your team color. Pick Team brand in the Play sheet, Install sheet, Call sheet or Teaching card to use them, or Custom there for a one-off. Only an uploaded logo can go into downloads.');
@@ -12131,6 +12133,7 @@ function bind(){
   if(!window._jbMenuDoc){window._jbMenuDoc=1;document.addEventListener('pointerdown',function(e){if(!e.target.closest('.v2-menu-wrap'))document.querySelectorAll('.v2-menu').forEach(function(m){m.style.display='none'})})}
   var bPx=document.getElementById('btnPptx'),pxS=document.getElementById('pptxScope');
   if(bPx&&pxS)bPx.addEventListener('click',function(){var o=pxS.style.display==='none';pxS.style.display=o?'flex':'none';bPx.setAttribute('aria-expanded',String(o));if(o){var c=pxS.querySelector('button');if(c)c.focus()}});
+  if(pxS)pxS.querySelectorAll('[data-pxbare]').forEach(function(b){b.setAttribute('data-keepopen','1');b.addEventListener('click',function(){jbPxBareSet(b.getAttribute('data-pxbare')==='1')})});
   var bPO=document.getElementById('btnPlaybookOpen');if(bPO)bPO.addEventListener('click',function(){var t=document.getElementById('btnPlaybookTab');if(t)t.click()});
 
   // Play Designer notes
@@ -19723,10 +19726,31 @@ function jbPxDrawCard(pp,slide,svgStr,box){
   tris.forEach(function(t){if(t.used)return;var st=styleOf(t.e),pts=t.pts.map(function(p,i){return i?{x:p.x,y:p.y}:{x:p.x,y:p.y,moveTo:true}});pts.push({close:true});if(st.fill||st.line)free(pts,st,'Arrowhead '+(++n),true)});
 }
 var _jbPxField='';
-// Builds the deck and hands back the file. pd: true for Play Design cards, false for scout cards, left out for the mode on screen.
-async function jbPptxBuild(list,name,pd){
+// How the slides are laid out: the card with a title and a notes box beside it, or nothing but the card.
+// The choice is kept on this device.
+function jbPxBare(){try{return localStorage.getItem('jbPptxBare')==='1'}catch(_){return !!window._jbPxB}}
+function jbPxBareSet(on){window._jbPxB=on;try{localStorage.setItem('jbPptxBare',on?'1':'0')}catch(_){}
+  document.querySelectorAll('[data-pxbare]').forEach(function(b){var o=(b.getAttribute('data-pxbare')==='1')===!!on;b.classList.toggle('on',o);b.setAttribute('aria-pressed',String(o))})}
+function jbPxBareHtml(cls){var on=jbPxBare();return [['0','Title and notes','The card with its name on top and a notes box beside it'],['1','Play card only','Nothing but the card, filling the slide']].map(function(o){var k=(o[0]==='1')===on;return '<button type="button" class="'+cls+(k?' on':'')+'" data-pxbare="'+o[0]+'" aria-pressed="'+k+'" title="'+o[2]+'">'+o[1]+'</button>'}).join('')}
+// One card, edge to edge. The slide is the shape of the card; in a deck that mixes tall kick cards with
+// regular ones the slide fits the bigger group and the rest sit centered on white.
+async function jbPptxCards(pp,list,pd){
+  var isPD=pd==null?appMode==='playdesign':!!pd,tall=list.filter(function(c){return jbCardH(c)>FH}),lead=tall.length>list.length/2?jbCardH(tall[0]):FH;
+  var SW=lead>FW?7.5*FW/lead:10,SH=SW*lead/FW;if(lead>FW)SH=7.5;
+  pp.defineLayout({name:'JBCARD',width:SW,height:SH});pp.layout='JBCARD';
+  for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
+    var H=jbCardH(card),svg=buildFullSVG(card,isPD,true),field=_jbPxField,open=svg.slice(0,svg.indexOf('>')+1),rest=field&&svg.indexOf(field)>=0?svg.replace(field,''):svg;
+    var k=Math.min(SW/FW,SH/H),w=FW*k,h=H*k,x=(SW-w)/2,y=(SH-h)/2;
+    if(field){var cv=await svgToCanvas(open+field+'</svg>',FW*3,H*3);if(cv)slide.addImage({data:cv.toDataURL('image/png'),x:x,y:y,w:w,h:h,objectName:'Field'})}
+    if(card.notes)slide.addNotes(card.notes);
+    try{jbPxDrawCard(pp,slide,open+rest,{x:x,y:y,w:w,h:h})}catch(e){console.warn('pptx card',e)}
+  }
+}
+// Builds the deck and hands back the file. bare: only the card on each slide. pd: true for Play Design cards, false for scout cards, left out for the mode on screen.
+async function jbPptxBuild(list,name,pd,bare){
   await jbPptxLib();
   var pp=new window.PptxGenJS();pp.layout='LAYOUT_WIDE';pp.title=name||'Juice Box Football';pp.company='Juice Box Football';
+  if(bare){await jbPptxCards(pp,list,pd);return await pp.write({outputType:'blob'})}
   var SW=13.333,SH=7.5,top=.95,fh=SH-top-.3,fw=fh*FW/FH,fx=.35,nx=fx+fw+.3,nw=SW-nx-.35;
   for(var i=0;i<list.length;i++){var card=list[i],slide=pp.addSlide();slide.background={color:'FFFFFF'};
     var svg=tcDiagramSVG(card,true,pd),field=_jbPxField, // no header strip: the slide has its own editable title
@@ -19748,9 +19772,9 @@ async function jbExportPptx(list,name){
   list=(list||[]).filter(Boolean);if(!list.length){showToast('No cards to export');return}
   showToast('Building PowerPoint'+(list.length>1?' ('+list.length+' slides)':'')+'…');
   try{await jbPptxLib()}catch(e){showToast('PowerPoint export could not load. Check your connection and try again.');return}
-  try{var blob=await jbPptxBuild(list,name),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
+  try{var bare=jbPxBare(),blob=await jbPptxBuild(list,name,undefined,bare),a=document.createElement('a'),fn=psFileName(name||'cards')+'.pptx';a.download=fn;a.href=URL.createObjectURL(blob);document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},5000);showToast('Saved '+fn+' to your Downloads. Every player and route is editable.');
-    try{jbTrack('pptx_export',{cards:list.length});jbObMark('export')}catch(_){}}
+    try{jbTrack('pptx_export',{cards:list.length,bare:bare});jbObMark('export')}catch(_){}}
   catch(e){showToast('Couldn\'t build the PowerPoint. Try again or use PDF.')}
 }
 
@@ -19771,7 +19795,7 @@ function jbPickCards(kind){
       return '<button class="fb-tile'+(sel[i]?' on':'')+'" data-pi="'+i+'" aria-pressed="'+(!!sel[i])+'" aria-label="'+esc(c.play||('Card '+(i+1)))+'"><span class="fb-img"><img alt="" loading="lazy" src="'+thumb(c)+'"/></span><span class="fb-name">'+(i+1)+'. '+esc(c.play||('Card '+(i+1)))+'</span><span class="fb-meta">'+esc(meta)+'</span><span class="fb-check" aria-hidden="true">&#10003;</span></button>'}).join('')+'</div>'+
     '<div class="fb-bar"><span id="jbPickCount" aria-live="polite"></span><button data-p="all">Select all</button><button data-p="none">Clear</button><span class="fb-sp"></span>'+
     (kind==='send'?'<button class="fb-pri" data-p="send">Send to a coach</button>':kind==='team'?'<button class="fb-pri" data-p="team">Copy to Team files</button>':
-    '<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button>')+'</div></div>';
+    (kind==='pptx'?'<span class="jb-pxb" role="group" aria-label="What goes on each slide">'+jbPxBareHtml('jb-pxb-b')+'</span>':'')+'<button'+(kind==='pptx'?' class="fb-pri"':'')+' data-p="pptx">Editable PowerPoint</button><button'+(kind==='pdf'?' class="fb-pri"':'')+' data-p="pdf">Print / PDF</button>')+'</div></div>';
   document.body.appendChild(ov);
   var tiles=[].slice.call(ov.querySelectorAll('[data-pi]'));
   function picked(){return cards.filter(function(c,i){return sel[i]})}
@@ -19786,6 +19810,7 @@ function jbPickCards(kind){
     if(e.target===ov)return close();
     var t=e.target.closest('[data-pi]');
     if(t){var i=+t.getAttribute('data-pi'),on=!sel[i];if(e.shiftKey&&lastI!==null){for(var k=Math.min(i,lastI);k<=Math.max(i,lastI);k++)sel[k]=on}else sel[i]=on;lastI=i;upd();return}
+    var pb=e.target.closest('[data-pxbare]');if(pb){jbPxBareSet(pb.getAttribute('data-pxbare')==='1');return}
     var b=e.target.closest('[data-p]');if(!b)return;var act=b.getAttribute('data-p');
     if(act==='close')return close();
     if(act==='all'||act==='none'){cards.forEach(function(c,i){sel[i]=act==='all'});upd();return}
