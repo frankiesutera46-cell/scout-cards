@@ -1141,7 +1141,7 @@ function pickRow(target,vals,cur){
 function openForm(id){
   var sd=SD(),c=id?find(id):null,P=S.pending,again=(!c&&!P)?S.again:null;S.again=null;
   var v=c||again||{name:P?P.name:'',front:P&&P.front?P.front:(S.mode==='fc'&&S.a?S.a:''),coverage:P&&P.coverage?P.coverage:(S.mode==='cf'&&S.a?S.a:''),type:P&&P.type?P.type:(S.ty||sd.defType),who:'',snaps:'',tag:'',page:'',link:'',notes:''};
-  modal('<div class="pbk-dh"><h2>'+(P?'Add '+esc(P.label)+' to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
+  modal('<div class="pbk-dh"><h2>'+(P?'Add '+esc(P.label)+' to '+sd.name+' playbook':c?'Edit call':'Add a call')+'</h2><span class="pbk-row">'+(P&&S.calls.length?'<button class="pbk-btn" data-act="pendback" title="Pick a different call, or a new one">Back</button>':'')+'<button class="pbk-btn" data-act="mclose">Cancel</button></span></div>'+
     '<form class="pbk-form'+(P?' pbk-from-sheet':'')+'" id="pbkForm" data-id="'+esc(c?c.id:'')+'">'+sheetGuide(c)+buildHtml(v.name,!c&&!P)+
     field('Call name','pfName',v.name,'required placeholder="'+esc(sd.ph.name)+'"')+
     '<div class="pbk-f2"><div class="pbk-fcol">'+field(sd.K1,'pfFront',v.front,'list="pdlF" placeholder="'+esc(P?'Pick one below or type a new one':sd.ph.k1)+'"')+pickRow('pfFront',uniq(function(x){return x.front}),v.front)+'</div>'+
@@ -1407,6 +1407,9 @@ function onClick(e){
     var nc={id:newId(),img:'',imgs:[],name:nm,front:S.a&&S.mode==='fc'?S.a:'',coverage:S.b&&S.mode==='fc'?S.b:'',type:S.ty||SD().defType,who:'',snaps:0,tag:'',pages:[],page:0,link:'',notes:''};
     S.calls.push(nc);if(S.q&&nm.toLowerCase().indexOf(S.q)<0)clearSearch();save();draw();var r=root.querySelector('tr[data-id="'+nc.id+'"] [data-f="front"]');if(r)r.focus();var n2=root.querySelector('#pbkTNew');toast((S.side==='off'?'Play':'Call')+' added');return}
   if(S.view&&!(teamCanExport()&&/^(selmode|seldone|tick|selshown|selclear|expdf|exppt)$/.test(act)))return;
+  if(act==='pendback'){if(S.pending)pickPending();return}
+  if(act==='pendnew'){if(S.pending)openForm(null);return}
+  if(act==='pendto'){if(S.pending&&find(v))openForm(v);return}
   if(act==='pendside'){if(S.pending){var keep=S.pending;setSide(v);S.pending=keep;if(keep.alt){var f=keep.alt[v]||{};keep.front=f.front||'';keep.coverage=f.coverage||'';keep.type=f.type||''}if(S.pending.type&&SIDES[v].types.indexOf(S.pending.type)<0)S.pending.type='';openPending()}return}
   if(act==='selmode'){S.selecting=!S.selecting;draw();return}
   if(act==='seldone'){S.selecting=false;S.sel={};draw();return}
@@ -1457,10 +1460,37 @@ function onClick(e){
   if(act==='export')return download('my-'+(S.side==='off'?'offense':'defense')+'-playbook.csv',toCSV(S.calls));
 }
 // Open the Add form for the waiting sheet or card: onto the call with the same name, or a new one.
+// A sheet or card on its way in: first ask whether it starts a new call or goes on one already here
+// (as another sheet, or in place of its picture). Nothing here yet: straight to a new call.
 function openPending(){
-  var nm=String(S.pending.name||'').trim().toLowerCase(),hit=null;
-  S.calls.forEach(function(c){if(!hit&&nm&&c.name.trim().toLowerCase()===nm)hit=c});
-  openForm(hit?hit.id:null);
+  if(!S.calls.length)return openForm(null);
+  pickPending();
+}
+function pendMatches(q){
+  var nm=String(S.pending&&S.pending.name||'').trim().toLowerCase();q=String(q||'').trim().toLowerCase();
+  var list=S.calls.filter(function(c){if(!q)return true;return [c.name,c.front,c.coverage,c.type,c.tag].join(' ').toLowerCase().indexOf(q)>=0});
+  list.sort(function(a,b){var sa=nm&&a.name.trim().toLowerCase()===nm?0:1,sb2=nm&&b.name.trim().toLowerCase()===nm?0:1;return sa-sb2||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'})});
+  return list}
+function pendRows(q){
+  var nm=String(S.pending&&S.pending.name||'').trim().toLowerCase(),list=pendMatches(q),thing=S.side==='off'?'play':'call';
+  if(!list.length)return '<p class="pbk-pend-none">No '+thing+' matches &ldquo;'+esc(q)+'&rdquo;.</p>';
+  return list.slice(0,60).map(function(c){var n=(c.imgs||[]).length,meta=[c.front,c.coverage,c.type].filter(Boolean).join(' &middot; ');
+    return '<button type="button" class="pbk-pend-row" data-act="pendto" data-v="'+esc(c.id)+'">'+
+      '<span class="pbk-pend-pic">'+(srcOf(c.img)?'<img alt="" src="'+esc(srcOf(c.img))+'"/>':'')+'</span>'+
+      '<span class="pbk-pend-t"><b>'+esc(c.name)+(nm&&c.name.trim().toLowerCase()===nm?' <em>Same name</em>':'')+'</b><small>'+meta+(meta?' &middot; ':'')+n+' sheet'+(n===1?'':'s')+'</small></span></button>'}).join('')+
+    (list.length>60?'<p class="pbk-pend-none">'+(list.length-60)+' more. Search to find one.</p>':'')}
+function pickPending(){
+  var P=S.pending,sd=SD(),other=S.side==='off'?'def':'off',thing=S.side==='off'?'play':'call';
+  modal('<div class="pbk-dh"><h2>Add '+esc(P.label)+' to '+sd.name+' playbook</h2><button class="pbk-btn" data-act="mclose">Cancel</button></div>'+
+    '<div class="pbk-form pbk-pend"><div class="pbk-guide"><img src="'+esc(P.url)+'" alt="'+esc(P.label)+'"/><div><b>New '+thing+', or add it to one you have?</b>'+
+      '<p class="pbk-guide-side">Going into your <b>'+sd.name+'</b> playbook. <button type="button" class="pbk-linkbtn" data-act="pendside" data-v="'+other+'">Put it in '+SIDES[other].name+' instead</button></p></div></div>'+
+    '<div class="pbk-pend-new"><button type="button" class="pbk-btn pbk-primary" data-act="pendnew">+ New '+thing+'</button></div>'+
+    '<label class="pbk-f"><span>Or add it to a '+thing+' you have</span><input id="pbkPendQ" type="search" placeholder="Search by name, '+esc(sd.K1.toLowerCase())+' or '+esc(sd.K2.toLowerCase())+'" autocomplete="off"/></label>'+
+    '<div class="pbk-pend-list" id="pbkPendL">'+pendRows('')+'</div></div>');
+  var qi=root.querySelector('#pbkPendQ'),box=root.querySelector('#pbkPendL');
+  qi.addEventListener('input',function(){box.innerHTML=pendRows(qi.value)});
+  qi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var b=box.querySelector('[data-act="pendto"]');if(b)b.click()}});
+  setTimeout(function(){try{qi.focus()}catch(_){}},30);
 }
 var api={
   open:function(){
