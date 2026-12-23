@@ -67,9 +67,9 @@ html.jb-look2 .pt-tab.on,html.jb-look2 .pt-tab.active{background:rgba(124,58,237
 /* "Picked": today's look with only two changes.
    1) Section labels you can read: a solid light gray instead of 35% fade, a touch bigger, still mono capitals.
    2) Selected is not the same as Create: Create stays solid purple; a selected option gets a soft purple fill and a lavender edge. */
-html.jb-look3 .app-shell.v2 .sp-label,html.jb-look3 .app-shell.v2 .sp-ttl{font-size:10.5px;color:#B4B2AC !important;opacity:1}
+html.jb-look3 .app-shell.v2 .sp-label,html.jb-look3 .app-shell.v2 .sp-ttl{color:#B4B2AC !important;opacity:1} /* today's size, lighter color */
 html.jb-look3 .app-shell.v2 button.sp-label.sp-fold:hover .sp-ttl{color:#f2f1ed !important}
-html.jb-look3 .app-shell.v2 .sp-mini{font-size:9.5px;color:#B4B2AC !important;opacity:1}
+html.jb-look3 .app-shell.v2 .sp-mini{color:#B4B2AC !important;opacity:1}
 /* Selected styles to compare (all solid, nothing see-through). Create always stays solid purple. */
 /* White: the selected option flips to white with dark text, like an iPhone switch */
 html.jb-look3.jb-sel-white .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-white .app-shell.v2 .sp-pill.on:hover{background:#f2f1ed !important;border-color:#f2f1ed !important;color:#161614 !important}

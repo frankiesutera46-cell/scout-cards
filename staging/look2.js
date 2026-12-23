@@ -4,7 +4,7 @@
   var K='jbLook2',KD='jbLook2Size',root=document.documentElement,touch=matchMedia('(pointer:coarse)').matches;
   function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
   function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  function apply(){var lk=get(K,'today'),on=lk==='new',sz=get(KD,touch?'large':'comfortable');root.classList.toggle('jb-look3',lk==='picked');var sel=get('jbLook2Sel','white');['white','gray','line','bar'].forEach(function(k){root.classList.toggle('jb-sel-'+k,sel===k)});
+  function apply(){var lk=get(K,'today'),on=lk==='new',sz=get(KD,touch?'large':'comfortable');root.classList.toggle('jb-look3',lk==='picked');var sel=get('jbLook2Sel','gray');['white','gray','line','bar'].forEach(function(k){root.classList.toggle('jb-sel-'+k,sel===k)});
     root.classList.toggle('jb-look2',on);root.classList.toggle('jb-d-compact',on&&sz==='compact');root.classList.toggle('jb-d-large',on&&sz==='large');
     var w=document.getElementById('jbLook');if(!w)return;w.classList.toggle('min',!on);w.classList.toggle('pk',lk==='picked');w.querySelectorAll('[data-sel]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-sel')===sel)});
     w.querySelectorAll('[data-l]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-l')===lk)});
