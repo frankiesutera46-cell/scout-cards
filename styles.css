@@ -1963,7 +1963,7 @@ body.jb-dark-field #fSvg line[stroke="#bbb"],body.jb-dark-field #fSvg line[strok
 .jbs-pf{display:flex;justify-content:space-between;font-size:9px;color:#6b6a65;margin-top:6px}
 /* Saved routes in the player context card */
 .ctx-opts .pp-sub{flex-basis:100%;font-family:var(--font-mono,'JetBrains Mono',monospace);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a8984;margin:2px 0 -2px}
-.ctx-opts .pp-hint{font-size:12px;color:#6b6a65;padding:4px 2px}
+.ctx-opts .pp-hint{font-size:12px;line-height:1.45;color:#b9b8b2;padding:4px 2px;text-align:center}
 .ctx-opts .pp-saved{display:inline-flex;align-items:center}
 .ctx-opts .pp-saved .pp-btn{border-top-right-radius:0;border-bottom-right-radius:0}
 .ctx-opts .pp-x{border:1px solid rgba(0,0,0,.12);border-left:none;background:transparent;color:#8a8984;font-size:10px;min-width:26px;align-self:stretch;border-radius:0 6px 6px 0;cursor:pointer}
@@ -4083,3 +4083,11 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .tb-rt-bar:has(.tb-boxrow){max-width:384px;gap:4px}
 .tb-rt-bar .tb-bsw{min-width:27px;padding-left:4px;padding-right:4px}
 .tb-rt-bar:has(.tb-boxrow)>.ps-rt-sep{display:none}
+
+/* Seven choices (a player with a line, plus Shift) fit on one row; a phone lets the row slide */
+.ctx-card:has(.ctx-tab:nth-child(7)){max-width:min(372px,calc(100vw - 16px))}
+.ctx-card:has(.ctx-tab:nth-child(7)) .ctx-tabs{overflow-x:auto;scrollbar-width:none}
+.ctx-card:has(.ctx-tab:nth-child(7)) .ctx-tab{flex:0 0 auto;padding:6px 5px}
+.ctx-card:has(.ctx-tab:nth-child(7)) .ctx-opts{max-width:320px;align-self:center}
+body.jb-mdrag .player-popup{opacity:0!important}
+body.jb-mdrag .player-popup>*{pointer-events:none!important}
