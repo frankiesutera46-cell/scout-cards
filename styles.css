@@ -4071,3 +4071,15 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .ps-poschips .ps-mini.on{background:rgba(139,92,246,.25);border-color:#8b5cf6;color:#fff}
 .ps-posrow b{flex:none;width:34px;font:700 13px 'Space Grotesk',system-ui,sans-serif;color:var(--c-ink,#eee)}
 .ps-posrow input{flex:1 1 0;min-width:0}
+
+/* Text in a colored box: the row in the text menu, and the Text tool's strip */
+.tb-boxrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;flex-basis:100%}
+.tb-boxrow em{font:600 9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;opacity:.65;margin-right:2px}
+.tb-rt-bar .tb-bsw span{border-radius:3px;border-color:rgba(255,255,255,.5)}
+.ps-dot.tb-bdot{border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.ps-dot.tb-bdot.on{border-color:#fff;box-shadow:0 0 0 2px var(--c-accent)}
+.ps-style.tb-plain{width:auto;padding:0 10px;font:600 11px 'JetBrains Mono',monospace}
+.ctx-card:has(.tb-boxrow){max-width:min(400px,calc(100vw - 16px))}
+.tb-rt-bar:has(.tb-boxrow){max-width:384px;gap:4px}
+.tb-rt-bar .tb-bsw{min-width:27px;padding-left:4px;padding-right:4px}
+.tb-rt-bar:has(.tb-boxrow)>.ps-rt-sep{display:none}

@@ -4006,6 +4006,7 @@ var JB_HELP_QA=[
   {q:'How do I undo?',k:'undo redo mistake back',a:'Tap the arrows at the top left of the field, or press <kbd>Ctrl/Cmd + Z</kbd> (redo: <kbd>Ctrl/Cmd + Shift + Z</kbd>).'},
   {q:'How do I add QB read numbers (progression)?',k:'read reads progression number numbers 1 2 3 circle qb quarterback order first second third',a:'Tap the <b>circled 1</b> in the toolbar over the field, then tap where each read goes: the first tap drops 1, then 2, then 3. Drag them to move them, double-tap one to change its number, and select one for size and color.'},
   {q:'How do I mark the option read man with a triangle or square?',k:'option read key triangle square circle give keep pitch dive read defender mark',a:'Tap the defender, open <b>Read</b> in his menu and pick <b>Triangle</b>, <b>Square</b> or <b>Circle</b>. It draws around him in red. Tap it again, or &#x2715;, to remove it.'},
+  {q:'How do I put text in a colored box?',k:'text box colored color background fill border highlight note callout label blue box coaching point',a:'Pick the <b>Text</b> tool, choose a color in the strip under it, then tap the field and type. It gets a black border and fits itself to the words; press Enter for a new line. To box text you already have, tap it and pick a color next to <b>Box</b>. <b>None</b> takes the box off.'},
   {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it. Click an empty part of the field to deselect it.'},
   {q:'How do I draw a coverage bubble from a defender?',k:'coverage bubble zone drop area safety corner deep half third flat curl hook line end arrow oval box translucent see through defender',a:'<b>Pen:</b> pick the Pen, then <b>Coverage bubble</b> in the strip under it. Drag from the defender to his area and let go: the bubble lands on the end of the line.<br><b>A player&rsquo;s own line:</b> tap the defender, drag from the dot, then open <b>Line</b> and pick the oval next to the arrow.<br>Drag the squares to stretch it, drag the bubble to move it, and switch between <b>Oval</b> and <b>Box</b> in the line&rsquo;s menu. The next bubble starts the same size. Move the defender and his bubble stays put.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
@@ -4139,6 +4140,9 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-23-tbx',date:'December 23, 2026',items:[
+    ['Text in a colored box','Pick the <b>Text</b> tool, choose a color in the strip, and type on the field. Black border, sized to the words. Tap any text to add a box to it.'],
+    ['My coverages keep every line','Saving a coverage now includes the lines you pull out of the defenders themselves, with their bubbles.']]},
   {id:'2026-12-23-bub',date:'December 23, 2026',items:[
     ['Coverage bubbles on a line','Pick the Pen, then <b>Coverage bubble</b>, and drag from a defender to his area. Stretch it with the squares. It is also an end choice under <b>Line</b> when you tap a player.']]},
   {id:'2026-12-23-hash',date:'December 23, 2026',items:[
@@ -5945,6 +5949,26 @@ var JB_FONTS=[
 ];
 function jbPptFace(fam){fam=String(fam||'');return /Times|Georgia/i.test(fam)?'Times New Roman':/Condensed|Narrow/i.test(fam)?'Arial Narrow':/Menlo|Consolas|Courier|mono/i.test(fam)?'Courier New':'Arial'}
 function jbFont(k){for(var i=0;i<JB_FONTS.length;i++)if(JB_FONTS[i][0]===(k||''))return JB_FONTS[i];return JB_FONTS[0]}
+// ===== TEXT IN A COLORED BOX =====
+// tb.box: the fill. A black border, sized to the words. The first line sits where plain text would, so putting a box
+// on or taking it off never moves the words.
+var JB_TB_BOX=[['#4a90e2','Blue'],['#cc0000','Red'],['#15803d','Green'],['#facc15','Yellow'],['#ea580c','Orange'],['#7c3aed','Purple'],['#222222','Black'],['#d4d4d4','Gray'],['#ffffff','White']];
+var tbNewBox=''; // the Text tool's strip: what the next text box starts as
+var _jbTbCx=null;
+function jbTbBoxGeo(tb){
+  var sz=tb.size||12,ls=String(tb.text).split('\n'),w=0;if(!_jbTbCx)_jbTbCx=document.createElement('canvas').getContext('2d');
+  _jbTbCx.font=(tb.italic?'italic ':'')+(tb.bold===false?'':'bold ')+sz+'px '+jbFont(tb.font)[2];
+  ls.forEach(function(l){w=Math.max(w,_jbTbCx.measureText(l).width)});
+  w=Math.max(sz*1.6,w)+sz*1.3;return {x:tb.x-w/2,y:tb.y-sz*1.3,w:w,h:sz*1.88+(ls.length-1)*sz*1.3,ls:ls,sz:sz}}
+function jbTbBoxSvg(tb,i){
+  var g=jbTbBoxGeo(tb),f=jbFont(tb.font);
+  return '<rect class="tb-box" x="'+g.x.toFixed(1)+'" y="'+g.y.toFixed(1)+'" width="'+g.w.toFixed(1)+'" height="'+g.h.toFixed(1)+'" fill="'+esc(tb.box)+'" stroke="#111111" stroke-width="'+Math.max(1.2,g.sz*.1).toFixed(1)+'" data-tb="'+i+'" style="cursor:move"/>'+
+    '<text x="'+tb.x+'" y="'+tb.y+'" text-anchor="middle" fill="'+jbTbCol(tb.color)+'" font-size="'+g.sz+'" font-family="'+f[2]+'"'+(tb.font==='cond'?' font-stretch="condensed"':'')+' font-weight="'+(tb.bold===false?'normal':'bold')+'"'+(tb.italic?' font-style="italic"':'')+(tb.underline?' text-decoration="underline"':'')+' pointer-events="none">'+
+    g.ls.map(function(l,n){return '<tspan x="'+tb.x+'" dy="'+(n?(g.sz*1.3).toFixed(2):0)+'">'+esc(l)+'</tspan>'}).join('')+'</text>'}
+// A new fill picks words you can read on it, unless he chose a color of his own
+function jbTbSetBox(tb,c){
+  var cur=String(tb.color||'#222').toLowerCase(),std=/^#(222|222222|000|111|fff|ffffff)$/.test(cur);
+  if(c)tb.box=c;else delete tb.box;if(std||(c&&cur===c.toLowerCase()))tb.color=c&&!jbPbLight(c)?'#ffffff':'#222'}
 function jbTbBarHtml(tb){
   var col=jbTbCol(tb.color||(tb.badge?'#cc0000':'#222')).toLowerCase(),isBlack=col==='#222'||col==='#000'||col==='#111'||col==='#222222';
   var on=function(v){return v?' class="on" aria-pressed="true"':' aria-pressed="false"'};
@@ -5955,9 +5979,10 @@ function jbTbBarHtml(tb){
     (noStyle?'':'<button type="button" data-tbrt="b" title="Bold" aria-label="Bold"'+on(tb.bold!==false)+'><b>B</b></button>'+
       '<button type="button" data-tbrt="i" title="Italic" aria-label="Italic"'+on(!!tb.italic)+'><i>I</i></button>'+
       '<button type="button" data-tbrt="u" title="Underline" aria-label="Underline"'+on(!!tb.underline)+'><u>U</u></button><span class="ps-rt-sep"></span>')+
-    jbTbColors().map(function(c){var hex=c[0]||'#222',cur=c[0]?col===c[0].toLowerCase():isBlack;
+    jbTbColors().concat(tb.box?[['#ffffff','White']]:[]).map(function(c){var hex=c[0]||'#222',cur=c[0]?col===c[0].toLowerCase():isBlack;
       return '<button type="button" class="ps-rt-sw'+(cur?' on':'')+'" data-tbrt="c" data-c="'+hex+'" title="'+c[1]+'" aria-label="'+c[1]+' text" aria-pressed="'+cur+'"><span style="background:'+(c[0]||'#111')+'"></span></button>'}).join('')+
     '<span class="ps-rt-sep"></span><button type="button" data-tbrt="s-" title="Smaller" aria-label="Smaller text">A&minus;</button><button type="button" data-tbrt="s+" title="Bigger" aria-label="Bigger text">A+</button>'+
+    (noStyle?'':'<span class="tb-boxrow" role="group" aria-label="Box behind the text"><em>Box</em><button type="button" data-tbrt="bx" data-c="" title="No box" aria-label="No box"'+on(!tb.box)+'>None</button>'+JB_TB_BOX.map(function(c){return '<button type="button" class="ps-rt-sw tb-bsw'+(tb.box===c[0]?' on':'')+'" data-tbrt="bx" data-c="'+c[0]+'" title="'+c[1]+' box" aria-label="'+c[1]+' box" aria-pressed="'+(tb.box===c[0])+'"><span style="background:'+c[0]+'"></span></button>'}).join('')+'</span>')+
     (noStyle?'':'<span class="ps-rt-sep"></span><button type="button" data-tbrt="x" title="Back to the standard look" aria-label="Plain">Plain</button>')+'</div>';
 }
 // The typing box shows the look the text will have on the card.
@@ -5965,19 +5990,21 @@ function jbTbEdStyle(ed,tb){
   if(!ed||!tb)return;
   ed.style.setProperty('font-family',jbFont(tb.font)[2],'important');ed.style.fontWeight=tb.bold===false?'400':'700';ed.style.fontStyle=tb.italic?'italic':'normal';
   ed.style.textDecoration=tb.underline?'underline':'none';ed.style.setProperty('color',jbTbCol(tb.color),'important');
+  ed.style.setProperty('background',tb.box||'#fff','important');ed.style.textAlign=tb.box?'center':'';ed.style.setProperty('caret-color',jbTbCol(tb.color));
 }
 function jbTbCmd(tb,cmd,c){
   if(cmd==='b')tb.bold=tb.bold===false;                 // text on a card starts bold
   else if(cmd==='i')tb.italic=!tb.italic;
   else if(cmd==='u')tb.underline=!tb.underline;
   else if(cmd==='c')tb.color=c||'#222';
+  else if(cmd==='bx')jbTbSetBox(tb,c);
   else if(cmd==='f'){if(c)tb.font=c;else delete tb.font}
   else if(cmd==='s-'||cmd==='s+'){
     var cur=tb.size||(tb.badge?9:12),z=JB_TB_SIZES,i=0;
     if(cmd==='s+'){for(i=0;i<z.length&&z[i]<=cur;i++);tb.size=z[Math.min(i,z.length-1)]}
     else{for(i=z.length-1;i>=0&&z[i]>=cur;i--);tb.size=z[Math.max(i,0)]}
   }
-  else if(cmd==='x'){delete tb.bold;delete tb.italic;delete tb.underline;delete tb.font;tb.color='#222';tb.size=12}
+  else if(cmd==='x'){delete tb.bold;delete tb.italic;delete tb.underline;delete tb.font;delete tb.box;tb.color='#222';tb.size=12}
 }
 function duplicateTextBox(idx){
   var tbs=getCurTB(cards[activeIdx]);
@@ -7418,6 +7445,10 @@ function buildTextBoxes(card){
     var tw=Math.max(40,maxLineLen*(sz*fnt[3]));
     var totalH=lines.length*lineH;
     var bx=tb.x-tw/2-4,by=tb.y-sz-2,bw=tw+8,bh=totalH+8;
+    if(tb.box){var bg=jbTbBoxGeo(tb);bx=bg.x;by=bg.y;bw=bg.w;bh=bg.h;
+      s+='<g data-tbg="'+i+'" data-x="'+tb.x+'" data-y="'+tb.y+'">'+jbTbBoxSvg(tb,i)+'</g>';
+      if(isSel)s+='<rect x="'+(bx-4)+'" y="'+(by-4)+'" width="'+(bw+8)+'" height="'+(bh+8)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="3,2" rx="3" pointer-events="none"/>';
+    }else{
     // Background rect for drag target
     s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" fill="'+(isSel?'rgba(139,92,246,0.08)':'transparent')+'" stroke="'+(isSel?'#8b5cf6':'none')+'" stroke-width="'+(isSel?'1':'0')+'" stroke-dasharray="'+(isSel?'3,2':'')+'" rx="3" data-tb="'+i+'" style="cursor:move"/>';
     s+='<text x="'+tb.x+'" y="'+tb.y+'" text-anchor="middle" fill="'+col+'" font-size="'+sz+'" font-family="'+fnt[2]+'"'+(tb.font==='cond'?' font-stretch="condensed"':'')+' font-weight="'+(tb.bold===false?'normal':'bold')+'"'+(tb.italic?' font-style="italic"':'')+(tb.underline?' text-decoration="underline"':'')+' pointer-events="none">';
@@ -7425,6 +7456,7 @@ function buildTextBoxes(card){
       s+='<tspan x="'+tb.x+'" dy="'+(li===0?'0':lineH)+'">'+esc(lines[li])+'</tspan>';
     }
     s+='</text>';
+    }
     if(isSel){
       var hx=bx+bw+6,hy=by+bh+6;
       // Resize handle (bottom-right) — larger invisible hit area for easier iPad touch
@@ -9951,7 +9983,7 @@ function render0(){
   h+=hI('Coverage bubble','In the Pen&rsquo;s strip, next to Arrow and Block. Drag from a defender to his area and a see-through bubble lands on the end of the line. Drag its squares to stretch it.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
-  h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate. Click an empty part of the field to deselect it.');
+  h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color, a colored box behind it, and duplicate. Click an empty part of the field to deselect it.');
   h+=hI('Undo and Redo','The two arrows at the top left of the field.');
   h+=hI('Delete Selected','Removes whatever is selected. <b>Clear All</b> next to it wipes every drawing, route and text box on the card.');
   h+=hI('Coach View','Fills the screen with the card for teaching or film sessions. Step through cards with the arrows, switch view, and tap the last button to fit or fill the screen. Escape or the exit button leaves it.');
@@ -10134,6 +10166,9 @@ function render0(){
       for(var zci=0;zci<ZONE_COLORS.length;zci++){var zc=ZONE_COLORS[zci];
         h+='<button class="ps-dot zone-dot'+(zoneColor===zc?' on act':'')+'" data-zcolor="'+zc+'" style="background:'+zc+'"></button>';}
       h+='</div>';
+    } else if(textMode){
+      h+='<div class="pen-strip tb-strip" role="group" aria-label="New text"><button class="ps-style tb-plain'+(tbNewBox?'':' on')+'" data-tbnew="" title="Plain text">Plain</button><span class="fc-sep"></span>'+
+        JB_TB_BOX.map(function(c){return '<button class="ps-dot tb-bdot'+(tbNewBox===c[0]?' on act':'')+'" data-tbnew="'+c[0]+'" title="Text in a '+c[1].toLowerCase()+' box" aria-label="Text in a '+c[1].toLowerCase()+' box" style="background:'+c[0]+'"></button>'}).join('')+'</div>';
     } else if((drawMode&&!eraserMode)||shapeMode){
       h+='<div class="pen-strip">';
       if(isShapeTool(shapeMode)){
@@ -10456,7 +10491,8 @@ function render0(){
     var tbs4=getCurTB(card);
     var tb4=tbs4[selTextBox];
     if(tb4){
-      var ppDataT='id="playerPopup" data-pp-key="t:'+selTextBox+'" data-pp-x="'+tb4.x+'" data-pp-y="'+tb4.y+'"';
+      var tH=tb4.badge||jbIsStamp(tb4)||!tb4.text?null:jbTbBoxGeo(tb4); // so the menu clears every line of it
+      var ppDataT='id="playerPopup" data-pp-key="t:'+selTextBox+'" data-pp-x="'+tb4.x+'" data-pp-y="'+(tH?tH.y+tH.h/2:tb4.y)+'"'+(tH?' data-pp-h="'+(tH.h/2+6)+'"':'');
       h+='<div class="player-popup" '+ppDataT+'><div class="ctx-card" id="ppCard"><span class="ctx-tail" id="ppTail"></span><div class="ctx-grip" id="ppGrip" title="Drag to move"></div><div class="ctx-opts" style="margin-top:0;padding-top:0;border-top:none">';
       h+=jbTbBarHtml(tb4);
       h+='<button class="pp-btn" id="btnDupTB">Dup</button>';
@@ -10937,7 +10973,7 @@ function bind(){
         if(textMode&&selTextBox!==null&&!(tgt.closest&&tgt.closest('[data-tbdup],[data-tbrs],[data-dp]'))){selTextBox=null;render();bindDrag();e.preventDefault();return}
         // Create text box at click point and immediately inline edit
         var curTBs2=getCurTB(card);
-        curTBs2.push({id:tbNid++,x:pt.x,y:pt.y,text:'Text',color:'#222',size:12});
+        curTBs2.push({id:tbNid++,x:pt.x,y:pt.y,text:'Text',color:'#222',size:12});if(tbNewBox)jbTbSetBox(curTBs2[curTBs2.length-1],tbNewBox);
         var newIdx=curTBs2.length-1;
         selTextBox=newIdx;selPlayer=null;
         render();bindDrag();
@@ -11363,7 +11399,7 @@ function bind(){
           var ctxEl=document.getElementById('ppCard'),tail=document.getElementById('ppTail');
           if(ctxEl){
             var cr=ctxEl.getBoundingClientRect();
-            var cardW=cr.width||260,cardH=cr.height||90,gap=48;
+            var cardW=cr.width||260,cardH=cr.height||90,gap=Math.max(48,(parseFloat(pPop.getAttribute('data-pp-h'))||0)*Math.abs(ctm.d)+16);
             // When the selected player has a route, place the card BESIDE the player on the side
             // AWAY from the route so it never covers the line or its waypoint handles (a route can
             // still be adjusted while the card is open). Vertical routes pick the roomier side.
@@ -13099,6 +13135,7 @@ function bind(){
     });
   });
 
+  document.querySelectorAll('[data-tbnew]').forEach(function(b){b.addEventListener('click',function(){tbNewBox=b.getAttribute('data-tbnew');render()})});
   var btnDupTB=document.getElementById('btnDupTB');
   if(btnDupTB)btnDupTB.addEventListener('click',function(){if(selTextBox!==null)duplicateTextBox(selTextBox)});
   var btnDelTB=document.getElementById('btnDelTB');
@@ -13344,6 +13381,7 @@ function bindDrag(){
         if(rzTBs[dragInfo.idx]){
           rzTBs[dragInfo.idx].size=newSz;
           if(jbIsStamp(rzTBs[dragInfo.idx])){var kg=svg.querySelector('[data-tbk="'+dragInfo.idx+'"]');if(kg)kg.innerHTML=jbStampSvg(rzTBs[dragInfo.idx]).svg}
+          if(rzTBs[dragInfo.idx].box){var bgR=svg.querySelector('[data-tbg="'+dragInfo.idx+'"]');if(bgR)bgR.innerHTML=jbTbBoxSvg(rzTBs[dragInfo.idx],dragInfo.idx);return}
           // Update font-size directly so iPad touch isn't broken by re-render
           var rzEls=svg.querySelectorAll('[data-tb="'+dragInfo.idx+'"]');
           for(var rzi=0;rzi<rzEls.length;rzi++){
@@ -13524,6 +13562,7 @@ function bindDrag(){
       var tb=getCurTB(card)[dragInfo.idx];
       if(tb){
         tb.x=nx;tb.y=ny;
+        if(tb.box){var bgE=svg.querySelector('[data-tbg="'+dragInfo.idx+'"]');if(bgE)bgE.setAttribute('transform','translate('+(nx-bgE.getAttribute('data-x'))+' '+(ny-bgE.getAttribute('data-y'))+')');return}
         var tbEls=svg.querySelectorAll('[data-tb="'+dragInfo.idx+'"]');
         for(var ti=0;ti<tbEls.length;ti++){
           var tag=tbEls[ti].tagName;
@@ -14137,7 +14176,13 @@ function jbCardView(card){
   if(a!==b)return a>b?'def':'off';
   return viewPerspective;
 }
-function buildFullSVG(card,forPlayDesign,tall){
+// Nothing that is only there for editing (the selection's outline and handles) goes into a picture, a print or a slide
+function jbUnselected(make){
+  var a=selTextBox,b=selLine,c=multiSel;selTextBox=null;selLine=null;multiSel=[];
+  try{return make()}finally{selTextBox=a;selLine=b;multiSel=c}
+}
+function buildFullSVG(card,forPlayDesign,tall){var A=arguments;return jbUnselected(function(){return buildFullSVG0.apply(null,A)})}
+function buildFullSVG0(card,forPlayDesign,tall){
   // The card on screen draws in the view you are looking at; every other card (print all, install
   // sheets, grids, shares) draws in the view it was built in. tall: draw a tall card tall (PNG, PDF).
   var go=function(){return tall?jbTallRun(card,function(){return buildFullSVGInner(card,forPlayDesign)}):buildFullSVGInner(card,forPlayDesign)};
@@ -15277,7 +15322,8 @@ function psDrawPos(ctx,fields,sh,B,ink,footH){
     return {size:sz,over:o.h+o.gaps*sz*.4>room+2};
   }finally{_psBold=false;ctx.textAlign='left'}
 }
-function psCardSVG(card,viewBox,w,h,pos){
+function psCardSVG(card,viewBox,w,h,pos){var A=arguments;return jbUnselected(function(){return psCardSVG0.apply(null,A)})}
+function psCardSVG0(card,viewBox,w,h,pos){
   var prevMode=appMode;_bpCardOverride=card;appMode='scout';
   syncRouteSpace(card);
   // No header (the title box replaces it) and no card notes line (the two boxes replace it).
@@ -20061,20 +20107,23 @@ function jbPxDrawCard(pp,slide,svgStr,box){
       if(p.curve){o.curve={type:p.curve.type,x1:(p.curve.x1-x0)*k,y1:(p.curve.y1-y0)*k};if(p.curve.x2!=null){o.curve.x2=(p.curve.x2-x0)*k;o.curve.y2=(p.curve.y2-y0)*k}}return o});
     var o={x:X(x0),y:Y(y0),w:w*k,h:h*k,points:rel,objectName:name};if(st.line)o.line=st.line;if(st.fill&&closed)o.fill=st.fill;else o.fill={type:'none'};
     slide.addShape(pp.ShapeType.custGeom,o)};
-  var dps=[];els.forEach(function(e){if((e.tagName==='ellipse'||e.tagName==='circle'||e.tagName==='rect')&&e.getAttribute('data-dp')){
+  var dps=[];els.forEach(function(e){if((e.tagName==='ellipse'||e.tagName==='circle'||e.tagName==='rect')&&(e.getAttribute('data-dp')||e.classList.contains('tb-box'))){
     var b=e.tagName==='rect'?{x:N(e,'x'),y:N(e,'y'),w:N(e,'width'),h:N(e,'height')}:{x:N(e,'cx')-N(e,e.tagName==='circle'?'r':'rx'),y:N(e,'cy')-N(e,e.tagName==='circle'?'r':'ry'),w:2*N(e,e.tagName==='circle'?'r':'rx'),h:2*N(e,e.tagName==='circle'?'r':'ry')};
     dps.push({e:e,b:b,txt:null})}});
+  // A line of text per tspan that starts a new line
+  var linesOf=function(e){var ts=[].slice.call(e.querySelectorAll('tspan[dy]'));return (ts.length?ts.map(function(q){return q.textContent||''}):[e.textContent||'']).join('\n').trim()};
   // Pair each player letter with its marker so the letter lives inside the shape and moves with it.
   var paired=new Set();
-  els.forEach(function(e){if(e.tagName!=='text'||jbPxRot(e))return;var tx=N(e,'x'),ty=N(e,'y')-N(e,'font-size',12)*.35,best=null;
+  dps.forEach(function(d){if(d.e.classList.contains('tb-box')){d.txt=d.e.nextElementSibling;paired.add(d.txt)}});
+  els.forEach(function(e){if(e.tagName!=='text'||paired.has(e)||jbPxRot(e))return;var tx=N(e,'x'),ty=N(e,'y')-N(e,'font-size',12)*.35,best=null;
     dps.forEach(function(d){if(d.txt)return;if(tx>=d.b.x-1&&tx<=d.b.x+d.b.w+1&&ty>=d.b.y-1&&ty<=d.b.y+d.b.h+1&&(!best||d.b.w*d.b.h<best.b.w*best.b.h))best=d});
     if(best){best.txt=e;paired.add(e)}});
   var n=0;
   els.forEach(function(e){var tag=e.tagName,st=styleOf(e),rot=jbPxRot(e),dp=e.getAttribute('data-dp')||'';
     if(e.getAttribute('data-routehit'))return;
-    if(tag==='text'){if(paired.has(e))return;var t=(e.textContent||'').trim();if(!t)return;var fs=N(e,'font-size',12),col=jbPxColor(A(e,'fill','#000'))||{hex:'000000',a:1};
-      var lsp=N(e,'letter-spacing',0),w=t.length*(fs*.62+lsp)+fs*.8,anc=A(e,'text-anchor','start'),x=N(e,'x'),y=N(e,'y'),mid=A(e,'dominant-baseline','')==='middle'||A(e,'dominant-baseline','')==='central';
-      var bx=anc==='middle'?x-w/2:anc==='end'?x-w:x-fs*.1,by=mid?y-fs*.65:y-fs*1.0,h=fs*1.3,o={x:X(bx),y:Y(by),w:w*k,h:h*k,fontSize:Math.max(5,Math.round(fs*k*72*10)/10),color:col.hex,fontFace:jbPptFace(A(e,'font-family','')),
+    if(tag==='text'){if(paired.has(e))return;var t=linesOf(e);if(!t)return;var tL=t.split('\n'),tN=tL.reduce(function(m,q){return Math.max(m,q.length)},0),fs=N(e,'font-size',12),col=jbPxColor(A(e,'fill','#000'))||{hex:'000000',a:1};
+      var lsp=N(e,'letter-spacing',0),w=tN*(fs*.62+lsp)+fs*.8,anc=A(e,'text-anchor','start'),x=N(e,'x'),y=N(e,'y'),mid=A(e,'dominant-baseline','')==='middle'||A(e,'dominant-baseline','')==='central';
+      var bx=anc==='middle'?x-w/2:anc==='end'?x-w:x-fs*.1,by=mid?y-fs*.65:y-fs*1.0,h=fs*1.3*tL.length,o={x:X(bx),y:Y(by),w:w*k,h:h*k,fontSize:Math.max(5,Math.round(fs*k*72*10)/10),color:col.hex,fontFace:jbPptFace(A(e,'font-family','')),
         bold:/bold|[6-9]00/.test(A(e,'font-weight','')),italic:A(e,'font-style','')==='italic',underline:A(e,'text-decoration','')==='underline'?{style:'sng'}:undefined,align:anc==='middle'?'center':anc==='end'?'right':'left',valign:'middle',margin:0,wrap:false,fit:'none',objectName:'Label '+(++n)};
       var op=N(e,'opacity',1)*col.a;if(op<1)o.transparency=Math.round((1-op)*100);if(rot)o.rotate=((rot.a%360)+360)%360;
       slide.addText(t,o);return}
@@ -20085,8 +20134,8 @@ function jbPxDrawCard(pp,slide,svgStr,box){
       if(st.fill)o2.fill=st.fill;else o2.fill={type:'none'};if(st.line)o2.line=st.line;if(rot)o2.rotate=((rot.a%360)+360)%360;
       var shp=tag==='rect'?(N(e,'rx')>2?pp.ShapeType.roundRect:pp.ShapeType.rect):pp.ShapeType.ellipse;
       if(d&&d.txt){var te=d.txt,fs2=N(te,'font-size',12),c2=jbPxColor(A(te,'fill','#000'))||{hex:'000000'};
-        o2.shape=shp;o2.fontSize=Math.max(5,Math.round(fs2*k*72*10)/10);o2.color=c2.hex;o2.fontFace='Arial';o2.bold=/bold|[6-9]00/.test(A(te,'font-weight',''));o2.align='center';o2.valign='middle';o2.margin=0;o2.wrap=false;o2.fit='none';
-        slide.addText((te.textContent||'').trim(),o2)}
+        o2.shape=shp;o2.fontSize=Math.max(5,Math.round(fs2*k*72*10)/10);o2.color=c2.hex;o2.fontFace=jbPptFace(A(te,'font-family',''));if(e.classList.contains('tb-box')){o2.objectName='Text box '+n;o2.italic=A(te,'font-style','')==='italic';if(A(te,'text-decoration','')==='underline')o2.underline={style:'sng'}}o2.bold=/bold|[6-9]00/.test(A(te,'font-weight',''));o2.align='center';o2.valign='middle';o2.margin=0;o2.wrap=false;o2.fit='none';
+        slide.addText(linesOf(te),o2)}
       else slide.addShape(shp,o2);return}
     if(tag==='line'){if(!st.line)return;var p1={x:N(e,'x1'),y:N(e,'y1')},p2={x:N(e,'x2'),y:N(e,'y2')};if(rot){p1=jbPxRotPt(rot,p1.x,p1.y);p2=jbPxRotPt(rot,p2.x,p2.y)}
       if(arrowFor(p2))st.line.endArrowType='triangle';if(arrowFor(p1))st.line.beginArrowType='triangle';
