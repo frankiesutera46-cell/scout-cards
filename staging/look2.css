@@ -62,3 +62,13 @@ html.jb-look2 .pt-tab.on,html.jb-look2 .pt-tab.active{background:rgba(124,58,237
 #jbLook .r>span{width:auto;margin-right:2px}
 #jbLook button{padding:5px 8px}
 @media print{#jbLook{display:none}}
+
+/* "Picked": today's look with only two changes.
+   1) Section labels you can read: a solid light gray instead of 35% fade, a touch bigger, still mono capitals.
+   2) Selected is not the same as Create: Create stays solid purple; a selected option gets a soft purple fill and a lavender edge. */
+html.jb-look3 .app-shell.v2 .sp-label,html.jb-look3 .app-shell.v2 .sp-ttl{font-size:10.5px;color:#B4B2AC !important;opacity:1}
+html.jb-look3 .app-shell.v2 button.sp-label.sp-fold:hover .sp-ttl{color:#f2f1ed !important}
+html.jb-look3 .app-shell.v2 .sp-mini{font-size:9.5px;color:#B4B2AC !important;opacity:1}
+html.jb-look3 .app-shell.v2 .sp-pill.on,html.jb-look3 .app-shell.v2 .sp-pill.on:hover{background:rgba(139,92,246,.20) !important;border-color:#b79cfb !important;color:#fff !important}
+html.jb-look3 .app-shell.v2 .fc-btn.on{background:rgba(139,92,246,.24);box-shadow:inset 0 0 0 1px #b79cfb;color:#fff}
+html.jb-look3 .pt-tab.on{background:rgba(139,92,246,.24);box-shadow:inset 0 0 0 1px #b79cfb;color:#fff}
