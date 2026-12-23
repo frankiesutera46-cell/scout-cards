@@ -4091,3 +4091,6 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .ctx-card:has(.ctx-tab:nth-child(7)) .ctx-opts{max-width:320px;align-self:center}
 body.jb-mdrag .player-popup{opacity:0!important}
 body.jb-mdrag .player-popup>*{pointer-events:none!important}
+
+/* Sidebar section labels (DETAILS, VIEW, HASH, MARKERS...): a solid light gray instead of 35% white, so they read. Same size. */
+.app-shell.v2 .sp-label,.app-shell.v2 .sp-mini{color:#B4B2AC}
