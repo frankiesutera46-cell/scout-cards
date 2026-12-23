@@ -48,6 +48,12 @@ with sync_playwright() as p:
     n0=J("document.querySelectorAll('.jb-zone-bub').length");pg.click('[data-pp-line="end:bubble"]');pg.wait_for_timeout(200);ok("the player's own line can end in a bubble",J("document.querySelectorAll('.jb-zone-bub').length")==n0+1)
     ref=J("(document.querySelector('[data-bub^=\"P:\"]')||{getAttribute(){}}).getAttribute('data-bub')");ok('it belongs to him',ref=='P:'+key,ref)
     i=J("[].findIndex.call(document.querySelectorAll('.jb-zone-bub'),e=>/^P:/.test(e.getAttribute('data-bub')))");u=B(i);drag((u[0]+u[2],u[1]),(u[0]+u[2]-60,u[1]));w=B(i);ok('and stretches too',abs(w[2]-u[2]+30)<3 and w[3]==u[3],[u,w]);shot('player')
+    # bend it: one smooth curve, off his letter the way it heads, stopping on the outline
+    m=J("(()=>{const e=document.querySelector('[data-wpcurve]');return [+e.getAttribute('cx'),+e.getAttribute('cy')]})()");drag(tuple(m),(m[0]-15,m[1]+45))
+    G=J("k=>{const e=document.querySelector('#fSvg [data-route=\"'+k+'\"]'),L=e.getTotalLength(),P=t=>{const q=e.getPointAtLength(t);return [q.x,q.y]};return [e.getAttribute('d'),P(0),P(4),P(L),+e.getAttribute('stroke-width')]}",key[2:]);z=at(key);u=B(i)
+    ok('a bent line is one true curve',G[0].count('Q')==1 and 'L' not in G[0],G[0])
+    ang=lambda a,c:__import__('math').atan2(c[1]-a[1],c[0]-a[0]);off=abs(ang(z,G[1])-ang(G[1],G[2]));ok('it leaves him the way it is heading',min(off,6.2832-off)<.35,[z,G])
+    v=((G[3][0]-u[0])/(u[2]+G[4]/2))**2+((G[3][1]-u[1])/(u[3]+G[4]/2))**2;ok('its tip stops on the outline, not inside',.97<v<1.06,v);shot('bent')
     pg.click('[data-pp-bub=rect]') if pg.query_selector('[data-pp-bub=rect]') else None;pg.wait_for_timeout(100)
     pg.click('#fSvg',position={'x':250,'y':690});pg.wait_for_timeout(150);x,y=S(w[0]+5,w[1]+5);pg.mouse.click(x,y);pg.wait_for_timeout(200);ok('tapping his bubble picks him',J("!!document.querySelector('[data-bubh^=\"P:\"]')"))
     # views, flip, undo
