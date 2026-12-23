@@ -85,17 +85,12 @@ html.jb-look3.jb-sel-line .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-line .pt
 html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on:hover{background:#262624 !important;border-color:var(--c-line-strong) !important;color:#fff !important;box-shadow:inset 0 -3px 0 #8b5cf6 !important}
 html.jb-look3.jb-sel-bar .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-bar .pt-tab.on{background:#262624;color:#fff;box-shadow:inset 0 -3px 0 #8b5cf6}
 
-/* "Rail": the drawing tools (select, pen, eraser, shapes, zone, read numbers, text, labels) as a Photoshop-style
-   rail down the left edge of the field. Icons only, the chosen tool in a light gray square, its options fly out to the right. */
-html.jb-rail .app-shell.v2 .fc-tc{top:0;bottom:0;left:0;transform:none;flex-direction:column;justify-content:flex-start;gap:4px;
-  width:50px;padding:10px 0;border-radius:0;border:0;border-right:1px solid #0e0e0d;background:#2b2b29;box-shadow:none;backdrop-filter:none;overflow-y:auto}
-html.jb-rail .app-shell.v2 .fc-tc .fc-sep{width:26px;height:1px;margin:3px 0}
-html.jb-rail .app-shell.v2 .fc-tc .fc-sep:first-child{display:none}
-html.jb-rail .app-shell.v2 .fc-tc .fc-btn{width:38px;height:38px;border-radius:6px;color:#d4d3ce;flex:none}
-html.jb-rail .app-shell.v2 .fc-tc .fc-btn:hover{background:rgba(255,255,255,.08);color:#fff}
-html.jb-rail .app-shell.v2 .fc-tc .fc-btn.on,html.jb-rail .app-shell.v2 .fc-tc .fc-btn.on:hover{background:#5e5e5a;color:#fff;box-shadow:none}
-html.jb-rail .app-shell.v2 .fc-tc .fc-btn svg{width:20px;height:20px}
-html.jb-rail .app-shell.v2 .pen-strip{top:62px;left:62px;transform:none;max-width:calc(100% - 300px);justify-content:flex-start}
-html.jb-rail .app-shell.v2 .fc-tl{left:62px}
-html.jb-rail .app-shell.v2 .canvas-region{padding-left:50px}
-#jbLook .r.t{display:flex !important}
+
+/* "Colors": app-inspired palettes. Same layout, only the colors change. */
+html.jb-pal-figma,html.jb-pal-figma .app-shell.v2{--c-bg:#1e1e1e;--c-panel:#2c2c2c;--c-raised:#383838;--c-raised-2:#444444;--c-ink:#ffffff;--c-accent:#0d99ff;--c-accent-ink:#7cc4ff;--c-accent-soft:rgba(13,153,255,.18)}
+html.jb-pal-procreate,html.jb-pal-procreate .app-shell.v2{--c-bg:#000000;--c-panel:#121212;--c-raised:#1f1f1f;--c-raised-2:#2b2b2b;--c-ink:#ffffff;--c-accent:#32ade6;--c-accent-ink:#9adbf5;--c-accent-soft:rgba(50,173,230,.18)}
+html.jb-pal-linear,html.jb-pal-linear .app-shell.v2{--c-bg:#0f1011;--c-panel:#17181b;--c-raised:#212226;--c-raised-2:#2a2b30;--c-ink:#f7f8f8;--c-accent:#5e6ad2;--c-accent-ink:#a7aef2;--c-accent-soft:rgba(94,106,210,.18)}
+html.jb-pal-raycast,html.jb-pal-raycast .app-shell.v2{--c-bg:#101010;--c-panel:#1a1a1a;--c-raised:#262626;--c-raised-2:#303030;--c-ink:#f4f4f4;--c-accent:#ff6363;--c-accent-ink:#ffaaaa;--c-accent-soft:rgba(255,99,99,.18)}
+html[class*="jb-pal-"] #demoBannerSignUp,html[class*="jb-pal-"] .app-shell.v2 .v2-create,html[class*="jb-pal-"] .app-shell.v2 .wn-dot{background:var(--c-accent) !important;border-color:var(--c-accent) !important}
+html[class*="jb-pal-"] .app-shell.v2 .lib-file.on{background:var(--c-accent-soft) !important;color:var(--c-accent-ink) !important}
+html[class*="jb-pal-"] .app-shell.v2 .v2-demo,html[class*="jb-pal-"] .app-shell.v2 [class*="demo-tag"]{color:var(--c-accent-ink) !important}
