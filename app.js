@@ -6732,7 +6732,7 @@ function buildDrawnLines(lines){
     if(!ln.pts||ln.pts.length<2)continue;
     var isCurved=(ln.style==='curved'||ln.style==='curvedarrow'||ln.style==='curvedblock'||ln.style==='curveddot'||ln.style==='curvedbubble');
     // A coverage bubble on the end: the line stops at its edge
-    var bubL=jbIsBub(ln),L0=bubL?jbBubClip(ln.pts,ln.pts[ln.pts.length-1],jbBub(ln)):ln.pts,isSel0=(selLine===li);
+    var bubL=jbIsBub(ln),_lb=bubL?jbBub(ln):null,L0=bubL?jbBubClip(ln.pts,ln.pts[ln.pts.length-1],{s:_lb.s,w:_lb.w+ln.width/2,h:_lb.h+ln.width/2}):ln.pts,isSel0=(selLine===li);
     if(L0.length<2){if(!isSel0)continue;L0=ln.pts}
     var dLine='M '+L0[0].x.toFixed(1)+' '+L0[0].y.toFixed(1);
     for(var pi=1;pi<L0.length;pi++){
@@ -6866,6 +6866,32 @@ function jbClipToMarker(pts,m,ang0,maxSkip,firstCurved,useAng){
   out=[];for(var q=0;q<=k;q++)out.push({x:S.x,y:S.y});for(var q2=k+1;q2<pts.length;q2++)out.push(pts[q2]);
   return out;
 }
+// ===== A LINE AND WHAT IT TOUCHES =====
+// A player's line is drawn from the middle of the player to its end. These cut it where it comes out of the player and
+// where it goes into a coverage bubble, along the bend itself, so it leaves the way it is heading and stays one smooth curve.
+function jbSegCtrl(a,b,c){if(!c)return null;var m=routeSegMid(a,b,c);return {x:2*m.x-(a.x+b.x)/2,y:2*m.y-(a.y+b.y)/2}}
+function jbSegAt(a,b,q,t){var u=1-t;return q?{x:u*u*a.x+2*u*t*q.x+t*t*b.x,y:u*u*a.y+2*u*t*q.y+t*t*b.y}:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}
+// The piece of a leg from t0 to t1: its ends, and the bend that draws exactly that piece
+function jbSegCut(a,b,c,t0,t1){var q=jbSegCtrl(a,b,c),A=jbSegAt(a,b,q,t0),B=jbSegAt(a,b,q,t1);if(!q)return {a:A,b:B,c:null};var m=jbSegAt(a,b,q,(t0+t1)/2);return {a:A,b:B,c:routeSegDecompose(A,B,m.x,m.y)}}
+// The first (dir 1) or last (dir -1) place on a leg that is outside the shape, or null when all of it is inside
+function jbSegExit(a,b,c,inside,dir){
+  var q=jbSegCtrl(a,b,c),N=60,t=dir>0?0:1,p=null;
+  for(var i=0;i<=N;i++){var u=dir>0?i/N:1-i/N;if(!inside(jbSegAt(a,b,q,u))){p=u;break}t=u}
+  if(p===null)return null;if(p===t)return p;for(var k=0;k<14;k++){var m=(t+p)/2;if(inside(jbSegAt(a,b,q,m)))t=m;else p=m}return p;
+}
+// Cut the start. Gives back {pts,cv}, or null to leave the line as it was
+function jbCutStart(pts,cv,inside){
+  if(pts.length<2)return null;var t=jbSegExit(pts[0],pts[1],cv&&cv[0],inside,1);if(t===null||t>.97)return null;
+  var g=jbSegCut(pts[0],pts[1],cv&&cv[0],t,1),o=Object.assign({},cv||{});if(g.c)o[0]=g.c;return {pts:[g.a].concat(pts.slice(1)),cv:o};
+}
+// Cut the end; legs that are all inside go. An empty list means there is nothing left to draw
+function jbCutEnd(pts,cv,inside){
+  var P=pts.slice(),o=Object.assign({},cv||{});
+  while(P.length>1){var i=P.length-2,t=jbSegExit(P[i],P[i+1],o[i],inside,-1);if(t!==null&&t>.02){var g=jbSegCut(P[i],P[i+1],o[i],0,t);P[i+1]=g.b;if(g.c)o[i]=g.c;return {pts:P,cv:o}}P.pop();delete o[i]}
+  return {pts:[],cv:o};
+}
+// How much room a player drawn as a bare letter takes: wider for BS than for W
+function jbLetterBox(l){var n=String(l==null?'':l).length||1;return {a:Math.min(30,(n===1?6.5:n===2?12.5:n*5)+4.5),b:10.5}}
 function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,renderRoutes,dirDown,playerNotes){
   var s='';var routeSvg='';var keys=Object.keys(players);
   var cl=customLabels||{};
@@ -6922,10 +6948,17 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       var _curCard=bpCard();
       var rcurves=(_curCard&&_curCard.routeCurves)?_curCard.routeCurves[rk2]:null;
       var hasCurve=!!(rcurves&&Object.keys(rcurves).length>0);
+      // Off the player the way the line is heading: every defender's letter, and anyone whose first leg is bent
+      var drawCv=rcurves,_c0=!!(rcurves&&rcurves[0]);
+      if(!isBlk&&!isMot&&!(_barEnd&&barFlat)&&(_c0||(isDef&&!_mk&&ra==='custom'))){
+        var _box=_mk||jbLetterBox(isDef&&_curCard&&_curCard.dShape==='x'?'X':(cl[rk2]||rp.l||rk2)),_g=_mk?-0.5:0; // a marker: just under its outline, so they join
+        var _in=function(q){var x=(q.x-(_mk?_mk.cx:rp.x))/(_box.a+_g),y=(q.y-(_mk?_mk.cy:rp.y))/((_mk&&_mk.sq?_box.a:_box.b)+_g);return _mk&&_mk.sq?Math.abs(x)<1&&Math.abs(y)<1:x*x+y*y<1};
+        var _cs=jbCutStart(pts,rcurves,_in);if(_cs){drawPts=_cs.pts;drawCv=_cs.cv}
+      }
       var noSmooth=(ra==='post'||ra==='corner'||ra==='dig'||ra==='out'||ra==='hitch'||ra==='comeback'||ra==='slant'||ra==='custom'||isThisSelTmp||hasCurve);
       var usedSmooth=(!isBlk&&!isMot&&!noSmooth&&drawPts.length>=3);
       if(usedSmooth){d=smoothPath(drawPts)}
-      else{d=routeSegD(drawPts,hasCurve?rcurves:null)}
+      else{d=routeSegD(drawPts,hasCurve?drawCv:null)}
       // For 'custom' (hand-drawn) routes, apply per-player style options: line style (solid/dashed/dotted),
       // width (thin/med/thick), and end-cap (arrow/block/dot/none). Other route types keep their built-in look.
       // buildPlayers has no `card` parameter — reach for the active card via the global `cards` array.
@@ -6986,12 +7019,14 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         var _tdx=ep.x-endRef.x,_tdy=ep.y-endRef.y,_tdl=Math.sqrt(_tdx*_tdx+_tdy*_tdy)||1;
         if(_tdl>endTrim+0.5){
           var epDraw={x:ep.x-endTrim*_tdx/_tdl, y:ep.y-endTrim*_tdy/_tdl};
-          dDraw=routeSegD(drawPts,hasCurve?rcurves:null,epDraw);
+          dDraw=routeSegD(drawPts,hasCurve?drawCv:null,epDraw);
         }
       }
       var bubR=ra==='custom'&&effEnd==='bubble'?jbBub(customStyle):null;
-      if(bubR){var bS=[];for(var bq=0;bq<drawPts.length-1;bq++)bS=bS.concat(routeSegSample(drawPts[bq],drawPts[bq+1],(hasCurve&&rcurves)?rcurves[bq]:null));
-        bS=jbBubClip(bS,ep,bubR);dDraw=bS.length>1?polyD(bS):'M '+ep.x.toFixed(1)+' '+ep.y.toFixed(1)}
+      if(bubR){ // stop short by half the stroke, so its round tip lands on the outline and not inside
+        var _pd=sw/2+(customStyle&&customStyle.style==='zig'?4:0),_bp={s:bubR.s,w:bubR.w+_pd,h:bubR.h+_pd}, // a squiggle swings, so it gets more room
+          _ce=jbCutEnd(drawPts,hasCurve?drawCv:null,function(q){return jbBubIn(q,ep,_bp)});
+        drawPts=_ce.pts;drawCv=_ce.cv;dDraw=drawPts.length>1?routeSegD(drawPts,hasCurve?drawCv:null):'M '+ep.x.toFixed(1)+' '+ep.y.toFixed(1)}
       // Per-segment styling (or a whole-route squiggle): each leg renders its own stroke.
       // Squiggle legs resample any curve bow first so the wave rides the curve. The normal
       // single-path rendering below is untouched when neither applies.
@@ -7002,9 +7037,8 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
         var rtBaseStyle=wholeZigRt?'zig':(customStyle&&customStyle.style==='dashed'?'dashed':'solid');
         for(var sgi2=0;sgi2<drawPts.length-1;sgi2++){
           var sgSt=(segStyles&&segStyles[sgi2])||rtBaseStyle;
-          var sgSample=routeSegSample(drawPts[sgi2],drawPts[sgi2+1],(hasCurve&&rcurves)?rcurves[sgi2]:null);
+          var sgSample=routeSegSample(drawPts[sgi2],drawPts[sgi2+1],(hasCurve&&drawCv)?drawCv[sgi2]:null);
           if(sgi2===drawPts.length-2&&endTrim>0)sgSample=trimPolyEnd(sgSample,endTrim);
-          if(bubR){sgSample=jbBubClip(sgSample,ep,bubR);if(sgSample.length<2)continue}
           var sgD=(sgSt==='zig')?zigzagD(sgSample):polyD(sgSample);
           var sgDash=(sgSt==='dashed')?' stroke-dasharray="8,5"':'';
           routeSvg+='<path d="'+sgD+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+sgDash+' data-route="'+rk2+'"/>';
@@ -13427,6 +13461,7 @@ function bindDrag(){
         if(!card.routeCurves)card.routeCurves={};
         if(!card.routeCurves[dragInfo.player])card.routeCurves[dragInfo.player]={};
         card.routeCurves[dragInfo.player][dragInfo.segIdx]=routeSegDecompose(cvPts[dragInfo.segIdx],cvPts[dragInfo.segIdx+1],nx,ny);
+        if(dragInfo.segIdx===0||jbPBub(card,dragInfo.player)){render();bindDrag();return}
         var dcv=routeSegD(cvPts,card.routeCurves[dragInfo.player]);
         var routeElC=svg.querySelector('[data-route="'+dragInfo.player+'"]');
         if(routeElC)routeElC.setAttribute('d',dcv);
