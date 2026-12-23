@@ -94,3 +94,5 @@ html.jb-pal-raycast,html.jb-pal-raycast .app-shell.v2{--c-bg:#101010;--c-panel:#
 html[class*="jb-pal-"] #demoBannerSignUp,html[class*="jb-pal-"] .app-shell.v2 .v2-create,html[class*="jb-pal-"] .app-shell.v2 .wn-dot{background:var(--c-accent) !important;border-color:var(--c-accent) !important}
 html[class*="jb-pal-"] .app-shell.v2 .lib-file.on{background:var(--c-accent-soft) !important;color:var(--c-accent-ink) !important}
 html[class*="jb-pal-"] .app-shell.v2 .v2-demo,html[class*="jb-pal-"] .app-shell.v2 [class*="demo-tag"]{color:var(--c-accent-ink) !important}
+/* "Linear accent": today's grays, panels and labels; only the purple becomes Linear's indigo. */
+html.jb-pal-linacc,html.jb-pal-linacc .app-shell.v2{--c-accent:#5e6ad2;--c-accent-ink:#a7aef2;--c-accent-soft:rgba(94,106,210,.18)}
