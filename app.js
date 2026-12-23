@@ -4027,7 +4027,7 @@ var JB_HELP_QA=[
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Build &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
   {q:'How do I draw blocking for the offensive line?',k:'blocking scheme builder line steps zone power counter pass pro drive combo double team climb branch',a:'<ol><li>Open <b>Build &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together, or Shift-click). Tap the grid to add a step, or press and drag to place it as you draw. With nobody picked, a tap starts the lineman nearest to it.</li><li>Tap a step for <b>+ Branch</b> (a second block off it, like a double team that climbs) and <b>Delete</b> right next to it. Hold a step (or right-click it) to delete it. <b>Combo</b> does a double team in one tap.</li><li>Backspace removes the last step, &#8984;Z undoes, and Esc (or <b>Preview</b>) shows the blocks clean with no points.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s Scheme tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I use the route editor?',k:'route editor draw points legs delete preview clean esc backspace drag tips',a:'<b>Build &rarr; Route editor</b>. Tap the grid to add the next break, or press and drag to place it as you draw. Tap a point for <b>+ Option</b> and <b>Delete</b> right next to it; tap a leg for Solid, Dashed, Squiggle and Split. Hold a point (or right-click it) to delete it. Backspace removes the last point, &#8984;Z undoes, and Esc lets go of what is picked. Press Esc again, tap beside the grid or tap <b>Preview</b> to see the route clean, with no points or labels.'},
-  {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route dashed two ways converts go comeback hitch',a:'Draw the route up to the break, then drag from the purple <b>Option</b> tab next to it. Each pull adds another dashed way he can go, and the route&rsquo;s own arrow comes off so only the options have one. To pull options from an earlier break, tap that break first. Tap an option to make it solid, or to remove it. While it is picked, drag its green dot to add another leg. Options move, copy and save with the route. You can also add them in the route editor: tap a break point, then <b>+ Option from here</b>.'},
+  {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route dashed two ways converts go comeback hitch',a:'Draw the route up to the break, then drag from the purple <b>Option</b> tab next to it. Each pull adds another dashed way he can go, and the route&rsquo;s own arrow comes off so only the options have one. To pull options from an earlier break, tap that break first. Tap an option to make it solid, or to remove it. Pull the small grey dot in the middle of an option to curve it (double-tap it to straighten). While an option is picked, drag its green dot to add a break and another leg. Options move, copy and save with the route. You can also add them in the route editor: tap a break point, then <b>+ Option from here</b>.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b>, then choose <b>This card</b>, <b>All cards in this file</b> or <b>Pick cards</b> to tick the ones you want. It opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I put a play in Google Slides or PowerPoint?',k:'google slides powerpoint copy paste clipboard insert play deck presentation import slides keynote picture',a:'For a picture: open the card, tap <b>Export &rarr; Copy play</b>, then paste it on your slide. For shapes you can edit: <b>Export &rarr; Google Slides</b> saves the file and shows the steps, or use <b>Export &rarr; Editable PowerPoint</b> for PowerPoint and Keynote. A play already in your Playbook has <b>Export &rarr; Copy picture</b> when you open it.'},
@@ -4147,7 +4147,7 @@ function jbHelpSearch(query){
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
   {id:'2026-12-23-opt',date:'December 23, 2026',items:[
-    ['Option routes from the player','Draw the route to the break, then drag from the purple <b>Option</b> tab for each way he can go. They come out dashed; tap one to make it solid.']]},
+    ['Option routes from the player','Draw the route to the break, then drag from the purple <b>Option</b> tab for each way he can go. They come out dashed; tap one to make it solid, or pull its grey dot to curve it.']]},
   {id:'2026-12-23-shf',date:'December 23, 2026',items:[
     ['Show a shift','Tap a player, open <b>Shift</b> and tap <b>Show a shift</b>, then drag him to his new spot. A dotted circle stays where he started, with a dotted path to where he is now.']]},
   {id:'2026-12-23-tbx',date:'December 23, 2026',items:[
@@ -6976,14 +6976,21 @@ function jbShiftHandles(card){
 }
 // ===== OPTION ROUTES =====
 // Extra ways a hand-drawn route can go from one of its breaks. They are part of the route: routeStyle[k].opt =
-// [{at: the break, p: [[dx,dy],...] measured from it, st: 'dashed'|'solid'|'zig'}], so they move, copy, save and
+// [{at: the break, p: [[dx,dy],...] measured from it, st: 'dashed'|'solid'|'zig', cv: {leg: {a,b}} for curved legs}], so they move, copy, save and
 // delete with it, and show in both views. Up and down is kept for the Offense view, like a shift.
 var _jbDt={k:'',t:0},jbOptS=null; // {dp, at, i}: the break an option comes off of (i -1), or the option picked
 function jbOpts(card,k){var q=card&&card.asgn&&card.asgn[k]==='custom'&&card.routeStyle&&card.routeStyle[k];return q&&q.end!=='bubble'&&q.opt||[]}
 function jbOptAt(o,pts){return Math.max(1,Math.min(pts.length-1,o.at))}
 function jbOptPts(card,pts,o){var b=pts[jbOptAt(o,pts)];return [{x:b.x,y:b.y}].concat(jbOffPts(card,b,o.p))}
-function jbOptEach(st,fn){((st&&st.opt)||[]).forEach(function(o){o.p.forEach(fn)});return st}
-function jbOptMirror(card){Object.keys(card.routeStyle||{}).forEach(function(k){jbOptEach(card.routeStyle[k],function(q){q[0]=-q[0]})})}
+// sx -1 mirrors every option of a route left to right
+function jbOptX(st,sx){((st&&st.opt)||[]).forEach(function(o){o.p.forEach(function(q){q[0]*=sx});if(o.cv)Object.keys(o.cv).forEach(function(j){o.cv[j].b*=sx})});return st}
+function jbOptMirror(card){Object.keys(card.routeStyle||{}).forEach(function(k){jbOptX(card.routeStyle[k],-1)})}
+// Curves as they are on screen: a bow swaps sides when the picture is turned over
+function jbOptCv(o,j){var c=o.cv&&o.cv[j];return c?{a:c.a,b:c.b*jbShiftY()}:null}
+// The point the last leg arrives from: the curve's own direction, for the arrow and the green dot
+function jbOptFrom(P,o){var n=P.length,c=jbOptCv(o,n-2),a=P[n-2],b=P[n-1];if(!c)return a;var m=routeSegMid(a,b,c);return {x:2*m.x-(a.x+b.x)/2,y:2*m.y-(a.y+b.y)/2}}
+function jbOptLinePts(P,o){var L=[P[0]];for(var j=0;j<P.length-1;j++)L=L.concat(routeSegSample(P[j],P[j+1],jbOptCv(o,j)).slice(1));return L}
+function jbOptPtDel(o,j){o.p.splice(j,1);if(!o.cv)return;var n={};Object.keys(o.cv).forEach(function(k){k=+k;if(k<j)n[k]=o.cv[k];else if(k>j+1)n[k-1]=o.cv[k]});if(Object.keys(n).length)o.cv=n;else delete o.cv}
 function jbOptClear(card,k){var q=card.routeStyle&&card.routeStyle[k];if(q)delete q.opt;jbOptS=null}
 // A break was taken out of the route: its options go to the one before it
 function jbOptDrop(card,k,at){((card.routeStyle&&card.routeStyle[k]&&card.routeStyle[k].opt)||[]).forEach(function(o){if(o.at>=at)o.at=Math.max(1,o.at-1)})}
@@ -6993,20 +7000,23 @@ function jbOptRemove(card,k,i){var q=card.routeStyle&&card.routeStyle[k];if(!q||
 function jbOptLine(a,x,y){var dx=x-a.x,dy=y-a.y,L=Math.hypot(dx,dy),t=Math.atan2(dy,dx),q=Math.round(t/(Math.PI/4))*Math.PI/4;return L>8&&Math.abs(t-q)<.075?{x:a.x+L*Math.cos(q),y:a.y+L*Math.sin(q)}:{x:x,y:y}}
 function jbOptSvg(card,k,dp,pts,color,sw){
   return jbOpts(card,k).map(function(o,i){
-    var P=jbOptPts(card,pts,o),n=P.length,a=P[n-2],b=P[n-1],an=Math.atan2(b.y-a.y,b.x-a.x),z=Math.max(10,sw*4),w=.45,L=trimPolyEnd(P,z*.8),on=jbOptS&&jbOptS.dp===dp&&jbOptS.i===i&&selPlayer===k&&selSide===(dp.charAt(0)==='d'?'def':'off');
+    var P=jbOptPts(card,pts,o),n=P.length,a=jbOptFrom(P,o),b=P[n-1],an=Math.atan2(b.y-a.y,b.x-a.x),z=Math.max(10,sw*4),w=.45,F=jbOptLinePts(P,o),L=trimPolyEnd(F,z*.8),on=jbOptS&&jbOptS.dp===dp&&jbOptS.i===i&&selPlayer===k&&selSide===(dp.charAt(0)==='d'?'def':'off');
     return '<path d="'+(o.st==='zig'?zigzagD(L):polyD(L))+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="'+(o.st==='dashed'?'butt':'round')+'" stroke-linejoin="round"'+(o.st==='dashed'?' stroke-dasharray="8,5"':'')+' data-optline="'+dp+'" pointer-events="none"/>'+
       '<polygon points="'+b.x+','+b.y+' '+(b.x-z*Math.cos(an-w))+','+(b.y-z*Math.sin(an-w))+' '+(b.x-z*Math.cos(an+w))+','+(b.y-z*Math.sin(an+w))+'" fill="'+color+'" pointer-events="none"/>'+
-      '<path d="'+polyD(P)+'" fill="none" stroke="'+(on?'rgba(139,92,246,.22)':'transparent')+'" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" data-routehit="'+dp+'" data-opthit="'+i+'" style="cursor:pointer"/>'}).join('');
+      '<path d="'+polyD(F)+'" fill="none" stroke="'+(on?'rgba(139,92,246,.22)':'transparent')+'" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" data-routehit="'+dp+'" data-opthit="'+i+'" style="cursor:pointer"/>'}).join('');
 }
 // Handles for the selected player: a dot on each option's points, and an Option tab at the break to pull a new one from
 function jbOptHandles(card,k,pts){
   var dp=(selSide==='def'?'d_':'o_')+k,s='',ops=jbOpts(card,k),sel=jbOptSel(card);
-  ops.forEach(function(o,i){var P=jbOptPts(card,pts,o);for(var j=1;j<P.length;j++)s+='<circle cx="'+P[j].x.toFixed(1)+'" cy="'+P[j].y.toFixed(1)+'" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-optpt="'+dp+','+i+','+(j-1)+'" style="cursor:grab"/>'});
-  if(sel){var Q=jbOptPts(card,pts,sel.o),q=Q[Q.length-1],p=Q[Q.length-2],a=Math.atan2(q.y-p.y,q.x-p.x),gx=q.x+20*Math.cos(a),gy=q.y+20*Math.sin(a);
+  ops.forEach(function(o,i){var P=jbOptPts(card,pts,o);
+    for(var g=0;g<P.length-1;g++){if(Math.hypot(P[g+1].x-P[g].x,P[g+1].y-P[g].y)<26)continue;var m=routeSegMid(P[g],P[g+1],jbOptCv(o,g));
+      s+='<circle cx="'+m.x.toFixed(1)+'" cy="'+m.y.toFixed(1)+'" r="9" fill="transparent" data-optcv="'+dp+','+i+','+g+'" style="cursor:grab"/><circle cx="'+m.x.toFixed(1)+'" cy="'+m.y.toFixed(1)+'" r="4" fill="rgba(120,120,120,0.6)" stroke="#fff" stroke-width="1" pointer-events="none"/>'}
+    for(var j=1;j<P.length;j++)s+='<circle cx="'+P[j].x.toFixed(1)+'" cy="'+P[j].y.toFixed(1)+'" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-optpt="'+dp+','+i+','+(j-1)+'" style="cursor:grab"/>'});
+  if(sel){var Q=jbOptPts(card,pts,sel.o),q=Q[Q.length-1],p=jbOptFrom(Q,sel.o),a=Math.atan2(q.y-p.y,q.x-p.x),gx=q.x+20*Math.cos(a),gy=q.y+20*Math.sin(a);
     return s+'<circle cx="'+gx.toFixed(1)+'" cy="'+gy.toFixed(1)+'" r="13" fill="transparent" data-optbuild="'+dp+','+jbOptAt(sel.o,pts)+','+sel.i+'" style="cursor:crosshair"/><circle cx="'+gx.toFixed(1)+'" cy="'+gy.toFixed(1)+'" r="7" fill="#22c55e" stroke="#fff" stroke-width="2" pointer-events="none"/>'}
   var last=pts.length-1,at=jbOptS&&jbOptS.dp===dp?Math.max(1,Math.min(last,jbOptS.at)):last,b=pts[at],busy=[Math.atan2(pts[at-1].y-b.y,pts[at-1].x-b.x)];
   busy.push(at<last?Math.atan2(pts[at+1].y-b.y,pts[at+1].x-b.x):busy[0]+Math.PI);
-  ops.forEach(function(o){if(jbOptAt(o,pts)!==at)return;var P=jbOptPts(card,pts,o)[1];busy.push(Math.atan2(P.y-b.y,P.x-b.x))});
+  ops.forEach(function(o){if(jbOptAt(o,pts)!==at)return;var P=jbOptLinePts(jbOptPts(card,pts,o),o)[1];busy.push(Math.atan2(P.y-b.y,P.x-b.x))});
   var best=0,bs=-1;for(var i=0;i<16;i++){var t=i*Math.PI/8,m=9;busy.forEach(function(u){var d=Math.abs(t-u)%(2*Math.PI);m=Math.min(m,d>Math.PI?2*Math.PI-d:d)});
     var ox=b.x+34*Math.cos(t),sc=m+(ox<40||ox>FW-40?-9:0)+(Math.abs(Math.cos(t))*.2)+((b.x<CX)===(Math.cos(t)>0)?.05:0);if(sc>bs+1e-6){bs=sc;best=t}}
   var cx=b.x+34*Math.cos(best),cy=b.y+24*Math.sin(best);
@@ -10079,7 +10089,7 @@ function render0(){
   h+=hI('Shift','Tap a player &rarr; <b>Shift</b> &rarr; <b>Show a shift</b>, then drag him to his new spot. A dotted circle stays where he started, with a dotted path to where he is now. Drag the circle to move his start, or pull the small dot on the path to bend it.');
   h+=hI('Player menu','Tap a player to open a small menu at the player. <b>Label</b> sets a jersey number or short label. <b>Color</b> changes the marker color for skill players and defenders. <b>Read</b> (defenders) puts a triangle, square or circle around an option read key. <b>Shade</b> shades a lineman left, right or full. <b>Scheme</b> (linemen) puts a saved blocking scheme on the whole line. <b>Block</b> (backs and tight ends) adds a block. <b>Line</b> appears once a route is drawn and sets its style, width, end and color, leg by leg. <b>Routes</b> (receivers) holds your saved routes: tap one to put it on the player, flipped to his side automatically.');
   h+=hI('Snap to yards','Off by default. Turn it on in a receiver&rsquo;s <b>Routes</b> tab and routes you draw or drag on the field snap to whole yards and clean straight, flat or 45&deg; breaks, with live depth, length and angle tags while you drag.');
-  h+=hI('Option routes','With the player selected, drag from the purple <b>Option</b> tab at the break. Each pull adds a dashed option. Tap one to make it solid or remove it; tap an earlier break to move the tab there.');
+  h+=hI('Option routes','With the player selected, drag from the purple <b>Option</b> tab at the break. Each pull adds a dashed option. Pull the grey dot to curve one, or tap it to make it solid or remove it; tap an earlier break to move the tab there.');
   h+=hI('Branches','With the Pen, start a line on a route or on another line and it stays attached when you move the route or the player.');
   h+=hI('Keyboard','Press Tab to move to a player and Enter to open his menu. Arrow keys move between players.');
   h+=hI('Pop-up menus','Drag a menu by the grip bar at its top to move it out of the way.');
@@ -10495,7 +10505,7 @@ function render0(){
         } else if(popupCat==='line'&&jbOptSel(card)){
           var opQ=jbOptSel(card).o.st;
           h+='<span class="pp-lbl">This option</span>'+[['dashed','--'],['solid','&#8212;'],['zig','&#8767;']].map(function(o){return '<button class="pp-btn'+(opQ===o[0]?' act':'')+'" data-pp-opt="'+o[0]+'" aria-pressed="'+(opQ===o[0])+'" title="'+(o[0]==='zig'?'Squiggle':o[0]==='solid'?'Solid':'Dashed')+'">'+o[1]+'</button>'}).join('')+
-            '<div style="flex-basis:100%;height:0"></div><button class="pp-btn" data-pp-opt="route">Whole route</button><button class="pp-btn" data-pp-opt="">Remove option</button>';
+            '<div style="flex-basis:100%;height:0"></div><button class="pp-btn" data-pp-opt="route">Whole route</button>'+(jbOptSel(card).o.cv?'<button class="pp-btn" data-pp-opt="straight">Straighten</button>':'')+'<button class="pp-btn" data-pp-opt="">Remove option</button><div style="flex-basis:100%;height:0"></div><span class="pp-hint">Pull the grey dot to curve it. Pull the green dot to add a break.</span>';
         } else if(popupCat==='line'){
           // Line options for hand-drawn (custom) routes — style / width / end-cap.
           var rs=(card.routeStyle&&card.routeStyle[selPlayer])||{};
@@ -11193,15 +11203,16 @@ function bind(){
       }
       // Double-tap a bend in a shift, a point on an option or a break in a route takes it out. Timed here because
       // the first tap redraws the field, so the browser never sees two clicks on the same dot.
-      var dtK=e.target.getAttribute&&(['data-shpt','data-optpt','data-wp'].map(function(n){var v=e.target.getAttribute(n);return v?n+'='+v:''}).join('')),dtN=Date.now();
+      var dtK=e.target.getAttribute&&(['data-shpt','data-optpt','data-optcv','data-wp'].map(function(n){var v=e.target.getAttribute(n);return v?n+'='+v:''}).join('')),dtN=Date.now();
       if(dtK&&dtK===_jbDt.k&&dtN-_jbDt.t<400&&!drawMode&&!eraserMode&&!shapeMode&&!selectMode){_jbDt={k:'',t:0};
         var dtV=dtK.slice(dtK.indexOf('=')+1),dtA=dtV.split(','),dtDone=false;pushUndo();
         if(dtK.indexOf('data-shpt')===0){var dS=jbShiftOf(card,dtA[0]);if(dS&&dS.v){dS.v.splice(+dtA[1],1);if(!dS.v.length)delete dS.v;dtDone=true}}
-        else if(dtK.indexOf('data-optpt')===0){var dO=jbOpts(card,dtA[0].slice(2))[+dtA[1]];if(dO){if(dO.p.length>1)dO.p.splice(+dtA[2],1);else jbOptRemove(card,dtA[0].slice(2),+dtA[1]);dtDone=true}}
+        else if(dtK.indexOf('data-optpt')===0){var dO=jbOpts(card,dtA[0].slice(2))[+dtA[1]];if(dO){if(dO.p.length>1)jbOptPtDel(dO,+dtA[2]);else jbOptRemove(card,dtA[0].slice(2),+dtA[1]);dtDone=true}}
+        else if(dtK.indexOf('data-optcv')===0){var dQ=jbOpts(card,dtA[0].slice(2))[+dtA[1]];if(dQ){if(dQ.cv){delete dQ.cv[dtA[2]];if(!Object.keys(dQ.cv).length)delete dQ.cv}dtDone=true}}
         else{var dc=dtV.lastIndexOf('_'),dk=dtV.slice(0,dc),di2=+dtV.slice(dc+1),dp2=card.routePts&&card.routePts[dk];if(dp2&&dp2.length>2&&di2>0){dp2.splice(di2,1);jbOptDrop(card,dk,di2);dtDone=true}}
         if(dtDone){dragInfo=null;render();e.preventDefault();return}}
       _jbDt={k:dtK||'',t:dtN};
-      if(jbOptS&&jbOptS.i>=0&&!(e.target.getAttribute&&(e.target.getAttribute('data-opthit')||e.target.getAttribute('data-optpt')||e.target.getAttribute('data-optbuild'))))jbOptS.i=-1; // tapping anything else lets go of an option
+      if(jbOptS&&jbOptS.i>=0&&!(e.target.getAttribute&&(e.target.getAttribute('data-opthit')||e.target.getAttribute('data-optpt')||e.target.getAttribute('data-optcv')||e.target.getAttribute('data-optbuild'))))jbOptS.i=-1; // tapping anything else lets go of an option
       // A shift: drag the dotted circle (his start), a bend, or the faint dot in the middle of a stretch to make a bend
       var shT=e.target.getAttribute?e.target:null,shGh=shT&&shT.getAttribute('data-ghost'),shPt=shT&&shT.getAttribute('data-shpt'),shMd=shT&&shT.getAttribute('data-shmid');
       if((shGh||shPt||shMd)&&!drawMode&&!eraserMode&&!shapeMode&&!selectMode&&!textMode){
@@ -11362,15 +11373,15 @@ function bind(){
         e.preventDefault();return;
       }
       // Options: pull the Option tab for a new one, the green dot to add to one, or a dot to move it. Tap one to pick it.
-      var opB=tgt2.getAttribute&&tgt2.getAttribute('data-optbuild'),opP=tgt2.getAttribute&&tgt2.getAttribute('data-optpt'),opH=tgt2.getAttribute&&tgt2.getAttribute('data-opthit');
-      if(opB||opP||opH!=null&&opH!==''){
-        var oa=(opB||opP||(tgt2.getAttribute('data-routehit')+','+opH)).split(','),oK=oa[0].slice(2);
+      var opB=tgt2.getAttribute&&tgt2.getAttribute('data-optbuild'),opP=tgt2.getAttribute&&tgt2.getAttribute('data-optpt'),opH=tgt2.getAttribute&&tgt2.getAttribute('data-opthit'),opC=tgt2.getAttribute&&tgt2.getAttribute('data-optcv');
+      if(opB||opP||opC||opH!=null&&opH!==''){
+        var oa=(opB||opP||opC||(tgt2.getAttribute('data-routehit')+','+opH)).split(','),oK=oa[0].slice(2);
         selSide=oa[0].charAt(0)==='d'?'def':'off';selPlayer=oK;selLine=null;selTextBox=null;selLabel=null;
         var oR=card.routePts[oK],oO=opB?(+oa[2]>=0?jbOpts(card,oK)[+oa[2]]:null):jbOpts(card,oK)[+oa[1]],oI=opB?+oa[2]:+oa[1],oBk=oR[oO?jbOptAt(oO,oR):+oa[1]],oF=jbShiftY();
         jbOptS={dp:oa[0],at:oO?jbOptAt(oO,oR):+oa[1],i:oI};
         if(opB){var oL=oO&&oO.p[oO.p.length-1];dragInfo={isOptBuild:true,player:oK,at:jbOptS.at,i:oI,bx:oBk.x,by:oBk.y,startX:oBk.x+(oL?oL[0]:0),startY:oBk.y+(oL?oL[1]*oF:0),moved:false}}
-        else{popupCat='line';if(opP){var oq=oO.p[+oa[2]],oxy=svgPoint(svg,e);dragInfo={isOptPt:true,player:oK,i:oI,j:+oa[2],bx:oBk.x,by:oBk.y,offX:oxy.x-oBk.x-oq[0],offY:oxy.y-oBk.y-oq[1]*oF,moved:false}}else dragInfo={isOptTap:true,moved:false}}
-        try{if(e.pointerId!==undefined&&svg.setPointerCapture&&!opP){svg.setPointerCapture(e.pointerId);_svgCapPid=e.pointerId}}catch(_){}
+        else{popupCat='line';if(opC)dragInfo={isOptCv:true,player:oK,i:oI,j:+oa[2],moved:false};else if(opP){var oq=oO.p[+oa[2]],oxy=svgPoint(svg,e);dragInfo={isOptPt:true,player:oK,i:oI,j:+oa[2],bx:oBk.x,by:oBk.y,offX:oxy.x-oBk.x-oq[0],offY:oxy.y-oBk.y-oq[1]*oF,moved:false}}else dragInfo={isOptTap:true,moved:false}}
+        try{if(e.pointerId!==undefined&&svg.setPointerCapture&&!opP&&!opC){svg.setPointerCapture(e.pointerId);_svgCapPid=e.pointerId}}catch(_){}
         e.preventDefault();return;
       }
       // === CHLK-style chain-segment route drawing ===
@@ -11618,7 +11629,7 @@ function bind(){
             }
             // Still on top of the route's handles (a route up the sideline with options off it)? Move it clear, beside them.
             if(hasRt){try{
-              var hbs=[].map.call(document.getElementById('fSvg').querySelectorAll('[data-wp],[data-optpt],[data-optbuild],[data-routebuild],[data-shmid],[data-shpt],[data-ghost="'+(selSide==='def'?'d_':'o_')+selPlayer+'"]'),function(q){var z=q.getBoundingClientRect();return {l:z.left-fwR.left-6,r:z.right-fwR.left+6,t:z.top-fwR.top-6,b:z.bottom-fwR.top+6}});
+              var hbs=[].map.call(document.getElementById('fSvg').querySelectorAll('[data-wp],[data-optpt],[data-optcv],[data-optbuild],[data-routebuild],[data-shmid],[data-shpt],[data-ghost="'+(selSide==='def'?'d_':'o_')+selPlayer+'"]'),function(q){var z=q.getBoundingClientRect();return {l:z.left-fwR.left-6,r:z.right-fwR.left+6,t:z.top-fwR.top-6,b:z.bottom-fwR.top+6}});
               var clear=function(l,t){return l>=8&&t>=8&&l+cardW<=fwR.width-8&&t+cardH<=fwR.height-8&&!hbs.some(function(z){return l<z.r&&l+cardW>z.l&&t<z.b&&t+cardH>z.t})};
               var cl0=finalX+parseFloat(ctxEl.style.left),ct0=finalY+parseFloat(ctxEl.style.top);
               if(hbs.length&&hbs.some(function(z){return cl0<z.r&&cl0+cardW>z.l&&ct0<z.b&&ct0+cardH>z.t})){
@@ -11668,7 +11679,7 @@ function bind(){
     // Shade buttons
     pPop.querySelectorAll('[data-pp-opt]').forEach(function(b){b.addEventListener('click',function(){
       var v=b.getAttribute('data-pp-opt'),q=jbOptSel(card);if(!q)return;if(v==='route'){jbOptS=null;render();return}
-      pushUndo();if(v)q.o.st=v;else jbOptRemove(card,selPlayer,q.i);render()})});
+      pushUndo();if(v==='straight')delete q.o.cv;else if(v)q.o.st=v;else jbOptRemove(card,selPlayer,q.i);render()})});
     pPop.querySelectorAll('[data-pp-shift]').forEach(function(b){b.addEventListener('click',function(){
       if(!selPlayer)return;pushUndo();var k=(selSide==='def'?'d_':'o_')+selPlayer,v=b.getAttribute('data-pp-shift');if(!card.shift)card.shift={};
       if(v==='on')card.shift[k]={s:[0,0]};else if(v==='straight')delete card.shift[k].v;else{delete card.shift[k];if(!Object.keys(card.shift).length)delete card.shift}
@@ -13350,7 +13361,7 @@ function bindDrag(){
 
   svg.onpointermove=function(e){
     // The player's menu steps aside while he (or his shift) is dragged, so it can't cover the spot or catch the pointer
-    if(dragInfo&&(dragInfo.isShift||dragInfo.key||dragInfo.isOptPt||dragInfo.isOptBuild))document.body.classList.add('jb-mdrag');
+    if(dragInfo&&(dragInfo.isShift||dragInfo.key||dragInfo.isOptPt||dragInfo.isOptCv||dragInfo.isOptBuild))document.body.classList.add('jb-mdrag');
     // Marquee selection — update preview rectangle
     if(marquee){
       var pt=svgPoint(svg,e);
@@ -13611,6 +13622,12 @@ function bindDrag(){
     // on top of the line — and if it's under the finger it also steals the drag. render() on
     // pointerup rebuilds and re-places it.
     if(dragInfo.isOptTap)return;
+    if(dragInfo.isOptCv){ // pull the middle of a leg to curve it; back near the straight line, it goes straight again
+      var ocO=jbOpts(card,dragInfo.player)[dragInfo.i];if(!ocO)return;if(!dragInfo.moved){pushUndo();dragInfo.moved=true}
+      var ocR=card.routePts[dragInfo.player],ocB=ocR[jbOptAt(ocO,ocR)],ocF=jbShiftY(),ocP=[ocB].concat(ocO.p.map(function(q){return {x:ocB.x+q[0],y:ocB.y+q[1]*ocF}})),ocC=routeSegDecompose(ocP[dragInfo.j],ocP[dragInfo.j+1],nx,ny);
+      var ocL=Math.hypot(ocP[dragInfo.j+1].x-ocP[dragInfo.j].x,ocP[dragInfo.j+1].y-ocP[dragInfo.j].y);
+      if(!ocO.cv)ocO.cv={};if(Math.abs(ocC.b)*ocL<4){delete ocO.cv[dragInfo.j];if(!Object.keys(ocO.cv).length)delete ocO.cv}else ocO.cv[dragInfo.j]={a:ocC.a,b:ocC.b*ocF};
+      render();bindDrag();return}
     if(dragInfo.isOptPt){
       if(!dragInfo.moved){pushUndo();dragInfo.moved=true}
       var opT=jbOpts(card,dragInfo.player)[dragInfo.i];if(!opT)return;var opX=pt.x-dragInfo.offX,opY=pt.y-dragInfo.offY,oPv=dragInfo.j?{x:dragInfo.bx+opT.p[dragInfo.j-1][0],y:dragInfo.by+opT.p[dragInfo.j-1][1]*jbShiftY()}:{x:dragInfo.bx,y:dragInfo.by},opN=e.altKey?{x:opX,y:opY}:jbOptLine(oPv,opX,opY);
@@ -19119,7 +19136,7 @@ function jbConceptFromCard(card,name){
     if(!(card.asgn&&card.asgn[k])&&!br.length)return;
     var sx=jbRoleSx(role,p,R.dir),T=function(q){return [Math.round((q.x-p.x)*sx*10)/10,Math.round((q.y-p.y)*U*10)/10]};
     var e={asgn:card.asgn[k]||'custom',pts:(pts||[]).map(T)};
-    if(card.routeStyle&&card.routeStyle[k])e.style=jbOptEach(JSON.parse(JSON.stringify(card.routeStyle[k])),function(q){q[0]*=sx});
+    if(card.routeStyle&&card.routeStyle[k])e.style=jbOptX(JSON.parse(JSON.stringify(card.routeStyle[k])),sx);
     if(card.routeSegStyle&&card.routeSegStyle[k])e.seg=JSON.parse(JSON.stringify(card.routeSegStyle[k]));
     if(card.routeCurves&&card.routeCurves[k]){e.curves={};Object.keys(card.routeCurves[k]).forEach(function(i){var c=card.routeCurves[k][i];if(c)e.curves[i]={a:c.a,b:c.b*sx*U}})}
     if(br.length)e.br=br.map(function(ln){var o=JSON.parse(JSON.stringify(ln));o.pts=ln.pts.map(T);delete o.crFor;return o});
@@ -19138,7 +19155,7 @@ function jbApplyConcept(card,c,quiet){
     var sx=jbRoleSx(role,p,R.dir),B=function(q){return {x:p.x+q[0]*sx,y:p.y+q[1]*U}};
     card.asgn[k]=e.asgn==='custom'||!ROUTES[e.asgn]?'custom':e.asgn;
     if(e.pts&&e.pts.length)card.routePts[k]=e.pts.map(B);
-    if(e.style)card.routeStyle[k]=jbOptEach(JSON.parse(JSON.stringify(e.style)),function(q){q[0]*=sx});
+    if(e.style)card.routeStyle[k]=jbOptX(JSON.parse(JSON.stringify(e.style)),sx);
     if(e.seg)card.routeSegStyle[k]=JSON.parse(JSON.stringify(e.seg));
     if(e.curves){card.routeCurves[k]={};Object.keys(e.curves).forEach(function(i){card.routeCurves[k][i]={a:e.curves[i].a,b:e.curves[i].b*sx*U}})}
     (e.br||[]).forEach(function(b){var o=JSON.parse(JSON.stringify(b));o.pts=b.pts.map(B);o.crFor='o_'+k;if(o.branchOf)o.branchOf=o.branchOf.replace(/o_[A-Za-z0-9$]+$/,'o_'+k);card[lk].push(o)});
@@ -19384,7 +19401,7 @@ function jbCoverageFromCard(card,name){
     var a=ln.pts[0],best=null,bd=18;Object.keys(F.def).forEach(function(k){var q=F.def[k],d=Math.hypot(q.x-a.x,q.y-a.y);if(d<bd){bd=d;best=k}});
     if(!best)return;var o=JSON.parse(JSON.stringify(ln));o.pts=ln.pts.slice(1).map(function(q){return [X(q.x),D(q.y)]});o.key=best;delete o.cov;out.drops.push(o)});
   Object.keys(F.def).forEach(function(k){var p=card.routePts&&card.routePts[k];if(!card.asgn||card.asgn[k]!=='custom'||!p||p.length<2)return;
-    var st=JSON.parse(JSON.stringify((card.routeStyle&&card.routeStyle[k])||{style:'solid',width:'med',end:defaultRouteEnd(F.def[k].side)}));delete st.cov;jbOptEach(st,function(q){q[0]*=F.dir});
+    var st=JSON.parse(JSON.stringify((card.routeStyle&&card.routeStyle[k])||{style:'solid',width:'med',end:defaultRouteEnd(F.def[k].side)}));delete st.cov;jbOptX(st,F.dir);
     var o={key:k,pts:p.slice(1).map(function(q){return [X(q.x),D(q.y)]}),st:st},cv=card.routeCurves&&card.routeCurves[k],sg=card.routeSegStyle&&card.routeSegStyle[k];
     // a bend is kept as "to the left or right of the line", which swaps when the picture is turned over
     if(cv&&Object.keys(cv).length){o.cv={};Object.keys(cv).forEach(function(i){if(cv[i])o.cv[i]={a:cv[i].a,b:cv[i].b*F.dir*F.up}})}
@@ -19403,7 +19420,7 @@ function jbApplyCoverage(card,cv,quiet){
   (cv.own||[]).forEach(function(d){var p=F.def[d.key];if(!p){miss++;return}
     JB_OWNLINE.forEach(function(f){if(!card[f])card[f]={};delete card[f][d.key]});
     card.asgn[d.key]='custom';card.routePts[d.key]=[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}}));
-    card.routeStyle[d.key]=Object.assign(jbOptEach(JSON.parse(JSON.stringify(d.st||{})),function(q){q[0]*=F.dir}),{cov:1});
+    card.routeStyle[d.key]=Object.assign(jbOptX(JSON.parse(JSON.stringify(d.st||{})),F.dir),{cov:1});
     if(d.cv){card.routeCurves[d.key]={};Object.keys(d.cv).forEach(function(i){card.routeCurves[d.key][i]={a:d.cv[i].a,b:d.cv[i].b*F.dir*F.up}})}
     if(d.sg)card.routeSegStyle[d.key]=JSON.parse(JSON.stringify(d.sg))});
   card.covName=cv.name;card.covRules=cv.rules&&Object.keys(cv.rules).length?cv.rules:null;
