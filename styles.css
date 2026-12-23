@@ -3339,8 +3339,9 @@ html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
 /* View controls on the field's top-right strip: Offense / Defense, Flip, Reset (the same as View in the left panel) */
 .tb-seg{display:inline-flex;align-items:center}
 .tb-seg .fc-btn{font:700 13px 'JetBrains Mono',monospace;width:30px}
-.app-shell.tb-slim .tb-seg .fc-btn{width:24px}
-.app-shell.tb-slim .tb-reset,.app-shell.tb-noview .tb-od,.app-shell.tb-nohash .tb-hash,.app-shell.tb-noflip .tb-flip,html.jb-ph-on .tb-hash,html.jb-phone .tb-hash{display:none !important}
+.app-shell.tb-slim .tb-seg .fc-btn{width:23px}
+.app-shell.tb-slim .fc-tr .fc-sep{margin-left:1px;margin-right:1px}
+.app-shell.tb-noreset .tb-reset,.app-shell.tb-noview .tb-od,.app-shell.tb-nohash .tb-hash,.app-shell.tb-noflip .tb-flip,html.jb-ph-on .tb-hash,html.jb-phone .tb-hash{display:none !important}
 .app-shell.jb-ro .tb-edit,.app-shell.jb-tf-held .tb-edit,html.jb-ph-on .tb-view{display:none !important}
 html.jb-phone .tb-view{display:none}
 
