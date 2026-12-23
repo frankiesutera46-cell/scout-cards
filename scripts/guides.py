@@ -53,7 +53,7 @@ guide(slug='scout-cards', group='Draw', title='Build a scout card', time='5 min'
 guide(slug='routes-and-blocking', group='Draw', title='Routes, concepts and blocking', time='6 min',
       lede='Build a route, a whole concept or a blocking scheme once, then put it on any card with one tap.',
       steps=[('Open the Build menu', 'Build in the top bar has the Route editor, Blocking schemes and Cards from a spreadsheet.', 'routes-1'),
-             ('Draw an option route', 'On the field, tap the receiver and draw his route up to the break. Then drag from the purple Option tab for each way he can go. They come out dashed; tap one to make it solid or remove it.', 'option-1'),
+             ('Draw an option route', 'On the field, tap the receiver and draw his route up to the break. Then drag from the purple Option tab for each way he can go. They come out dashed; tap one to make it solid or remove it, and pull its grey dot to curve it.', 'option-1'),
              ('Save a route', 'In the Route editor, draw the route on the yard grid, name it and Save. It shows on every receiver’s Routes tab and lands flipped to his side.', 'routes-2'),
              ('Draw the line’s blocking', 'Blocking schemes: pick the play side, start from Inside zone, Outside zone, Power, Counter, Pass pro or Drive, and tap linemen to change their steps. All five draw at once.', 'routes-3'),
              ('Save a whole concept', 'Draw the routes and blocks on a card, then in the left panel under My concepts tap + Save this play. On any other card, one tap puts every route on by position.', None),
