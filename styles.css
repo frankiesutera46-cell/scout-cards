@@ -1521,7 +1521,7 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .lib-folder-h{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 9px;background:transparent;border:1px solid transparent;
   border-radius:8px;color:var(--c-ink);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;text-align:left;touch-action:manipulation}
 .lib-folder-h:hover{background:var(--c-raised)}
-.lib-folder-h .lib-count{margin-left:auto;color:var(--c-ink-faint);font-weight:400;font-size:9px}
+.lib-folder-h .lib-count{margin-left:auto;color:var(--c-label,#B4B2AC);font-weight:400;font-size:9px}
 .lib-chev{width:13px;flex-shrink:0;text-align:center;font-size:10px;color:var(--c-ink-dim)}
 .lib-folder-ren{width:26px;height:26px;flex-shrink:0;background:transparent;border:0;border-radius:6px;color:var(--c-ink-faint);cursor:pointer;font-size:11px}
 .lib-folder-ren:hover{color:var(--c-ink);background:var(--c-raised)}
