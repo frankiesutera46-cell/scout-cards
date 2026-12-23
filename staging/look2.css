@@ -84,3 +84,18 @@ html.jb-look3.jb-sel-line .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-line .pt
 /* Bar: looks like the others, with a purple bar along the bottom */
 html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on:hover{background:#262624 !important;border-color:var(--c-line-strong) !important;color:#fff !important;box-shadow:inset 0 -3px 0 #8b5cf6 !important}
 html.jb-look3.jb-sel-bar .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-bar .pt-tab.on{background:#262624;color:#fff;box-shadow:inset 0 -3px 0 #8b5cf6}
+
+/* "Rail": the drawing tools (select, pen, eraser, shapes, zone, read numbers, text, labels) as a Photoshop-style
+   rail down the left edge of the field. Icons only, the chosen tool in a light gray square, its options fly out to the right. */
+html.jb-rail .app-shell.v2 .fc-tc{top:0;bottom:0;left:0;transform:none;flex-direction:column;justify-content:flex-start;gap:4px;
+  width:50px;padding:10px 0;border-radius:0;border:0;border-right:1px solid #0e0e0d;background:#2b2b29;box-shadow:none;backdrop-filter:none;overflow-y:auto}
+html.jb-rail .app-shell.v2 .fc-tc .fc-sep{width:26px;height:1px;margin:3px 0}
+html.jb-rail .app-shell.v2 .fc-tc .fc-sep:first-child{display:none}
+html.jb-rail .app-shell.v2 .fc-tc .fc-btn{width:38px;height:38px;border-radius:6px;color:#d4d3ce;flex:none}
+html.jb-rail .app-shell.v2 .fc-tc .fc-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+html.jb-rail .app-shell.v2 .fc-tc .fc-btn.on,html.jb-rail .app-shell.v2 .fc-tc .fc-btn.on:hover{background:#5e5e5a;color:#fff;box-shadow:none}
+html.jb-rail .app-shell.v2 .fc-tc .fc-btn svg{width:20px;height:20px}
+html.jb-rail .app-shell.v2 .pen-strip{top:62px;left:62px;transform:none;max-width:calc(100% - 300px);justify-content:flex-start}
+html.jb-rail .app-shell.v2 .fc-tl{left:62px}
+html.jb-rail .app-shell.v2 .canvas-region{padding-left:50px}
+#jbLook .r.t{display:flex !important}
