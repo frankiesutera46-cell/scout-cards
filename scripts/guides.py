@@ -17,7 +17,7 @@ from seo_pages import CSS as BASE_CSS, analytics, SITE  # same look and analytic
 # The site's own videos are silent, captioned walk-throughs recorded from the demo;
 # swap in a YouTube id when Frankie records his own.
 VIDEO = {
-    'import-playbook': '',
+    'import-playbook': '', 'shifts-bubbles-text': '', 'slides-and-powerpoint': '',
     'scout-cards': '/guides/video/scout-cards.mp4', 'routes-and-blocking': '/guides/video/routes-and-blocking.mp4', 'hudl-import': '/guides/video/hudl-import.mp4', 'playbook': '/guides/video/playbook.mp4', 'play-sheets': '/guides/video/play-sheets.mp4',
     'install-sheets': '/guides/video/install-sheets.mp4', 'call-sheets': '/guides/video/call-sheets.mp4', 'teaching-cards': '/guides/video/teaching-cards.mp4', 'practice-mode': '/guides/video/practice-mode.mp4', 'practice-scripts': '/guides/video/practice-scripts.mp4',
     'game-week': '/guides/video/game-week.mp4', 'staff-and-sharing': '', 'library-and-files': '/guides/video/library-and-files.mp4',
@@ -41,26 +41,37 @@ def guide(**k): GUIDES.append(k)
 # step = (title, text, image or None). Images: 'name' = /guides/img/name.(webp|jpg), '/x' = a site image /x.(webp|jpg)
 guide(slug='scout-cards', group='Draw', title='Build a scout card', time='5 min',
       lede='Pick a formation, overlay the front, draw the routes and blocks, then print the deck for your scout team.',
-      steps=[('Start a card', 'Open a file in the Library on the right and tap + Card at the bottom. In the left panel, type the play name and down and distance under Details, and set the hash.', 'scout-1'),
+      steps=[('Start a card', 'Open a file in the Library on the right and tap + Card at the bottom. In the left panel, type the play name and down and distance under Details. Tap L, M or R above the play to set the hash.', 'scout-1'),
              ('Pick the formation and front', 'Under Offense in the left panel, tap a formation. Under Defense, tap a front. Drag any player to move him; Reset puts everyone back where the formation starts them.', None),
              ('Draw routes and blocks', 'Tap a player to open his menu. Drag from the green dot to draw a route leg, then drag again for the next leg. Block, Label and Color are in the same menu.', 'scout-2'),
              ('Pick the view', 'Under View, choose Offense (offense on the bottom) or Defense (defense on the bottom). Each card keeps its own view, so prints and sheets show every card the way it was built.', None),
-             ('Print or export', 'Export > Print / PDF for this card, the whole file or the cards you pick. PNG saves a picture, and Editable PowerPoint makes every player and route a real shape.', 'scout-3')],
+             ('Print or export', 'Export > Print / PDF for this card, the whole file or the cards you pick. PNG saves a picture, Copy play puts it on your clipboard to paste, and Editable PowerPoint makes every player and route a real shape.', 'scout-3')],
       qs=['How do I draw a route?', 'How do I move players?', 'How do I add or remove players?', 'How do I change a player’s number, label or color?',
-          'How do I flip a play?', 'How do I switch between the offense and defense view?', 'How do I save my own formation or front?',
+          'How do I change the hash?', 'How do I flip a play?', 'How do I make the defense X\'s or circles?', 'How do I change what the end zone says?', 'How do I add a grid or line to gain?', 'How do I switch between the offense and defense view?', 'How do I save my own formation or front?',
           'How do I print my cards or save them as a PDF?', 'How do I save a card as an image?', 'How do I export to PowerPoint and edit the play there?', 'How do I show a card full screen?'])
 
 guide(slug='routes-and-blocking', group='Draw', title='Routes, concepts and blocking', time='6 min',
       lede='Build a route, a whole concept or a blocking scheme once, then put it on any card with one tap.',
       steps=[('Open the Build menu', 'Build in the top bar has the Route editor, Blocking schemes and Cards from a spreadsheet.', 'routes-1'),
+             ('Draw an option route', 'On the field, tap the receiver and draw his route up to the break. Then drag from the purple Option tab for each way he can go. They come out dashed; tap one to make it solid or remove it.', 'option-1'),
              ('Save a route', 'In the Route editor, draw the route on the yard grid, name it and Save. It shows on every receiver’s Routes tab and lands flipped to his side.', 'routes-2'),
              ('Draw the line’s blocking', 'Blocking schemes: pick the play side, start from Inside zone, Outside zone, Power, Counter, Pass pro or Drive, and tap linemen to change their steps. All five draw at once.', 'routes-3'),
              ('Save a whole concept', 'Draw the routes and blocks on a card, then in the left panel under My concepts tap + Save this play. On any other card, one tap puts every route on by position.', None),
-             ('Save a coverage', 'Draw the zones with the Zone tool and drop lines with the Pen, then under My coverages tap + Save this coverage.', None)],
+             ('Save a coverage', 'Draw the zones with the Zone tool, or pull a line from each defender and end it in a coverage bubble. Then under My coverages tap + Save this coverage. One tap puts it on any card.', None)],
       qs=['How do I use the route editor?', 'How do I save a route to reuse it?', 'Where are the built-in routes?', 'How do I save a concept (a whole play) to reuse it?', 'How do I save a coverage to reuse it?',
           'How do I draw blocking for the offensive line?', 'How do I make block bars flat instead of tilted?', 'How do I add an option or choice route?',
           'How do I draw a curved line?', 'How do I make a line dashed?', 'How do I draw a motion line?', 'How do I add QB read numbers (progression)?',
           'How do I mark the option read man with a triangle or square?', 'How do I delete or rename a saved route?'])
+
+guide(slug='shifts-bubbles-text', group='Draw', title='Shifts, coverage bubbles and text boxes', time='4 min',
+      lede='Show where a player started, where a defender’s area is, and the rule that goes with it, right on the drawing.',
+      steps=[('Show a shift', 'Tap the player, open Shift and tap Show a shift. Then drag him to where he shifts to. A dotted circle with his letter stays where he started, and his route comes along with him.', 'shift-1'),
+             ('Bend the path', 'Pull the small dot on the dotted path to bend it around another player. Drag the dotted circle to change where he started. Remove shift takes it off. Defenders work the same way.', None),
+             ('Add a coverage bubble', 'Pick the Pen, then Coverage bubble in the strip, and drag from a defender to his area. Tap the bubble and drag its squares to stretch it. You can also tap a defender with a line and pick the bubble under Line.', 'bubble-1'),
+             ('Put a rule in a colored box', 'Pick the Text tool, choose a box color in the strip, tap the field and type. Press Enter for a new line. Tap any text later to change its box, color or size.', 'textbox-1'),
+             ('Save the coverage', 'Under My coverages in the left panel, tap + Save this coverage. The defenders’ lines and bubbles are saved with it.', None)],
+      qs=['How do I show a shift?', 'How do I draw a coverage bubble from a defender?', 'How do I draw a coverage zone?', 'How do I put text in a colored box?', 'How do I add text to the field?',
+          'How do I save a coverage to reuse it?'])
 
 guide(slug='import-playbook', group='Draw', title='Bring over your Hudl playbook, or any other', time='4 min',
       lede='Save the playbook you already have as a PDF, drop it in, and every play comes back as a card you can edit.',
@@ -71,31 +82,34 @@ guide(slug='import-playbook', group='Draw', title='Bring over your Hudl playbook
              ('Trace what it can’t read', 'A page with no play found can still come in as a picture behind an empty card. Drag the players onto it, draw the lines, then tap Remove page above the field.', None)],
       qs=['How do I bring over my Hudl playbook?'])
 
-guide(slug='hudl-import', group='Draw', title='Turn a Hudl breakdown into scout cards', time='3 min',
+guide(slug='hudl-import', group='Draw', title='Turn a Hudl breakdown into scout cards', time='4 min',
       lede='Export your opponent’s breakdown from Hudl, drop it in, and Juice Box makes a card for every play.',
       steps=[('Export from Hudl', 'In Hudl, export the playlist breakdown as a spreadsheet (.xlsx or .csv) with the formation, play, hash and down and distance columns.', None),
              ('Open Cards from a spreadsheet', 'Build > Cards from a spreadsheet, then pick the file.', 'hudl-1'),
-             ('Check the matches', 'Juice Box matches each formation and play to the ones you have saved. Anything it can’t match still gets a named card with an orange dot, ready for you to draw. Defensive front and coverage rows make defense cards.', None)],
-      qs=['How do I turn a Hudl breakdown into scout cards?'])
+             ('Check the matches', 'Juice Box matches each formation and play to the ones you have saved. Anything it can’t match still gets a named card with an orange dot, ready for you to draw. Defensive front and coverage rows make defense cards.', None),
+             ('Read the tendencies', 'Create > Tendencies counts every snap in the sheet: how often each formation comes up and the plays out of it, next to your drawings. Edit formations & plays takes things out of the counts or combines two names. Print it for the staff.', None)],
+      qs=['How do I turn a Hudl breakdown into scout cards?', 'How do I see an opponent\'s tendencies?', 'How do I take a play or formation out of the tendencies, or combine two?'])
 
 guide(slug='playbook', group='Organize', title='Set up your Playbook', time='6 min',
       lede='Load your call list once, then find any call by play type, formation and concept in three taps, with the picture right there.',
       steps=[('Open the Playbook', 'Tap Playbook in the top bar. Offense, Defense and Special teams each have their own side, plus a Dictionary for your staff’s terms.', '/lp-playbook'),
              ('Import your calls', 'Playbook > Import: upload your call list as a CSV (a blank template is in the Import window), then your playbook PDF. Each call with a slide number gets that page as its picture.', None),
              ('Add cards from the editor', 'On any card, tap the small arrow next to Playbook, then Add this card to Playbook. The formation, concept and play type fill in from the card.', None),
+             ('Add a whole file at once', 'In the Library, tap Select, tick your plays or Select all, then To Playbook. Each one goes in under its own name with its picture.', None),
              ('Share it with your staff', 'Tap Share in the Playbook for a view-only link. Your staff need no account and can’t change anything.', None)],
-      qs=['How do I import my call list?', 'How do I merge two names for the same formation (Trips Right and Trips Rt)?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?',
+      qs=['How do I import my call list?', 'How do I merge two names for the same formation (Trips Right and Trips Rt)?', 'How do I find a call in my playbook?', 'How do I add the card I am on to my Playbook?', 'How do I add several plays to the Playbook at once?', 'Where do kicks and punts go in the Playbook?',
           'Can I open a Playbook call back in the card editor?', 'How do I edit the notes on a play sheet that is already in my Playbook?', 'How do I share my playbook with my staff?'])
 
 guide(slug='play-sheets', group='Create', title='Make a play sheet', time='5 min',
       lede='One page per play, or up to six: the diagram on top and every player’s job underneath, with your logo.',
       steps=[('Open the play sheet', 'Open the file with the plays, then Create > Play sheet.', 'playsheet-1'),
-             ('Pick a layout', 'Notes boxes, Assignments with 4 or 2 plays and a rules table, 4 formations, Package with 6 plays, 2 plays on a full page, or Concept.', None),
+             ('Pick a layout', 'One play with notes or tables, 2 or 4 plays with rules by position, drawings only with 1, 2, 4 or 6 plays, a Special teams sheet, or Position install for one group.', None),
+             ('Make one for a position group', 'Pick Position install and choose the group. They stay bold, everyone else on that side fades, and your headline and rules run big down the right. Each group keeps its own rules, so one play can make a sheet for every coach.', 'posinstall-1'),
              ('Fill it in', 'Pick the plays, zoom and drag each one in its box, and type the notes. Tap any words on the preview to jump to the box that edits them.', None),
-             ('Print or send it', 'Download a PDF or PNG, add it to your Playbook, or send it to a coach. Print for prints one position group’s rows only.', None)],
+             ('Print or send it', 'Download a PDF or PNG, add it to your Playbook, or send it to a coach. Choose a group under Print for to print only that group’s rows.', None)],
       qs=['How do I make a play sheet?', 'What play sheet layouts are there?', 'How do I make a play sheet with assignments by position?', 'How do I put two plays on one page?',
           'How do I put a package of plays on one page?', 'How do I show one call against four formations?', 'How do I zoom in on a play on the play sheet?',
-          'Can I bold words on a play sheet?', 'How do I print a play sheet for one position group or for players?', 'How do I add my team logo and colors?'])
+          'How do I make an install sheet for one position group?', 'Can I bold words on a play sheet?', 'How do I print a play sheet for one position group or for players?', 'How do I add my team logo and colors?'])
 
 guide(slug='install-sheets', group='Create', title='Make an install sheet', time='3 min',
       lede='Every play for the day on one page, the same size and in the same spot, ready to print.',
@@ -104,6 +118,14 @@ guide(slug='install-sheets', group='Create', title='Make an install sheet', time
              ('Set the look', 'Layout draws every play as each card is set, to scale, or condensed. Center plays lines up plays on the left and right hash. Titles, Card headers and Spacing turn on and off.', 'install-2'),
              ('Print it', 'Print / PDF. The install is saved with the file by its title; + New install starts another day’s.', None)],
       qs=['How do I make an install sheet?', 'How do I add my team logo and colors?'])
+
+guide(slug='slides-and-powerpoint', group='Create', title='Put plays in Google Slides or PowerPoint', time='3 min',
+      lede='Paste a play as a picture in seconds, or bring it in as shapes you can move and redraw.',
+      steps=[('Paste a picture', 'Open the card and tap Export > Copy play. Go to your slide and paste with Ctrl+V (Command+V on a Mac). It works in Google Slides, PowerPoint, documents and email.', 'slides-1'),
+             ('Bring it into Google Slides as shapes', 'Export > Google Slides saves your plays as a file and shows the steps. In your deck choose File > Import slides, upload that file and pick the plays.', 'slides-2'),
+             ('Use PowerPoint or Keynote', 'Export > Editable PowerPoint gives you one slide per card. Pick Title and notes, or Play card only to fill the slide with the card.', None),
+             ('Edit the play on the slide', 'Every player, route, block and label is its own shape. Drag a player to move him, or right-click a route in PowerPoint and choose Edit Points to bend it. Changes there don’t come back into Juice Box.', None)],
+      qs=['How do I put a play in Google Slides or PowerPoint?', 'How do I export to PowerPoint and edit the play there?', 'How do I save a card as an image?'])
 
 guide(slug='call-sheets', group='Create', title='Make a call sheet or wristband', time='5 min',
       lede='Your calls by situation on one page: by box, by color band, by personnel or a two-page defensive game plan.',
@@ -155,9 +177,10 @@ guide(slug='library-and-files', group='Organize', title='Your library, files and
       lede='Files hold your cards, folders hold your files, and one search finds any play.',
       steps=[('Find the Library', 'The Library panel on the right lists your files and the plays in the open file. Search finds plays in every file.', 'library-1'),
              ('Organize into folders', 'Select next to Files, tick the files, then Move to folder. Or drag a file onto a folder.', None),
+             ('Make the preset Library yours', 'Open the Library from the left bar to see every formation, front, concept and coverage. Rename any of them with the pencil, make your own folders, and remove presets you never use. Removed presets at the bottom brings them back.', None),
              ('Copy plays between files', 'Drag a play onto a file (or a folder) in the Library to copy it there, or Select the plays and use Copy or Move.', None),
              ('Back it up', 'Account > Download backup saves your whole library as one file. Everything also saves and syncs on its own.', None)],
-      qs=['How do I put files in a folder?', 'How do I search my plays?', 'How do I copy or move a card to another file?',
+      qs=['How do I put files in a folder?', 'How do I organize the Library into my own folders?', 'Which formations are built in?', 'How do I search my plays?', 'How do I copy or move a card to another file?',
           'Does my work save? Can I use it on other devices?', 'How do I back up, restore or take all my files with me?',
           'How do I use it on my iPad like an app?'])
 

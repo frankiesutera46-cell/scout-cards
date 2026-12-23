@@ -39,6 +39,7 @@ with sync_playwright() as p:
     q=at(k);pg.mouse.click(*S(*q));pg.wait_for_timeout(250);b=None if pg.query_selector('[data-pp-shift]') else pg.query_selector('#ppCard [data-pp-cat=shift]') or pg.get_by_text('Shift',exact=True).first;b and b.click();pg.wait_for_timeout(150)
     if pg.query_selector('[data-pp-shift=straight]'): pg.click('[data-pp-shift=straight]');pg.wait_for_timeout(150)
     ok('Straighten takes the bend out',not E("cards[activeIdx].shift['%s'].v"%dp))
+    E("(function(){cards[activeIdx].shift['%s'].v=[[40,40]];render();return 1})()"%dp);pg.wait_for_timeout(600);z=pg.locator('#fSvg [data-shpt]').bounding_box();pg.mouse.dblclick(z['x']+5,z['y']+5);pg.wait_for_timeout(250);ok('double-tap a bend takes it out',not E("cards[activeIdx].shift['%s'].v"%dp))
     pg.evaluate("document.getElementById('btnGSlides').click()");pg.wait_for_timeout(200)
     from pptx import Presentation
     with pg.expect_download(timeout=60000) as D: pg.click('#jbGsOv [data-a=one]')
