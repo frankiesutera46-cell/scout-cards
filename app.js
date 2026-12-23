@@ -19024,9 +19024,9 @@ var _jbA11yFocus=null;
 // Offense / Defense and Reset sit on the top-right strip only when that leaves a gap to the drawing tools.
 function jbTbFit(){
   var sh=document.querySelector('.app-shell'),tc=document.querySelector('.fc-tc'),tr=document.querySelector('.fc-tr');if(!sh||!tr)return;
-  // Step by step until it fits: slimmer letters and no Reset, then no Offense / Defense, then no Hash, then no Flip.
+  // Step by step until it fits: slimmer letters, then no Reset, then no Offense / Defense, then no Hash, then no Flip.
   // Everything dropped here is still in the left panel.
-  var steps=['tb-slim','tb-noview','tb-nohash','tb-noflip'];steps.forEach(function(c){sh.classList.remove(c)});if(!tc)return;
+  var steps=['tb-slim','tb-noreset','tb-noview','tb-nohash','tb-noflip'];steps.forEach(function(c){sh.classList.remove(c)});if(!tc)return;
   var tight=function(){var a=tc.getBoundingClientRect(),b=tr.getBoundingClientRect();return a.width&&b.width&&b.left-a.right<6&&!(a.bottom<=b.top||b.bottom<=a.top)};
   for(var i=0;i<steps.length&&tight();i++)sh.classList.add(steps[i]);
 }
