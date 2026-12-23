@@ -4069,7 +4069,7 @@ var JB_HELP_QA=[
   {q:'Does my work save? Can I use it on other devices?',k:'save sync account devices lost backup sign in',a:'Everything saves on its own as you work. Signed in, it also syncs to your account, so it&rsquo;s there on your other devices.'},
   {q:'How do I contact support?',k:'help support contact email bug problem broken',a:'<button class="jb-suplink" data-support="Help">Send a message</button> and it comes straight to the coach who built Juice Box. He writes back by email. You can also email <a href="mailto:hello@juiceboxfootball.cc">hello@juiceboxfootball.cc</a>.'}
   ,{q:'How do I save a concept (a whole play) to reuse it?',k:'concept concepts combo route combination save reuse dagger smash mesh flood whole play all routes my concepts',a:'Draw the routes (and the line&rsquo;s blocks) on a card. In the left panel under <b>My concepts</b>, tap <b>+ Save this play</b>, type a name and tap <b>Save</b>. On any other card, tap it and every route lands by position (#1, #2, #3 to the strength, the weak side, the back and the line), flipped for the side it is on.'}
-  ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender with the <b>Pen</b>. In the left panel under <b>My coverages</b>, tap <b>+ Save this coverage</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
+  ,{q:'How do I save a coverage to reuse it?',k:'coverage coverages cover 3 quarters tampa zone drops save reuse my coverages rules',a:'Draw the zones with the <b>Zone</b> tool and a drop line from each defender, with the <b>Pen</b> or by tapping him and dragging from the dot. In the left panel under <b>My coverages</b>, tap <b>+ Save this coverage</b>, type a name and tap <b>Save</b>. Tap it on any card to draw it. <b>Clear coverage</b> removes it. Rules typed on that card&rsquo;s play sheet come along.'}
   ,{q:'Where are the built-in routes?',k:'preset presets built-in route tree go post dig slant library default routes missing empty',a:'There are none: every route is one you build. Tap a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>, draw it on the yard grid, name it and Save. After that it is one tap on any receiver.'}
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
@@ -7922,12 +7922,12 @@ function buildSetupPanelHtml0(card){
   }
   h+=spSecClose('con');
   // ---- My coverages
-  var hasCov=getCurLines(card).some(function(l){return l.cov||l.zone}),covOn=card.covName&&getCurLines(card).some(function(l){return l.cov});
+  var hasCov=jbHasCov(card)||getCurLines(card).some(function(l){return l.zone}),covOn=card.covName&&jbHasCov(card);
   h+=spSecOpen('cov','My coverages',covOn?card.covName:(customCoverages.length?customCoverages.length+' saved':'none saved'),'zones, drops, rules');
   if(!spShut.cov){
     if(spHelp.cov)h+='<p class="sp-empty">Draw zones and drop lines for the defense (and the rules on the play sheet), then save it here to put on any card.</p>';
     customCoverages.forEach(function(c,i){if(jbShelfHidden('cov','u:'+c.name))return;h+='<div class="sp-row"><button class="sp-pill sp-preset'+(card.covName===c.name&&hasCov?' on':'')+'" data-spcov="'+i+'" style="flex:1;min-width:0" title="Draw '+esc(c.name)+' on this card">'+esc(c.name)+'</button><button class="sp-del" data-delcov="'+i+'" aria-label="Delete '+esc(c.name)+'">&#x2715;</button></div>'});
-    if(getCurLines(card).some(function(l){return l.cov}))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
+    if(jbHasCov(card))h+='<div class="sp-row"><button class="sp-pill" data-spcov="clear" style="flex:1" title="Remove the coverage drawing">Clear coverage</button></div>';
     h+=jbShelfRow('cov');
     h+=spSaveRow('cov','covName','btnSaveCov','Save this coverage as...','Save this coverage','<button class="sp-q" data-sphelp="cov" aria-expanded="'+(!!spHelp.cov)+'" title="What is a coverage?" aria-label="What is a coverage?">?</button>');
     h+=(covOn&&card.covRules?'<div class="sp-covrules"><b>'+esc(card.covName)+'</b>'+Object.keys(card.covRules).map(function(k){return '<div><span>'+esc(k)+'</span>'+esc(card.covRules[k])+'</div>'}).join('')+'</div>':'');
@@ -9929,7 +9929,7 @@ function render0(){
   h+=hSec('My concepts and My coverages');
   h+=hP('Build your own once and put them on any card. There are no built-in routes, concepts or coverages: everything here is yours.');
   h+=hI('My concepts','Draw a play&rsquo;s routes and the line&rsquo;s blocks on a card, type a name under <b>My concepts</b> in the left panel and tap <b>Save</b>. Tap it on any other card and every route lands by position: #1, #2 and #3 to the strength, the weak side, the back and the line. It flips itself for the other side.');
-  h+=hI('My coverages','Draw the zones (Zone tool) and a drop line from each defender (Pen), then name it under <b>My coverages</b> and <b>Save</b>. Rules typed on that card&rsquo;s play sheet come along. Tap it on any card to draw it; <b>Clear coverage</b> takes it off.');
+  h+=hI('My coverages','Draw the zones (Zone tool) and a drop line from each defender (Pen, or tap him and drag from the dot), then name it under <b>My coverages</b> and <b>Save</b>. Rules typed on that card&rsquo;s play sheet come along. Tap it on any card to draw it; <b>Clear coverage</b> takes it off.');
   h+=hI('Replace or delete','Saving with a name you already used replaces it. The <b>&#x2715;</b> next to one deletes it. Cards you already made keep their drawings.');
 
   h+=hSec('Players and routes');
@@ -18897,30 +18897,49 @@ function jbApplyConcept(card,c,quiet){
   render();showToast(c.name+' on '+put+' player'+(put===1?'':'s')+(miss.length?'. This formation has no '+miss.map(function(r){return r.replace(/^s(\d)$/,'#$1 strong').replace(/^w(\d)$/,'#$1 weak').replace(/^ol_/,'').toUpperCase()}).join(', '):'')+'.');
 }
 // Coverage
-function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov})}
+// A saved coverage also carries the lines pulled out of the defenders themselves (cv.own). On a card those are the
+// defender's own line, marked routeStyle.cov so clearing or changing the coverage takes them off again.
+var JB_OWNLINE=['asgn','routePts','routeStyle','routeSegStyle','routeCurves','crSrc'];
+function jbCovOwn(card){var st=card.routeStyle||{};return Object.keys(st).filter(function(k){return st[k]&&st[k].cov&&card.asgn&&card.asgn[k]})}
+function jbHasCov(card){return getCurLines(card).some(function(l){return l.cov})||jbCovOwn(card).length>0}
+function jbClearCoverage(card){var lk=getCurLinesKey();if(card[lk])card[lk]=card[lk].filter(function(l){return !l.cov});
+  jbCovOwn(card).forEach(function(k){JB_OWNLINE.forEach(function(f){if(card[f])delete card[f][k]})})}
 function jbCovFrame(card){
   var def=getCurDefPlayers(card)||{},off=getCurOffPlayers(card)||{},ks=Object.keys(def);if(!off.C||!ks.length)return null;
   var los=off.C.y,avg=0;ks.forEach(function(k){avg+=def[k].y});avg/=ks.length;
   return {def:def,los:los,up:avg<los?-1:1,dir:jbOffRoles(card).dir}
 }
 function jbCoverageFromCard(card,name){
-  var F=jbCovFrame(card);if(!F)return null;var lines=getCurLines(card)||[],out={name:name,v:2,zones:[],drops:[],rules:{}};
+  syncRouteSpace(card);var F=jbCovFrame(card);if(!F)return null;var lines=getCurLines(card)||[],out={name:name,v:2,zones:[],drops:[],rules:{}};
   var X=function(x){return Math.round((x-CX)*F.dir*10)/10},D=function(y){return Math.round((y-F.los)*F.up*10)/10};
   lines.forEach(function(ln){
     if(ln.zone){out.zones.push({shape:ln.shape,lock:ln.lock||0,x1:X(ln.x1),x2:X(ln.x2),d1:D(ln.y1),d2:D(ln.y2),color:ln.color});return}
     if(ln.shape||!ln.pts||ln.pts.length<2||ln.crFor)return;
     var a=ln.pts[0],best=null,bd=18;Object.keys(F.def).forEach(function(k){var q=F.def[k],d=Math.hypot(q.x-a.x,q.y-a.y);if(d<bd){bd=d;best=k}});
     if(!best)return;var o=JSON.parse(JSON.stringify(ln));o.pts=ln.pts.slice(1).map(function(q){return [X(q.x),D(q.y)]});o.key=best;delete o.cov;out.drops.push(o)});
+  Object.keys(F.def).forEach(function(k){var p=card.routePts&&card.routePts[k];if(!card.asgn||card.asgn[k]!=='custom'||!p||p.length<2)return;
+    var st=JSON.parse(JSON.stringify((card.routeStyle&&card.routeStyle[k])||{style:'solid',width:'med',end:defaultRouteEnd(F.def[k].side)}));delete st.cov;
+    var o={key:k,pts:p.slice(1).map(function(q){return [X(q.x),D(q.y)]}),st:st},cv=card.routeCurves&&card.routeCurves[k],sg=card.routeSegStyle&&card.routeSegStyle[k];
+    // a bend is kept as "to the left or right of the line", which swaps when the picture is turned over
+    if(cv&&Object.keys(cv).length){o.cv={};Object.keys(cv).forEach(function(i){if(cv[i])o.cv[i]={a:cv[i].a,b:cv[i].b*F.dir*F.up}})}
+    if(sg&&Object.keys(sg).length)o.sg=JSON.parse(JSON.stringify(sg));
+    (out.own=out.own||[]).push(o)});
   var rows=card.sheetRows||[];rows.forEach(function(r){if(r&&r.pos&&r.a)out.rules[r.pos.trim().toUpperCase()]=r.a});
-  return (out.zones.length||out.drops.length)?out:null;
+  return (out.zones.length||out.drops.length||out.own)?out:null;
 }
 function jbApplyCoverage(card,cv,quiet){
-  if(!cv)return;if(!quiet)pushUndo();jbClearCoverage(card);
+  if(!cv)return;if(!quiet)pushUndo();syncRouteSpace(card);jbClearCoverage(card);
   var F=jbCovFrame(card);if(!F){if(!quiet)render();return}var lk=getCurLinesKey();if(!card[lk])card[lk]=[];
   var X=function(x){return CX+x*F.dir},Y=function(d){return F.los+d*F.up},miss=0;
   (cv.zones||[]).forEach(function(z){card[lk].push({shape:z.shape||'circle',zone:1,lock:z.lock||0,cov:1,x1:X(z.x1),x2:X(z.x2),y1:Y(z.d1),y2:Y(z.d2),color:z.color||'#3b82f6'})});
   (cv.drops||[]).forEach(function(d){var p=F.def[d.key];if(!p){miss++;return}var o=JSON.parse(JSON.stringify(d));delete o.key;o.cov=1;
     o.pts=[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}}));card[lk].push(o)});
+  (cv.own||[]).forEach(function(d){var p=F.def[d.key];if(!p){miss++;return}
+    JB_OWNLINE.forEach(function(f){if(!card[f])card[f]={};delete card[f][d.key]});
+    card.asgn[d.key]='custom';card.routePts[d.key]=[{x:p.x,y:p.y}].concat(d.pts.map(function(q){return {x:X(q[0]),y:Y(q[1])}}));
+    card.routeStyle[d.key]=Object.assign(JSON.parse(JSON.stringify(d.st||{})),{cov:1});
+    if(d.cv){card.routeCurves[d.key]={};Object.keys(d.cv).forEach(function(i){card.routeCurves[d.key][i]={a:d.cv[i].a,b:d.cv[i].b*F.dir*F.up}})}
+    if(d.sg)card.routeSegStyle[d.key]=JSON.parse(JSON.stringify(d.sg))});
   card.covName=cv.name;card.covRules=cv.rules&&Object.keys(cv.rules).length?cv.rules:null;
   if(quiet)return;
   try{jbTrack('coverage_applied',{custom:true})}catch(_){}
