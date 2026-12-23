@@ -1,0 +1,61 @@
+"""Coverage bubbles on the end of a line. python3 tools/test_bubble.py x [port] [shot prefix]"""
+import os,sys,json
+here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here)
+exec(open(here+'/test_sheetone.py').read().split("with sync_playwright() as p:")[0])
+bad=[]
+def ok(n,c,x=''): print('PASS' if c else 'FAIL',n,'' if c else x);bad.append(n) if not c else None
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox']);ctx=b.new_context(viewport={'width':1500,'height':950},service_workers='block',accept_downloads=True);pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if 'Render crashed' in m.text else None)
+    pg.route('**/fonts.googleapis.com/**',lambda r:r.fulfill(status=200,content_type='text/css',body=CSS));pg.route('**/cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=SUPA))
+    pg.route('**/*.supabase.co/**',lambda r:r.abort());pg.route('**/*posthog*/**',lambda r:r.abort())
+    pg.goto(f'http://127.0.0.1:{PORT}/',wait_until='networkidle');pg.evaluate("location.search='?demo'");pg.wait_for_load_state('networkidle');pg.wait_for_timeout(900)
+    J=pg.evaluate;shot=lambda n:pg.locator('#fSvg').screenshot(path=f'{sys.argv[3]}{n}.png') if len(sys.argv)>3 else None
+    S=lambda x,y:J("([x,y])=>{const s=document.querySelector('#fSvg'),p=new DOMPoint(x,y).matrixTransform(s.getScreenCTM());return [p.x,p.y]}",[x,y])
+    at=lambda k:J("k=>{const e=document.querySelector('#fSvg [data-dp='+k+']'),r=e.getBoundingClientRect(),s=document.querySelector('#fSvg'),q=new DOMPoint(r.left+r.width/2,r.top+r.height/2).matrixTransform(s.getScreenCTM().inverse());return [q.x,q.y]}",k)
+    def drag(a,c,steps=12,mid=None):
+        x,y=S(*a);pg.mouse.move(x,y);pg.mouse.down()
+        for m in ([mid] if mid else [])+[c]: X,Y=S(*m);pg.mouse.move(X,Y,steps=steps)
+        pg.mouse.up();pg.wait_for_timeout(200)
+    L=lambda:J("JBF.card().lines||[]");B=lambda i=0:J("i=>{const e=document.querySelectorAll('#fSvg .jb-zone-bub')[i],r=e&&e.getBBox();return e?[r.x+r.width/2,r.y+r.height/2,r.width/2,r.height/2].map(v=>Math.round(v)):null}",i)
+    pg.click('#tbDraw') if pg.query_selector('#tbDraw') else pg.click('[title^="Pen"]')
+    pg.click('[data-lstyle=curvedbubble]');fs,bs=at('d_FS'),at('d_BS');x,y=S(*fs);pg.mouse.move(x-10,y);pg.mouse.down()
+    for m in ((fs[0]-60,fs[1]),(fs[0]-90,fs[1]-25),(170,130)): X,Y=S(*m);pg.mouse.move(X,Y,steps=8)
+    ok('the bubble shows while drawing',J("!!document.querySelector('#bubPreview .jb-zone-bub')"));pg.mouse.up();pg.wait_for_timeout(250)
+    l=L();ok('one line with a bubble, tied to the defender',len(l)==1 and l[0]['style']=='curvedbubble' and str(l[0].get('anchor','')).startswith('d_'),l and {k:v for k,v in l[0].items() if k!='pts'})
+    c=B();ok('it lands where he let go',abs(c[0]-170)<4 and abs(c[1]-130)<4,c)
+    a=J("(()=>{const e=document.querySelector('.jb-zone-bub'),g=n=>e.getAttribute(n);return [g('fill-opacity'),g('stroke'),g('fill')]})()");ok('see-through with a black outline',a==['0.2','#111111','#000000'],a)
+    ok('under the players',J("(()=>{const b=document.querySelector('.jb-zone-bub'),q=document.querySelector('#fSvg [data-dp]');return !!(b.compareDocumentPosition(q)&4)})()"))
+    ok('ready to stretch at once, with no menu in the way',J("document.querySelectorAll('[data-bubh]').length")==8 and not pg.query_selector('#playerPopup'));shot('drawn')
+    drag((c[0]+c[2],c[1]+c[3]),(c[0]+c[2]+80,c[1]+c[3]+18));n=B();ok('a corner stretches it and the far corner stays',abs(n[2]-c[2]-40)<3 and abs(n[3]-c[3]-9)<3 and abs((n[0]-n[2])-(c[0]-c[2]))<3,[c,n])
+    end=J("(()=>{const e=document.querySelector('#fSvg path[data-line=\"0\"]'),p=e.getPointAtLength(e.getTotalLength());return [p.x,p.y]})()");v=((end[0]-n[0])/n[2])**2+((end[1]-n[1])/n[3])**2;ok('the line stops at the edge',.9<v<1.1,v)
+    x,y=S(*bs);pg.mouse.move(x+10,y);pg.mouse.down()
+    for m in ((bs[0]+90,bs[1]),(540,130)): X,Y=S(*m);pg.mouse.move(X,Y,steps=8)
+    pg.mouse.up();pg.wait_for_timeout(200);m2=B(1);ok('the next one starts the same size',m2[2:]==n[2:],[n,m2]);shot('two')
+    pg.keyboard.press('Escape');pg.click('#tbDraw') if J("!!document.querySelector('#tbDraw.on')") else None;pg.wait_for_timeout(150)
+    drag((n[0],n[1]),(n[0],n[1])) ;pg.wait_for_timeout(150)
+    ok('tap it for its menu',pg.query_selector('[data-lnset="bub:rect"]') is not None)
+    p0=L()[0]['pts'][0];drag((n[0]-30,n[1]),(n[0]-20,n[1]+20));q=B();p1=L()[0]['pts'][0];ok('dragging the bubble moves only that end',abs(q[0]-n[0]-10)<3 and abs(q[1]-n[1]-20)<3 and abs(p0['x']-p1['x'])<.5,[n,q])
+    pg.click('[data-lnset="bub:rect"]');pg.wait_for_timeout(150);ok('Box',J("document.querySelector('.jb-zone-bub').tagName")=='rect');pg.click('[data-lnset="bub:oval"]')
+    pg.click('[data-lnset="end:arrow"]');pg.wait_for_timeout(100);ok('switch to an arrow',J("document.querySelectorAll('.jb-zone-bub').length")==1);pg.click('[data-lnset="end:bubble"]');pg.wait_for_timeout(100);ok('and back, same size',B()[2:]==q[2:],[B(),q])
+    f0=at('d_FS');k=L()[0]['anchor'];g=at(k);bb=B();drag(tuple(g),(g[0]+25,g[1]+10));r=B();ok('moving the defender leaves his area where it is',r==bb and abs(L()[0]['pts'][0]['x']-p1['x']-25)<3,[bb,r])
+    pg.click('#fSvg',position={'x':250,'y':690});pg.wait_for_timeout(150)
+    # --- a player's own line
+    cb=at('d_W');key='d_W'
+    x,y=S(*cb);pg.mouse.click(x,y);pg.wait_for_timeout(250)
+    dot=J("(()=>{const e=document.querySelector('[data-routebuild]');return e?[+e.getAttribute('cx'),+e.getAttribute('cy')]:null})()")
+    drag(tuple(dot),(dot[0]-90,dot[1]-60));pg.wait_for_timeout(200)
+    if not pg.query_selector('[data-pp-line="end:bubble"]'): pg.click('[data-pp-cat=line]');pg.wait_for_timeout(150)
+    n0=J("document.querySelectorAll('.jb-zone-bub').length");pg.click('[data-pp-line="end:bubble"]');pg.wait_for_timeout(200);ok("the player's own line can end in a bubble",J("document.querySelectorAll('.jb-zone-bub').length")==n0+1)
+    ref=J("(document.querySelector('[data-bub^=\"P:\"]')||{getAttribute(){}}).getAttribute('data-bub')");ok('it belongs to him',ref=='P:'+key,ref)
+    i=J("[].findIndex.call(document.querySelectorAll('.jb-zone-bub'),e=>/^P:/.test(e.getAttribute('data-bub')))");u=B(i);drag((u[0]+u[2],u[1]),(u[0]+u[2]-60,u[1]));w=B(i);ok('and stretches too',abs(w[2]-u[2]+30)<3 and w[3]==u[3],[u,w]);shot('player')
+    pg.click('[data-pp-bub=rect]') if pg.query_selector('[data-pp-bub=rect]') else None;pg.wait_for_timeout(100)
+    pg.click('#fSvg',position={'x':250,'y':690});pg.wait_for_timeout(150);x,y=S(w[0]+5,w[1]+5);pg.mouse.click(x,y);pg.wait_for_timeout(200);ok('tapping his bubble picks him',J("!!document.querySelector('[data-bubh^=\"P:\"]')"))
+    # views, flip, undo
+    J("document.getElementById('bFlip')&&document.getElementById('bFlip').click()");pg.wait_for_timeout(250);fl=B();ok('Flip mirrors it',abs(fl[0]-(720-r[0]))<4 and fl[2:]==r[2:],[r,fl]);J("document.getElementById('bFlip').click()");pg.wait_for_timeout(200)
+    pg.keyboard.press('Escape');pg.click('#fSvg',position={'x':250,'y':690});shot('final')
+    J("document.getElementById('btnGSlides').click()");pg.wait_for_timeout(200)
+    from pptx import Presentation
+    with pg.expect_download(timeout=60000) as d: pg.click('#jbGsOv [data-a=one]')
+    d.value.save_as('/tmp/bub.pptx');nm=[s.name for s in Presentation('/tmp/bub.pptx').slides[0].shapes];ok('real shapes in the slides, all three',sum(x.startswith('Zone') for x in nm)==3,nm)
+    ok('no errors',not errs,errs);b.close()
+sys.exit(1 if bad else 0)
