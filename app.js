@@ -3453,7 +3453,9 @@ function zoneSvg(ln,extra){
 }
 function buildZones(lines){
   var s='';
-  for(var li=0;li<lines.length;li++){var ln=lines[li];if(!ln.zone)continue;
+  for(var li=0;li<lines.length;li++){var ln=lines[li];
+    if(jbIsBub(ln))s+=jbBubSvg(ln.pts[ln.pts.length-1],jbBub(ln),ln.color,' data-bub="L:'+li+'" data-linesel="'+li+'" data-line="'+li+'" style="cursor:pointer"');
+    if(!ln.zone)continue;
     var isSel=(selLine===li)||(typeof multiSel!=='undefined'&&multiSel.indexOf('L_'+li)>=0);
     s+=zoneSvg(ln,' data-linesel="'+li+'" data-line="'+li+'" style="cursor:pointer"'+(isSel?' filter="url(#selGlow)"':''));}
   return s;
@@ -4005,6 +4007,7 @@ var JB_HELP_QA=[
   {q:'How do I add QB read numbers (progression)?',k:'read reads progression number numbers 1 2 3 circle qb quarterback order first second third',a:'Tap the <b>circled 1</b> in the toolbar over the field, then tap where each read goes: the first tap drops 1, then 2, then 3. Drag them to move them, double-tap one to change its number, and select one for size and color.'},
   {q:'How do I mark the option read man with a triangle or square?',k:'option read key triangle square circle give keep pitch dive read defender mark',a:'Tap the defender, open <b>Read</b> in his menu and pick <b>Triangle</b>, <b>Square</b> or <b>Circle</b>. It draws around him in red. Tap it again, or &#x2715;, to remove it.'},
   {q:'How do I add text to the field?',k:'text label words note write type',a:'Pick the <b>Text</b> tool and tap the field to place a text box. Double-tap it to edit. Select it to change the size and color, or duplicate it. Click an empty part of the field to deselect it.'},
+  {q:'How do I draw a coverage bubble from a defender?',k:'coverage bubble zone drop area safety corner deep half third flat curl hook line end arrow oval box translucent see through defender',a:'<b>Pen:</b> pick the Pen, then <b>Coverage bubble</b> in the strip under it. Drag from the defender to his area and let go: the bubble lands on the end of the line.<br><b>A player&rsquo;s own line:</b> tap the defender, drag from the dot, then open <b>Line</b> and pick the oval next to the arrow.<br>Drag the squares to stretch it, drag the bubble to move it, and switch between <b>Oval</b> and <b>Box</b> in the line&rsquo;s menu. The next bubble starts the same size. Move the defender and his bubble stays put.'},
   {q:'How do I draw a coverage zone?',k:'zone coverage drop area shade oval circle',a:'Pick the <b>Zone</b> tool: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it. Tap it for color, duplicate and delete.'},
   {q:'How do I change a player’s number, label or color?',k:'player label number jersey color colour name position shade',a:'Tap the player to open his menu. <b>Label</b> sets a number or short label, <b>Color</b> changes the marker color, and <b>Shade</b> shades a lineman left, right or full.'},
   {q:'How do I make the players circles instead of ovals?',k:'circle circles oval ovals round shape marker player look',a:'In the left panel under <b>Look</b>, tap <b>Circle</b> (next to Oval). It changes the offense on that card, and new cards you add start with your last pick. The center stays a square, and Oval switches it back.'},
@@ -4071,7 +4074,7 @@ var JB_HELP_QA=[
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
-  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
+  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is under View, and in the toolbar above the play on a computer or tablet. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
   ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides template only card no title no notes blank full slide',a:'<b>Export &rarr; Editable PowerPoint</b>. Choose <b>Title and notes</b> or <b>Play card only</b> (just the card, filling the slide), then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
@@ -4136,6 +4139,10 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-23-bub',date:'December 23, 2026',items:[
+    ['Coverage bubbles on a line','Pick the Pen, then <b>Coverage bubble</b>, and drag from a defender to his area. Stretch it with the squares. It is also an end choice under <b>Line</b> when you tap a player.']]},
+  {id:'2026-12-23-hash',date:'December 23, 2026',items:[
+    ['Hash is above the play','Tap <b>L</b>, <b>M</b> or <b>R</b> at the top right of the field to move the ball. In the left panel, Hash is now under <b>View</b>.']]},
   {id:'2026-12-22-ez',date:'December 22, 2026',items:[
     ['Position install sheets','<b>Create &rarr; Play sheet &rarr; Position install</b>: one play for one group. Your group stays bold, everyone else on that side fades, and big rules run down the right.'],
     ['Your name in the end zone','Red zone and goal line cards now have full-size end zone lettering. Change it to your team name, your own words or blank under <b>Field</b> in the left panel.']]},
@@ -6636,7 +6643,66 @@ function zigzagD(pts){
 function jbTriD(b){var xl=Math.min(b.x1,b.x2),xr=Math.max(b.x1,b.x2);return 'M'+((xl+xr)/2).toFixed(1)+' '+(+b.y1).toFixed(1)+' L'+xr.toFixed(1)+' '+(+b.y2).toFixed(1)+' L'+xl.toFixed(1)+' '+(+b.y2).toFixed(1)+' Z'}
 // A freehand line's width and end cap, in the same words the route Line panel uses.
 function jbLineWidthKey(w){w=+w||2.5;return w<2?'thin':w>3.2?'thick':'med'}
-function jbLineEndKey(st){st=String(st||'');return /arrow$/.test(st)?'arrow':/block$/.test(st)?'block':/dot$/.test(st)?'dot':'none'}
+function jbLineEndKey(st){st=String(st||'');return /arrow$/.test(st)?'arrow':/block$/.test(st)?'block':/dot$/.test(st)?'dot':/bubble$/.test(st)?'bubble':'none'}
+// ===== COVERAGE BUBBLES =====
+// A see-through area with a thin black outline on the end of a line, for the zone a defender drops to. Pen lines
+// (style 'bubble' / 'curvedbubble', size in ln.bub) and a player's own line (routeStyle end 'bubble', size in
+// routeStyle.bub) both have one. The line's last point is the middle of the bubble, so it moves, flips and copies
+// with the line; the stroke stops at the bubble's edge. {s:'oval'|'rect', w,h: half the width and height}
+var _bubLast=null; // the size he last set, so the next one (the other deep half) starts the same
+function jbIsBub(ln){return !!ln&&/bubble$/.test(ln.style||'')&&!!ln.pts&&ln.pts.length>=2}
+function jbBub(o){var b=(o&&o.bub)||{};return {s:b.s==='rect'?'rect':'oval',w:Math.max(12,+b.w||62),h:Math.max(8,+b.h||20)}}
+function jbBubNew(o){if(o&&!o.bub)o.bub=Object.assign({},_bubLast||jbBub(null));return o}
+function jbBubIn(q,c,b){var x=(q.x-c.x)/b.w,y=(q.y-c.y)/b.h;return b.s==='rect'?Math.abs(x)<1&&Math.abs(y)<1:x*x+y*y<1}
+function jbBubClip(pts,c,b){ // the points up to where the line goes into the bubble; [] when it never leaves it
+  var i=pts.length-1;if(i<0||!jbBubIn(pts[i],c,b))return pts;while(i>=0&&jbBubIn(pts[i],c,b))i--;if(i<0)return [];
+  var a=pts[i],z=pts[i+1],lo=0,hi=1;for(var n=0;n<14;n++){var m=(lo+hi)/2;if(jbBubIn({x:a.x+(z.x-a.x)*m,y:a.y+(z.y-a.y)*m},c,b))hi=m;else lo=m}
+  return pts.slice(0,i+1).concat([{x:a.x+(z.x-a.x)*lo,y:a.y+(z.y-a.y)*lo}]);
+}
+function jbBubSvg(c,b,color,extra){
+  var p=' class="jb-zone-bub" fill="'+(color||'#000000')+'" fill-opacity="0.2" stroke="#111111" stroke-width="1.5"'+(extra||'');
+  return b.s==='rect'?'<rect x="'+(c.x-b.w).toFixed(1)+'" y="'+(c.y-b.h).toFixed(1)+'" width="'+(b.w*2).toFixed(1)+'" height="'+(b.h*2).toFixed(1)+'" rx="8"'+p+'/>'
+    :'<ellipse cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" rx="'+b.w.toFixed(1)+'" ry="'+b.h.toFixed(1)+'"'+p+'/>';
+}
+// How far along the line each point is, 0 to 1. Moving one end carries the points in between part of the way.
+function jbPtFracs(pts){var d=[0],t=0;for(var i=1;i<pts.length;i++){t+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);d.push(t)}return d.map(function(v){return t?v/t:0})}
+function jbBubStart(pts,dx,dy){jbPtFracs(pts).forEach(function(f,i){pts[i].x+=dx*(1-f);pts[i].y+=dy*(1-f)})} // the man moves, his area stays
+// The bubble at the end of a player's own line, or null
+function jbPBub(card,k){var rs=card&&card.asgn&&card.asgn[k]==='custom'&&card.routeStyle&&card.routeStyle[k],p=card&&card.routePts&&card.routePts[k];
+  return rs&&rs.end==='bubble'&&p&&p.length>=2?{st:rs,pts:p,c:p[p.length-1],b:jbBub(rs),color:rs.color||ROUTES.custom.c}:null}
+// Players' bubbles go under everybody. op('d_FS') can fade or leave out one (Position install).
+function jbPBubSvg(card,op){
+  var s='',side=function(pre,P){Object.keys(P||{}).forEach(function(k){var u=jbPBub(card,k);if(!u)return;var o=op?op(pre+k):1;if(!o)return;
+    s+=jbBubSvg(u.c,u.b,u.color,' data-bub="P:'+pre+k+'" style="cursor:pointer"'+(o<1?' opacity="'+o+'"':''))})};
+  var pd=appMode==='playdesign';if(!pd||viewPerspective==='def')side('d_',getCurDefPlayers(card));if(!pd||viewPerspective==='off')side('o_',getCurOffPlayers(card));
+  return s;
+}
+function jbBubRef(card,ref){ // 'L:3' or 'P:d_FS' -> what to change
+  if(ref.charAt(0)==='L'){var ln=getCurLines(card)[+ref.slice(2)];return jbIsBub(ln)?{o:ln,pts:ln.pts,line:1}:null}
+  var u=jbPBub(card,ref.slice(4));return u?{o:u.st,pts:u.pts,line:0}:null}
+function jbBubGrab(card,ref,mode,pt,dx,dy){var u=jbBubRef(card,ref);if(!u)return null;var c=u.pts[u.pts.length-1],b=jbBub(u.o);
+  return {isBub:true,ref:ref,mode:mode,dx:dx,dy:dy,offX:pt.x-c.x,offY:pt.y-c.y,x0:c.x,y0:c.y,w0:b.w,h0:b.h,pts0:u.pts.map(function(q){return {x:q.x,y:q.y}}),moved:false}}
+function jbBubDrag(card,di,pt){
+  var u=jbBubRef(card,di.ref);if(!u)return;var b=jbBub(u.o),cx=di.x0,cy=di.y0;
+  if(di.mode==='mv'){cx=pt.x-di.offX;cy=pt.y-di.offY}
+  else{ // a handle: the other side stays where it is
+    if(di.dx){var fx=di.x0-di.dx*di.w0;b.w=Math.max(12,Math.min(FW/2,(pt.x-fx)*di.dx/2));cx=fx+di.dx*b.w}
+    if(di.dy){var fy=di.y0-di.dy*di.h0;b.h=Math.max(8,Math.min(FH/2,(pt.y-fy)*di.dy/2));cy=fy+di.dy*b.h}
+    u.o.bub=b;_bubLast=Object.assign({},b)}
+  cx=Math.max(8,Math.min(FW-8,cx));cy=Math.max(8,Math.min(FH-8,cy));
+  var f=u.line?jbPtFracs(di.pts0):null,n=u.pts.length;
+  for(var i=0;i<n;i++){var k=f?f[i]:(i===n-1?1:0),q=di.pts0[i];if(q){u.pts[i].x=q.x+(cx-di.x0)*k;u.pts[i].y=q.y+(cy-di.y0)*k}}
+}
+function jbBubHandles(card){
+  var ref=null,ln=selLine!==null&&selLine!==undefined?getCurLines(card)[selLine]:null,c,b;
+  if(jbIsBub(ln)){ref='L:'+selLine;c=ln.pts[ln.pts.length-1];b=jbBub(ln)}
+  else if(selPlayer){var u=jbPBub(card,selPlayer);if(u){ref='P:'+(selSide==='def'?'d_':'o_')+selPlayer;c=u.c;b=u.b}}
+  if(!ref)return '';
+  var s='<rect x="'+(c.x-b.w).toFixed(1)+'" y="'+(c.y-b.h).toFixed(1)+'" width="'+(b.w*2).toFixed(1)+'" height="'+(b.h*2).toFixed(1)+'" fill="none" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,3" pointer-events="none"/>';
+  [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]].forEach(function(h){var x=(c.x+h[0]*b.w).toFixed(1),y=(c.y+h[1]*b.h).toFixed(1),cur=!h[0]?'ns':!h[1]?'ew':h[0]===h[1]?'nwse':'nesw';
+    s+='<rect x="'+(x-4)+'" y="'+(y-4)+'" width="8" height="8" rx="2" fill="#fff" stroke="#8b5cf6" stroke-width="1.6" pointer-events="none"/><circle cx="'+x+'" cy="'+y+'" r="'+(b.h<14?7:10)+'" fill="transparent" data-bubh="'+ref+','+h[0]+','+h[1]+'" style="cursor:'+cur+'-resize"/>'});
+  return s;
+}
 function buildDrawnLines(lines){
   var s='';
   for(var li=0;li<lines.length;li++){
@@ -6664,14 +6730,17 @@ function buildDrawnLines(lines){
       continue;
     }
     if(!ln.pts||ln.pts.length<2)continue;
-    var isCurved=(ln.style==='curved'||ln.style==='curvedarrow'||ln.style==='curvedblock'||ln.style==='curveddot');
-    var dLine='M '+ln.pts[0].x.toFixed(1)+' '+ln.pts[0].y.toFixed(1);
-    for(var pi=1;pi<ln.pts.length;pi++){
-      dLine+=' L '+ln.pts[pi].x.toFixed(1)+' '+ln.pts[pi].y.toFixed(1);
+    var isCurved=(ln.style==='curved'||ln.style==='curvedarrow'||ln.style==='curvedblock'||ln.style==='curveddot'||ln.style==='curvedbubble');
+    // A coverage bubble on the end: the line stops at its edge
+    var bubL=jbIsBub(ln),L0=bubL?jbBubClip(ln.pts,ln.pts[ln.pts.length-1],jbBub(ln)):ln.pts,isSel0=(selLine===li);
+    if(L0.length<2){if(!isSel0)continue;L0=ln.pts}
+    var dLine='M '+L0[0].x.toFixed(1)+' '+L0[0].y.toFixed(1);
+    for(var pi=1;pi<L0.length;pi++){
+      dLine+=' L '+L0[pi].x.toFixed(1)+' '+L0[pi].y.toFixed(1);
     }
     var isArrow=(ln.style==='arrow'||ln.style==='curvedarrow');
     // For arrow styles, shorten the path so it ends at the arrowhead base
-    var drawPts=ln.pts;
+    var drawPts=L0;
     var arrowSz=0;
     if(isArrow&&ln.pts.length>=2){
       arrowSz=Math.max(10,ln.width*4);
@@ -6685,7 +6754,7 @@ function buildDrawnLines(lines){
     }
     var dLineShort='M '+drawPts[0].x.toFixed(1)+' '+drawPts[0].y.toFixed(1);
     for(var pi2=1;pi2<drawPts.length;pi2++){dLineShort+=' L '+drawPts[pi2].x.toFixed(1)+' '+drawPts[pi2].y.toFixed(1)}
-    var d=isArrow?(isCurved?smoothPath(drawPts):dLineShort):(isCurved?smoothPath(ln.pts):dLine);
+    var d=isArrow?(isCurved?smoothPath(drawPts):dLineShort):(isCurved?smoothPath(L0):dLine);
     var isSel=(selLine===li)||(typeof multiSel!=='undefined'&&multiSel.indexOf('L_'+li)>=0);
     var dash=(ln.dashed||ln.style==='dashed')?' stroke-dasharray="8,5"':'';
     // Wider invisible hit area for clicking to select (always straight for hit testing)
@@ -6693,7 +6762,7 @@ function buildDrawnLines(lines){
     if(ln.motion&&ln.pts.length>=2){
       // Motion head treatment: first `mfrac` of the line is a squiggle (zig) or dashed,
       // the rest renders as a solid straight tail. Endpoint art (arrow etc.) is unaffected.
-      var mBase=isArrow?drawPts:ln.pts;
+      var mBase=isArrow?drawPts:L0;
       var mSplit=splitPtsAtFrac(mBase,(ln.mfrac==null)?1:ln.mfrac);
       var mHeadD=(ln.motion==='dash')?polyD(mSplit.head):zigzagD(mSplit.head);
       var mHeadDash=(ln.motion==='dash')?' stroke-dasharray="8,5"':'';
@@ -6732,12 +6801,12 @@ function buildDrawnLines(lines){
     // Waypoint handles when selected (all points are draggable)
     if(isSel){
       for(var hi=0;hi<ln.pts.length;hi++){
-        var hp=ln.pts[hi];
+        var hp=ln.pts[hi];if(bubL&&hi<ln.pts.length-1&&hi>0&&jbBubIn(hp,ln.pts[ln.pts.length-1],jbBub(ln)))continue;
         s+='<circle cx="'+hp.x.toFixed(1)+'" cy="'+hp.y.toFixed(1)+'" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5" data-lnpt="'+li+'_'+hi+'" style="cursor:grab" opacity="0.9"/>';
       }
       // Midpoint circles for adding waypoints between existing points
       for(var mj=0;mj<ln.pts.length-1;mj++){
-        var mp1=ln.pts[mj],mp2=ln.pts[mj+1];
+        var mp1=ln.pts[mj],mp2=ln.pts[mj+1];if(bubL&&jbBubIn({x:(mp1.x+mp2.x)/2,y:(mp1.y+mp2.y)/2},ln.pts[ln.pts.length-1],jbBub(ln)))continue;
         var mmx=(mp1.x+mp2.x)/2,mmy=(mp1.y+mp2.y)/2;
         s+='<circle cx="'+mmx.toFixed(1)+'" cy="'+mmy.toFixed(1)+'" r="4" fill="rgba(139,92,246,0.3)" stroke="#8b5cf6" stroke-width="1" data-lnmid="'+li+'_'+mj+'" style="cursor:copy" opacity="0.6"/>';
       }
@@ -6910,7 +6979,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       if(blkCap==='arrow'){endTrim=Math.max(8,sw*4)*0.8;}                              // movement block: arrow head
       else if(blkCap==='x'){endTrim=4;}                                                // cut: X sits on the tip
       else if(blkCap||(ra==='custom'&&effEnd==='block')){endTrim=Math.max(1.5,sw*0.7);} // end bar / cup / twin bar
-      else if(ra==='custom'&&(effEnd==='none'||effEnd==='dot')){endTrim=0;}            // no cap / dot
+      else if(ra==='custom'&&(effEnd==='none'||effEnd==='dot'||effEnd==='bubble')){endTrim=0;} // no cap / dot / coverage bubble (its line stops at the edge)
       else{endTrim=Math.max(8,sw*4)*0.8;}                                              // arrow head
       var dDraw=d;
       if(endTrim>0&&!usedSmooth&&pts.length>=2){
@@ -6920,6 +6989,9 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
           dDraw=routeSegD(drawPts,hasCurve?rcurves:null,epDraw);
         }
       }
+      var bubR=ra==='custom'&&effEnd==='bubble'?jbBub(customStyle):null;
+      if(bubR){var bS=[];for(var bq=0;bq<drawPts.length-1;bq++)bS=bS.concat(routeSegSample(drawPts[bq],drawPts[bq+1],(hasCurve&&rcurves)?rcurves[bq]:null));
+        bS=jbBubClip(bS,ep,bubR);dDraw=bS.length>1?polyD(bS):'M '+ep.x.toFixed(1)+' '+ep.y.toFixed(1)}
       // Per-segment styling (or a whole-route squiggle): each leg renders its own stroke.
       // Squiggle legs resample any curve bow first so the wave rides the curve. The normal
       // single-path rendering below is untouched when neither applies.
@@ -6932,6 +7004,7 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
           var sgSt=(segStyles&&segStyles[sgi2])||rtBaseStyle;
           var sgSample=routeSegSample(drawPts[sgi2],drawPts[sgi2+1],(hasCurve&&rcurves)?rcurves[sgi2]:null);
           if(sgi2===drawPts.length-2&&endTrim>0)sgSample=trimPolyEnd(sgSample,endTrim);
+          if(bubR){sgSample=jbBubClip(sgSample,ep,bubR);if(sgSample.length<2)continue}
           var sgD=(sgSt==='zig')?zigzagD(sgSample):polyD(sgSample);
           var sgDash=(sgSt==='dashed')?' stroke-dasharray="8,5"':'';
           routeSvg+='<path d="'+sgD+'" fill="none" stroke="'+rtColor+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"'+sgDash+' data-route="'+rk2+'"/>';
@@ -6941,8 +7014,8 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
       }
       // Invisible hit-area uses the full-length path so clicking near the tip still selects the route.
       routeSvg+='<path d="'+d+'" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" data-routehit="'+prefix+rk2+'" style="cursor:pointer"/>';
-      if(ra==='custom'&&effEnd==='none'){
-        // no endpoint marker
+      if(ra==='custom'&&(effEnd==='none'||effEnd==='bubble')){
+        // no endpoint marker (a coverage bubble is drawn under the players, by jbPBubSvg)
       } else if(ra==='custom'&&effEnd==='dot'){
         routeSvg+='<circle cx="'+ep.x.toFixed(1)+'" cy="'+ep.y.toFixed(1)+'" r="5" fill="'+rtColor+'"/>';
       } else if(ra==='custom'&&effEnd==='block'){
@@ -7138,7 +7211,8 @@ function buildPlayers(players,asgn,sel,prefix,isDef,customLabels,routePtsMap,ren
 
 // ===== WAYPOINT HANDLES =====
 // Corner handles to resize the selected shape or zone.
-function buildShapeHandles(card){
+function buildShapeHandles(card){return jbBubHandles(card)+buildShapeHandles0(card)}
+function buildShapeHandles0(card){
   if(selLine===null||selLine===undefined)return'';
   var ln=getCurLines(card)[selLine];if(!ln||!ln.shape)return'';
   var x1=Math.min(ln.x1,ln.x2),x2=Math.max(ln.x1,ln.x2),y1=Math.min(ln.y1,ln.y2),y2=Math.max(ln.y1,ln.y2);
@@ -7646,14 +7720,11 @@ function spOrderHtml(h){
 function buildSetupPanelHtml0(card){
   var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+(spReorderOn?' sp-reordering':'')+'" id="setupPanel">';
   // ---- Details: what every card needs first
-  h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||'',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
+  h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||''].filter(Boolean).join(' · '));
   if(!spShut.details){
     h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
     h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
     h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
-    h+='<div class="sp-row sp-inline sp-i3"><span class="sp-mini">Hash</span>';
-    for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
-    h+='</div>';
     h+='<div class="sp-pills sp-g2" style="margin-top:6px">';
     for(var ti=0;ti<TAG_OPTIONS.length;ti++){
       var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
@@ -7666,12 +7737,15 @@ function buildSetupPanelHtml0(card){
   var curOsty=card.oStyle||'color';
   if(curOsty==='text')curOsty='color'; // retired card-wide mode — letter is per-player now
   var curOshape=card.oShape==='circle'||card.oShape==='letters'?card.oShape:'oval';
-  h+=spSecOpen('view','View',(viewPerspective==='off'?'Defense':'Offense')+' on the bottom');
+  h+=spSecOpen('view','View',[(viewPerspective==='off'?'Defense':'Offense')+' on the bottom',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
   if(!spShut.view){
     // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
     // on the bottom (so it's labeled Offense), 'off' puts the defense on the bottom (Defense).
     h+='<div class="sp-pills sp-g2"><button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
     h+='<button class="sp-pill'+(viewPerspective==='off'?' on':'')+'" id="btnViewOff">Defense</button></div>';
+    h+='<div class="sp-row sp-inline sp-i3"><span class="sp-mini">Hash</span>';
+    for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'" aria-pressed="'+(card.hash===SP_HASHES[hi][0])+'" title="'+esc(HASH_LABELS[SP_HASHES[hi][0]]||'')+'">'+SP_HASHES[hi][1]+'</button>';}
+    h+='</div>';
     h+='<div class="sp-row"><button class="sp-btn" id="bFlip" style="flex:1">Flip</button><button class="sp-btn" id="bResetPos" style="flex:1">Reset</button></div>';
   }
   h+=spSecClose('view');
@@ -9528,7 +9602,7 @@ var SCROLL_KEEP=['#playTabs','#libPanel .lib-scroll','.setup-panel'];
 function jbFieldInner(card){
   if(jbTall(card)&&!_jbTallOn)return jbTallRun(card,function(){return jbFieldInner(card)});
   var h='',dc=jbCondCard(card),O=jbCondOpen(dc),C=jbCondClose(dc);
-  h+=buildField(card);h+=O;h+=buildZones(getCurLines(dc));
+  h+=buildField(card);h+=O;h+=buildZones(getCurLines(dc))+jbPBubSvg(dc);
   var rOff=getCurOffPlayers(dc);
   var rDef=getCurDefPlayers(dc);
   if(appMode==='playdesign'&&viewPerspective==='def'){
@@ -9800,7 +9874,7 @@ function render0(){
 
   h+=hSec('Left panel: card setup');
   h+=hI('Field','High School, College, NFL or Blank hash marks. Then where on the field: Open, Midfield, Red Zone, Goal Line or Backed Up. <b>Line to Gain</b> adds the first-down line. <b>Grid</b> adds a light 1-yard grid, which also prints.');
-  h+=hI('Hash','Ball on the left hash, middle or right hash.');
+  h+=hI('Hash','Ball on the left hash, middle or right hash. It is under View in the left panel, and as L M R at the top right above the play.');
   h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
   h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
   h+=hI('Oval / Circle','Draw the offense as ovals or circles. The center stays a square.');
@@ -9840,6 +9914,7 @@ function render0(){
   h+=hI('Eraser','Tap a drawn line to remove it.');
   h+=hI('Shapes','One button for circle, square and triangle. Tap it, pick the shape from the strip underneath, then drag on the field. For a triangle, drag down for point-up or drag up for point-down.');
   h+=hI('Zoom','Use the &minus; and + buttons next to undo and redo at the top left of the field, pinch with two fingers, or hold Ctrl and scroll. Scroll to move around while zoomed in. Tap the percentage to see the whole field again.');
+  h+=hI('Coverage bubble','In the Pen&rsquo;s strip, next to Arrow and Block. Drag from a defender to his area and a see-through bubble lands on the end of the line. Drag its squares to stretch it.');
   h+=hI('Zone','Draws a see-through coverage zone: oval, circle, square or triangle, in the color you pick. Drag the corner handles to resize it; tap it for color, duplicate and delete.');
   h+=hI('Read numbers','The circled 1 in the toolbar. Tap the field to drop QB read circles: 1, then 2, then 3. Drag one to move it, double-tap to change the number, select it for size and color. Escape or tapping the tool again leaves it.');
   h+=hI('Text','Tap the field to place a text box. Double-tap it to edit. Select it for size, color and duplicate. Click an empty part of the field to deselect it.');
@@ -10041,6 +10116,7 @@ function render0(){
         ['curved','Solid','<line x1="5" y1="19" x2="19" y2="5"/>'],
         ['curvedarrow','Arrow','<line x1="5" y1="19" x2="19" y2="5"/><polyline points="13,5 19,5 19,11"/>'],
         ['curvedblock','Block','<line x1="5" y1="19" x2="19" y2="5"/><line x1="16" y1="3" x2="21" y2="8"/>'],
+        ['curvedbubble','Coverage bubble: draw from a defender to his area','<path d="M4 21q0-5 6-7"/><ellipse cx="14" cy="8.5" rx="8" ry="5" fill="currentColor" fill-opacity=".28"/>'],
         ['dot','Dotted','<line x1="5" y1="19" x2="16" y2="8"/><circle cx="17.5" cy="6.5" r="2.5" fill="currentColor" stroke="none"/>'],
         ['zig','Motion (squiggle into solid)','<path d="M2 17l2.5-4 2.5 4 2.5-4 2.5 4 2.5-4L17 15"/><polyline points="17,10 22,12 19,16"/>'],
         ['free','Marker (free draw)','<path d="M3 16c2.5-6 4.5 4 7-3s4.5 3 7-4 4 2 4-3"/>']
@@ -10058,12 +10134,13 @@ function render0(){
       h+='</div>';
     }
     h+='<div class="fc fc-tr">';
-    // The same controls as View in the left panel, in reach while the panel is shut. Flip always shows;
-    // Offense / Defense and Reset show when there is room between this strip and the drawing tools (jbTbFit).
-    h+='<span class="tb-view tb-more tb-seg" role="group" aria-label="Which side is on the bottom"><button class="fc-btn'+(viewPerspective!=='off'?' on':'')+'" id="tbViewDef" title="Offense on the bottom" aria-pressed="'+(viewPerspective!=='off')+'">O</button><button class="fc-btn'+(viewPerspective==='off'?' on':'')+'" id="tbViewOff" title="Defense on the bottom" aria-pressed="'+(viewPerspective==='off')+'">D</button></span>';
-    h+='<button class="fc-btn tb-view tb-edit" id="tbFlip" title="Flip: mirror this play left to right" aria-label="Flip the play"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg></button>';
-    h+='<button class="fc-btn tb-view tb-more tb-edit" id="tbResetPos" title="Reset: put every player back where the formation starts them" aria-label="Reset player positions"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><circle cx="12" cy="12" r="1.6"/></svg></button>';
-    h+='<span class="fc-sep tb-view tb-edit"></span>';
+    // The same controls as View in the left panel, in reach while the panel is shut. What has no room
+    // beside the drawing tools drops out a step at a time (jbTbFit).
+    h+='<span class="tb-view tb-od tb-seg" role="group" aria-label="Which side is on the bottom"><button class="fc-btn'+(viewPerspective!=='off'?' on':'')+'" id="tbViewDef" title="Offense on the bottom" aria-pressed="'+(viewPerspective!=='off')+'">O</button><button class="fc-btn'+(viewPerspective==='off'?' on':'')+'" id="tbViewOff" title="Defense on the bottom" aria-pressed="'+(viewPerspective==='off')+'">D</button></span>';
+    h+='<span class="fc-sep tb-view tb-od tb-edit"></span><span class="tb-hash tb-seg tb-edit" role="group" aria-label="Hash the ball is on">'+SP_HASHES.map(function(o){var on=card.hash===o[0],n=o[0]==='L'?'Left hash':o[0]==='R'?'Right hash':'Middle of the field';return '<button class="fc-btn'+(on?' on':'')+'" data-tbhash="'+o[0]+'" title="'+n+'" aria-label="'+n+'" aria-pressed="'+on+'">'+o[1]+'</button>'}).join('')+'</span><span class="fc-sep tb-hash tb-edit"></span>';
+    h+='<button class="fc-btn tb-view tb-flip tb-edit" id="tbFlip" title="Flip: mirror this play left to right" aria-label="Flip the play"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg></button>';
+    h+='<button class="fc-btn tb-view tb-reset tb-edit" id="tbResetPos" title="Reset: put every player back where the formation starts them" aria-label="Reset player positions"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><circle cx="12" cy="12" r="1.6"/></svg></button>';
+    h+='<span class="fc-sep tb-view tb-flip tb-edit"></span>';
     if(card.trace)h+='<button class="fc-btn fc-trace'+(card.trace.off?'':' on')+'" id="tbTrace" aria-pressed="'+!card.trace.off+'" title="'+(card.trace.off?'Show':'Hide')+' the page behind this card">Page</button><button class="fc-btn fc-trace" id="tbTraceDel" title="Done tracing: remove the page behind this card">Remove page</button><span class="fc-sep"></span>';
     h+='<button class="fc-btn fc-danger" id="tbDel" title="Delete Selected"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>';
     h+='<button class="fc-btn fc-danger" id="tbClear" title="Clear All Drawings, Routes & Text"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
@@ -10237,11 +10314,12 @@ function render0(){
             h+='<button class="pp-btn'+(curLwidth===wv?' act':'')+'" data-pp-line="width:'+wv+'" title="Width: '+wv+'">'+wn+'</button>';
           }
           h+='<span class="pp-sep" style="display:inline-block;width:1px;height:18px;background:rgba(0,0,0,.15);margin:0 4px"></span>';
-          var endOpts=[['arrow','↗'],['block','—|'],['dot','●'],['none','◯']];
+          var endOpts=[['arrow','↗'],['block','—|'],['dot','●'],['bubble','<svg viewBox="0 0 24 16" width="22" height="13" style="vertical-align:-2px"><ellipse cx="12" cy="8" rx="10" ry="6" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/></svg>'],['none','◯']];
           for(var eli=0;eli<endOpts.length;eli++){
             var ev=endOpts[eli][0],en=endOpts[eli][1];
-            h+='<button class="pp-btn'+(curLend===ev?' act':'')+'" data-pp-line="end:'+ev+'" title="End: '+ev+'">'+en+'</button>';
+            h+='<button class="pp-btn'+(curLend===ev?' act':'')+'" data-pp-line="end:'+ev+'" title="End: '+(ev==='bubble'?'coverage bubble':ev)+'">'+en+'</button>';
           }
+          if(curLend==='bubble'){var _bs=jbBub(rs).s;h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bubble</span>'+[['oval','Oval'],['rect','Box']].map(function(o){return '<button class="pp-btn'+(_bs===o[0]?' act':'')+'" data-pp-bub="'+o[0]+'" aria-pressed="'+(_bs===o[0])+'">'+o[1]+'</button>'}).join('')}
           if(curLend==='block'){var _bf=jbBarFlat(rs);h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bar</span><button class="pp-btn'+(!_bf?' act':'')+'" data-pp-bar="tilt" title="Bar square to the stem">Tilted</button><button class="pp-btn'+(_bf?' act':'')+'" data-pp-bar="flat" title="Bar flat, parallel to the line of scrimmage">Flat</button>'+(((jbPrefs.blockBar==='flat')!==_bf)?'<button class="pp-btn" data-pp-bardef="'+(_bf?'flat':'tilt')+'" title="Every block uses '+(_bf?'flat':'tilted')+' bars unless you change one">Use on every block</button>':'');}
           // Line color — swatches + reset to the route's default color
           h+='<div style="flex-basis:100%;height:0"></div>';
@@ -10298,7 +10376,7 @@ function render0(){
     h+='<button class="pp-btn" id="btnDupZone">Dup</button>';
     h+='<button class="pp-btn" id="btnDelZone">&#x2715;</button>';
     h+='</div></div></div>';
-  } else if(selLine!==null&&getCurLines(card)[selLine]&&getCurLines(card)[selLine].pts&&getCurLines(card)[selLine].pts.length>=2){
+  } else if(selLine!==null&&getCurLines(card)[selLine]&&getCurLines(card)[selLine].pts&&getCurLines(card)[selLine].pts.length>=2&&!(drawMode&&jbIsBub(getCurLines(card)[selLine]))){
     // Line context card — motion head treatment (squiggle / dashed / off) + how much of
     // the line it covers. Anchored at the line's midpoint.
     var mln=getCurLines(card)[selLine];
@@ -10318,10 +10396,11 @@ function render0(){
       h+='<button class="pp-btn'+(lnW===lnWOpts[lwi][0]?' act':'')+'" data-lnset="width:'+lnWOpts[lwi][0]+'" title="Width: '+lnWOpts[lwi][0]+'">'+lnWOpts[lwi][1]+'</button>';
     }
     h+='<div style="flex-basis:100%;height:0"></div>';
-    var lnEnd=jbLineEndKey(mln.style),lnEOpts=[['arrow','&#8599;'],['block','&#8212;|'],['dot','&#9679;'],['none','&#9711;']];
+    var lnEnd=jbLineEndKey(mln.style),lnEOpts=[['arrow','&#8599;'],['block','&#8212;|'],['dot','&#9679;'],['bubble','<svg viewBox="0 0 24 16" width="22" height="13" style="vertical-align:-2px"><ellipse cx="12" cy="8" rx="10" ry="6" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/></svg>'],['none','&#9711;']];
     for(var lei=0;lei<lnEOpts.length;lei++){
-      h+='<button class="pp-btn'+(lnEnd===lnEOpts[lei][0]?' act':'')+'" data-lnset="end:'+lnEOpts[lei][0]+'" title="End: '+lnEOpts[lei][0]+'">'+lnEOpts[lei][1]+'</button>';
+      h+='<button class="pp-btn'+(lnEnd===lnEOpts[lei][0]?' act':'')+'" data-lnset="end:'+lnEOpts[lei][0]+'" title="End: '+(lnEOpts[lei][0]==='bubble'?'coverage bubble':lnEOpts[lei][0])+'">'+lnEOpts[lei][1]+'</button>';
     }
+    if(lnEnd==='bubble'){var _lbs=jbBub(mln).s;h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bubble</span>'+[['oval','Oval'],['rect','Box']].map(function(o){return '<button class="pp-btn'+(_lbs===o[0]?' act':'')+'" data-lnset="bub:'+o[0]+'" aria-pressed="'+(_lbs===o[0])+'">'+o[1]+'</button>'}).join('')}
     if(lnEnd==='block'){var _lnf=jbBarFlat(mln);h+='<div style="flex-basis:100%;height:0"></div><span class="pp-lbl">Bar</span><button class="pp-btn'+(!_lnf?' act':'')+'" data-lnset="bar:tilt" title="Bar square to the line">Tilted</button><button class="pp-btn'+(_lnf?' act':'')+'" data-lnset="bar:flat" title="Bar flat, parallel to the line of scrimmage">Flat</button>';}
     h+='<div style="flex-basis:100%;height:0"></div>';
     var lnCols=['#000000','#cc0000','#0055cc','#22862a','#d4a017','#9333ea'],lnCol=String(mln.color||'').toLowerCase();
@@ -10585,10 +10664,10 @@ function bind(){
       render();
     });
   });
-  document.querySelectorAll('[data-sphash]').forEach(function(b){
+  document.querySelectorAll('[data-sphash],[data-tbhash]').forEach(function(b){
     b.addEventListener('click',function(){
       var oldHo=getHashOffset(card);
-      card.hash=this.getAttribute('data-sphash');
+      card.hash=this.getAttribute('data-sphash')||this.getAttribute('data-tbhash');
       var newHo=getHashOffset(card);var delta=newHo-oldHo;
       if(delta!==0){
         var stores=[card.opos,card.dpos];
@@ -10910,6 +10989,13 @@ function bind(){
         }
         e.preventDefault();return;
       }
+      // Coverage bubble: a handle reshapes it, the bubble itself (once its line or player is selected) moves it
+      var bubH=e.target.getAttribute&&e.target.getAttribute('data-bubh'),bubB=e.target.getAttribute&&e.target.getAttribute('data-bub'),bubPt=e.target.getAttribute&&e.target.getAttribute('data-lnpt');
+      if(bubPt){var bpI=bubPt.split('_'),bpL=getCurLines(card)[+bpI[0]];bubPt=jbIsBub(bpL)&&+bpI[1]===bpL.pts.length-1?'L:'+bpI[0]:null}
+      if(bubH||bubPt||(bubB&&!drawMode&&!eraserMode&&!shapeMode&&!selectMode&&!textMode&&(bubB==='L:'+selLine||(selPlayer&&bubB==='P:'+(selSide==='def'?'d_':'o_')+selPlayer)))){
+        var bhA=(bubH||'').split(','),bGr=jbBubGrab(card,bubH?bhA[0]:(bubPt||bubB),bubH?'sz':'mv',svgPoint(svg,e),+bhA[1]||0,+bhA[2]||0);
+        if(bGr){pushUndo();dragInfo=bGr;e.preventDefault();bindDrag();return}
+      }
       // Line waypoint drag handle
       var lnptAttr=e.target.getAttribute&&e.target.getAttribute('data-lnpt');
       if(lnptAttr){
@@ -11080,7 +11166,7 @@ function bind(){
         }
       }
       // Route / block line click — select the owning player so the route's waypoints appear and can be dragged
-      var routeHit=tgt2.getAttribute&&tgt2.getAttribute('data-routehit');
+      var routeHit=tgt2.getAttribute&&(tgt2.getAttribute('data-routehit')||(/^P:/.test(tgt2.getAttribute('data-bub')||'')?tgt2.getAttribute('data-bub').slice(2):null));
       if(routeHit){
         var hitPrefix=routeHit.substring(0,2);
         var hitKey=routeHit.substring(2);
@@ -11393,10 +11479,12 @@ function bind(){
           var _lpl=(selSide==='def'?getCurDefPlayers(card):getCurOffPlayers(card))[selPlayer];
           card.routeStyle[selPlayer]={style:'solid',width:'med',end:defaultRouteEnd(_lpl&&_lpl.side)};
         }
-        card.routeStyle[selPlayer][key]=val;
+        card.routeStyle[selPlayer][key]=val;if(key==='end'&&val==='bubble')jbBubNew(card.routeStyle[selPlayer]);
         render();
       });
     });
+    pPop.querySelectorAll('[data-pp-bub]').forEach(function(b){b.addEventListener('click',function(){
+      var st=selPlayer&&card.routeStyle&&card.routeStyle[selPlayer];if(!st)return;pushUndo();st.bub=Object.assign(jbBub(st),{s:b.getAttribute('data-pp-bub')});_bubLast=Object.assign({},st.bub);render()})});
     // Marker form buttons — oval vs standalone letter for one offensive player
     pPop.querySelectorAll('[data-pp-form]').forEach(function(b){
       b.addEventListener('click',function(){
@@ -12957,10 +13045,12 @@ function bind(){
       if(key==='width')L.width=val==='thin'?1.5:val==='thick'?4:2.5;
       else if(key==='color')L.color=val;
       else if(key==='bar')L.bar=val;
+      else if(key==='bub'){L.bub=Object.assign(jbBub(L),{s:val});_bubLast=Object.assign({},L.bub)}
       else if(key==='end'){
         var curved=/^curved/.test(L.style||'');
         if(L.style==='dashed'&&!L.motion){L.motion='dash';L.mfrac=1} // keep an older dashed line dashed
-        L.style=curved?({arrow:'curvedarrow',block:'curvedblock',dot:'curveddot'}[val]||'curved'):({arrow:'arrow',block:'block',dot:'dot'}[val]||'line');
+        L.style=curved?({arrow:'curvedarrow',block:'curvedblock',dot:'curveddot',bubble:'curvedbubble'}[val]||'curved'):({arrow:'arrow',block:'block',dot:'dot',bubble:'bubble'}[val]||'line');
+        if(val==='bubble')jbBubNew(L);
       }
       autoSave();render();
     });
@@ -13066,8 +13156,11 @@ function bindDrag(){
         el.setAttribute('stroke-linejoin','round');
         jbLayer(svg).appendChild(el);
       }
-      var isCurvedPreview=!e.shiftKey&&(currentLine.style==='curved'||currentLine.style==='curvedarrow'||currentLine.style==='curvedblock'||currentLine.style==='curveddot');
+      var isCurvedPreview=!e.shiftKey&&(currentLine.style==='curved'||currentLine.style==='curvedarrow'||currentLine.style==='curvedblock'||currentLine.style==='curveddot'||currentLine.style==='curvedbubble');
       var d,_lp=jbLpts(currentLine.pts);
+      if(/bubble$/.test(currentLine.style)&&_lp.length>=2){
+        var bpv=document.getElementById('bubPreview');if(!bpv){bpv=document.createElementNS('http://www.w3.org/2000/svg','g');bpv.id='bubPreview';bpv.setAttribute('pointer-events','none');jbLayer(svg).appendChild(bpv)}
+        var _be=_lp[_lp.length-1],_bb=jbBub({bub:_bubLast});bpv.innerHTML=jbBubSvg(_be,_bb,currentLine.color);var _bc=jbBubClip(_lp,_be,_bb);_lp=_bc.length>1?_bc:_lp.slice(0,2)}
       if(currentLine.style==='zig'&&_lp.length>=2){
         d=zigzagD(_lp);
       } else if(isCurvedPreview&&_lp.length>=3){
@@ -13308,6 +13401,7 @@ function bindDrag(){
         }
         wpPts[dragInfo.wpIdx].x=nx;
         wpPts[dragInfo.wpIdx].y=ny;
+        if(jbPBub(card,dragInfo.player)){dragInfo.moved=true;render();bindDrag();return}
         // Update handle position directly
         var wpEl=svg.querySelector('[data-wp="'+dragInfo.player+'_'+dragInfo.wpIdx+'"]');
         if(wpEl){wpEl.setAttribute('cx',nx);wpEl.setAttribute('cy',ny)}
@@ -13344,6 +13438,8 @@ function bindDrag(){
       return;
     }
 
+    if(dragInfo.isBub){jbBubDrag(card,dragInfo,pt);render();bindDrag();return}
+
     // Shape / zone resize: the opposite corner stays put
     if(dragInfo.isShapeHandle){
       var shl=getCurLines(card)[dragInfo.lineIdx],sp=svgPoint(svg,e);
@@ -13365,6 +13461,7 @@ function bindDrag(){
         if(jbSnapOn()&&!e.altKey&&!e.shiftKey&&ln.pts.length<=12&&lnRef){var lsn=jbSnapPt(lnRef,nx,ny);nx=lsn.x;ny=lsn.y}
         ln.pts[dragInfo.ptIdx].x=nx;
         ln.pts[dragInfo.ptIdx].y=ny;
+        if(jbIsBub(ln)){dragInfo.moved=true;render();bindDrag();return}
         // Update handle position
         var hEl=svg.querySelector('[data-lnpt="'+dragInfo.lineIdx+'_'+dragInfo.ptIdx+'"]');
         if(hEl){hEl.setAttribute('cx',nx);hEl.setAttribute('cy',ny)}
@@ -13454,7 +13551,7 @@ function bindDrag(){
     // makes this a no-op for players without one.
     if(card.routePts&&card.routePts[dragInfo.key]){
       if(dx2!==0||dy2!==0){
-        for(var wi2=0;wi2<card.routePts[dragInfo.key].length;wi2++){
+        for(var wi2=0;wi2<card.routePts[dragInfo.key].length-(jbPBub(card,dragInfo.key)?1:0);wi2++){ // his area stays put
           card.routePts[dragInfo.key][wi2].x+=dx2;
           card.routePts[dragInfo.key][wi2].y+=dy2;
         }
@@ -13466,6 +13563,7 @@ function bindDrag(){
     if((dx2!==0||dy2!==0)&&ancLines.length){
       for(var ali=0;ali<ancLines.length;ali++){
         if(ancLines[ali].anchor===anchorKey){
+          if(jbIsBub(ancLines[ali])){jbBubStart(ancLines[ali].pts,dx2,dy2);continue} // his area stays put
           for(var api=0;api<ancLines[ali].pts.length;api++){
             ancLines[ali].pts[api].x+=dx2;
             ancLines[ali].pts[api].y+=dy2;
@@ -13559,7 +13657,7 @@ function bindDrag(){
         var anc=findNearestPlayer(card,currentLine.pts[0].x,currentLine.pts[0].y,18);
         if(anc)newLine.anchor=anc.prefix+anc.key;
         else attachBranch(card,card[lk],newLine);
-        card[lk].push(newLine);
+        card[lk].push(newLine);if(jbIsBub(newLine)){jbBubNew(newLine);selPlayer=null;selLine=card[lk].length-1}
       }
       currentLine=null;
       render();
@@ -13651,7 +13749,7 @@ function bindDrag(){
         var anc2=findNearestPlayer(card,currentLine.pts[0].x,currentLine.pts[0].y,18);
         if(anc2)newLine2.anchor=anc2.prefix+anc2.key;
         else attachBranch(card,card[lk],newLine2);
-        card[lk].push(newLine2);
+        card[lk].push(newLine2);if(jbIsBub(newLine2))jbBubNew(newLine2);
       }
       currentLine=null;
       render();
@@ -14023,7 +14121,7 @@ function buildFullSVGInner(card,forPlayDesign){
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+totalH+'" width="'+FW*2+'" height="'+totalH*2+'">';
   _jbPxField=buildField(card);svg += _jbPxField;
   var realCard=card;card=jbCondCard(card);svg += jbCondOpen(card);
-  svg += buildZones(getCurLines(card));
+  svg += buildZones(getCurLines(card))+jbPBubSvg(card);
   // Same four layouts as the on-screen field (render()), so an export matches the card in the view it
   // is drawn in: players, routes, drawings and text all come from that view.
   var rOff=getCurOffPlayers(card),rDef=getCurDefPlayers(card);
@@ -15163,6 +15261,7 @@ function psCardSVG(card,viewBox,w,h,pos){
     var a={},b={};Object.keys(P).forEach(function(k){(on.indexOf(pre+k)>=0?a:b)[k]=P[k]});
     return (pos.others==='hide'?'':'<g class="ps-dim" opacity="0.25">'+go(b)+'</g>')+go(a)};
   var drawOff=function(P){return viewPerspective==='off'?buildPlayers(P,c.asgn,null,'o_',false,c.cl,c.routePts,true,true):buildPlayers(P,c.asgn,null,'o_',false,c.cl,c.routePts)},drawDef=function(P){return buildPlayers(P,c.asgn,null,'d_',true,c.cl,c.routePts,true,true)};
+  svg+=jbPBubSvg(c,function(k){return !on||k[0]!==onSide||pos.others==='show'||on.indexOf(k)>=0?1:pos.others==='hide'?0:.25});
   if(viewPerspective==='off')svg+=men(rOff,'o_',drawOff)+men(rDef,'d_',drawDef);
   else svg+=men(rDef,'d_',drawDef)+men(rOff,'o_',drawOff);
   svg+=buildDrawnLines(getCurLines(c));
@@ -16149,7 +16248,7 @@ async function exportPrintView(subsetCards,pvOpts){
       var pdSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+FW+' '+FH+'" width="'+FW*2+'" height="'+FH*2+'">';
       pdSvg+=buildField(card);
       var cc=jbCondCard(card);pdSvg+=jbCondOpen(cc);
-      pdSvg+=buildZones(getCurLines(cc));pdSvg+=buildDrawnLines(getCurLines(cc));
+      pdSvg+=buildZones(getCurLines(cc))+jbPBubSvg(cc);pdSvg+=buildDrawnLines(getCurLines(cc));
       var fOff=jbCondPl(cc,getPDOffPlayers(cc));var fDef=jbCondPl(cc,getPDDefPlayers(cc));
       pdSvg+=buildPlayers(fOff,{},null,'o_',false,cc.cl,null,false);
       pdSvg+=buildPlayers(fDef,cc.asgn,null,'d_',true,cc.cl,cc.routePts,true,true,cc.pn);
@@ -18801,11 +18900,11 @@ var _jbA11yFocus=null;
 // Offense / Defense and Reset sit on the top-right strip only when that leaves a gap to the drawing tools.
 function jbTbFit(){
   var sh=document.querySelector('.app-shell'),tc=document.querySelector('.fc-tc'),tr=document.querySelector('.fc-tr');if(!sh||!tr)return;
-  sh.classList.remove('tb-tight','tb-tighter');if(!tc)return;
+  // Step by step until it fits: slimmer letters, then no Reset, then no Offense / Defense, then no Hash, then no Flip.
+  // Everything dropped here is still in the left panel.
+  var steps=['tb-slim','tb-noreset','tb-noview','tb-nohash','tb-noflip'];steps.forEach(function(c){sh.classList.remove(c)});if(!tc)return;
   var tight=function(){var a=tc.getBoundingClientRect(),b=tr.getBoundingClientRect();return a.width&&b.width&&b.left-a.right<6&&!(a.bottom<=b.top||b.bottom<=a.top)};
-  if(!tight())return;
-  sh.classList.add('tb-tight');           // first Offense / Defense and Reset go
-  if(tight())sh.classList.add('tb-tighter'); // then Flip: they are all still in the left panel
+  for(var i=0;i<steps.length&&tight();i++)sh.classList.add(steps[i]);
 }
 window.addEventListener('resize',function(){try{jbTbFit()}catch(_){}});
 function jbA11yField(){

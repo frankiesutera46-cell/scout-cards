@@ -1446,7 +1446,7 @@ textarea.sp-input{resize:vertical;min-height:46px;font-family:'Space Grotesk',sa
 .fc-sep{width:1px;height:22px;background:var(--c-line);margin:0 3px}
 
 /* Inline pen/style strip (drops below the tool cluster when a draw tool is active) */
-.pen-strip{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:54;display:flex;align-items:center;gap:8px;
+.pen-strip{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:54;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:8px;
   padding:8px 12px;background:rgba(28,28,26,.94);border:1px solid var(--c-line);border-radius:12px;
   box-shadow:0 10px 28px rgba(0,0,0,.45);backdrop-filter:blur(14px);max-width:92%;flex-wrap:wrap;justify-content:center}
 .ps-dot{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:.1s;touch-action:manipulation}
@@ -3339,8 +3339,9 @@ html.jb-phone #btnShareMenu .sh-badge{margin-left:4px}
 /* View controls on the field's top-right strip: Offense / Defense, Flip, Reset (the same as View in the left panel) */
 .tb-seg{display:inline-flex;align-items:center}
 .tb-seg .fc-btn{font:700 13px 'JetBrains Mono',monospace;width:30px}
-.app-shell.tb-tight .tb-more{display:none !important}
-.app-shell.tb-tighter .tb-view{display:none !important}
+.app-shell.tb-slim .tb-seg .fc-btn{width:23px}
+.app-shell.tb-slim .fc-tr .fc-sep{margin-left:1px;margin-right:1px}
+.app-shell.tb-noreset .tb-reset,.app-shell.tb-noview .tb-od,.app-shell.tb-nohash .tb-hash,.app-shell.tb-noflip .tb-flip,html.jb-ph-on .tb-hash,html.jb-phone .tb-hash{display:none !important}
 .app-shell.jb-ro .tb-edit,.app-shell.jb-tf-held .tb-edit,html.jb-ph-on .tb-view{display:none !important}
 html.jb-phone .tb-view{display:none}
 
