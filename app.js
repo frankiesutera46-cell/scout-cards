@@ -3212,7 +3212,7 @@ function mkCard(){return{id:nid++,fk:'doubR',dfk:'none',play:'',hash:'M',dd:'',n
 // library play only takes the look. Play content (name, down, hash, formation, front, tags) never carries.
 function jbCarrySettings(nc,src,field){
   if(!nc||!src)return nc;
-  ['oStyle','oShape','dShape','olLetters','pFont','showHeader','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
+  ['oStyle','oShape','dShape','olLetters','pFont','showHeader','hdrNoForm','hdrNoDd','fieldType','fieldGrid','hashLines','blankHash','cond','fullYds','fullAt','tall'].forEach(function(k){if(src[k]!==undefined)nc[k]=src[k]});
   if(nc.oStyle==='text')nc.oStyle='color'; // retired card-wide mode
   if(src.oShape==='circle'||src.oShape==='letters')nc.oShape=src.oShape;else delete nc.oShape; // an oval card stores no shape at all
   if(src.dShape==='circle'||src.dShape==='x')nc.dShape=src.dShape;else delete nc.dShape; // letters: nothing stored
@@ -4003,6 +4003,7 @@ var JB_HELP_QA=[
   {q:'How do I draw a straight line?',k:'straight line pen shift ruler snap',a:'With the Pen, hold <kbd>Shift</kbd> while you draw for a straight line. For routes, tap a receiver, open <b>Routes</b> and turn on <b>Snap to yards</b> for clean straight, flat or 45&deg; breaks.'},
   {q:'How do I draw a route?',k:'route receiver pattern path player line run',a:'Tap a player, then drag from the green dot and let go to set the first leg. The dot moves to the end of the route, so drag again for the next leg. Drag any point to move it, or double-tap a point to remove it.'},
   {q:'How do I make a line dashed?',k:'dash dashed dotted line style route leg',a:'<b>Pen:</b> turn on <b>Dashed</b> in the strip under the toolbar before you draw.<br><b>Route:</b> tap the player, open <b>Line</b>, and set the style for the whole route or one leg.<br><b>Route editor:</b> tap a leg and pick Dashed, or use <b>Start of route</b> to dash just the first part.'},
+  {q:'How do I show only the play name on the card header?',k:'header title strip hide remove formation hash down distance dd tag play name only uncheck top of card',a:'In the left panel, open <b>Look</b>. Under <b>Header</b>, uncheck <b>Formation</b> to take off the formation and hash, and <b>Down &amp; dist</b> to take off the down, distance and tag. Uncheck both and only the play name is left. It applies to every card in the file, and to prints and slides. Set <b>Header</b> to Off to hide the whole strip.'},
   {q:'How do I change the hash?',k:'hash left right middle ball move spot L M R field far boundary',a:'Tap <b>L</b>, <b>M</b> or <b>R</b> at the top right of the field, above the play. It is also under <b>View</b> in the left panel. The players, routes and shifts move with the ball.'},
   {q:'How do I see an opponent\'s tendencies?',k:'tendencies tendency report hudl breakdown formation play counts percent opponent scouting snaps run pass merge remove edit',a:'First bring in the breakdown: <b>Build &rarr; Cards from a spreadsheet</b>. The counts stay with the file it makes. Then open <b>Create &rarr; Tendencies</b>, or tap the small chart button on that file in the Library. You get a cover, how often each formation comes up, and the plays in each one with your drawings. <b>Skip plays run once</b> trims it, the <b>Opponent</b> menu switches to another file, and <b>Print</b> prints it.'},
   {q:'How do I take a play or formation out of the tendencies, or combine two?',k:'tendencies edit formations plays remove merge combine count as one bring back wrong name duplicate',a:'In <b>Create &rarr; Tendencies</b>, tap <b>Edit formations &amp; plays</b>. Tap <b>Remove</b> to leave something out of the counts (<b>Bring back</b> returns it), or use the menu next to a name to make it count as another one. Tap a formation to see its plays. Your cards and the sheet do not change.'},
@@ -4146,6 +4147,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-23-hdr',date:'December 23, 2026',items:[
+    ['Pick what the header shows','Under <b>Look</b>, uncheck <b>Formation</b> or <b>Down &amp; dist</b> to take them off the top of your cards. Uncheck both for just the play name.']]},
   {id:'2026-12-23-opt',date:'December 23, 2026',items:[
     ['Option routes from the player','Draw the route to the break, then drag from the purple <b>Option</b> tab for each way he can go. They come out dashed; tap one to make it solid, or pull its grey dot to curve it.']]},
   {id:'2026-12-23-shf',date:'December 23, 2026',items:[
@@ -6534,13 +6537,14 @@ function buildTextLabels(card){
     var fmhashText=card.headerText||autoHeader;
     var fsz=labelSz(card,'fmhash');
     var playText=card.play||'';
-    var hdrLeft=playText ? fmhashText+' | '+playText : fmhashText;
+    var noForm=!!card.hdrNoForm; // Look > Header: leave the formation and hash off, so only the play name shows
+    var hdrLeft=noForm?playText:playText ? fmhashText+' | '+playText : fmhashText;
     var hlw=Math.max(200,hdrLeft.length*(fsz*0.58));
     var hlh=fsz+6;
-    s+='<rect x="4" y="'+(hdrY-fsz)+'" width="'+hlw+'" height="'+hlh+'" fill="transparent" data-dp="t_header" style="cursor:pointer"/>';
+    s+='<rect x="4" y="'+(hdrY-fsz)+'" width="'+hlw+'" height="'+hlh+'" fill="transparent" data-dp="'+(noForm?'t_play':'t_header')+'" style="cursor:pointer"/>';
     s+='<text x="6" y="'+hdrY+'" text-anchor="start" fill="#222" font-size="'+fsz+'" font-family="Arial,sans-serif" font-weight="bold" pointer-events="none">';
-    s+=esc(fmhashText);
-    if(playText){s+='<tspan fill="#666"> | </tspan><tspan fill="#222">'+esc(playText)+'</tspan>';}
+    s+=esc(noForm?playText:fmhashText);
+    if(playText&&!noForm){s+='<tspan fill="#666"> | </tspan><tspan fill="#222">'+esc(playText)+'</tspan>';}
     s+='</text>';
   }
 
@@ -6549,7 +6553,7 @@ function buildTextLabels(card){
     var ddText=card.dd||'';
     var tagText=(card.tags&&card.tags.length)?card.tags[0]:'';
     var rightText=ddText&&tagText?ddText+' · '+tagText:(ddText||tagText);
-    if(rightText){
+    if(rightText&&!card.hdrNoDd){
       var rsz=labelSz(card,'dd');
       var rw=Math.max(40,rightText.length*(rsz*0.65));
       var rh=rsz+6;
@@ -7871,7 +7875,7 @@ function spSaveRow(key,inputId,btnId,ph,chip,extra){
 }
 // Look is for the whole file: changing Markers, Shape, Label font, OL letters or Header sets it on every card,
 // so a file never ends up half one way and half the other. One Undo puts every card back.
-function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'||c.oShape==='letters'?c.oShape:'oval',c.dShape==='circle'||c.dShape==='x'?c.dShape:'',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1].join('|')}
+function jbLookKey(c){return [c.oStyle==='white'?'white':'color',c.oShape==='circle'||c.oShape==='letters'?c.oShape:'oval',c.dShape==='circle'||c.dShape==='x'?c.dShape:'',c.pFont||'',c.olLetters?1:0,c.showHeader===false?0:1,c.hdrNoForm?1:0,c.hdrNoDd?1:0].join('|')}
 function jbLookAll(set){
   var before=cards.map(jbLookKey);
   // Try it on copies first: if no card would change there is no undo step and no redraw.
@@ -7935,7 +7939,7 @@ function buildSetupPanelHtml0(card){
   // start with whatever is set here.
   var hdrOn=card.showHeader!==false;
   var olOn=!!card.olLetters;
-  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',card.dShape==='circle'?'Defense circles':card.dShape==='x'?'Defense X\'s':'',olOn?'O-line letters':'',hdrOn?'Header on':'Header off'].filter(Boolean).join(' · '));
+  h+=spSecOpen('look','Look',[curOsty==='white'?'White':'Color',curOshape==='circle'?'Circle':'Oval',card.dShape==='circle'?'Defense circles':card.dShape==='x'?'Defense X\'s':'',olOn?'O-line letters':'',!hdrOn?'Header off':card.hdrNoForm&&card.hdrNoDd?'Play name only':'Header on'].filter(Boolean).join(' · '));
   if(!spShut.look){
     h+='<div class="sp-row sp-inline" style="margin-top:0"><span class="sp-mini">Markers</span>';
     [['color','Color'],['white','White']].forEach(function(o){h+='<button class="sp-pill'+(curOsty===o[0]?' on':'')+'" data-spostyle="'+o[0]+'" title="Offense marker style">'+o[1]+'</button>'});
@@ -7947,6 +7951,8 @@ function buildSetupPanelHtml0(card){
     [['','Standard'],['serif','Serif']].forEach(function(o){var on=(card.pFont||'')===o[0];h+='<button class="sp-pill'+(on?' on':'')+'" data-sppfont="'+o[0]+'" aria-pressed="'+on+'" title="The font for the letter on every player" style="font-family:'+jbFont(o[0])[2].replace(/"/g,"'")+'">'+o[1]+'</button>'});
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini" title="O-line letters: T G C G T on the offensive line">OL letters</span><button class="sp-pill'+(olOn?' on':'')+'" data-spol="1" title="Show T G C G T on the offensive line. A lineman with his own label keeps it.">On</button><button class="sp-pill'+(!olOn?' on':'')+'" data-spol="0" title="Plain linemen, no letters">Off</button>';
     h+='</div><div class="sp-row sp-inline"><span class="sp-mini">Header</span><button class="sp-pill'+(hdrOn?' on':'')+'" data-sphdr="1" title="Show the title strip on this card">On</button><button class="sp-pill'+(!hdrOn?' on':'')+'" data-sphdr="0" title="Hide the title strip on this card">Off</button></div>';
+    if(hdrOn)h+='<div class="sp-pills sp-g2" style="margin-top:6px" role="group" aria-label="What the header shows">'+
+      [['form','Formation',!card.hdrNoForm,'The formation and hash, before the play name'],['dd','Down &amp; dist',!card.hdrNoDd,'Down and distance and the tag, on the right']].map(function(o){return '<button class="sp-pill sp-chk'+(o[2]?' on':'')+'" role="checkbox" data-sphdrp="'+o[0]+'" aria-checked="'+o[2]+'" title="'+o[3]+'. Uncheck to leave it off. The play name always shows.">'+(o[2]?'&#10003; ':'')+o[1]+'</button>'}).join('')+'</div>';
   }
   h+=spSecClose('look');
   // ---- Field: next to Look, since both are about how the card is drawn. Set once for most cards, so it starts folded
@@ -9503,6 +9509,8 @@ if(!window._jbSpBound){window._jbSpBound=1;
     if(t.closest('#spReorderReset')){spOrderSet(SP_ORDER_DEF);render();return}
     var mvb=t.closest('[data-spmv]');if(mvb){var mp=mvb.getAttribute('data-spmv').split('_'),o=spOrder(),i=o.indexOf(mp[0]),j=i+(+mp[1]);if(i>=0&&j>=0&&j<o.length){o.splice(j,0,o.splice(i,1)[0]);spOrderSet(o);render();var nb=document.querySelector('[data-spmv="'+mp[0]+'_'+mp[1]+'"]');if(nb)try{nb.focus()}catch(_){}}return}
     var lb=t.closest('[data-splib]');if(lb){var lk2=lb.getAttribute('data-splib');jbShelfOpen(lk2);return}
+    var hp=t.closest('[data-sphdrp]');
+    if(hp){var hk=hp.getAttribute('data-sphdrp')==='form'?'hdrNoForm':'hdrNoDd',hof=!(cards[activeIdx]||{})[hk];jbLookAll(function(c){if(hof)c[hk]=true;else delete c[hk]});return}
     var hd=t.closest('[data-sphdr]');
     if(hd){var hon=hd.getAttribute('data-sphdr')==='1';if(cards[activeIdx])jbLookAll(function(c){c.showHeader=hon});return}
   },true);
@@ -10064,7 +10072,7 @@ function render0(){
   h+=hI('Defense look','Under Look: draw every defender as his letter, in a circle like the offense, or as an X.');
   h+=hI('End zone','Under Field: what the end zone says on red zone, goal line and backed up cards. Juice Box, your team name, your own words or blank.');
   h+=hI('Reset','Puts every player back where the formation starts them.');
-  h+=hI('Header','Shows or hides the title band on the card.');
+  h+=hI('Header','Shows or hides the title band on the card. Under it, uncheck <b>Formation</b> or <b>Down &amp; dist</b> to leave them off; uncheck both for just the play name.');
   h+=hI('Offense and Defense','Tap a built-in formation or front to load it. <b>None</b> leaves the defense off the card.');
   h+=hI('Add and remove players','<b>+ Add player</b> under Offense or Defense puts another player on the card (the count shows how many are on the field). Tap a player &rarr; <b>Label</b> &rarr; <b>Remove player</b> to take him off (the trash can on a player only deletes his line). Removed players are listed under the section with <b>Bring back</b>. Saved formations and fronts keep the players you added or removed.');
   h+=hI('Details','Play name, down &amp; distance, hash and tags. Tags are Run, Pass, Screen, RPO, Play Action, Boot, Gadget and Special Teams.');
@@ -17046,7 +17054,7 @@ function jbWbCss(){
 // below), with the card's own title line removed since the wristband prints the number and name.
 function jbWbSvg(card){
   var svg=buildFullSVG(card),field=_jbPxField||'',at=field?svg.indexOf(field):-1;
-  svg=svg.replace(/<rect[^>]*data-dp="t_header"[^>]*\/><text[^>]*>[\s\S]*?<\/text>/,'');
+  svg=svg.replace(/<rect[^>]*data-dp="t_(?:header|play)"[^>]*\/><text[^>]*>[\s\S]*?<\/text>/,'');
   var body=at>=0?svg.slice(at+field.length):'',ys=[],m,re=/\b(?:cy|y|y1|y2)="(-?[\d.]+)"/g;
   while((m=re.exec(body)))ys.push(+m[1]);
   var rd=/\b(?:d|points)="([^"]+)"/g;
