@@ -1,0 +1,5 @@
+/* TEST: Linear's colors. Same layout, fonts, sizes and labels as live; only colors change. */
+.app-shell.v2,html{--c-bg:#0f1011;--c-panel:#17181b;--c-raised:#212226;--c-raised-2:#2a2b30;--c-ink:#f7f8f8;
+  --c-accent:#5e6ad2;--c-accent-ink:#a7aef2;--c-accent-soft:rgba(94,106,210,.18)}
+#demoBannerSignUp,.app-shell.v2 .v2-create,.app-shell.v2 .wn-dot{background:var(--c-accent) !important;border-color:var(--c-accent) !important}
+.app-shell.v2 .lib-file.on{background:var(--c-accent-soft) !important;color:var(--c-accent-ink) !important}
