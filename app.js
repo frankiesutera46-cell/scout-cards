@@ -4071,7 +4071,7 @@ var JB_HELP_QA=[
   ,{q:'How do I make a call sheet?',k:'call sheet game day sideline situations down distance red zone third down openers offense defense wristband',a:'<b>Create &rarr; Call sheet</b>. Pick <b>Offense</b> or <b>Defense</b> at the top, then type one call per line in each box (you can rename the boxes). <b>Fill</b> pulls calls from your cards and Playbook. Download a PDF or PNG. Each side is saved with the file.'}
   ,{q:'Can I build a call sheet by personnel?',k:'call sheet personnel 10 11 12 21 empty grouping down distance run pass percent tendency red zone bands short yardage goal line two minute',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>By personnel</b>. Personnel groups run down the page and down and distance runs across, so each cell is what you call against that group in that situation. Type a run percent in a cell and the sheet prints the run and pass split above the calls. Page 2 has a red zone block by field band, a notes box, and short yardage, goal line and 2-minute. It prints as two landscape pages.'}
   ,{q:'How do I make a two-page defensive game plan call sheet?',k:'game plan call sheet two pages color coded coverage third down favorites by front twist empty notes tendencies defensive',a:'<b>Create &rarr; Call sheet</b> &rarr; <b>Defense</b> &rarr; <b>Game plan (2 pages)</b>. Type one call per line in each box. Colors come from the words in the call (the word list is at the bottom of the editor); end a line with a tag like <b>[c3]</b> or <b>[man]</b> to set it yourself. Start a line with <b>*</b> for a red box and <b>##</b> for a group title. In Notes, type tendencies as <b>Label | note</b>.'}
-  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is in Details. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
+  ,{q:'Where did things go in the left panel?',k:'left panel sidebar setup moved missing where header color white oval circle field hash details fold collapse hide section save formation tidy',a:'The left panel now runs in the order you build a card: <b>Details</b>, <b>View</b>, <b>Look</b>, <b>Field</b>, <b>Offense</b>, <b>My concepts</b>, <b>Defense</b>, <b>My coverages</b>. Tap any heading to fold it; a folded section shows what is set. <b>Hash</b> is under View, and in the toolbar above the play on a computer or tablet. Marker color, marker shape and the card header have their own <b>Look</b> section. Field type and field zone are under <b>Field</b>, which starts folded. The save boxes open when you tap a <b>+ Save</b> chip.'}
   ,{q:'How do I make block bars flat instead of tilted?',k:'block bar flat tilted horizontal parallel line of scrimmage zone step lineman o-line offensive line T block clinic look',a:'Tap a lineman, open <b>Scheme</b>, and under <b>Bars on the line</b> choose <b>Flat</b>. All five linemen change at once, and each stem starts from the shoulder on the side he steps to. For one player, use <b>Block</b> (skill players) or <b>Line</b> and choose <b>Flat</b> next to <b>Bar</b>. <b>Use on every block</b> makes it your default on every card.'}
   ,{q:'How do I back up, restore or take all my files with me?',k:'backup back up restore import load file json zip download everything leave cancel own my files folder automatic computer lost recover',a:'Open <b>Account</b>. <b>Download backup</b> saves your whole library as one file, and <b>Restore from a backup</b> loads one back in, either added next to what you have or in place of it. <b>Automatic backup to this computer</b> (Chrome or Edge on a Mac, PC or Chromebook) writes a fresh copy to a folder you pick every time your work saves. <b>Download everything</b> gives you one zip with every file as editable PowerPoint and PDF.'}
   ,{q:'How do I export to PowerPoint and edit the play there?',k:'powerpoint pptx ppt keynote slides editable shapes export deck google slides template only card no title no notes blank full slide',a:'<b>Export &rarr; Editable PowerPoint</b>. Choose <b>Title and notes</b> or <b>Play card only</b> (just the card, filling the slide), then <b>This card</b> or <b>All cards in this file</b>. Each card is a slide where every player, route, block and label is a real shape. In PowerPoint, drag a player to move him, or right-click a route and choose <b>Edit Points</b> to bend it. Changes there do not come back into Juice Box.'}
@@ -4136,6 +4136,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-23-hash',date:'December 23, 2026',items:[
+    ['Hash is above the play','Tap <b>L</b>, <b>M</b> or <b>R</b> at the top right of the field to move the ball. In the left panel, Hash is now under <b>View</b>.']]},
   {id:'2026-12-22-ez',date:'December 22, 2026',items:[
     ['Position install sheets','<b>Create &rarr; Play sheet &rarr; Position install</b>: one play for one group. Your group stays bold, everyone else on that side fades, and big rules run down the right.'],
     ['Your name in the end zone','Red zone and goal line cards now have full-size end zone lettering. Change it to your team name, your own words or blank under <b>Field</b> in the left panel.']]},
@@ -7649,14 +7651,11 @@ function spOrderHtml(h){
 function buildSetupPanelHtml0(card){
   var h='<aside class="setup-panel'+(spCollapsed?' collapsed':'')+(spReorderOn?' sp-reordering':'')+'" id="setupPanel">';
   // ---- Details: what every card needs first
-  h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||'',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
+  h+=spSecOpen('details','Details',[card.play||'Unnamed',card.dd||''].filter(Boolean).join(' · '));
   if(!spShut.details){
     h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
     h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
     h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
-    h+='<div class="sp-row sp-inline sp-i3"><span class="sp-mini">Hash</span>';
-    for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'">'+SP_HASHES[hi][1]+'</button>';}
-    h+='</div>';
     h+='<div class="sp-pills sp-g2" style="margin-top:6px">';
     for(var ti=0;ti<TAG_OPTIONS.length;ti++){
       var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
@@ -7669,12 +7668,15 @@ function buildSetupPanelHtml0(card){
   var curOsty=card.oStyle||'color';
   if(curOsty==='text')curOsty='color'; // retired card-wide mode — letter is per-player now
   var curOshape=card.oShape==='circle'||card.oShape==='letters'?card.oShape:'oval';
-  h+=spSecOpen('view','View',(viewPerspective==='off'?'Defense':'Offense')+' on the bottom');
+  h+=spSecOpen('view','View',[(viewPerspective==='off'?'Defense':'Offense')+' on the bottom',HASH_LABELS[card.hash]||''].filter(Boolean).join(' · '));
   if(!spShut.view){
     // Label matches what's on the BOTTOM of the card: the 'def' perspective puts the offense
     // on the bottom (so it's labeled Offense), 'off' puts the defense on the bottom (Defense).
     h+='<div class="sp-pills sp-g2"><button class="sp-pill'+(viewPerspective!=='off'?' on':'')+'" id="btnViewDef">Offense</button>';
     h+='<button class="sp-pill'+(viewPerspective==='off'?' on':'')+'" id="btnViewOff">Defense</button></div>';
+    h+='<div class="sp-row sp-inline sp-i3"><span class="sp-mini">Hash</span>';
+    for(var hi=0;hi<SP_HASHES.length;hi++){h+='<button class="sp-pill'+(card.hash===SP_HASHES[hi][0]?' on':'')+'" data-sphash="'+SP_HASHES[hi][0]+'" aria-pressed="'+(card.hash===SP_HASHES[hi][0])+'" title="'+esc(HASH_LABELS[SP_HASHES[hi][0]]||'')+'">'+SP_HASHES[hi][1]+'</button>';}
+    h+='</div>';
     h+='<div class="sp-row"><button class="sp-btn" id="bFlip" style="flex:1">Flip</button><button class="sp-btn" id="bResetPos" style="flex:1">Reset</button></div>';
   }
   h+=spSecClose('view');
@@ -9803,7 +9805,7 @@ function render0(){
 
   h+=hSec('Left panel: card setup');
   h+=hI('Field','High School, College, NFL or Blank hash marks. Then where on the field: Open, Midfield, Red Zone, Goal Line or Backed Up. <b>Line to Gain</b> adds the first-down line. <b>Grid</b> adds a light 1-yard grid, which also prints.');
-  h+=hI('Hash','Ball on the left hash, middle or right hash.');
+  h+=hI('Hash','Ball on the left hash, middle or right hash. It is under View in the left panel, and as L M R at the top right above the play.');
   h+=hI('View','Which side sits at the bottom of the card. <b>Offense</b> puts the offense on the bottom, <b>Defense</b> puts the defense on the bottom. Drawings and moved players are kept separately for each view.');
   h+=hI('Color / White','Draw the offense as colored markers or plain white ones.');
   h+=hI('Oval / Circle','Draw the offense as ovals or circles. The center stays a square.');
@@ -10061,12 +10063,13 @@ function render0(){
       h+='</div>';
     }
     h+='<div class="fc fc-tr">';
-    // The same controls as View in the left panel, in reach while the panel is shut. Flip always shows;
-    // Offense / Defense and Reset show when there is room between this strip and the drawing tools (jbTbFit).
-    h+='<span class="tb-view tb-more tb-seg" role="group" aria-label="Which side is on the bottom"><button class="fc-btn'+(viewPerspective!=='off'?' on':'')+'" id="tbViewDef" title="Offense on the bottom" aria-pressed="'+(viewPerspective!=='off')+'">O</button><button class="fc-btn'+(viewPerspective==='off'?' on':'')+'" id="tbViewOff" title="Defense on the bottom" aria-pressed="'+(viewPerspective==='off')+'">D</button></span>';
-    h+='<button class="fc-btn tb-view tb-edit" id="tbFlip" title="Flip: mirror this play left to right" aria-label="Flip the play"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg></button>';
-    h+='<button class="fc-btn tb-view tb-more tb-edit" id="tbResetPos" title="Reset: put every player back where the formation starts them" aria-label="Reset player positions"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><circle cx="12" cy="12" r="1.6"/></svg></button>';
-    h+='<span class="fc-sep tb-view tb-edit"></span>';
+    // The same controls as View in the left panel, in reach while the panel is shut. What has no room
+    // beside the drawing tools drops out a step at a time (jbTbFit).
+    h+='<span class="tb-view tb-od tb-seg" role="group" aria-label="Which side is on the bottom"><button class="fc-btn'+(viewPerspective!=='off'?' on':'')+'" id="tbViewDef" title="Offense on the bottom" aria-pressed="'+(viewPerspective!=='off')+'">O</button><button class="fc-btn'+(viewPerspective==='off'?' on':'')+'" id="tbViewOff" title="Defense on the bottom" aria-pressed="'+(viewPerspective==='off')+'">D</button></span>';
+    h+='<span class="fc-sep tb-view tb-od tb-edit"></span><span class="tb-hash tb-seg tb-edit" role="group" aria-label="Hash the ball is on">'+SP_HASHES.map(function(o){var on=card.hash===o[0],n=o[0]==='L'?'Left hash':o[0]==='R'?'Right hash':'Middle of the field';return '<button class="fc-btn'+(on?' on':'')+'" data-tbhash="'+o[0]+'" title="'+n+'" aria-label="'+n+'" aria-pressed="'+on+'">'+o[1]+'</button>'}).join('')+'</span><span class="fc-sep tb-hash tb-edit"></span>';
+    h+='<button class="fc-btn tb-view tb-flip tb-edit" id="tbFlip" title="Flip: mirror this play left to right" aria-label="Flip the play"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5z"/><path d="M16 7l5 5-5 5z"/></svg></button>';
+    h+='<button class="fc-btn tb-view tb-reset tb-edit" id="tbResetPos" title="Reset: put every player back where the formation starts them" aria-label="Reset player positions"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/><circle cx="12" cy="12" r="1.6"/></svg></button>';
+    h+='<span class="fc-sep tb-view tb-flip tb-edit"></span>';
     if(card.trace)h+='<button class="fc-btn fc-trace'+(card.trace.off?'':' on')+'" id="tbTrace" aria-pressed="'+!card.trace.off+'" title="'+(card.trace.off?'Show':'Hide')+' the page behind this card">Page</button><button class="fc-btn fc-trace" id="tbTraceDel" title="Done tracing: remove the page behind this card">Remove page</button><span class="fc-sep"></span>';
     h+='<button class="fc-btn fc-danger" id="tbDel" title="Delete Selected"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>';
     h+='<button class="fc-btn fc-danger" id="tbClear" title="Clear All Drawings, Routes & Text"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
@@ -10588,10 +10591,10 @@ function bind(){
       render();
     });
   });
-  document.querySelectorAll('[data-sphash]').forEach(function(b){
+  document.querySelectorAll('[data-sphash],[data-tbhash]').forEach(function(b){
     b.addEventListener('click',function(){
       var oldHo=getHashOffset(card);
-      card.hash=this.getAttribute('data-sphash');
+      card.hash=this.getAttribute('data-sphash')||this.getAttribute('data-tbhash');
       var newHo=getHashOffset(card);var delta=newHo-oldHo;
       if(delta!==0){
         var stores=[card.opos,card.dpos];
@@ -19021,11 +19024,11 @@ var _jbA11yFocus=null;
 // Offense / Defense and Reset sit on the top-right strip only when that leaves a gap to the drawing tools.
 function jbTbFit(){
   var sh=document.querySelector('.app-shell'),tc=document.querySelector('.fc-tc'),tr=document.querySelector('.fc-tr');if(!sh||!tr)return;
-  sh.classList.remove('tb-tight','tb-tighter');if(!tc)return;
+  // Step by step until it fits: slimmer letters and no Reset, then no Offense / Defense, then no Hash, then no Flip.
+  // Everything dropped here is still in the left panel.
+  var steps=['tb-slim','tb-noview','tb-nohash','tb-noflip'];steps.forEach(function(c){sh.classList.remove(c)});if(!tc)return;
   var tight=function(){var a=tc.getBoundingClientRect(),b=tr.getBoundingClientRect();return a.width&&b.width&&b.left-a.right<6&&!(a.bottom<=b.top||b.bottom<=a.top)};
-  if(!tight())return;
-  sh.classList.add('tb-tight');           // first Offense / Defense and Reset go
-  if(tight())sh.classList.add('tb-tighter'); // then Flip: they are all still in the left panel
+  for(var i=0;i<steps.length&&tight();i++)sh.classList.add(steps[i]);
 }
 window.addEventListener('resize',function(){try{jbTbFit()}catch(_){}});
 function jbA11yField(){
