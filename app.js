@@ -10021,7 +10021,7 @@ function render0(){
 
   var hs='font-family:\'Oswald\',sans-serif;font-weight:600;font-size:14px;color:#20201f;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #B8A88A';
   var ps='font-family:\'Space Grotesk\',sans-serif;font-size:13px;color:#3A3A38;line-height:1.6;margin-bottom:6px';
-  var ts='font-family:\'JetBrains Mono\',monospace;font-size:10px;color:rgba(58,58,56,.5);letter-spacing:.04em;margin-bottom:10px';
+  var ts='font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#4a4a47;letter-spacing:.04em;margin-bottom:10px';
   var kb='background:#e8e6e1;padding:1px 5px;border-radius:2px;border:1px solid #ccc';
   function hSec(t){return '<div class="hg-sec" style="'+hs+'">'+t+'</div>'}
   function hP(t){return '<div style="'+ps+'">'+t+'</div>'}
@@ -17290,7 +17290,7 @@ function shareToPlayers(){
   mh+='<div id="shareStatus" style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:rgba(58,58,56,.5);margin-bottom:12px;min-height:18px"></div>';
   var hasExistingShare=!!games[activeGameIdx].shareId;
   mh+='<button id="shareConfirmBtn" style="width:100%;padding:10px;background:#8b5cf6;color:#F7F7F5;border:none;border-radius:2px;font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase">'+(hasExistingShare?'Update Share Link':'Create Share Link')+'</button>';
-  if(hasExistingShare){mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(58,58,56,.45);margin-top:6px;text-align:center">This will update your existing link &mdash; no need to send a new one</div>'}
+  if(hasExistingShare){mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:#5a5a56;margin-top:6px;text-align:center">This will update your existing link &mdash; no need to send a new one</div>'}
   mh+='</div>';
   m.innerHTML=mh;
   document.body.appendChild(m);
@@ -17876,7 +17876,7 @@ function openFilesModal(){
     mh+='<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:6px">';
     mh+='<button data-fopen="'+idx+'" style="flex:1;text-align:left;padding:10px 12px;background:'+(act?'#ede4ff':'#fff')+';border:1px solid '+(act?'rgba(139,92,246,.35)':'rgba(58,58,56,.12)')+';border-radius:3px;cursor:pointer">'+
       '<span style="'+mono+'font-size:11px;font-weight:700;color:'+(act?'#6d43d8':'#20201f')+';display:block">'+esc(g.name)+(act?' &middot; open':'')+'</span>'+
-      '<span style="'+mono+'font-size:9px;color:rgba(58,58,56,.45)">'+n+' card'+(n!==1?'s':'')+'</span></button>';
+      '<span style="'+mono+'font-size:9px;color:#5a5a56">'+n+' card'+(n!==1?'s':'')+'</span></button>';
     mh+='<button data-fren="'+idx+'" title="Rename" style="width:36px;background:#fff;border:1px solid rgba(58,58,56,.15);border-radius:3px;cursor:pointer;color:#3A3A38">&#9998;</button>';
     mh+='<button data-fdel="'+idx+'" title="Delete file" style="width:36px;background:#fff;border:1px solid rgba(58,58,56,.15);border-radius:3px;cursor:pointer;color:#b04a2a'+(games.length<=1?';opacity:.3;cursor:default':'')+'">&#x2715;</button>';
     mh+='</div>';
@@ -17955,7 +17955,7 @@ function openFilePickerModal(title,excludeIdx,cb){
     var n=(games[gi].cards||[]).length;
     mh+='<button data-fpick="'+gi+'" style="display:block;width:100%;text-align:left;padding:10px 12px;background:#fff;border:1px solid rgba(58,58,56,.12);border-radius:3px;margin-bottom:6px;cursor:pointer">'+
       '<span style="'+mono+'font-size:11px;font-weight:700;color:#20201f;display:block">'+esc(games[gi].name)+'</span>'+
-      '<span style="'+mono+'font-size:9px;color:rgba(58,58,56,.45)">'+n+' card'+(n!==1?'s':'')+'</span></button>';
+      '<span style="'+mono+'font-size:9px;color:#5a5a56">'+n+' card'+(n!==1?'s':'')+'</span></button>';
   }
   mh+='</div>';
   m.innerHTML=mh;
@@ -18717,7 +18717,7 @@ function openTeachingCard(custom){
   mh+='<div id="tcScrubRow" style="display:none">';
   mh+='<video id="tcVideo" playsinline muted></video>';
   mh+='<input type="range" id="tcScrub" min="0" max="1000" value="0"/>';
-  mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:rgba(242,241,237,.45);text-align:center;margin-top:4px">Scrub to the moment. The preview updates with the frame</div>';
+  mh+='<div style="font-family:\'JetBrains Mono\',monospace;font-size:9px;color:#B4B2AC;text-align:center;margin-top:4px">Scrub to the moment. The preview updates with the frame</div>';
   mh+='</div>';
   mh+='<div class="tc2-sec">Format</div>';
   mh+='<div class="tc2-pills">';
