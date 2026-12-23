@@ -38,12 +38,15 @@ for (const p of files) {
     s = s.replace(/<head>/i, `<head>\n<meta name="robots" content="noindex,nofollow"/>`);
     s = s.replace(/<title>/i, '<title>TEST: ');
     s = s.replace(/<\/head>/i, BANNER + '\n</head>');
+    // design tests: only the test site gets these files
+    if (fs.existsSync('staging/look2.css')) s = s.replace(/<\/head>/i, '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap"><link rel="stylesheet" href="/staging-look2.css">\n<script src="/staging-look2.js"></script>\n</head>');
   }
   if (p.endsWith('manifest.json')) {
     const m = JSON.parse(s); m.name = 'TEST Juice Box'; m.short_name = 'JB TEST'; s = JSON.stringify(m, null, 2);
   }
   if (s !== was) fs.writeFileSync(p, s);
 }
+for (const f of ['look2.css','look2.js']) if (fs.existsSync('staging/'+f)) fs.copyFileSync('staging/'+f, path.join(root, 'staging-'+f));
 fs.writeFileSync(path.join(root, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 fs.rmSync(path.join(root, 'sitemap.xml'), { force: true });
 

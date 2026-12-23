@@ -1,0 +1,64 @@
+/* TEST SITE ONLY: the proposed look, switched on with the "Look" switch at the bottom left.
+   Nothing here is loaded on the live site. Every rule is under html.jb-look2, so "Today" is the app exactly as it is. */
+html.jb-look2{--d-fs:13px;--d-fs2:12px;--d-h:36px;--d-in:38px;--d-side:250px;--d-gap:6px;--d-ico:18px}
+html.jb-look2.jb-d-compact{--d-fs:11px;--d-fs2:11px;--d-h:30px;--d-in:32px;--d-side:220px;--d-gap:4px;--d-ico:16px}
+html.jb-look2.jb-d-large{--d-fs:15px;--d-fs2:13px;--d-h:44px;--d-in:44px;--d-side:285px;--d-gap:8px;--d-ico:22px}
+html.jb-look2 .app-shell.v2{
+  --c-bg:#101114;--c-panel:#18191D;--c-raised:#292A30;--c-raised-2:#363740;
+  --c-ink:#F8F9FC;--c-ink-dim:#B8BBC7;--c-ink-faint:#A5A8B5;
+  --c-line:#3B3C45;--c-line-strong:#3B3C45;
+  --c-accent:#7C3AED;--c-accent-ink:#A78BFA;--c-accent-soft:rgba(124,58,237,.22);
+  font-family:'Inter',system-ui,sans-serif}
+html.jb-look2 .app-shell.v2 .v2-top,html.jb-look2 .app-shell.v2 .fc{background:#202126 !important}
+html.jb-look2 .app-shell.v2 .play-tabs{background:#18191D}
+
+/* 1. type: Inter for anything you read or press, mono only for section labels and numbers */
+html.jb-look2 .v2-iconbtn{font-family:'Inter',system-ui,sans-serif;font-size:var(--d-fs);font-weight:600;letter-spacing:0;text-transform:none}
+html.jb-look2 .pt-add,html.jb-look2 .v2-menu-item{font-family:'Inter',system-ui,sans-serif !important;font-size:var(--d-fs) !important;font-weight:600 !important;letter-spacing:0 !important;text-transform:none !important}
+html.jb-look2 .v2-iconbtn{height:var(--d-h);padding:0 12px}
+html.jb-look2 .v2-iconbtn svg{width:var(--d-ico);height:var(--d-ico)}
+html.jb-look2 .v2-title{font-family:'Inter',system-ui,sans-serif !important;font-size:16px !important;font-weight:600;letter-spacing:0}
+html.jb-look2 .app-shell.v2 .sp-label,html.jb-look2 .app-shell.v2 .sp-ttl{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.08em;color:#A5A8B5 !important;opacity:1}
+html.jb-look2 .app-shell.v2 .sp-mini{font-size:10px;color:#A5A8B5 !important;opacity:1}
+html.jb-look2 .app-shell.v2 input.sp-input,html.jb-look2 .app-shell.v2 select.sp-input{font-family:'Inter',system-ui,sans-serif !important;font-size:14px !important;background:#292A30 !important;border-color:#3B3C45 !important}
+html.jb-look2 .app-shell.v2 .sp-input{font-family:'Inter',system-ui,sans-serif;font-size:14px;height:var(--d-in);padding:0 11px;background:#292A30;border-color:#3B3C45}
+html.jb-look2 .app-shell.v2 textarea.sp-input{height:auto;padding:9px 11px;font-size:13px}
+html.jb-look2 .lib-play,html.jb-look2 .lib-folder-h,html.jb-look2 .pt-tab{font-family:'Inter',system-ui,sans-serif !important;font-size:var(--d-fs) !important;letter-spacing:0 !important;text-transform:none !important}
+html.jb-look2 .jb-acct-h h2{font-family:'Inter',system-ui,sans-serif !important;font-size:22px !important}
+html.jb-look2 .lib-panel,html.jb-look2 .lib-panel *{--c-ink-faint:#A5A8B5}
+
+/* 3. sizes: buttons and inputs follow the size setting; the field keeps the room */
+html.jb-look2 .setup-panel{width:var(--d-side)}
+html.jb-look2 .app-shell.v2 .sp-pills{gap:var(--d-gap)}
+
+/* the small pills in the sidebar (hash, shape, markers...) get the same type and height */
+html.jb-look2 .setup-panel .sp-pills.sp-g2>.sp-pill,html.jb-look2 .setup-panel .sp-pills.sp-g3>.sp-pill,html.jb-look2 .setup-panel .sp-pills.sp-g4>.sp-pill,html.jb-look2 .setup-panel .sp-row.sp-inline>.sp-pill,
+html.jb-look2 .setup-panel .sp-row.sp-inline.sp-i3>.sp-pill,html.jb-look2 .setup-panel .sp-row.sp-inline.sp-bh>.sp-pill,html.jb-look2 .setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-sposhape],html.jb-look2 .setup-panel .sp-row.sp-inline.sp-i3>.sp-pill[data-spdshape]{
+  font-family:'Inter',system-ui,sans-serif !important;font-size:var(--d-fs2) !important;letter-spacing:0 !important;height:var(--d-h) !important;text-transform:none !important}
+html.jb-look2 .setup-panel .sp-pills.sp-g2,html.jb-look2 .setup-panel .sp-pills.sp-g3,html.jb-look2 .setup-panel .sp-pills.sp-g4{gap:var(--d-gap)}
+
+/* 4. four kinds of button, so the eye knows which matters:
+   primary = solid purple; selected = soft purple, lavender edge; standard = gray; secondary = no box */
+html.jb-look2 .app-shell.v2 .sp-pill{height:var(--d-h);font-family:'Inter',system-ui,sans-serif !important;font-size:var(--d-fs2) !important;font-weight:600 !important;
+  text-transform:none;letter-spacing:0;background:#292A30 !important;border-color:#3B3C45 !important;color:#F8F9FC !important}
+html.jb-look2 .app-shell.v2 .sp-pill:hover{background:#363740 !important;border-color:#4a4b56 !important}
+html.jb-look2 .app-shell.v2 .sp-pill.on,html.jb-look2 .app-shell.v2 .sp-pill.on:hover{background:rgba(124,58,237,.22) !important;border-color:#A78BFA !important;color:#fff !important}
+html.jb-look2 .v2-iconbtn{background:#292A30;border-color:#3B3C45;color:#F8F9FC}
+html.jb-look2 .v2-iconbtn:hover{background:#363740}
+html.jb-look2 .v2-create{background:#7C3AED !important;border-color:#7C3AED !important;color:#fff !important}
+html.jb-look2 .v2-create:hover{background:#6D28D9 !important}
+html.jb-look2 .app-shell.v2 .fc-btn{width:calc(var(--d-h) + 4px);height:calc(var(--d-h) + 4px);color:#B8BBC7}
+html.jb-look2 .app-shell.v2 .fc-btn svg{width:var(--d-ico);height:var(--d-ico)}
+html.jb-look2 .app-shell.v2 .fc-btn.on,html.jb-look2 .app-shell.v2 .fc-btn.active{background:rgba(124,58,237,.22) !important;box-shadow:inset 0 0 0 1px #A78BFA !important;color:#fff !important}
+html.jb-look2 .pt-tab.on,html.jb-look2 .pt-tab.active{background:rgba(124,58,237,.22) !important;border-color:#A78BFA !important;color:#fff !important}
+
+/* the switch itself */
+#jbLook{position:fixed;right:10px;bottom:5px;z-index:2147483646;display:flex;flex-direction:row;gap:12px;padding:5px 8px;border-radius:10px;background:#f5c518;color:#161614;font:700 11px/1 Arial,Helvetica,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#jbLook .r{display:flex;align-items:center;gap:4px}
+#jbLook .r>span{width:34px;letter-spacing:.04em;text-transform:uppercase;font-size:10px}
+#jbLook button{font:700 11px Arial,Helvetica,sans-serif;padding:6px 9px;border-radius:6px;border:1.5px solid #161614;background:transparent;color:#161614;cursor:pointer}
+#jbLook button.on{background:#161614;color:#f5c518}
+#jbLook.min .r+.r{display:none}
+#jbLook .r>span{width:auto;margin-right:2px}
+#jbLook button{padding:5px 8px}
+@media print{#jbLook{display:none}}
