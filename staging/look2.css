@@ -59,6 +59,7 @@ html.jb-look2 .pt-tab.on,html.jb-look2 .pt-tab.active{background:rgba(124,58,237
 #jbLook button{font:700 11px Arial,Helvetica,sans-serif;padding:6px 9px;border-radius:6px;border:1.5px solid #161614;background:transparent;color:#161614;cursor:pointer}
 #jbLook button.on{background:#161614;color:#f5c518}
 #jbLook.min .r+.r{display:none}
+#jbLook .r.sel{display:none}#jbLook.pk .r.sel{display:flex}
 #jbLook .r>span{width:auto;margin-right:2px}
 #jbLook button{padding:5px 8px}
 @media print{#jbLook{display:none}}
@@ -69,6 +70,17 @@ html.jb-look2 .pt-tab.on,html.jb-look2 .pt-tab.active{background:rgba(124,58,237
 html.jb-look3 .app-shell.v2 .sp-label,html.jb-look3 .app-shell.v2 .sp-ttl{font-size:10.5px;color:#B4B2AC !important;opacity:1}
 html.jb-look3 .app-shell.v2 button.sp-label.sp-fold:hover .sp-ttl{color:#f2f1ed !important}
 html.jb-look3 .app-shell.v2 .sp-mini{font-size:9.5px;color:#B4B2AC !important;opacity:1}
-html.jb-look3 .app-shell.v2 .sp-pill.on,html.jb-look3 .app-shell.v2 .sp-pill.on:hover{background:rgba(139,92,246,.20) !important;border-color:#b79cfb !important;color:#fff !important}
-html.jb-look3 .app-shell.v2 .fc-btn.on{background:rgba(139,92,246,.24);box-shadow:inset 0 0 0 1px #b79cfb;color:#fff}
-html.jb-look3 .pt-tab.on{background:rgba(139,92,246,.24);box-shadow:inset 0 0 0 1px #b79cfb;color:#fff}
+/* Selected styles to compare (all solid, nothing see-through). Create always stays solid purple. */
+/* White: the selected option flips to white with dark text, like an iPhone switch */
+html.jb-look3.jb-sel-white .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-white .app-shell.v2 .sp-pill.on:hover{background:#f2f1ed !important;border-color:#f2f1ed !important;color:#161614 !important}
+html.jb-look3.jb-sel-white .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-white .pt-tab.on{background:#f2f1ed;color:#161614;box-shadow:none}
+html.jb-look3.jb-sel-white .app-shell.v2 .fc-btn.on svg{stroke:#161614}
+/* Gray: a lighter solid gray with white text, no color at all */
+html.jb-look3.jb-sel-gray .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-gray .app-shell.v2 .sp-pill.on:hover{background:#4a4a46 !important;border-color:#6a6a65 !important;color:#fff !important}
+html.jb-look3.jb-sel-gray .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-gray .pt-tab.on{background:#4a4a46;color:#fff;box-shadow:inset 0 0 0 1px #6a6a65}
+/* Outline: no fill, a solid purple edge and purple text */
+html.jb-look3.jb-sel-line .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-line .app-shell.v2 .sp-pill.on:hover{background:transparent !important;border:1.5px solid #8b5cf6 !important;color:#c4b0fd !important}
+html.jb-look3.jb-sel-line .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-line .pt-tab.on{background:transparent;color:#c4b0fd;box-shadow:inset 0 0 0 1.5px #8b5cf6}
+/* Bar: looks like the others, with a purple bar along the bottom */
+html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on,html.jb-look3.jb-sel-bar .app-shell.v2 .sp-pill.on:hover{background:#262624 !important;border-color:var(--c-line-strong) !important;color:#fff !important;box-shadow:inset 0 -3px 0 #8b5cf6 !important}
+html.jb-look3.jb-sel-bar .app-shell.v2 .fc-btn.on,html.jb-look3.jb-sel-bar .pt-tab.on{background:#262624;color:#fff;box-shadow:inset 0 -3px 0 #8b5cf6}
