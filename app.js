@@ -4030,9 +4030,9 @@ var JB_HELP_QA=[
   {q:'How do I switch between the offense and defense view?',k:'view offense defense bottom top side perspective',a:'In the left panel, under <b>View</b>, pick <b>Offense</b> (offense on the bottom) or <b>Defense</b> (defense on the bottom). Drawings are kept separately for each view, and each card keeps its own view: switching changes only the card you are on, and prints and sheets show every card in its own view.'},
   {q:'How do I save my own formation or front?',k:'save formation front custom my own personnel alignment',a:'Move the players where you want them, tap <b>+ Save formation</b> (or <b>+ Save front</b>) under the Offense or Defense list, type a name and tap <b>Save</b>. It shows with a dashed outline under the built-in list.'},
   {q:'How do I save a route to reuse it?',k:'save route reuse library my routes custom route editor',a:'Open <b>Build &rarr; Route editor</b> (or a receiver &rarr; <b>Routes</b> &rarr; <b>+ New route</b>), draw it on the yard grid, name it and Save. It then shows on every receiver&rsquo;s Routes tab, and one tap puts it on a player, flipped to his side.'},
-  {q:'How do I draw blocking for the offensive line?',k:'blocking scheme builder line steps zone power counter pass pro drive combo double team climb branch',a:'<ol><li>Open <b>Build &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together, or Shift-click). Tap the grid to add a step, or press and drag to place it as you draw. With nobody picked, a tap starts the lineman nearest to it.</li><li>Tap a step for <b>+ Branch</b> (a second block off it, like a double team that climbs) and <b>Delete</b> right next to it. Hold a step (or right-click it) to delete it. <b>Combo</b> does a double team in one tap.</li><li>Backspace removes the last step, &#8984;Z undoes, and Esc (or <b>Preview</b>) shows the blocks clean with no points.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>Saved schemes show on every lineman&rsquo;s Scheme tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
+  {q:'How do I draw blocking for the offensive line?',k:'blocking scheme builder line steps zone power counter pass pro drive combo double team climb branch',a:'<ol><li>Open <b>Build &rarr; Blocking schemes</b>, or tap a lineman &rarr; <b>Scheme</b> &rarr; <b>Open scheme builder</b>.</li><li>Pick the play side, then start from a starter (Inside zone, Outside zone, Power, Counter, Pass pro, Drive) or quick blocks for the linemen you pick.</li><li>Tap linemen to pick them (several at once to edit them together, or Shift-click). Tap the grid to add a step, or press and drag to place it as you draw. With nobody picked, a tap starts the lineman nearest to it.</li><li>Tap a step for <b>+ Branch</b> (a second block off it, like a double team that climbs) and <b>Delete</b> right next to it. Hold a step (or right-click it) to delete it. <b>Combo</b> does a double team in one tap.</li><li>Backspace removes the last step, &#8984;Z undoes, and Esc (or <b>Preview</b>) shows the blocks clean with no points.</li><li>Name it and <b>Save scheme</b>, or <b>Put on this card</b>.</li></ol>To draw it right on the field, pick a lineman, drag his green dot to draw the block, then drag from the purple <b>Option</b> tab for each other place he can go. Saved schemes show on every lineman&rsquo;s Scheme tab: tap one to put it on the whole line, or &#x21C4; for the other side.'},
   {q:'How do I use the route editor?',k:'route editor draw points legs delete preview clean esc backspace drag tips',a:'<b>Build &rarr; Route editor</b>. Tap the grid to add the next break, or press and drag to place it as you draw. Tap a point for <b>+ Option</b> and <b>Delete</b> right next to it; tap a leg for Solid, Dashed, Squiggle and Split. Hold a point (or right-click it) to delete it. Backspace removes the last point, &#8984;Z undoes, and Esc lets go of what is picked. Press Esc again, tap beside the grid or tap <b>Preview</b> to see the route clean, with no points or labels.'},
-  {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route dashed two ways converts go comeback hitch',a:'Draw the route up to the break, then drag from the purple <b>Option</b> tab next to it. Each pull adds another dashed way he can go, and the route&rsquo;s own arrow comes off so only the options have one. To pull options from an earlier break, tap that break first. Tap an option and its <b>Line</b> tab has the same choices as any line, for that option only: solid, dashed or squiggle, thickness, color, and an arrow, bar, dot, coverage bubble or nothing on the end. <b>Delete option</b> removes it. Pull the small grey dot in the middle of an option to curve it (double-tap it to straighten). While an option is picked, drag its green dot to add a break and another leg. Options move, copy and save with the route. You can also add them in the route editor: tap a break point, then <b>+ Option from here</b>.'},
+  {q:'How do I add an option or choice route?',k:'option choice branch read sight adjust route dashed two ways converts go comeback hitch',a:'Draw the route up to the break, then drag from the purple <b>Option</b> tab next to it. Each pull adds another dashed way he can go, and the route&rsquo;s own arrow comes off so only the options have one. To pull options from an earlier break, tap that break first. Tap an option and its <b>Line</b> tab has the same choices as any line, for that option only: solid, dashed or squiggle, thickness, color, and an arrow, bar, dot, coverage bubble or nothing on the end. <b>Delete option</b> removes it. Pull the small grey dot in the middle of an option to curve it (double-tap it to straighten). While an option is picked, drag its green dot to add a break and another leg. Options move, copy and save with the route. Linemen have them too: a lineman&rsquo;s options end in a block bar. You can also add them in the route editor: tap a break point, then <b>+ Option from here</b>.'},
   {q:'How do I delete or rename a saved route?',k:'delete rename manage saved route remove',a:'Open the route editor and tap <b>Manage</b> under My routes. Check routes to delete several, use the arrows to reorder, or duplicate one. To rename, open it, change the name and save.'},
   {q:'How do I print my cards or save them as a PDF?',k:'print pdf paper binder scout cards download',a:'<b>Export &rarr; Print / PDF</b>, then choose <b>This card</b>, <b>All cards in this file</b> or <b>Pick cards</b> to tick the ones you want. It opens a print view with one card per page. Choose <b>Save as PDF</b> in the print window to get a file. To print only some cards, use <b>Select</b> in the library, pick them, then <b>Print</b>.'},
   {q:'How do I put a play in Google Slides or PowerPoint?',k:'google slides powerpoint copy paste clipboard insert play deck presentation import slides keynote picture',a:'For a picture: open the card, tap <b>Export &rarr; Copy play</b>, then paste it on your slide. For shapes you can edit: <b>Export &rarr; Google Slides</b> saves the file and shows the steps, or use <b>Export &rarr; Editable PowerPoint</b> for PowerPoint and Keynote. A play already in your Playbook has <b>Export &rarr; Copy picture</b> when you open it.'},
@@ -4151,6 +4151,8 @@ function jbHelpSearch(query){
 }
 // ===== WHAT'S NEW =====
 var JB_WHATS_NEW=[
+  {id:'2026-12-24-olopt',date:'December 24, 2026',items:[
+    ['Options for the offensive line','Draw a lineman&rsquo;s block, then drag from the purple <b>Option</b> tab for each other place he can go, like a double team that climbs to either linebacker. Branches from <b>Blocking schemes</b> can be dragged and changed on the card now too.']]},
   {id:'2026-12-24-optl',date:'December 24, 2026',items:[
     ['Options get the full Line menu','Tap an option on a route to change its style, thickness, color and end, bubble included, without touching the rest of the route.']]},
   {id:'2026-12-23-hdr',date:'December 23, 2026',items:[
@@ -4778,7 +4780,10 @@ function sbFromCard(card){
     var rp=card.routePts&&card.routePts[k];if(!(card.asgn&&card.asgn[k]==='custom'&&rp&&rp.length>=2&&off[k]))return;
     SB.paths[k]=rp.slice(1).map(function(p){return [sbSnap((p.x-rp[0].x)/xp*sx),sbSnap((rp[0].y-p.y)/YPX*(up?1:-1))]});
     var rs=card.routeStyle&&card.routeStyle[k];SB.st[k]={style:(rs&&rs.style)||'solid',end:(rs&&rs.end)||'block'};
-    // Branch blocks that come off this lineman's block.
+    // Options off his block (drawn on the field, or put there by a scheme) are the builder's branches.
+    jbOpts(card,k).forEach(function(o){var Q=jbOptPts(card,rp,o);if(Q.length<2)return;
+      (SB.br[k]=SB.br[k]||[]).push({at:jbOptAt(o,rp),pts:Q.slice(1).map(function(p){return [sbSnap((p.x-rp[0].x)/xp*sx),sbSnap((rp[0].y-p.y)/YPX*(up?1:-1))]}),style:o.st==='dashed'?'dashed':'solid',end:o.end==='block'?'block':o.end==='dot'||o.end==='none'?'none':'arrow'})});
+    // Cards from before options: branch blocks that are lines of their own.
     (card[getCurLinesKey()]||[]).forEach(function(ln){
       if(ln.crFor!=='o_'+k||!ln.branchOf||!ln.pts||ln.pts.length<2)return;
       var at=1,bd=1e9;for(var q=1;q<rp.length;q++){var d=Math.hypot(rp[q].x-ln.pts[0].x,rp[q].y-ln.pts[0].y);if(d<bd){bd=d;at=q}}
@@ -4827,15 +4832,12 @@ function jbApplyScheme(card,e,flip){
     if(!o||!o.pts||!o.pts.length){if(card.asgn[k]&&(card.asgn[k]==='custom'||(ROUTES[card.asgn[k]]&&ROUTES[card.asgn[k]].t==='block'))){delete card.asgn[k];delete card.routePts[k];delete card.routeStyle[k]}return}
     var pts=[{x:p.x,y:p.y}];o.pts.forEach(function(q){pts.push({x:p.x+q[0]*xp*sx,y:p.y-q[1]*YPX*sy})});
     card.routePts[k]=pts;card.asgn[k]='custom';card.routeStyle[k]={style:o.style||'solid',end:o.end||'block'};
-    // Branches: their own lines, attached to this lineman's block at the point they come off of.
-    if(o.br&&o.br.length){
-      var tot=polylineLength(pts),cum=[0];for(var q=1;q<pts.length;q++)cum.push(cum[q-1]+Math.hypot(pts[q].x-pts[q-1].x,pts[q].y-pts[q-1].y));
+    // Branches go on as options of his block, so they move with it and can be dragged and changed on the field.
+    if(o.br&&o.br.length){var op=[];
       o.br.forEach(function(b){
         if(!b.pts||!b.pts.length||b.at<1||b.at>=pts.length)return;
-        var lp=[{x:pts[b.at].x,y:pts[b.at].y}];b.pts.forEach(function(q2){lp.push({x:p.x+q2[0]*xp*sx,y:p.y-q2[1]*YPX*sy})});
-        var en=b.end||'block';
-        card[lk].push({pts:lp,color:'#000000',width:2.5,style:en==='arrow'?'arrow':en==='block'?'block':'line',dashed:b.style==='dashed',crFor:'o_'+k,branchOf:'A:o_'+k,bf:tot?cum[b.at]/tot:0});
-      });
+        var B0=pts[b.at];op.push({at:b.at,st:b.style||'solid',end:b.end||'block',p:b.pts.map(function(q2){return [p.x+q2[0]*xp*sx-B0.x,(p.y-q2[1]*YPX*sy-B0.y)*jbShiftY()]})})});
+      if(op.length)card.routeStyle[k].opt=op;
     }
   });
   card.schemeSrc=e.name||'';
@@ -7010,7 +7012,7 @@ function jbOptCv(o,j){var c=o.cv&&o.cv[j];return c?{a:c.a,b:c.b*jbShiftY()}:null
 function jbOptFrom(P,o){var n=P.length,c=jbOptCv(o,n-2),a=P[n-2],b=P[n-1];if(!c)return a;var m=routeSegMid(a,b,c);return {x:2*m.x-(a.x+b.x)/2,y:2*m.y-(a.y+b.y)/2}}
 function jbOptLinePts(P,o){var L=[P[0]];for(var j=0;j<P.length-1;j++)L=L.concat(routeSegSample(P[j],P[j+1],jbOptCv(o,j)).slice(1));return L}
 // An option's look in the same words a route uses. Width and color follow the route until he changes them.
-function jbOptRs(card,k,o){var q=(card.routeStyle&&card.routeStyle[k])||{};return {style:o.st||'solid',width:o.w||q.width||'med',end:o.end||'arrow',color:o.color||q.color||'',bub:o.bub,bar:o.bar}}
+function jbOptRs(card,k,o){var q=(card.routeStyle&&card.routeStyle[k])||{};return {style:o.st||'solid',width:o.w||q.width||'med',end:o.end||'arrow',color:o.color||q.color||'',bub:o.bub,bar:o.bar||q.bar}}
 function jbOptSet(o,key,val){var f={style:'st',width:'w'}[key]||key;if(val)o[f]=val;else delete o[f];if(key==='style')delete o.seg;if(key==='end'&&val==='bubble')jbBubNew(o)}
 function jbOptPtDel(o,j){o.p.splice(j,1);
   if(o.seg){var g={};Object.keys(o.seg).forEach(function(k){k=+k;if(k<=j&&k<o.p.length)g[k]=o.seg[k];else if(k>j+1)g[k-1]=o.seg[k]});if(Object.keys(g).length)o.seg=g;else delete o.seg}
@@ -7514,7 +7516,7 @@ function buildWaypointHandles(card,players){
       s+='<circle cx="'+m.x.toFixed(1)+'" cy="'+m.y.toFixed(1)+'" r="4" fill="rgba(120,120,120,0.55)" stroke="#fff" stroke-width="1" data-wpcurve="'+selPlayer+'_'+j+'" style="cursor:grab" opacity="0.9"/>';
     }
   }
-  if(hasRoute&&card.asgn&&card.asgn[selPlayer]==='custom'&&!jbPBub(card,selPlayer)&&(((players[selPlayer]||{}).side)!=='ol'&&((players[selPlayer]||{}).side)!=='c')){
+  if(hasRoute&&card.asgn&&card.asgn[selPlayer]==='custom'&&!jbPBub(card,selPlayer)){
     s+=jbOptHandles(card,selPlayer,pts);
     if(jbOptSel(card)||jbOpts(card,selPlayer).some(function(o){return jbOptAt(o,pts)===pts.length-1}))return s;
   }
@@ -14043,7 +14045,7 @@ function bindDrag(){
           if(!oSt){var oPl=(selSide==='def'?getCurDefPlayers(oC):getCurOffPlayers(oC))[oD.player];oSt=oC.routeStyle[oD.player]={style:'solid',width:'med',end:defaultRouteEnd(oPl&&oPl.side)}}
           var oNew=[oD.lastX-oD.bx,(oD.lastY-oD.by)*jbShiftY()];
           if(oD.i>=0&&oSt.opt&&oSt.opt[oD.i])oSt.opt[oD.i].p.push(oNew);
-          else{(oSt.opt=oSt.opt||[]).push({at:oD.at,p:[oNew],st:'dashed'});jbOptS={dp:(selSide==='def'?'d_':'o_')+oD.player,at:oD.at,i:-1};try{jbTrack('option_drawn',{})}catch(_){}}
+          else{var oWho=(selSide==='def'?getCurDefPlayers(oC):getCurOffPlayers(oC))[oD.player],oN={at:oD.at,p:[oNew],st:'dashed'};if(defaultRouteEnd(oWho&&oWho.side)==='block')oN.end='block';(oSt.opt=oSt.opt||[]).push(oN);jbOptS={dp:(selSide==='def'?'d_':'o_')+oD.player,at:oD.at,i:-1};try{jbTrack('option_drawn',{})}catch(_){}}
         }
         dragInfo=null;render();return;
       }
