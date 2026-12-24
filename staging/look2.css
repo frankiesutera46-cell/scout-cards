@@ -7,3 +7,30 @@ html.jb-lin .app-shell.v2 .lib-file.on{background:var(--c-accent-soft) !importan
 #jbCol span{padding:0 4px;letter-spacing:.06em}
 #jbCol button{font:700 12px system-ui,sans-serif;padding:5px 10px;border-radius:7px;border:1px solid rgba(0,0,0,.25);background:transparent;color:#111;cursor:pointer}
 #jbCol button.on{background:#111;color:#f5c518;border-color:#111}
+
+/* TEST "New" sidebar (html.jb-sb2): segmented controls instead of separate boxes, quieter header checks,
+   Look + Field start folded. Same options, same order, nothing removed. */
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills{background:var(--c-raised);border-radius:9px;padding:2px;gap:2px !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill{height:26px !important;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.62)) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill:hover{background:rgba(255,255,255,.06) !important;color:var(--c-ink) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.on,html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.on:hover{background:var(--c-accent) !important;color:#fff !important}
+/* label + buttons rows: the buttons become one bar */
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-row.sp-inline{gap:0 !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-mini{margin-right:8px}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill{background:var(--c-raised) !important;border-radius:0 !important;height:30px !important;box-shadow:none}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-mini+.sp-pill{border-radius:9px 0 0 9px !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill:last-child{border-radius:0 9px 9px 0 !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill.on{background:var(--c-accent) !important;border-radius:7px !important;box-shadow:inset 0 0 0 2px var(--c-raised) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-add{background:transparent !important;border:1px dashed var(--c-line-strong) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills:has(.sp-add){background:transparent;padding:0}
+/* Flip / Reset and other plain buttons: no outline */
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-btn{height:28px !important;border:0 !important;border-radius:8px !important;background:var(--c-raised) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-btn:hover{background:var(--c-raised-2) !important}
+/* Header "Formation / Down & dist": small checkboxes, not big buttons */
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills:has(.sp-chk){background:transparent;padding:0;gap:4px 10px !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk{justify-content:flex-start;text-align:left;padding:0 2px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.55)) !important;font-size:10px !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{background:transparent !important;color:var(--c-ink) !important}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{text-shadow:none}
+html.jb-sb2 .app-shell.v2 .setup-panel .sp-input{border-color:transparent !important}
+#jbCol .rw{display:flex;align-items:center;gap:4px}
+#jbCol{flex-direction:column;align-items:stretch}
