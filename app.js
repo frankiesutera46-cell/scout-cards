@@ -9923,8 +9923,8 @@ function render0(){
   if(demoMode){h+='<div class="demo-banner">You\'re in Demo Mode. Start your 7-day free trial to save your work. <button id="demoBannerSignUp">Start Free Trial</button></div>';}
   // Topbar
   // Top bar, regrouped: the work next to the logo, the play name in the middle, and Export, Help and the coach on the
-  // right. Coaches, Earn rewards and Dark field are in the menu under his picture. Phones keep their own bar.
-  var tN=window.JB_TOPBAR==='new'&&!jbIsPhone(),tMe=tN&&currentUser&&!demoMode,tHead='',tTitle='',tRight='';
+  // right. Earn rewards is in the menu under his picture, with his account. Phones keep their own bar.
+  var tN=window.JB_TOPBAR==='new'&&!jbIsPhone(),tMe=tN&&currentUser&&!demoMode&&!!jbRw,tHead='',tTitle='',tRight='';
   h+='<div class="v2-top'+(tN?' v2-top-new':'')+'">';
   h+='<div class="v2-brand"><img src="jb-icon.svg" alt="Juice Box" width="28" height="28"/></div>';
   h+='<button class="v2-phone-home" id="btnPhoneHome" aria-label="Home"><img src="jb-icon.svg" alt="" width="22" height="22"/>Home</button>';
@@ -9932,7 +9932,7 @@ function render0(){
   h+='<div class="v2-title-wrap"><button class="v2-title" id="v2Title" title="Rename play">'+(esc(card.play)||'Untitled')+'</button></div>';
   tTitle=h;h='';
   if(demoMode){h+='<span class="v2-user" style="color:#b69cfb">Demo</span><button class="v2-iconbtn" id="btnExitDemo">Sign Up</button>';}
-  else if(currentUser){if(jbRw&&!tMe)h+='<button class="v2-iconbtn v2-rw" id="btnRewards" title="Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)+'">Earn rewards</button>';}
+  else if(currentUser){if(jbRw&&!tN)h+='<button class="v2-iconbtn v2-rw" id="btnRewards" title="Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)+'">Earn rewards</button>';}
   tRight=h;h='';
   // Three menus by job: finish the drawing (Build), turn it into something for practice or game day
   // (Create), get it out of the app (Export). Playbook is a split button: open it, or add this card.
@@ -9950,7 +9950,7 @@ function render0(){
     tmI('btnGameWeek','Game week','The week at a glance: scripts by day, call sheets, staff notes')+tmI('btnPracScript','Practice script','Periods and reps in order, to print or run')+tmI('btnPractice','Practice mode','Run this file rep by rep, full screen'));
   var shOn=jbInboxOk&&currentUser&&!demoMode,shN=shOn?jbInboxUnread()+jbNetNew()+jbMsgUnread():0,shB=shN?'<span class="sh-badge" title="'+shN+' new">'+shN+'</span>':'';
   if(tN)h=tHead+'<div class="v2-left">'+h+'</div>'+tTitle+'<div class="v2-right">'+tRight;else h=tHead+tTitle+'<div class="v2-right">'+tRight+h;
-  if(shOn&&!tMe){
+  if(shOn){
     h+='<button class="v2-iconbtn v2-share" id="btnShareMenu" aria-haspopup="dialog" title="Send plays to a coach, messages, what coaches sent you, and your friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8 0 5 1.8 5 4.6"/></svg>Coaches'+shB+'</button>';}
   h+=tmMenu('Export','Export','<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>',
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnExportPDF" data-keepopen="1" aria-expanded="false"><span class="tm-n">Print / PDF</span><span class="tm-s">One card, all of them, or the ones you pick</span></button>'+
@@ -9959,13 +9959,11 @@ function render0(){
     '<button class="v2-menu-item tm-item" role="menuitem" id="btnPptx" data-keepopen="1" aria-expanded="false"><span class="tm-n">Editable PowerPoint</span><span class="tm-s">Players and routes as real shapes</span></button>'+
     '<div class="tm-scope" id="pptxScope" style="display:none"><span class="tm-s">What goes on each slide?</span>'+jbPxBareHtml('v2-menu-chip')+'<span class="tm-s" style="margin-top:6px">Which cards?</span><button class="v2-menu-chip" id="btnPptxOne">This card</button><button class="v2-menu-chip" id="btnPptxAll">All '+cards.length+' cards in this file</button><button class="v2-menu-chip" id="btnPptxPick">Pick cards&hellip;</button></div>'+
     tmI('btnGSlides','Google Slides','How to bring plays in as shapes you can edit'));
-  if(!tMe)h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
+  h+='<button class="v2-iconbtn" id="btnDarkField" title="Dark field: draw on a dark background" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Dark</button>';
   h+='<button class="v2-iconbtn" id="btnHelp" title="Help and how-to"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help<span class="wn-dot" id="wnDot" hidden></span></button>';
   // The coach's own picture (or initials) in the corner is the Account button.
-  if(tMe)h+='<div class="v2-menu-wrap"><button class="v2-iconbtn v2-acct v2-acct-av" id="btnMeMenu" data-menu="Me" aria-haspopup="menu" aria-expanded="false" title="'+esc(currentUser.email)+'" aria-label="Your menu'+(shN?', '+shN+' new':'')+'">'+jbAvatar(jbMeFace())+shB+'</button><div class="v2-menu tm-menu" id="menuMe" role="menu" aria-label="Your menu" style="display:none">'+
-    (shOn?tmI('btnShareMenu','Coaches'+shB,'Send plays, messages and your friends'):'')+
-    (jbRw?tmI('btnRewards','Earn rewards','Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100)):'')+
-    tmI('btnDarkField','Dark field','Draw on a dark background')+'<div class="v2-menu-div"></div>'+
+  if(tMe)h+='<div class="v2-menu-wrap"><button class="v2-iconbtn v2-acct v2-acct-av" id="btnMeMenu" data-menu="Me" aria-haspopup="menu" aria-expanded="false" title="'+esc(currentUser.email)+'" aria-label="Your menu">'+jbAvatar(jbMeFace())+'</button><div class="v2-menu tm-menu" id="menuMe" role="menu" aria-label="Your menu" style="display:none">'+
+    tmI('btnRewards','Earn rewards','Give a coach $'+jbMoney(jbRw.annual_cents/100)+', get $'+jbMoney(jbRw.annual_cents/100))+
     tmI('btnAccount','Account &amp; billing','Profile, team branding, backup, sign out')+'</div></div>';
   else if(currentUser&&!demoMode)h+='<button class="v2-iconbtn v2-acct v2-acct-av" id="btnAccount" title="Account: '+esc(currentUser.email)+'" aria-label="Account and billing">'+jbAvatar(jbMeFace())+'</button>';
   h+='</div></div>';
