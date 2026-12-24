@@ -1,6 +1,6 @@
 /* TEST: Borders On / Off switch. Remembered per browser. */
 (function(){
-var K='jbBorders';function get(){try{return localStorage.getItem(K)||'on'}catch(e){return 'on'}}
+var K='jbBorders2';function get(){try{return localStorage.getItem(K)||'bars'}catch(e){return 'bars'}}
 var SEL='button,select,textarea,[role="button"],input:not([type]),input[type="text"],input[type="search"],input[type="number"],input[type="email"],input[type="password"],input[type="url"],input[type="tel"],input[type="date"]';
 var done=new WeakSet();
 function alpha(c){var m=c.match(/rgba?\(([^)]+)\)/);if(!m)return c==='transparent'?0:1;var p=m[1].split(',');return p.length>3?parseFloat(p[3]):1}
