@@ -4118,7 +4118,7 @@ button.hs-keys{background:none;border:0;padding:0;cursor:pointer}
 .tb-rt-bar:has(.tb-boxrow)>.ps-rt-sep{display:none}
 
 /* Seven choices (a player with a line, plus Shift) fit on one row; a phone lets the row slide */
-.ctx-card:has(.ctx-tab:nth-child(7)){max-width:min(372px,calc(100vw - 16px))}
+.ctx-card:has(.ctx-tab:nth-child(7)){max-width:min(400px,calc(100vw - 16px))}
 .ctx-card:has(.ctx-tab:nth-child(7)) .ctx-tabs{overflow-x:auto;scrollbar-width:none}
 .ctx-card:has(.ctx-tab:nth-child(7)) .ctx-tab{flex:0 0 auto;padding:6px 5px}
 .ctx-card:has(.ctx-tab:nth-child(7)) .ctx-opts{max-width:320px;align-self:center}
