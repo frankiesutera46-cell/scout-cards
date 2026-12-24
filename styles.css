@@ -4109,3 +4109,109 @@ body.jb-mdrag .player-popup>*{pointer-events:none!important}
 .sp-type-bx{width:13px;height:13px;flex:none;border-radius:3px;border:1.5px solid rgba(242,241,237,.35);display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
 .sp-type-it.on .sp-type-bx{background:var(--c-accent);border-color:var(--c-accent)}
 html.jb-phone .sp-type-btn,html.jb-phone .sp-type-it{min-height:36px}
+
+/* ==== The control design, for the whole app. Keep this block last. New controls should follow it.
+   (html:not(#a):not(#b) only makes these rules win over the older ones above.)
+   Pick one = one joined bar, solid purple on the choice.   On/off = small checkbox.
+   Action = soft gray button.   Main action = solid purple.   Boxes and cards = soft fill, no outline. */
+html{--b-track:#282826;--b-hover:#33332f;--b-box:rgba(255,255,255,.035);--b-acc:#8b5cf6;--b-dim:rgba(242,241,237,.68);--b-ink:#f2f1ed}
+/* 1. no outlines on any control */
+html:not(#a):not(#b) :is(button,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),[role=button]):not(.fc-btn,.wb-sw,.ps-rt-sw,.color-btn,.pp-color,.pp-zdot,.cb-dot,.it-color,.ps-dot,.jb-bp-s,.shade-btn,.sp-add,.sp-ball-s,.jb-scr-chip,.jb-ph-card,[style*="background"],#landing-page *,#auth-screen *){border-color:transparent !important}
+html:not(#a):not(#b) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select):focus:not(#landing-page *,#auth-screen *){border-color:var(--b-acc) !important}
+/* 2. anything that was only an outline gets a soft fill */
+html:not(#a):not(#b) :is(.sp-btn,.sp-type-btn,.sp-q,.sp-del,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add,.jb-btn:not(.on,.jb-pri),.jbs-chip:not(.on),.jbs-all,.wb-print2,.jbs-print.jbs-send,.re-b:not(.on),.ps-btn:not(.ps-primary),.ps-mini,.ps-lay button:not(.on),.ps-stc button,.ps-labbar button,.ps-rt-bar button:not(.ps-rt-sw,.on),.cs-acts button,.cs-dl button:not(.cs-pri),.tc2-btn:not(.tc2-cta),.tc2-pill:not(.on),.tc2-zoomfoot button,.jb-scr-b:not(.pri),.jb-scr-i,.pbk-btn:not(.pbk-primary),.pbk-chip:not(.on),.pbk-picks button:not(.on),.v2-menu-chip:not(.on),.jb-chip:not(.on),.jb-call-sug,.jb-lib-btn,.jb-lib-ftools button,.jb-prac-b,.jbsp-btn,.jbsp-mini,.fb-bar button,.tr-nav button,.tr-dl button,.flip-btn,.pi-action,.pp-btn:not(.on,.active),.jb-hub-tile,.jb-bp-pick,.jb-bp-wmpick,.jb-bp-wmclear,.ps-dlg button:not(.ps-primary,.on)):not(.on,.act,.active,.pri,.primary,.jb-pri,.cs-pri,.fb-pri,.tr-pri,.tr-go,.jbsp-pri,.jbask-ok,.ps-primary,.pbk-primary,.auth-btn,[aria-pressed="true"]):not(#landing-page *,.jb-bp-seg *,.jbs-seg *){background-color:var(--b-track) !important}
+html:not(#a):not(#b) :is(.sp-btn,.sp-type-btn,.sp-q,.sp-del,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add,.jb-btn:not(.on,.jb-pri),.jbs-chip:not(.on),.jbs-all,.wb-print2,.jbs-print.jbs-send,.re-b:not(.on),.ps-btn:not(.ps-primary),.ps-mini,.ps-lay button:not(.on),.ps-stc button,.ps-labbar button,.ps-rt-bar button:not(.ps-rt-sw,.on),.cs-acts button,.cs-dl button:not(.cs-pri),.tc2-btn:not(.tc2-cta),.tc2-pill:not(.on),.tc2-zoomfoot button,.jb-scr-b:not(.pri),.jb-scr-i,.pbk-btn:not(.pbk-primary),.pbk-chip:not(.on),.pbk-picks button:not(.on),.v2-menu-chip:not(.on),.jb-chip:not(.on),.jb-call-sug,.jb-lib-btn,.jb-lib-ftools button,.jb-prac-b,.jbsp-btn,.jbsp-mini,.fb-bar button,.tr-nav button,.tr-dl button,.flip-btn,.pi-action,.pp-btn:not(.on,.active),.jb-hub-tile,.jb-bp-pick,.jb-bp-wmpick,.jb-bp-wmclear,.ps-dlg button:not(.ps-primary,.on)):not(.on,.act,.active,.pri,.primary,.jb-pri,.cs-pri,.fb-pri,.tr-pri,.tr-go,.jbsp-pri,.jbask-ok,.ps-primary,.pbk-primary,.auth-btn,[aria-pressed="true"]):not(:disabled,#landing-page *,.jb-bp-seg *,.jbs-seg *):hover{background-color:var(--b-hover) !important}
+html:not(#a):not(#b) :is(.sp-input,.sp-type-btn,.lib-search input,.jbs-in,.re-in,.pbk-search,.pbk-te,.pbk-f input,.pbk-f textarea,.pbk-f select,.jb-scr input:not([type=checkbox]),.jb-scr select,.jb-wk input:not([type=checkbox]),.jb-wk select,.jb-wk textarea,.ps-f input:not([type=range],[type=checkbox],[type=color]),.ps-f textarea,.tc2-controls input[type=text],.tc2-controls textarea,.cs-row input,.cs-scope select,.cs-sec textarea,.jb-acct input:not([type=checkbox],[type=radio],[type=range],[type=file]),.jb-acct select,.jb-acct textarea,.pi-field input,.pp-input){background-color:var(--b-track) !important;color:var(--b-ink) !important}
+/* 3. pick one: a joined bar */
+html:not(#a):not(#b) :is(.ps-seg,.jb-bp-seg,.cs-side,.pbk-seg,.pbk-chips,.jb-per,.tc2-pills,.ps-fontrow,.jbs-seg,.jb-run-speeds,.jb-imp-seg,.jb-prac-seg,.jb-adm-tabs,.jbl-tabs,.jb-lib-tabs,.pk-seg,.jb-gs-row:has(>.on),.sp-pills.lib-tf,.tc2-controls .jb-bp-seg){display:inline-flex;flex:0 1 auto;flex-wrap:wrap;width:max-content;max-width:100%;box-sizing:border-box;align-items:center;gap:2px !important;padding:3px;border:0 !important;border-radius:9px;background:var(--b-track) !important;overflow:visible}
+html:not(#a):not(#b) :is(.ps-seg,.jb-bp-seg,.cs-side,.pbk-seg,.pbk-chips,.jb-per,.tc2-pills,.ps-fontrow,.jbs-seg,.jb-run-speeds,.jb-imp-seg,.jb-prac-seg,.jb-adm-tabs,.jbl-tabs,.jb-lib-tabs,.pk-seg,.jb-gs-row:has(>.on),.sp-pills.lib-tf,.tc2-controls .jb-bp-seg)>button{border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--b-dim) !important;opacity:1;box-shadow:none !important}
+html:not(#a):not(#b) :is(.ps-seg,.jb-bp-seg,.cs-side,.pbk-seg,.pbk-chips,.jb-per,.tc2-pills,.ps-fontrow,.jbs-seg,.jb-run-speeds,.jb-imp-seg,.jb-prac-seg,.jb-adm-tabs,.jbl-tabs,.jb-lib-tabs,.pk-seg,.jb-gs-row:has(>.on),.sp-pills.lib-tf,.tc2-controls .jb-bp-seg)>button:hover{background:var(--b-hover) !important;color:var(--b-ink) !important}
+html:not(#a):not(#b) :is(.ps-seg,.jb-bp-seg,.cs-side,.pbk-seg,.pbk-chips,.jb-per,.tc2-pills,.ps-fontrow,.jbs-seg,.jb-run-speeds,.jb-imp-seg,.jb-prac-seg,.jb-adm-tabs,.jbl-tabs,.jb-lib-tabs,.pk-seg,.jb-gs-row:has(>.on),.sp-pills.lib-tf,.tc2-controls .jb-bp-seg)>button:is(.on,[aria-selected=true],[aria-pressed=true]){background:var(--b-acc) !important;color:#fff !important}
+/* pick one, sharing a row with other controls: joined by touching, rounded at the ends */
+html:not(#a):not(#b) :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]){position:relative;isolation:isolate;margin-left:-6px;border:0 !important;border-radius:0 !important;background:var(--b-track) !important;color:var(--b-dim) !important}
+html:not(#a):not(#b) :is(.jbs-lbl)+:is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]){margin-left:0;border-radius:9px 0 0 9px !important}
+html:not(#a):not(#b) :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]):not(:has(+.jbs-chip)){border-radius:0 9px 9px 0 !important}
+html:not(#a):not(#b) :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]):hover{color:var(--b-ink) !important}
+html:not(#a):not(#b) .re-row:has(>[data-re-end],>[data-re-head],>[data-re-hfrac],>[data-re-leg],>[data-re-whole],>[data-re-width],>[data-sbend],>[data-sbside],>[data-sbst]):not(:has(>[data-re-ap])){display:flex;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:9px;background:var(--b-track)}
+html:not(#a):not(#b) .re-row:has(>[data-re-end],>[data-re-head],>[data-re-hfrac],>[data-re-leg],>[data-re-whole],>[data-re-width],>[data-sbend],>[data-sbside],>[data-sbst]):not(:has(>[data-re-ap]))>.re-b{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--b-dim) !important}
+html:not(#a):not(#b) .re-row:has(>[data-re-end],>[data-re-head],>[data-re-hfrac],>[data-re-leg],>[data-re-whole],>[data-re-width],>[data-sbend],>[data-sbside],>[data-sbst]):not(:has(>[data-re-ap]))>.re-b:hover{background:var(--b-hover) !important}
+html:not(#a):not(#b) .re-row:has(>[data-re-end],>[data-re-head],>[data-re-hfrac],>[data-re-leg],>[data-re-whole],>[data-re-width],>[data-sbend],>[data-sbside],>[data-sbst]):not(:has(>[data-re-ap]))>.re-b.on{background:var(--b-acc) !important;color:#fff !important}
+/* linemen: you can pick more than one, so they stay separate, but in one even row */
+html:not(#a):not(#b) .re-row:has(>[data-sbsel]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+html:not(#a):not(#b) .re-row>[data-sbsel]{min-width:0;padding:0}
+/* 4. sidebar */
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pills{background:var(--b-track);border-radius:9px;padding:3px;gap:2px !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pill{height:25px !important;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--b-dim) !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pill:hover{background:var(--b-hover) !important;color:var(--b-ink) !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pill.on{background:var(--b-acc) !important;color:#fff !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-row.sp-inline{gap:0 !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline .sp-mini{margin-right:8px}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline>.sp-pill:not(.sp-add){position:relative;isolation:isolate;height:30px !important;border-radius:0 !important;background:var(--b-track) !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline>.sp-mini+.sp-pill:not(.sp-add){border-radius:9px 0 0 9px !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline>.sp-pill:not(.sp-add):last-child{border-radius:0 9px 9px 0 !important}
+/* the purple sits inside the bar, so its corners stay clean */
+html:not(#a):not(#b) :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]).on::before,
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline>.sp-pill:not(.sp-add).on::before{content:'';position:absolute;inset:3px;z-index:-1;border-radius:7px;background:var(--b-acc)}
+html:not(#a):not(#b) :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]).on,
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-inline>.sp-pill:not(.sp-add).on{color:#fff !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pill.sp-add{background:transparent !important;border:1px dashed rgba(242,241,237,.2) !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pills:has(.sp-add){background:transparent;padding:0;gap:5px !important}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-btn{height:30px !important;border:0 !important}
+/* 5. on/off: a small checkbox, same as the play type list */
+html:not(#a):not(#b) :is(#jbsNum,#jbsBar,#jbsPh,#jbsHdr,#jbsGap,#jbsCtr,#spRedLine,#spFieldGrid,#spHashLines,.sp-chk){display:inline-flex !important;align-items:center;justify-content:flex-start;gap:7px;padding:0 4px !important;background:transparent !important;color:var(--b-dim) !important;text-align:left}
+html:not(#a):not(#b) :is(#jbsNum,#jbsBar,#jbsPh,#jbsHdr,#jbsGap,#jbsCtr,#spRedLine,#spFieldGrid,#spHashLines,.sp-chk):hover{background:transparent !important;color:var(--b-ink) !important}
+html:not(#a):not(#b) :is(#jbsNum,#jbsBar,#jbsPh,#jbsHdr,#jbsGap,#jbsCtr,#spRedLine,#spFieldGrid,#spHashLines,.sp-chk).on{color:var(--b-ink) !important}
+html:not(#a):not(#b) :is(#jbsNum,#jbsBar,#jbsPh,#jbsHdr,#jbsGap,#jbsCtr,#spRedLine,#spFieldGrid,#spHashLines,.sp-chk)::before{content:'';flex:none;width:13px;height:13px;box-sizing:border-box;border-radius:4px;border:1.5px solid rgba(242,241,237,.38);font:700 9px/10px Arial,sans-serif;text-align:center;color:#fff}
+html:not(#a):not(#b) :is(#jbsNum,#jbsBar,#jbsPh,#jbsHdr,#jbsGap,#jbsCtr,#spRedLine,#spFieldGrid,#spHashLines,.sp-chk).on::before{content:'\2713';background:var(--b-acc);border-color:var(--b-acc)}
+html:not(#a):not(#b) .sp-chk .sp-ck{display:none}
+html:not(#a):not(#b) .app-shell.v2 .setup-panel .sp-pills:has(>.sp-chk,>#spRedLine){background:transparent;padding:0;gap:2px 6px !important}
+/* 6. boxes and cards */
+html:not(#a):not(#b) :is(.cs-sec,.jb-gs-steps>li,.jb-pb-tips li,.jb-scr-per,.jb-wk-card,.jb-wk-tile,.lib-props,.jb-hub-row,.jb-hub-friend,.jb-lib-t,.jb-pb-it,.jb-imp-stats div,.jb-imp-todo,.jb-imp-list,.jb-tend-ask>div,.jb-tend-erow,.jb-tend-merge,.jb-brandrow,.wb-tip,.pbk-card,.pbk-bld,.pbk-list,.pbk-twrap,.pbk-pend-row,.sp-look,.jb-share-grid figure,.jb-pick-card,.jb-adm-card,.jb-msg-row,.fb-card,.tr-card,.pi-assignment,.jbob-list,.jb-restore-list):not(#landing-page *){border-color:transparent}
+html:not(#a):not(#b) :is(.cs-sec,.jb-gs-steps>li,.jb-pb-tips li,.jb-scr-per,.jb-wk-card,.lib-props,.wb-tip,.jb-tend-ask>div,.jb-imp-todo,.sp-look){background:var(--b-box)}
+html:not(#a):not(#b) .wb-tip{border-left:3px solid var(--b-acc)}
+html:not(#a):not(#b) .v2-menu,
+html:not(#a):not(#b) .sp-type-menu{border-color:rgba(255,255,255,.07) !important;border-radius:10px}
+/* 7. one main action per screen */
+html:not(#a):not(#b) .tc2-btn.tc2-cta~.tc2-btn.tc2-cta{background:var(--b-track) !important;color:var(--b-ink) !important}
+/* 8. white windows: same rules, light gray */
+html:not(#a):not(#b) :is(#helpModal,#reportsModal,#shareModal,#brandingModal,#playbooksModal,#wnModal) :is(.hs-chip,.hs-keys,.help-wn,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){background:#f1f0ec !important;color:#20201f !important}
+html:not(#a):not(#b) :is(#helpModal,#reportsModal,#shareModal,#brandingModal,#playbooksModal,#wnModal) :is(.hs-chip,.hs-keys,.help-wn):hover{background:#e6e5df !important}
+.jbs-lay{display:contents}
+html:not(#a):not(#b) .jbs-lay{display:inline-flex;align-items:center;gap:6px}
+/* 9. leftovers from the audit */
+html:not(#a):not(#b) :is(#tcCaption,.jb-scr-up,.ps-rt-ed,.ps-rt-bar .ps-rt-sw){border-color:transparent !important}
+html:not(#a):not(#b) :is(#tcCaption,.jb-scr-up,.ps-rt-ed){background:var(--b-track) !important}
+html:not(#a):not(#b) .ps-rt-ed:focus{border-color:var(--b-acc) !important}
+html:not(#a):not(#b) .pbk-note{border-color:transparent}
+/* field toolbar: O|D and L|M|R read as two joined switches */
+html:not(#a):not(#b) .app-shell.v2 .tb-seg{background:rgba(255,255,255,.07);border-radius:9px;padding:2px;gap:1px}
+html:not(#a):not(#b) .app-shell.v2 .tb-seg .fc-btn{height:32px;border-radius:7px}
+/* the close X sits in the corner instead of dropping to the next row */
+html:not(#a):not(#b):not(.jb-phone) .jbs-top{position:relative;padding-right:58px}
+html:not(#a):not(#b):not(.jb-phone) .jbs-top .jbs-x{position:absolute;top:14px;right:14px;margin:0}
+html:not(#a):not(#b) :is(.sp-ball-s,.jb-lib-del,.jb-lib-mv){border-color:transparent !important;background:var(--b-track) !important}
+html:not(#a):not(#b) :is(.lib-actions,.pk-list){border-color:transparent;background:var(--b-box)}
+html:not(#a):not(#b) .pbk-chips>.pbk-chip{padding:7px 12px}
+/* every "picked" is the same solid purple (pen strip was white, others were a faint tint) */
+html:not(#a):not(#b) :is(.ps-style:not(.tb-bdot),.jb-chip,.jb-prac-b:not(.flag),.ps-mini,.v2-menu-chip).on{background:var(--b-acc) !important;color:#fff !important}
+/* white pop-ups */
+html:not(#a):not(#b) .jbask :is(input,textarea){background:#f1f0ec !important;color:#161614 !important}
+html:not(#a):not(#b) .jbask-btns button:not(.jbask-ok){background:#f1f0ec !important;color:#161614 !important}
+html:not(#a):not(#b) .jbask-btns button:not(.jbask-ok):hover{background:#e6e5df !important}
+html:not(#a):not(#b) :is(#filesModal,#filePickModal,#savedPlaysModal,#qtEditModal) :is(button,input,div){border-color:transparent !important}
+html:not(#a):not(#b) :is(#filesModal,#filePickModal) input{background:#ecebe6 !important}
+html:not(#a):not(#b) :is(.pbk,.jb-acct,.pbk-dlg) input[type=file]{border-color:transparent !important;background:var(--b-track) !important}
+html:not(#a):not(#b) .pbk-selbar{border-color:transparent}
+/* floating menus are already that gray, so their buttons and boxes go one step lighter */
+html:not(#a):not(#b) :is(.ctx-card,.ed-pop,.pen-strip,.dock-menu,.v2-menu){--b-track:#3a3a37;--b-hover:#464642}
+html:not(#a):not(#b) .ctx-card :is(.pp-btn:not(.on,.act,.active,.pp-color,[style*="background"]),input,select){background:var(--b-track) !important}
+/* Library: My plays | Team files */
+html:not(#a):not(#b) :is(div,span):has(>.lib-team-b){background:var(--b-track);border-radius:9px;padding:3px;gap:2px;border-color:transparent}
+html:not(#a):not(#b) .lib-team-b{border-color:transparent !important;border-radius:7px !important}
+html:not(#a):not(#b) .lib-team-b:not(.on,[aria-selected=true],[aria-pressed=true]){background:transparent !important}
+/* phone: a bar that would break across lines goes back to small buttons; the call sheet tabs get their own rows */
+@media (max-width:760px){
+html:not(#a):not(#b) .jbs-ctl :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]).jbs-chip{margin-left:0;border-radius:8px !important}
+html:not(#a):not(#b) .cs-top{flex-wrap:wrap}
+html:not(#a):not(#b) .cs-top .cs-side{flex:0 0 auto}
+}
