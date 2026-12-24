@@ -9,7 +9,7 @@ function lightBehind(el){for(var e=el.parentElement;e&&e!==document.documentElem
 function isOn(el){return /(^| )(on|active|sel)( |$)/.test(el.className)||['aria-pressed','aria-checked','aria-selected'].some(function(a){return el.getAttribute(a)==='true'})}
 // Each control is looked at once, in its resting (not picked) look, so nothing flickers on hover or when it is picked.
 function sweep(){
-  if(get()!=='off')return;
+  if(get()==='on')return;
   document.querySelectorAll(SEL).forEach(function(el){
     if(done.has(el)||!el.offsetParent||el.closest('#jbCol'))return;
     if(el.style.background||el.style.backgroundColor||el.style.borderColor)return; // swatches and anything colored by hand
@@ -21,9 +21,9 @@ function sweep(){
     if(alpha(s.backgroundColor)<0.08||(lt&&lum(s.backgroundColor)>0.97))el.classList.add(lt?'jb-nfl':'jb-nf');
   });
 }
-function apply(){var v=get();document.documentElement.classList.toggle('jb-nob',v==='off');var w=document.getElementById('jbCol');if(w)w.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.b===v)});sweep()}
+function apply(){var v=get();document.documentElement.classList.toggle('jb-nob',v!=='on');document.documentElement.classList.toggle('jb-bars',v==='bars');var w=document.getElementById('jbCol');if(w)w.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.b===v)});sweep()}
 function add(){if(!document.body||document.getElementById('jbCol'))return;var w=document.createElement('div');w.id='jbCol';
-  w.innerHTML='<span>BORDERS</span><button type="button" data-b="on">On</button><button type="button" data-b="off">Off</button>';
+  w.innerHTML='<span>BORDERS</span><button type="button" data-b="on">On</button><button type="button" data-b="off">Off</button><button type="button" data-b="bars">Bars</button>';
   w.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.b)}catch(x){}apply()});document.body.appendChild(w);apply()}
 var t=null;new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;sweep()},80)}).observe(document.documentElement,{childList:true,subtree:true});
 apply();document.addEventListener('DOMContentLoaded',add);setInterval(function(){add();sweep()},1500);

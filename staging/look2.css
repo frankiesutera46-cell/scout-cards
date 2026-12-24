@@ -17,3 +17,27 @@ html.jb-nob:not(#jbx) :is(.pbk-btn,.pbk-search,.pbk-seg,.v2-menu){border-color:t
 html.jb-nob:not(#jbx) .app-shell.v2 :is(.sp-pill:not(.on),.sp-q,.sp-btn,.sp-type-btn,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add){background:var(--c-raised) !important}
 html.jb-nob:not(#jbx) .app-shell.v2 :is(.sp-pill:not(.on),.sp-q,.sp-btn,.sp-type-btn,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add):hover{background:var(--c-raised-2) !important}
 html.jb-nob:not(#jbx) .pbk-seg{background:var(--c-raised)}
+
+/* TEST "Bars" = Borders off + each row of choices joined into one bar, and the header checks as small text. Sidebar only. */
+html.jb-bars .app-shell.v2 .setup-panel .sp-pills{background:var(--c-raised);border-radius:9px;padding:2px;gap:2px !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill{height:26px !important;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.62)) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill:hover{background:rgba(255,255,255,.06) !important;color:var(--c-ink) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill.on,html.jb-bars .app-shell.v2 .setup-panel .sp-pill.on:hover{background:var(--c-accent) !important;color:#fff !important}
+/* label + buttons rows: the buttons become one bar */
+html.jb-bars .app-shell.v2 .setup-panel .sp-row.sp-inline{gap:0 !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-inline .sp-mini{margin-right:8px}
+html.jb-bars .app-shell.v2 .setup-panel .sp-inline .sp-pill{background:var(--c-raised) !important;border-radius:0 !important;height:30px !important;box-shadow:none}
+html.jb-bars .app-shell.v2 .setup-panel .sp-inline .sp-mini+.sp-pill{border-radius:9px 0 0 9px !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-inline .sp-pill:last-child{border-radius:0 9px 9px 0 !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-inline .sp-pill.on{background:var(--c-accent) !important;border-radius:7px !important;box-shadow:inset 0 0 0 2px var(--c-raised) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill.sp-add{background:transparent !important;border:1px dashed var(--c-line-strong) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pills:has(.sp-add){background:transparent;padding:0}
+/* Flip / Reset and other plain buttons: no outline */
+html.jb-bars .app-shell.v2 .setup-panel .sp-btn{height:28px !important;border:0 !important;border-radius:8px !important;background:var(--c-raised) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-btn:hover{background:var(--c-raised-2) !important}
+/* Header "Formation / Down & dist": small checkboxes, not big buttons */
+html.jb-bars .app-shell.v2 .setup-panel .sp-pills:has(.sp-chk){background:transparent;padding:0;gap:4px 10px !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill.sp-chk{justify-content:flex-start;text-align:left;padding:0 2px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.55)) !important;font-size:10px !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{background:transparent !important;color:var(--c-ink) !important}
+html.jb-bars .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{text-shadow:none}
+html.jb-bars .app-shell.v2 .setup-panel .sp-input{border-color:transparent !important}
