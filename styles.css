@@ -4247,3 +4247,5 @@ html:not(#a):not(#b) .jbs-ctl :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src]
 html:not(#a):not(#b) .cs-top{flex-wrap:wrap}
 html:not(#a):not(#b) .cs-top .cs-side{flex:0 0 auto}
 }
+/* The field's paper shadow is for the field drawing only, not the icons in the pop-ups that open over it */
+.app-shell.v2 .field-wrap :is(button,.ctx-card,.ed-pop) svg{box-shadow:none !important;border-radius:0}
