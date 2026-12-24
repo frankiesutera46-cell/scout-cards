@@ -80,3 +80,12 @@ html.jb-sb2:not(#jbx) .pbk-seg button:hover{background:rgba(255,255,255,.06)}
 html.jb-sb2:not(#jbx) .pbk-seg button.on{background:var(--c-accent);color:#fff}
 html.jb-sb2:not(#jbx) .v2-menu{background:var(--c-panel) !important;border-color:rgba(255,255,255,.08) !important;border-radius:10px !important;padding:4px}
 html.jb-sb2:not(#jbx) .v2-menu-item{border-radius:6px}
+/* New design, everywhere else: set by look2.js on each control it finds with an outline.
+   jb-nb = drop the outline, jb-nf = give it the soft fill, jb-onf = it is the picked one: solid accent */
+html.jb-sb2:not(#jbx) .jb-nb{border-color:transparent !important}
+html.jb-sb2:not(#jbx) .jb-nf:not(.jb-onf){background:var(--c-raised) !important}
+html.jb-sb2:not(#jbx) .jb-nf:not(.jb-onf):hover{background:var(--c-raised-2) !important}
+html.jb-sb2:not(#jbx) .jb-onf{background:var(--c-accent) !important;color:#fff !important}
+html.jb-sb2:not(#jbx) .jb-nfl:not(.jb-onf){background:#f0efeb !important}
+html.jb-sb2:not(#jbx) .jb-nfl:not(.jb-onf):hover{background:#e6e5e0 !important}
+html.jb-lin:not(#jbx) .jb-acc{background:var(--c-accent) !important;border-color:var(--c-accent) !important}

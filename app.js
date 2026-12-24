@@ -7857,7 +7857,7 @@ var SP_HASHES=[['L','L'],['M','M'],['R','R']];
 var spShut=(function(){try{var r=JSON.parse(localStorage.getItem('jbSpShut')||'null');return r&&typeof r==='object'?r:{field:1}}catch(_){return {field:1}}})();
 var spSaveOpen=null,spLookOpen=false,spHelp={};
 // Reorder: the coach can put the left panel's sections in his own order (saved with his account settings).
-var SP_ORDER_DEF=['details','view','look','field','st','off','def','con','cov'],spReorderOn=false;
+var SP_ORDER_DEF=['details','view','look','field','off','def','st','con','cov'],spReorderOn=false;
 function spOrder(){var o=Array.isArray(jbPrefs.spOrder)?jbPrefs.spOrder.filter(function(k){return SP_ORDER_DEF.indexOf(k)>=0}):[];
   SP_ORDER_DEF.forEach(function(k){if(o.indexOf(k)<0){var i=SP_ORDER_DEF.indexOf(k),at=o.length;for(var j=i-1;j>=0;j--){var q=o.indexOf(SP_ORDER_DEF[j]);if(q>=0){at=q+1;break}}o.splice(at,0,k)}});return o}
 function spOrderSet(o){if(o.join()===SP_ORDER_DEF.join())delete jbPrefs.spOrder;else jbPrefs.spOrder=o.slice();savePrefs()}
