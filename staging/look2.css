@@ -112,6 +112,10 @@ html.jb-bars:not(#a):not(#b) .pbk-selbar{border-color:transparent}
 /* floating menus are already that gray, so their buttons and boxes go one step lighter */
 html.jb-bars:not(#a):not(#b) :is(.ctx-card,.ed-pop,.pen-strip,.dock-menu,.v2-menu){--b-track:#3a3a37;--b-hover:#464642}
 html.jb-bars:not(#a):not(#b) .ctx-card :is(.pp-btn:not(.on,.act,.active,.pp-color,[style*="background"]),input,select){background:var(--b-track) !important}
+/* Library: My plays | Team files */
+html.jb-bars:not(#a):not(#b) :is(div,span):has(>.lib-team-b){background:var(--b-track);border-radius:9px;padding:3px;gap:2px;border-color:transparent}
+html.jb-bars:not(#a):not(#b) .lib-team-b{border-color:transparent !important;border-radius:7px !important}
+html.jb-bars:not(#a):not(#b) .lib-team-b:not(.on,[aria-selected=true],[aria-pressed=true]){background:transparent !important}
 /* phone: a bar that would break across lines goes back to small buttons; the call sheet tabs get their own rows */
 @media (max-width:760px){
 html.jb-bars:not(#a):not(#b) .jbs-ctl :is(.jbs-chip[data-jbs-per],.jbs-chip[data-wb-src],.jbs-chip[data-wb-style],.jbs-chip[data-wb-size],.jbs-chip[data-wb-cols],.jbs-chip[data-wb-rows],.jbs-chip[data-wb-per]).jbs-chip{margin-left:0;border-radius:8px !important}
