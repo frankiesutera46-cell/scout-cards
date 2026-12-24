@@ -1,0 +1,19 @@
+/* TEST: "Borders off". The only change from live: solid outlines on buttons and boxes are hidden.
+   A control that had nothing but an outline gets a soft fill instead, so it still reads as a button.
+   Colors, sizes, fonts, layout and selected states are live's. */
+html.jb-nob:not(#jbx) .jb-nb{border-color:transparent !important}
+html.jb-nob:not(#jbx) .jb-nf:not(.on):not(.active):not(.sel):not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]){background:var(--c-raised,#262624) !important}
+html.jb-nob:not(#jbx) .jb-nf:not(.on):not(.active):not(.sel):not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]):hover{background:var(--c-raised-2,#2e2e2b) !important}
+html.jb-nob:not(#jbx) .jb-nfl:not(.on):not(.active):not(.sel):not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-selected="true"]){background:#f0efeb !important}
+/* a picked control whose only sign of being picked was its outline: soft accent fill */
+html.jb-nob .jb-nf:is(.on,.active,.sel,[aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]){background:var(--c-accent-soft,rgba(139,92,246,.18))}
+#jbCol{position:fixed;right:12px;bottom:10px;z-index:99999;display:flex;align-items:center;gap:4px;padding:4px 6px;background:#f5c518;border-radius:10px;font:700 11px system-ui,sans-serif;color:#111;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#jbCol span{padding:0 4px;letter-spacing:.06em}
+#jbCol button{font:700 12px system-ui,sans-serif;padding:5px 10px;border-radius:7px;border:1px solid rgba(0,0,0,.25);background:transparent;color:#111;cursor:pointer}
+#jbCol button.on{background:#111;color:#f5c518;border-color:#111}
+/* The controls that redraw on every click are set here directly, so they never flash an outline. */
+html.jb-nob:not(#jbx) .app-shell.v2 :is(.sp-pill,.sp-q,.sp-btn,.sp-input,.lib-search input,.sp-type-btn,.v2-iconbtn,.panel-tab,.lib-ibtn,.lib-mini,.lib-abtn,.pt-add,.pt-tab,.lib-file,.lib-play,.lib-folder-h),
+html.jb-nob:not(#jbx) :is(.pbk-btn,.pbk-search,.pbk-seg,.v2-menu){border-color:transparent !important}
+html.jb-nob:not(#jbx) .app-shell.v2 :is(.sp-pill:not(.on),.sp-q,.sp-btn,.sp-type-btn,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add){background:var(--c-raised) !important}
+html.jb-nob:not(#jbx) .app-shell.v2 :is(.sp-pill:not(.on),.sp-q,.sp-btn,.sp-type-btn,.v2-iconbtn:not(.v2-create),.lib-ibtn,.lib-mini,.lib-abtn,.pt-add):hover{background:var(--c-raised-2) !important}
+html.jb-nob:not(#jbx) .pbk-seg{background:var(--c-raised)}
