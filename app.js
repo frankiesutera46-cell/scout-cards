@@ -3466,6 +3466,10 @@ var DRAW_WIDTHS=[1.5,2.5,4];
 
 // Feature 3: Tags
 var TAG_OPTIONS=['Run','Pass','Screen','RPO','Play Action','Boot','Gadget','Special Teams'];
+// The play type dropdown in Details: open or shut. Clicking anywhere else or Esc shuts it.
+var spTypeOpen=false;
+document.addEventListener('click',function(e){if(spTypeOpen&&!(e.target.closest&&e.target.closest('.sp-type'))){spTypeOpen=false;if(typeof render==='function')render()}},true);
+document.addEventListener('keydown',function(e){if(spTypeOpen&&e.key==='Escape'){spTypeOpen=false;if(typeof render==='function')render()}});
 var activeTagFilter=null;
 
 // ===== USER-SCOPED LOCALSTORAGE =====
@@ -7911,10 +7915,17 @@ function buildSetupPanelHtml0(card){
     h+='<div class="sp-row" style="margin-top:0"><input class="sp-input" type="text" id="pI" placeholder="Play name..." value="'+esc(card.play)+'"/></div>';
     h+='<div class="sp-row"><input class="sp-input" type="text" id="dI" placeholder="Down &amp; distance..." value="'+esc(card.dd)+'" aria-describedby="dIWarn"/></div>';
     h+='<div class="sp-ddwarn" id="dIWarn" role="status"'+(pkDDState(card.dd)==='bad'?'':' hidden')+'>'+PK_DD_HELP+'</div>';
-    h+='<div class="sp-pills sp-g2" style="margin-top:6px">';
-    for(var ti=0;ti<TAG_OPTIONS.length;ti++){
-      var tOn=card.tags&&card.tags.indexOf(TAG_OPTIONS[ti])>=0;
-      h+='<button class="sp-pill tag-btn'+(tOn?' on':'')+'" data-tag="'+TAG_OPTIONS[ti]+'">'+TAG_OPTIONS[ti]+'</button>';
+    // Play type: one dropdown instead of eight buttons. Still pick as many as fit (Pass + Play Action).
+    var tSel=TAG_OPTIONS.filter(function(t){return card.tags&&card.tags.indexOf(t)>=0});
+    h+='<div class="sp-type'+(spTypeOpen?' open':'')+'"><button class="sp-type-btn" id="spTypeBtn" aria-haspopup="true" aria-expanded="'+spTypeOpen+'" title="Play type: pick one or more">'+
+      '<span class="sp-mini">Type</span><span class="sp-type-v'+(tSel.length?'':' none')+'">'+(tSel.length?esc(tSel.join(' · ')):'Pick play type')+'</span><span class="sp-type-cv" aria-hidden="true">&#9662;</span></button>';
+    if(spTypeOpen){
+      h+='<div class="sp-type-menu" role="menu" aria-label="Play type">';
+      for(var ti=0;ti<TAG_OPTIONS.length;ti++){
+        var tOn=tSel.indexOf(TAG_OPTIONS[ti])>=0;
+        h+='<button class="sp-type-it'+(tOn?' on':'')+'" role="menuitemcheckbox" aria-checked="'+tOn+'" data-tag="'+TAG_OPTIONS[ti]+'"><span class="sp-type-bx" aria-hidden="true">'+(tOn?'&#10003;':'')+'</span>'+TAG_OPTIONS[ti]+'</button>';
+      }
+      h+='</div>';
     }
     h+='</div>';
   }
@@ -13197,7 +13208,9 @@ function bind(){
   }
 
   // === TAG TOGGLE BUTTONS ===
-  var tagBtns=document.querySelectorAll('.tag-btn');
+  var spTb=document.getElementById('spTypeBtn');
+  if(spTb)spTb.addEventListener('click',function(){spTypeOpen=!spTypeOpen;render()});
+  var tagBtns=document.querySelectorAll('.tag-btn,.sp-type-it');
   for(var tbi=0;tbi<tagBtns.length;tbi++){
     tagBtns[tbi].addEventListener('click',(function(tag){return function(){
       if(!card.tags)card.tags=[];
