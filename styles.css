@@ -4259,3 +4259,5 @@ html:not(#a):not(#b) .cs-top .cs-side{flex:0 0 auto}
 .v2-top-new .v2-right{justify-self:end}
 .v2-left .v2-menu{left:0;right:auto}
 #menuMe{min-width:270px}
+/* an iPad held upright: words only, so the play name keeps its room */
+@media (max-width:940px){.v2-top-new .v2-menu-wrap>.v2-iconbtn:not(.v2-acct)>svg{display:none}.v2-top-new .v2-left,.v2-top-new .v2-right{gap:5px}.v2-top-new .v2-iconbtn:not(.v2-acct){padding-left:8px;padding-right:8px}.v2-top-new .v2-title{padding:6px 4px}}
