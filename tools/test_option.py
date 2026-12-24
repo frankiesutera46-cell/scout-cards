@@ -30,6 +30,7 @@ with sync_playwright() as p:
     R0=E("JSON.stringify(Object.assign({},cards[activeIdx].routeStyle.X,{opt:0}))");M=lambda q:(pg.click('[data-pp-line="'+q+'"]'),pg.wait_for_timeout(120));J=lambda:pg.evaluate("[].map.call(document.querySelectorAll('#fSvg [data-optline]'),e=>[e.getAttribute('stroke'),+e.getAttribute('stroke-width')])")
     ends=lambda:pg.evaluate("(()=>{const h=document.querySelector('#fSvg [data-opthit=\"2\"]').previousElementSibling;return h.tagName})()")
     ok('the tabs fit',pg.evaluate("(()=>{const t=document.querySelector('#ppCard .ctx-tabs');return t.scrollWidth<=t.clientWidth+1})()"))
+    row=lambda a:pg.evaluate("a=>[...new Set([].map.call(document.querySelectorAll('#ppCard ['+a+'^=\"end:\"]'),b=>Math.round(b.getBoundingClientRect().top)))]",a);w=pg.evaluate("Math.round(document.querySelector('[data-pp-line=\"width:med\"]').getBoundingClientRect().top)");ok('all five ends share the second row',len(row('data-pp-line'))==1 and row('data-pp-line')[0]>w,[row('data-pp-line'),w])
     M('width:thick');M('color:#cc0000');j=J();ok('thickness and color change just that one',j[2][0]=='#cc0000' and j[2][1]>j[0][1] and j[0][0]!='#cc0000',j)
     e=[];
     for v in ('dot','block','none','arrow'):M('end:'+v);e.append(ends())
@@ -63,5 +64,6 @@ with sync_playwright() as p:
     pg.mouse.click(*S(*P('[data-wp=X_1]')));pg.wait_for_timeout(250);ok('tapping an earlier break moves the tab there',(pg.get_attribute('#fSvg [data-optbuild]','data-optbuild') or '').split(',')[1:]==['1','-1'],pg.get_attribute('#fSvg [data-optbuild]','data-optbuild'));shot('f_early')
     pg.mouse.dblclick(*S(*P('[data-optpt]')));pg.wait_for_timeout(250);ok('double-tap its end takes it off',len(O())==0,O());ok('and the route gets its arrow back',A()>0)
     pg.wait_for_timeout(500);pg.mouse.dblclick(*S(*P('[data-wp=X_1]')));pg.wait_for_timeout(250);ok('double-tap a break takes just that one out',E("cards[activeIdx].routePts.X.length")==2,E("cards[activeIdx].routePts.X.length"))
+    E("(function(){selPlayer=null;var L=getCurLines(cards[activeIdx]);L.push({pts:[{x:300,y:120},{x:420,y:160}],color:'#000000',width:3,style:'arrow'});selLine=L.length-1;render();return 1})()");pg.wait_for_timeout(300);r2=pg.evaluate("[...new Set([].map.call(document.querySelectorAll('[data-lnset^=\"end:\"]'),b=>Math.round(b.getBoundingClientRect().top)))]");ok('same on a freehand line',len(r2)==1,r2);shot('j_free')
     ok('no errors',not er,er)
 sys.exit(1 if bad else 0)
