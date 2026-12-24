@@ -10569,7 +10569,7 @@ function render0(){
             var wv=widthOpts[wli][0],wn=widthOpts[wli][1];
             h+='<button class="pp-btn'+(curLwidth===wv?' act':'')+'" data-pp-line="width:'+wv+'" title="Width: '+wv+'">'+wn+'</button>';
           }
-          h+='<span class="pp-sep" style="display:inline-block;width:1px;height:18px;background:rgba(0,0,0,.15);margin:0 4px"></span>';
+          h+='<div style="flex-basis:100%;height:0"></div>'; // the ends get a row of their own, arrow included
           var endOpts=[['arrow','↗'],['block','—|'],['dot','●'],['bubble','<svg viewBox="0 0 24 16" width="22" height="13" style="vertical-align:-2px"><ellipse cx="12" cy="8" rx="10" ry="6" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/></svg>'],['none','◯']];
           for(var eli=0;eli<endOpts.length;eli++){
             var ev=endOpts[eli][0],en=endOpts[eli][1];
