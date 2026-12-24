@@ -5,7 +5,7 @@ function fold(){if(g('jbSb2Folded','')||g('jbSidebar','new')!=='new')return;var 
 function apply(){var c=g('jbColors','linear'),s=g('jbSidebar','new'),r=document.documentElement;r.classList.toggle('jb-lin',c==='linear');r.classList.toggle('jb-sb2',s==='new');
   var w=document.getElementById('jbCol');if(w)w.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',(b.dataset.c&&b.dataset.c===c)||(b.dataset.s&&b.dataset.s===s))})}
 function add(){fold();if(!document.body||document.getElementById('jbCol'))return;var w=document.createElement('div');w.id='jbCol';
-w.innerHTML='<div class="rw"><span>COLORS</span><button type="button" data-c="live">Live</button><button type="button" data-c="linear">Linear</button></div><div class="rw"><span>SIDEBAR</span><button type="button" data-s="live">Live</button><button type="button" data-s="new">New</button></div>';
+w.innerHTML='<div class="rw"><span>COLORS</span><button type="button" data-c="live">Live</button><button type="button" data-c="linear">Linear</button></div><div class="rw"><span>DESIGN</span><button type="button" data-s="live">Live</button><button type="button" data-s="new">New</button></div>';
 w.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.c)st('jbColors',b.dataset.c);if(b.dataset.s){st('jbSidebar',b.dataset.s);if(b.dataset.s==='new')st('jbSb2Folded','')}apply();fold()});document.body.appendChild(w);apply()}
 apply();document.addEventListener('DOMContentLoaded',add);setInterval(add,1500)})();
 
@@ -49,7 +49,10 @@ function style(p){
   var r=p.getBoundingClientRect(),br=row.getBoundingClientRect();pop.style.left=(r.right+8)+'px';pop.style.top=Math.max(96,Math.min(br.top-8,window.innerHeight-pop.offsetHeight-40))+'px';
 }
 function run(){if(busy)return;busy=true;try{var p=document.getElementById('setupPanel');
-  if(!p||!on()){var pp=document.getElementById('jbStylePop');if(pp&&!on())pp.remove();return}
+  if(!p)return;
+  if(!on()){var pp=document.getElementById('jbStylePop');if(pp){var sr=p.querySelector('.jb-style-row');[].slice.call(pp.children).forEach(function(s){p.insertBefore(s,sr?sr.nextSibling:null)});pp.remove()}
+    p.querySelectorAll('.jb-pt,.jb-style-row').forEach(function(x){x.remove()});p.querySelectorAll('.jb-hide').forEach(function(x){x.classList.remove('jb-hide')});
+    p.querySelectorAll('[data-jbic]').forEach(function(b){b.textContent=b.dataset.jbic;delete b.dataset.jbic});ptOpen=styleOpen=false;return}
   icons(p);playType(p);flipReset(p);style(p)}finally{busy=false;if(mo)mo.takeRecords()}}
 document.addEventListener('click',function(e){if(prog)return;var ch=false;
   if(ptOpen&&!e.target.closest('.jb-pt')){ptOpen=false;ch=true}

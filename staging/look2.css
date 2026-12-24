@@ -10,32 +10,32 @@ html.jb-lin .app-shell.v2 .lib-file.on{background:var(--c-accent-soft) !importan
 
 /* TEST "New" sidebar (html.jb-sb2): segmented controls instead of separate boxes, quieter header checks,
    Look + Field start folded. Same options, same order, nothing removed. */
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills{background:var(--c-raised);border-radius:9px;padding:2px;gap:2px !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill{height:26px !important;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.62)) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill:hover{background:rgba(255,255,255,.06) !important;color:var(--c-ink) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.on,html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.on:hover{background:var(--c-accent) !important;color:#fff !important}
+html.jb-sb2:not(#jbx) .sp-pills{background:var(--c-raised);border-radius:9px;padding:2px;gap:2px !important}
+html.jb-sb2:not(#jbx) .sp-pill{height:26px !important;border:0 !important;border-radius:7px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.62)) !important}
+html.jb-sb2:not(#jbx) .sp-pill:hover{background:rgba(255,255,255,.06) !important;color:var(--c-ink) !important}
+html.jb-sb2:not(#jbx) .sp-pill.on,html.jb-sb2:not(#jbx) .sp-pill.on:hover{background:var(--c-accent) !important;color:#fff !important}
 /* label + buttons rows: the buttons become one bar */
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-row.sp-inline{gap:0 !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-mini{margin-right:8px}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill{background:var(--c-raised) !important;border-radius:0 !important;height:30px !important;box-shadow:none}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-mini+.sp-pill{border-radius:9px 0 0 9px !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill:last-child{border-radius:0 9px 9px 0 !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-inline .sp-pill.on{background:var(--c-accent) !important;border-radius:7px !important;box-shadow:inset 0 0 0 2px var(--c-raised) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-add{background:transparent !important;border:1px dashed var(--c-line-strong) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills:has(.sp-add){background:transparent;padding:0}
+html.jb-sb2:not(#jbx) .sp-row.sp-inline{gap:0 !important}
+html.jb-sb2:not(#jbx) .sp-inline .sp-mini{margin-right:8px}
+html.jb-sb2:not(#jbx) .sp-inline .sp-pill{background:var(--c-raised) !important;border-radius:0 !important;height:30px !important;box-shadow:none}
+html.jb-sb2:not(#jbx) .sp-inline .sp-mini+.sp-pill{border-radius:9px 0 0 9px !important}
+html.jb-sb2:not(#jbx) .sp-inline .sp-pill:last-child{border-radius:0 9px 9px 0 !important}
+html.jb-sb2:not(#jbx) .sp-inline .sp-pill.on{background:var(--c-accent) !important;border-radius:7px !important;box-shadow:inset 0 0 0 2px var(--c-raised) !important}
+html.jb-sb2:not(#jbx) .sp-pill.sp-add{background:transparent !important;border:1px dashed var(--c-line-strong) !important}
+html.jb-sb2:not(#jbx) .sp-pills:has(.sp-add){background:transparent;padding:0}
 /* Flip / Reset and other plain buttons: no outline */
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-btn{height:28px !important;border:0 !important;border-radius:8px !important;background:var(--c-raised) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-btn:hover{background:var(--c-raised-2) !important}
+html.jb-sb2:not(#jbx) .sp-btn{height:28px !important;border:0 !important;border-radius:8px !important;background:var(--c-raised) !important}
+html.jb-sb2:not(#jbx) .sp-btn:hover{background:var(--c-raised-2) !important}
 /* Header "Formation / Down & dist": small checkboxes, not big buttons */
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pills:has(.sp-chk){background:transparent;padding:0;gap:4px 10px !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk{justify-content:flex-start;text-align:left;padding:0 2px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.55)) !important;font-size:10px !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{background:transparent !important;color:var(--c-ink) !important}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-pill.sp-chk.on{text-shadow:none}
-html.jb-sb2 .app-shell.v2 .setup-panel .sp-input{border-color:transparent !important}
+html.jb-sb2:not(#jbx) .sp-pills:has(.sp-chk){background:transparent;padding:0;gap:4px 10px !important}
+html.jb-sb2:not(#jbx) .sp-pill.sp-chk{justify-content:flex-start;text-align:left;padding:0 2px !important;background:transparent !important;color:var(--c-ink-dim,rgba(242,241,237,.55)) !important;font-size:10px !important}
+html.jb-sb2:not(#jbx) .sp-pill.sp-chk.on{background:transparent !important;color:var(--c-ink) !important}
+html.jb-sb2:not(#jbx) .sp-pill.sp-chk.on{text-shadow:none}
+html.jb-sb2:not(#jbx) .sp-input{border-color:transparent !important}
 #jbCol .rw{display:flex;align-items:center;gap:4px}
 #jbCol{flex-direction:column;align-items:stretch}
 /* New sidebar, round 2: play type dropdown, icons, no duplicate Flip/Reset, Style popover */
-html.jb-sb2 .setup-panel .sp-pills.jb-hide,html.jb-sb2 .setup-panel .jb-hide{display:none !important}
+html.jb-sb2:not(#jbx) .setup-panel .sp-pills.jb-hide,html.jb-sb2:not(#jbx) .setup-panel .jb-hide{display:none !important}
 .jb-pt{position:relative;margin-top:6px}
 .jb-pt-btn{width:100%;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--c-raised);border:0;border-radius:9px;color:var(--c-ink);font:600 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-align:left}
 .jb-pt-btn:hover{background:var(--c-raised-2)}
@@ -48,8 +48,8 @@ html.jb-sb2 .setup-panel .sp-pills.jb-hide,html.jb-sb2 .setup-panel .jb-hide{dis
 .jb-pt-menu button:hover{background:rgba(255,255,255,.07)}
 .jb-pt-menu .bx{width:13px;height:13px;border-radius:4px;border:1.5px solid rgba(242,241,237,.35);display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;flex:none}
 .jb-pt-menu .on .bx{background:var(--c-accent);border-color:var(--c-accent)}
-html.jb-sb2 .setup-panel .sp-pill svg.jbic{width:16px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8}
-html.jb-sb2 .setup-panel .sp-pill .jbtx{font:800 12px 'JetBrains Mono',monospace}
+html.jb-sb2:not(#jbx) .setup-panel .sp-pill svg.jbic{width:16px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8}
+html.jb-sb2:not(#jbx) .setup-panel .sp-pill .jbtx{font:800 12px 'JetBrains Mono',monospace}
 .jb-style-row{margin:2px 0 10px;border-bottom:1px solid var(--c-line);padding-bottom:10px}
 .jb-style-btn{width:100%;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;background:var(--c-raised);border:0;border-radius:9px;color:var(--c-ink);cursor:pointer;text-align:left}
 .jb-style-btn:hover,.jb-style-btn.open{background:var(--c-raised-2)}
@@ -60,3 +60,23 @@ html.jb-sb2 .setup-panel .sp-pill .jbtx{font:800 12px 'JetBrains Mono',monospace
 #jbStylePop .sp-sec:last-child{border-bottom:0;margin-bottom:0}
 #jbStylePop .sp-fold{pointer-events:none}
 #jbStylePop .sp-fold .sp-chev{display:none}
+
+/* New design, rest of the site: same rules outside the sidebar. No outlines; soft fills; purple only for what's picked. */
+html.jb-sb2:not(#jbx) .app-shell.v2 .v2-iconbtn:not(.v2-create),html.jb-sb2:not(#jbx) .app-shell.v2 .v2-title,
+html.jb-sb2:not(#jbx) .app-shell.v2 .panel-tab,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-ibtn,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-mini,
+html.jb-sb2:not(#jbx) .app-shell.v2 .lib-abtn,html.jb-sb2:not(#jbx) .app-shell.v2 .pt-add{border-color:transparent !important;background:var(--c-raised) !important}
+html.jb-sb2:not(#jbx) .app-shell.v2 .v2-iconbtn:not(.v2-create):hover,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-ibtn:hover,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-mini:hover,
+html.jb-sb2:not(#jbx) .app-shell.v2 .lib-abtn:hover,html.jb-sb2:not(#jbx) .app-shell.v2 .pt-add:hover,html.jb-sb2:not(#jbx) .app-shell.v2 .panel-tab:hover{background:var(--c-raised-2) !important}
+html.jb-sb2:not(#jbx) .app-shell.v2 .v2-title{background:transparent !important}
+html.jb-sb2:not(#jbx) .app-shell.v2 .lib-file,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-play,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-folder-h,html.jb-sb2:not(#jbx) .app-shell.v2 .pt-tab{border-color:transparent !important}
+html.jb-sb2:not(#jbx) .app-shell.v2 .lib-file:hover,html.jb-sb2:not(#jbx) .app-shell.v2 .lib-play:hover,html.jb-sb2:not(#jbx) .app-shell.v2 .pt-tab:hover{background:rgba(255,255,255,.05) !important}
+html.jb-sb2:not(#jbx) .sp-input,html.jb-sb2 input.sp-input,html.jb-sb2 select.sp-input,html.jb-sb2 textarea.sp-input{border-color:transparent !important;background:var(--c-raised) !important}
+html.jb-sb2:not(#jbx) .sp-input:focus{border-color:var(--c-accent) !important}
+/* New design: Playbook page */
+html.jb-sb2:not(#jbx) .pbk-btn:not(.pbk-primary),html.jb-sb2:not(#jbx) .pbk-search,html.jb-sb2:not(#jbx) .pbk-f input,html.jb-sb2:not(#jbx) .pbk-f textarea,html.jb-sb2:not(#jbx) .pbk-f select{border-color:transparent !important}
+html.jb-sb2:not(#jbx) .pbk-seg{border:0 !important;background:var(--c-raised);padding:2px;gap:2px;border-radius:9px}
+html.jb-sb2:not(#jbx) .pbk-seg button{border-radius:7px}
+html.jb-sb2:not(#jbx) .pbk-seg button:hover{background:rgba(255,255,255,.06)}
+html.jb-sb2:not(#jbx) .pbk-seg button.on{background:var(--c-accent);color:#fff}
+html.jb-sb2:not(#jbx) .v2-menu{background:var(--c-panel) !important;border-color:rgba(255,255,255,.08) !important;border-radius:10px !important;padding:4px}
+html.jb-sb2:not(#jbx) .v2-menu-item{border-radius:6px}
